@@ -14,6 +14,7 @@ import { Home } from './pages/Home';
 import { SessionForm } from './pages/SessionForm';
 import { Sessions } from './pages/Sessions';
 import { Stats } from './pages/Stats';
+import { Systems } from './pages/Systems';
 import { Link, match, navigate, pathOf, useLocation } from './router';
 
 const PUBLIC_PAGES: Record<string, () => ReactNode> = {
@@ -66,6 +67,7 @@ function Shell() {
     else if (campaign) page = <CampaignPage key={campaign['id']} id={campaign['id']!} />;
     else if (path === '/calendar') page = <Calendar />;
     else if (path === '/stats') page = <Stats />;
+    else if (path === '/systems') page = <Systems />;
     else if (path === '/account') page = <Account />;
     else if (path === '/admin/users' && user.role === 'admin') page = <AdminUsers />;
     else if (path === '/admin/settings' && user.role === 'admin') page = <AdminSettings />;

@@ -53,11 +53,11 @@ interface CampaignRow {
 }
 
 const SESSION_SELECT = `
-  SELECT s.id, s.campaign_id, c.name AS campaign_name, s.system_id, sy.name AS system_name, s.date, s.time,
+  SELECT s.id, s.campaign_id, c.name AS campaign_name, COALESCE(c.system_id, s.system_id) AS system_id, sy.name AS system_name, s.date, s.time,
          s.duration_min, s.status, s.title, s.description, s.capacity
   FROM sessions_log s
   LEFT JOIN campaigns c ON c.id = s.campaign_id
-  LEFT JOIN systems sy ON sy.id = s.system_id`;
+  LEFT JOIN systems sy ON sy.id = COALESCE(c.system_id, s.system_id)`;
 
 export function registerDiaryRoutes(r: Router, app: App) {
   const write = (user: UserRow) => limit(app, `write:${user.id}`, 600, HOUR);
@@ -99,6 +99,24 @@ export function registerDiaryRoutes(r: Router, app: App) {
     const id = randomUUID();
     run(app.db, 'INSERT INTO systems (id, name, created_by) VALUES (?, ?, ?)', id, name, user.id);
     ctx.json(201, { system: { id, name, mine: true } });
+  });
+
+  r.add('PUT', '/api/systems/:id', (ctx) => {
+    const user = requireUser(app, ctx);
+    write(user);
+    const id = ctx.params['id'] ?? '';
+    // only the user's own systems can be renamed; the shared list is not theirs
+    const row = one<{ id: string }>(app.db, 'SELECT id FROM systems WHERE id = ? AND created_by = ?', id, user.id);
+    if (!row) throw new HttpError(404, 'not_found');
+    const name = readText(ctx.object()['name'], 60, 'invalid_name', { required: true });
+    const taken = one<{ x: number }>(
+      app.db,
+      'SELECT 1 AS x FROM systems WHERE name = ? COLLATE NOCASE AND id <> ? AND (created_by IS NULL OR created_by = ?)',
+      name, id, user.id,
+    );
+    if (taken) throw new HttpError(409, 'name_taken');
+    run(app.db, 'UPDATE systems SET name = ? WHERE id = ?', name, id);
+    ctx.json(200, { system: { id, name, mine: true } });
   });
 
   r.add('DELETE', '/api/systems/:id', (ctx) => {
@@ -230,6 +248,8 @@ export function registerDiaryRoutes(r: Router, app: App) {
     const c = readCampaign(user, ctx);
     tx(app.db, () => {
       run(app.db, 'UPDATE campaigns SET name = ?, system_id = ?, description = ?, status = ? WHERE id = ?', c.name, c.systemId, c.description, c.status, row.id);
+      // the sessions follow the system of their campaign
+      if (c.systemId !== null) run(app.db, 'UPDATE sessions_log SET system_id = ? WHERE campaign_id = ?', c.systemId, row.id);
       replacePeople('campaign_members', 'campaign_id', row.id, user, c.myRole, c.people);
     });
     ctx.json(200, { campaign: campaignView(user, [ownedCampaign(user, row.id)])[0] });
@@ -286,8 +306,8 @@ export function registerDiaryRoutes(r: Router, app: App) {
       campaign = one<{ id: string; system_id: string | null }>(app.db, 'SELECT id, system_id FROM campaigns WHERE id = ? AND owner_id = ?', campaignId, user.id);
       if (!campaign) throw new HttpError(400, 'invalid_campaign');
     }
-    // a session of a campaign takes the campaign's system unless one is given
-    const systemId = systemUsable(user, readId(b['systemId'], 'invalid_system')) ?? campaign?.system_id ?? null;
+    // a session of a campaign has the system of its campaign (what is sent is ignored); a one-shot, or a session of a campaign with no system, has its own
+    const systemId = campaign?.system_id ?? systemUsable(user, readId(b['systemId'], 'invalid_system'));
     let myRole: PersonRole | undefined;
     if (b['myRole'] !== undefined) myRole = readEnum(b['myRole'], ['player', 'gm'] as const, 'invalid_role');
     if (myRole === undefined && campaign) {
@@ -331,7 +351,7 @@ export function registerDiaryRoutes(r: Router, app: App) {
     }
     const system = q.get('system');
     if (system) {
-      where.push('s.system_id = ?');
+      where.push('COALESCE(c.system_id, s.system_id) = ?');
       params.push(system);
     }
     const status = q.get('status');

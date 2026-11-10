@@ -1198,3 +1198,30 @@ table.data th {
     grid-template-columns: 1fr 6rem auto;
   }
 }
+
+/* ---------- a system fixed by the campaign, the line under a session's name ---------- */
+.fixed-value {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.session-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.4rem;
+  color: var(--muted);
+}
+.session-sub .sub-campaign {
+  color: var(--accent-text);
+}
+.session-sub .sep {
+  opacity: 0.6;
+}
+.btn-row.grow {
+  flex: 1;
+}
+.btn-row.grow input {
+  flex: 1;
+}

@@ -66,10 +66,15 @@ export function SessionRow({ s, back, actions }: { s: SessionItem; back: string;
           {s.time ? ` · ${s.time}` : ''}
         </span>
         <strong>{name}</strong>
-        <span className="muted small">
-          {[s.title && s.campaignName ? s.campaignName : null, s.systemName, fmtDuration(s.durationMin) || null, s.people.length > 0 ? t('sessions.people', { n: s.people.length + 1 }) : null]
+        <span className="session-sub small">
+          {[
+            s.title && s.campaignName ? <span key="c" className="sub-campaign">{s.campaignName}</span> : null,
+            s.systemName ? <span key="s">{s.systemName}</span> : null,
+            s.durationMin !== null ? <span key="d">{fmtDuration(s.durationMin)}</span> : null,
+            s.people.length > 0 ? <span key="p">{t('sessions.people', { n: s.people.length + 1 })}</span> : null,
+          ]
             .filter(Boolean)
-            .join(' · ')}
+            .flatMap((x, i) => (i === 0 ? [x] : [<span key={`sep${i}`} className="sep" aria-hidden="true">·</span>, x]))}
         </span>
       </Link>
       <span className="session-badges">
@@ -184,6 +189,13 @@ export function SystemSelect(props: { value: string; onChange(id: string): void;
           {t('session.addSystem')}
         </button>
       </div>
+      {systems.some((s) => s.mine) && (
+        <p className="muted small">
+          <a href="/systems" target="_blank" rel="noopener">
+            {t('session.manageSystems')}
+          </a>
+        </p>
+      )}
       {adding && (
         <div className="btn-row inline">
           <input type="text" name="new-system" maxLength={60} placeholder={t('session.systemPlaceholder')} value={name} onChange={(e) => setName(e.target.value)} />

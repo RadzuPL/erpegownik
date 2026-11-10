@@ -52,11 +52,11 @@ const round1 = (n: number): number => Math.round(n * 10) / 10;
 export function computeStats(app: App, userId: string, year: number): Stats {
   const played = all<PlayedRow>(
     app.db,
-    `SELECT s.id, s.date, s.duration_min, s.campaign_id, c.name AS campaign_name, s.system_id, sy.name AS system_name, p.role AS my_role
+    `SELECT s.id, s.date, s.duration_min, s.campaign_id, c.name AS campaign_name, COALESCE(c.system_id, s.system_id) AS system_id, sy.name AS system_name, p.role AS my_role
      FROM session_participants p
      JOIN sessions_log s ON s.id = p.session_id
      LEFT JOIN campaigns c ON c.id = s.campaign_id
-     LEFT JOIN systems sy ON sy.id = s.system_id
+     LEFT JOIN systems sy ON sy.id = COALESCE(c.system_id, s.system_id)
      WHERE p.user_id = ? AND s.status = 'played' AND substr(s.date, 1, 4) = ?
      ORDER BY s.date`,
     userId,

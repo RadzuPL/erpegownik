@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError, type CampaignItem, type Person, type PersonRole, type SessionItem, type SessionStatus } from '../api';
-import { useAuth } from '../auth';
 import { hoursToMinutes, minutesToHours, today } from '../dates';
 import { useI18n, type TKey } from '../i18n';
 import { navigate, useQuery } from '../router';
@@ -23,7 +22,6 @@ interface Form {
 /** Add a session (`id` empty) or change one. `?date=`, `?campaign=` and `?back=` come from the places that link here. */
 export function SessionForm({ id }: { id?: string }) {
   const { t, err } = useI18n();
-  const { systems } = useAuth();
   const q = useQuery();
   const back = safeBack(q.get('back'), '/sessions');
   const campaigns = useFetch<{ campaigns: CampaignItem[] }>('/api/campaigns');
@@ -75,7 +73,6 @@ export function SessionForm({ id }: { id?: string }) {
 
   const set = (patch: Partial<Form>) => setForm({ ...form, ...patch });
   const campaign = campaigns.data?.campaigns.find((c) => c.id === form.campaignId);
-  const inherited = campaign?.systemId ? systems.find((s) => s.id === campaign.systemId) : undefined;
 
   function pickCampaign(cid: string) {
     const c = campaigns.data?.campaigns.find((x) => x.id === cid);
@@ -147,10 +144,18 @@ export function SessionForm({ id }: { id?: string }) {
           </select>
         </label>
 
-        <div className="form-field">
-          <span>{t('session.system')}</span>
-          <SystemSelect value={form.systemId} onChange={(sid) => set({ systemId: sid })} emptyLabel={inherited ? t('session.systemFromCampaign', { name: inherited.name }) : t('session.systemNone')} />
-        </div>
+        {campaign?.systemName ? (
+          <div className="form-field">
+            <span>{t('session.systemFixed')}</span>
+            <p className="fixed-value">{campaign.systemName}</p>
+            <p className="muted small">{t('session.systemFixedHint')}</p>
+          </div>
+        ) : (
+          <div className="form-field">
+            <span>{t('session.system')}</span>
+            <SystemSelect value={form.systemId} onChange={(sid) => set({ systemId: sid })} emptyLabel={t('session.systemNone')} />
+          </div>
+        )}
 
         <div className="form-grid">
           <label className="form-field">
@@ -161,7 +166,7 @@ export function SessionForm({ id }: { id?: string }) {
             <span>
               {t('session.time')} <span className="muted small">({t('common.optional')})</span>
             </span>
-            <input type="time" name="time" value={form.time} onChange={(e) => set({ time: e.target.value })} />
+            <input type="time" name="time" step={300} value={form.time} onChange={(e) => set({ time: e.target.value })} />
           </label>
           <label className="form-field">
             <span>{t('session.duration')}</span>

@@ -12,7 +12,7 @@ Status: stage 1 (log, calendar, statistics) is built; stages 2–4 are on the ro
 |---|---|
 | Accounts: e-mail + password with activation, Sign in with Google, password reset, deleting the account / Konta: e-mail + hasło z aktywacją, logowanie przez Google, reset hasła, usuwanie konta | 1 |
 | Sessions and campaigns, as a player or a GM, past ones too / Sesje i kampanie, jako gracz lub MG, także wsteczne | 1 |
-| Shared list of RPG systems plus your own / Wspólna lista systemów RPG i własne | 1 |
+| Shared list of RPG systems plus your own, which you can rename / Wspólna lista systemów RPG i własne, z możliwością zmiany nazwy | 1 |
 | Month calendar with busy times / Kalendarz miesięczny z zajętymi terminami | 1 |
 | Yearly statistics / Statystyki roczne | 1 |
 | PL/EN, light and dark theme / PL/EN, motyw jasny i ciemny | 1 |

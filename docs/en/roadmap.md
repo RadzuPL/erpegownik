@@ -6,7 +6,7 @@ The order: first the thing that works with one user and is useful at once (the l
 
 - Accounts: e-mail with a password (activation by link or by an administrator), Google OAuth, password reset, changing the name and the password.
 - **Account deletion** (confirmed with the password or by e-mail).
-- A list of RPG systems: shared, with a starting list, plus the user's own systems (private).
+- A list of RPG systems: shared, with a starting list, plus the user's own systems (private, renamed or deleted on the *My systems* page). A session of a campaign takes its system.
 - Campaigns (as a player or as a GM): system, GM, description, status, participants typed in by hand.
 - Sessions: with or without a campaign, date, time, duration, system, participants (typed in), status, description. Entering past sessions.
 - A month calendar with "+": a new session or a busy slot.

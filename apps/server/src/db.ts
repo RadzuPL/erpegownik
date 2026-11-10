@@ -148,6 +148,13 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX busy_slots_user_date ON busy_slots(user_id, date);
   ${SEED_SYSTEMS.map((n, i) => `INSERT INTO systems (id, name, created_by) VALUES ('seed-${i + 1}', '${n.replace(/'/g, "''")}', NULL);`).join('\n  ')}
   `,
+  // A session of a campaign has the system of its campaign (it used to be possible to leave it empty or to pick another one)
+  `
+  UPDATE sessions_log
+  SET system_id = (SELECT c.system_id FROM campaigns c WHERE c.id = sessions_log.campaign_id)
+  WHERE campaign_id IS NOT NULL
+    AND (SELECT c.system_id FROM campaigns c WHERE c.id = sessions_log.campaign_id) IS NOT NULL;
+  `,
 ];
 
 export function openDb(file: string): DB {

@@ -177,11 +177,11 @@ export function Calendar() {
               <>
                 <label className="form-field">
                   <span>{t('calendar.busyFrom')}</span>
-                  <input type="time" name="busy-from" required value={bFrom} onChange={(e) => setBFrom(e.target.value)} />
+                  <input type="time" name="busy-from" step={300} required value={bFrom} onChange={(e) => setBFrom(e.target.value)} />
                 </label>
                 <label className="form-field">
                   <span>{t('calendar.busyTo')}</span>
-                  <input type="time" name="busy-to" required value={bTo} onChange={(e) => setBTo(e.target.value)} />
+                  <input type="time" name="busy-to" step={300} required value={bTo} onChange={(e) => setBTo(e.target.value)} />
                 </label>
               </>
             )}

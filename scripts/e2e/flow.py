@@ -27,6 +27,23 @@ with sync_playwright() as pw:
     p.click('text=Test formularza'); p.wait_for_selector('form'); p.fill('input[name=title]','Test po edycji'); p.click('button[type=submit]'); p.wait_for_url('**/sessions')
     p.click('text=Test po edycji'); p.click('text=Usuń sesję'); p.click('text=Na pewno?'); p.wait_for_url('**/sessions')
     assert p.locator('text=Test po edycji').count()==0
+    # 2b. rename an own system on /systems; a campaign with a system fixes the system of its sessions
+    p.goto(BASE+'/systems'); p.wait_for_selector('.session-row')
+    p.click('.session-row:has-text("Wolsung") >> text=Zmień nazwę'); p.fill('input[name=system-name]','Wolsung 2e'); p.click('.session-row >> text=Zapisz')
+    expect(p.locator('.session-row strong:has-text("Wolsung 2e")')).to_have_count(1)
+    sid=p.evaluate("""async()=>{const r=await (await fetch('/api/systems')).json();return r.systems.find(x=>x.name==='Wolsung 2e').id}""")
+    p.evaluate("""async(sid)=>{const r=await fetch('/api/campaigns',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Test kampania',systemId:sid,status:'active',myRole:'gm',people:[]})});return r.status}""", sid)
+    cid=p.evaluate("""async()=>{const r=await (await fetch('/api/campaigns')).json();return r.campaigns.find(x=>x.name==='Test kampania').id}""")
+    p.goto(BASE+'/sessions/new?date=2026-09-27&campaign='+cid+'&back=/sessions'); p.wait_for_selector('form')
+    assert p.locator('select[name=system]').count()==0
+    expect(p.locator('.fixed-value')).to_have_text('Wolsung 2e')
+    assert p.locator('input[name=time]').get_attribute('step')=='300'
+    p.fill('input[name=title]','Test sesja kampanii'); p.click('button[type=submit]'); p.wait_for_url('**/sessions')
+    row=p.locator('.session-row:has-text("Test sesja kampanii")')
+    expect(row.locator('.session-sub .sub-campaign')).to_have_text('Test kampania')
+    expect(row.locator('.session-sub')).to_contain_text('Wolsung 2e')
+    p.screenshot(path='/tmp/chronomancer-shots/sessions-row.png')
+    p.evaluate("""async()=>{const q=await (await fetch('/api/sessions')).json();for(const x of q.sessions.filter(x=>x.title.startsWith('Test')))await fetch('/api/sessions/'+x.id,{method:'DELETE'});const c=await (await fetch('/api/campaigns')).json();for(const x of c.campaigns.filter(x=>x.name==='Test kampania'))await fetch('/api/campaigns/'+x.id+'?sessions=delete',{method:'DELETE'})}""")
     # 3. calendar: mark busy with hours
     p.goto(BASE+'/calendar?m=2026-12&d=2026-12-24'); p.wait_for_selector('.cal')
     p.click('text=+ Dodaj'); p.click('text=Zaznacz termin jako zajęty'); p.uncheck('input[name=whole-day]')

@@ -117,6 +117,9 @@ export function UserMenu() {
           <button type="button" role="menuitem" className="menu-item" onClick={() => go('/account')}>
             {t('menu.rename')}
           </button>
+          <button type="button" role="menuitem" className="menu-item" onClick={() => go('/systems')}>
+            {t('menu.systems')}
+          </button>
           <button type="button" role="menuitem" className="menu-item" onClick={() => go('/account?focus=password')}>
             {t('menu.password')}
           </button>

@@ -26,7 +26,10 @@ Chronomancer is a self-hosted diary of tabletop RPG sessions: the user keeps the
 - The statistics are computed on request from the user's played sessions; nothing is stored.
 - Someone else's data always answers 404, never 403. Everything that writes goes through the owner's checks in `diary.ts`.
 - Deleting an account removes the user's own data and renames the user in what is shared (`deleted user`).
-- A system is shared (the seed list) or the user's own (private); a system in use cannot be deleted.
+- A system is shared (the seed list) or the user's own (private); a system in use cannot be deleted. The user renames or deletes their own on `/systems` (`PUT`/`DELETE /api/systems/:id`); the shared list cannot be changed.
+- **A session of a campaign that has a system always has that system.** The effective system is `COALESCE(campaign.system_id, session.system_id)` (list, filters, statistics); the server forces it on create and update, changing the system of a campaign copies it to its sessions, and migration 3 repaired the rows made before. Only a one-shot or a session of a campaign without a system picks its own, and the form shows the campaign's system read-only.
+- Times are chosen in 5-minute steps (`step=300` on every time input); the server still accepts any `HH:MM`.
+- A row of a session list is always: date and time, the name (title, else the campaign, else *One-shot*), then one line: campaign (only when the session has a title of its own), system, duration, number of people.
 - The accent is a muted yellow: `--accent` and `--accent-text` in both colour sets. A colour goes in as a variable, never as a hex in a rule.
 - No inline scripts or styles (the CSP is `script-src 'self'`); the theme is `public/theme.js`.
 
