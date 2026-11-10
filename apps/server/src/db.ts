@@ -21,7 +21,7 @@ export interface UserRow {
   display_name: string;
 }
 
-/** The systems every account starts with (created_by NULL = shared). Users add their own, private ones. */
+/** Only what migration 2 inserted. Since migration 4 there is no shared list: every account keeps its own systems. */
 export const SEED_SYSTEMS = [
   'D&D 5e',
   'D&D 3.5e',
@@ -154,6 +154,27 @@ export const MIGRATIONS: string[] = [
   SET system_id = (SELECT c.system_id FROM campaigns c WHERE c.id = sessions_log.campaign_id)
   WHERE campaign_id IS NOT NULL
     AND (SELECT c.system_id FROM campaigns c WHERE c.id = sessions_log.campaign_id) IS NOT NULL;
+  `,
+  // No shared list of systems any more: every account has its own. Whoever used a system of the old shared list gets a copy of it
+  // (their own, so they can rename it), their campaigns and sessions are pointed at the copy and the shared rows are removed.
+  `
+  INSERT INTO systems (id, name, created_by)
+  SELECT lower(hex(randomblob(16))), sy.name, u.uid
+  FROM (
+    SELECT DISTINCT owner_id AS uid, system_id AS sid FROM campaigns WHERE system_id IN (SELECT id FROM systems WHERE created_by IS NULL)
+    UNION
+    SELECT DISTINCT owner_id AS uid, system_id AS sid FROM sessions_log WHERE system_id IN (SELECT id FROM systems WHERE created_by IS NULL)
+  ) u
+  JOIN systems sy ON sy.id = u.sid;
+  UPDATE campaigns SET system_id = (
+    SELECT n.id FROM systems n JOIN systems o ON o.name = n.name
+    WHERE o.id = campaigns.system_id AND o.created_by IS NULL AND n.created_by = campaigns.owner_id
+  ) WHERE system_id IN (SELECT id FROM systems WHERE created_by IS NULL);
+  UPDATE sessions_log SET system_id = (
+    SELECT n.id FROM systems n JOIN systems o ON o.name = n.name
+    WHERE o.id = sessions_log.system_id AND o.created_by IS NULL AND n.created_by = sessions_log.owner_id
+  ) WHERE system_id IN (SELECT id FROM systems WHERE created_by IS NULL);
+  DELETE FROM systems WHERE created_by IS NULL;
   `,
 ];
 

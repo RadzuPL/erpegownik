@@ -3,7 +3,7 @@ import { api, ApiError, type BusySlot, type SessionItem } from '../api';
 import { fmtDay, monthGrid, monthOf, monthTitle, shiftMonth, today, weekdayNames } from '../dates';
 import { useI18n } from '../i18n';
 import { Link, navigate, useQuery } from '../router';
-import { SessionRow, useFetch } from '../ui';
+import { SessionRow, sessionName, useFetch } from '../ui';
 
 const MAX_IN_CELL = 2;
 
@@ -124,7 +124,7 @@ export function Calendar() {
               {list.slice(0, MAX_IN_CELL).map((s) => (
                 <span key={s.id} className={`cal-item st-${s.status}`}>
                   {s.time ? `${s.time} ` : ''}
-                  {s.title || s.campaignName || t('sessions.oneShot')}
+                  {sessionName(s, t('sessions.oneShot'))}
                 </span>
               ))}
               {list.length > MAX_IN_CELL && <span className="cal-more">{t('calendar.more', { n: list.length - MAX_IN_CELL })}</span>}

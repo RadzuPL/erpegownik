@@ -1213,9 +1213,6 @@ table.data th {
   gap: 0 0.4rem;
   color: var(--muted);
 }
-.session-sub .sub-campaign {
-  color: var(--accent-text);
-}
 .session-sub .sep {
   opacity: 0.6;
 }

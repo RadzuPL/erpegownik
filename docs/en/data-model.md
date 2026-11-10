@@ -7,7 +7,7 @@ The overriding rule: **a participant is an account or a manual entry**. That mak
 ## Tables of stage 1
 
 - `users`, `sessions` (logins), `tokens`, `identities`: accounts, sign-in, activation, password reset, Google. As in Charmancer.
-- `systems`: `id`, `name`, `created_by` (NULL = a shared system, otherwise private to its author, who can rename and delete it).
+- `systems`: `id`, `name`, `created_by` (the owner of the system; every account has its own list, there is no shared one).
 - `campaigns`: `id`, `owner_id`, `name`, `system_id`, `description`, `status` (`active`, `paused`, `finished`), `visibility`, `created_at`.
 - `campaign_members`: `campaign_id`, `user_id` (NULL for a manual entry), `name` (for a manual entry), `role` (`player`, `gm`). The owner always has a row of their own.
 - `sessions_log`: a session. `id`, `owner_id`, `campaign_id` (NULL = a one-shot), `system_id` (when the campaign has a system, that one wins and is kept in step), `date`, `time`, `duration_min`, `status` (`planned`, `played`, `cancelled`), `title`, `description`, `visibility` (`private`, `link`, `friends`, `public`), `capacity` (NULL = no limit), `created_at`.

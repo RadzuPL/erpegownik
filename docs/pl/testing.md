@@ -33,7 +33,7 @@ CI uruchamia oba. Porażka pierwszego zatrzymuje wydanie, drugie tylko informuje
 
 ## Test dymny obrazu
 
-`scripts/smoke_test.sh <obraz>` uruchamia zbudowany obraz Dockera i puszcza na niego `scripts/smoke_test.mjs`: zdrowie i wersja, aplikacja webowa i jej nagłówki bezpieczeństwa, logowanie admina, wspólne systemy, kampania z sesjami i statystyki z nich, nowe konto czekające na aktywację, to że jeden użytkownik nie otworzy cudzej sesji, oraz usunięcie konta. Sprawdza też właściciela plików w `/data` i to, że kontener zrzuca uprawnienia. CI uruchamia go przy każdym pushu przed publikacją obrazu. Ręcznie, na **świeżej** instancji z wyłączoną pocztą (sprawdzenie statystyk zakłada pusty dziennik):
+`scripts/smoke_test.sh <obraz>` uruchamia zbudowany obraz Dockera i puszcza na niego `scripts/smoke_test.mjs`: zdrowie i wersja, aplikacja webowa i jej nagłówki bezpieczeństwa, logowanie admina, pusta lista własnych systemów nowego konta, kampania z sesjami i statystyki z nich, nowe konto czekające na aktywację, to że jeden użytkownik nie otworzy cudzej sesji, oraz usunięcie konta. Sprawdza też właściciela plików w `/data` i to, że kontener zrzuca uprawnienia. CI uruchamia go przy każdym pushu przed publikacją obrazu. Ręcznie, na **świeżej** instancji z wyłączoną pocztą (sprawdzenie statystyk zakłada pusty dziennik):
 
 ```
 node scripts/smoke_test.mjs <url> <e-mail admina> <hasło admina>

@@ -7,7 +7,7 @@ Zasada nadrzędna: **uczestnik to konto albo wpis ręczny**. Dzięki temu da si�
 ## Tabele etapu 1
 
 - `users`, `sessions` (logowania), `tokens`, `identities`: konta, logowanie, aktywacja, reset hasła, Google. Jak w Charmancerze.
-- `systems`: `id`, `name`, `created_by` (NULL = system wspólny, inaczej prywatny dla autora, który może go przemianować i usunąć).
+- `systems`: `id`, `name`, `created_by` (właściciel systemu; każde konto ma własną listę, wspólnej nie ma).
 - `campaigns`: `id`, `owner_id`, `name`, `system_id`, `description`, `status` (`active`, `paused`, `finished`), `visibility`, `created_at`.
 - `campaign_members`: `campaign_id`, `user_id` (NULL dla wpisu ręcznego), `name` (dla wpisu ręcznego), `role` (`player`, `gm`). Właściciel ma zawsze własny wiersz.
 - `sessions_log`: sesja. `id`, `owner_id`, `campaign_id` (NULL = sesja jednorazowa), `system_id` (gdy kampania ma system, wygrywa jej system i jest z nim zsynchronizowany), `date`, `time`, `duration_min`, `status` (`planned`, `played`, `cancelled`), `title`, `description`, `visibility` (`private`, `link`, `friends`, `public`), `capacity` (NULL = bez limitu), `created_at`.

@@ -62,13 +62,16 @@ describe('systems', () => {
     c = await app.user('systems@example.com');
   });
 
-  it('starts with the shared list and adds private systems', async () => {
+  it('starts with an empty list of your own systems', async () => {
     const list = await c.get('/api/systems');
-    assert.ok(list.json.systems.some((s: { name: string; mine: boolean }) => s.name === 'D&D 5e' && !s.mine));
+    assert.deepEqual(list.json.systems, []);
     const mine = await c.post('/api/systems', { name: 'Moja gra' });
     assert.equal(mine.status, 201);
-    assert.equal((await c.post('/api/systems', { name: 'moja gra' })).status, 409);
-    assert.equal((await c.post('/api/systems', { name: 'd&d 5e' })).status, 409);
+    assert.equal((await c.post('/api/systems', { name: 'moja gra' })).status, 409, 'a name is taken only among your own');
+    // somebody else may have a system of the same name: the lists are separate
+    const other = await app.user('systems-same-name@example.com');
+    assert.equal((await other.post('/api/systems', { name: 'Moja gra' })).status, 201);
+    assert.equal((await other.get('/api/systems')).json.systems.length, 1);
   });
 
   it('keeps a private system private', async () => {
@@ -87,31 +90,34 @@ describe('systems', () => {
     assert.equal(del.status, 409);
   });
 
-  it('renames a private system, but not a shared one or a name that is taken', async () => {
+  it('renames a system of yours, but not a name that is taken or somebody else\'s', async () => {
     const sys = await c.post('/api/systems', { name: 'Pomyłka' });
     const id = sys.json.system.id;
     assert.equal((await c.put(`/api/systems/${id}`, { name: 'Poprawka' })).json.system.name, 'Poprawka');
     assert.ok((await c.get('/api/systems')).json.systems.some((x: { name: string }) => x.name === 'Poprawka'));
-    assert.equal((await c.put(`/api/systems/${id}`, { name: 'Zew Cthulhu 7e' })).status, 409, 'a shared name');
+    await c.post('/api/systems', { name: 'Zajęta' });
+    assert.equal((await c.put(`/api/systems/${id}`, { name: 'zajęta' })).status, 409, 'a name of another of your systems');
     assert.equal((await c.put(`/api/systems/${id}`, { name: '  ' })).status, 400);
-    assert.equal((await c.put('/api/systems/seed-1', { name: 'Zmiana' })).status, 404, 'the shared list is not theirs');
+    assert.equal((await c.put('/api/systems/nie-ma-takiego', { name: 'Zmiana' })).status, 404);
     const other = await app.user('systems-other@example.com');
     assert.equal((await other.put(`/api/systems/${id}`, { name: 'Cudze' })).status, 404);
   });
 });
 
 describe('campaigns and sessions', () => {
+  const sys: Record<string, string> = {};
   let c: Client;
   let other: Client;
   before(async () => {
     c = await app.user('diary@example.com');
     other = await app.user('diary-other@example.com');
+    for (const name of ['Zew Cthulhu 7e', 'D&D 3.5e', 'Pathfinder 2e', 'D&D 5e']) sys[name] = (await c.post('/api/systems', { name })).json.system.id;
   });
 
   it('records a campaign with people typed in by hand', async () => {
     const r = await c.post('/api/campaigns', {
       name: 'Druga',
-      systemId: 'seed-4',
+      systemId: sys['Zew Cthulhu 7e']!,
       myRole: 'player',
       description: 'Zew Cthulhu',
       people: [
@@ -126,7 +132,7 @@ describe('campaigns and sessions', () => {
   });
 
   it('gives a session the system and the role of its campaign', async () => {
-    const camp = await c.post('/api/campaigns', { name: 'Radolf', systemId: 'seed-2', myRole: 'gm' });
+    const camp = await c.post('/api/campaigns', { name: 'Radolf', systemId: sys['D&D 3.5e']!, myRole: 'gm' });
     const s = await c.post('/api/sessions', { campaignId: camp.json.campaign.id, date: '2026-02-14', time: '18:00', durationMin: 240, status: 'played' });
     assert.equal(s.status, 201);
     assert.equal(s.json.session.systemName, 'D&D 3.5e');
@@ -136,18 +142,18 @@ describe('campaigns and sessions', () => {
 
   it('keeps the system of a session in step with its campaign', async () => {
     const camp = (await c.post('/api/campaigns', { name: 'Bez systemu' })).json.campaign;
-    const s = (await c.post('/api/sessions', { campaignId: camp.id, date: '2026-03-01', systemId: 'seed-3' })).json.session;
+    const s = (await c.post('/api/sessions', { campaignId: camp.id, date: '2026-03-01', systemId: sys['Pathfinder 2e']! })).json.session;
     assert.equal(s.systemName, 'Pathfinder 2e', 'a campaign with no system leaves the choice to the session');
     // the campaign gets a system: its sessions follow, whatever they had
-    await c.put(`/api/campaigns/${camp.id}`, { name: 'Bez systemu', systemId: 'seed-4', myRole: 'player', status: 'active' });
+    await c.put(`/api/campaigns/${camp.id}`, { name: 'Bez systemu', systemId: sys['Zew Cthulhu 7e']!, myRole: 'player', status: 'active' });
     assert.equal((await c.get(`/api/sessions/${s.id}`)).json.session.systemName, 'Zew Cthulhu 7e');
     // a system sent with a session of such a campaign is ignored, on a new one and on a change
-    const other = (await c.post('/api/sessions', { campaignId: camp.id, date: '2026-03-08', systemId: 'seed-1' })).json.session;
+    const other = (await c.post('/api/sessions', { campaignId: camp.id, date: '2026-03-08', systemId: sys['D&D 5e']! })).json.session;
     assert.equal(other.systemName, 'Zew Cthulhu 7e');
-    const put = await c.put(`/api/sessions/${other.id}`, { campaignId: camp.id, date: '2026-03-08', systemId: 'seed-1', status: 'planned' });
+    const put = await c.put(`/api/sessions/${other.id}`, { campaignId: camp.id, date: '2026-03-08', systemId: sys['D&D 5e']!, status: 'planned' });
     assert.equal(put.json.session.systemName, 'Zew Cthulhu 7e');
     // the list can be filtered by it
-    const list = (await c.get('/api/sessions?system=seed-4')).json.sessions;
+    const list = (await c.get(`/api/sessions?system=${sys['Zew Cthulhu 7e']}`)).json.sessions;
     assert.ok(list.some((x: { id: string }) => x.id === other.id));
   });
 

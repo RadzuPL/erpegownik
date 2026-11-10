@@ -10,7 +10,7 @@ Chronomancer is a self-hosted diary of tabletop RPG sessions: the user keeps the
 
 | What | Where |
 |---|---|
-| Database, migrations (append only), seed list of systems | `apps/server/src/db.ts` |
+| Database, migrations (append only) | `apps/server/src/db.ts` |
 | Routes: diary (systems, campaigns, sessions) | `apps/server/src/routes/diary.ts` |
 | Routes: busy times, statistics | `apps/server/src/routes/calendar.ts`, `stats.ts` |
 | Accounts, deletion of an account, Google | `apps/server/src/routes/auth.ts`, `google.ts` |
@@ -26,10 +26,10 @@ Chronomancer is a self-hosted diary of tabletop RPG sessions: the user keeps the
 - The statistics are computed on request from the user's played sessions; nothing is stored.
 - Someone else's data always answers 404, never 403. Everything that writes goes through the owner's checks in `diary.ts`.
 - Deleting an account removes the user's own data and renames the user in what is shared (`deleted user`).
-- A system is shared (the seed list) or the user's own (private); a system in use cannot be deleted. The user renames or deletes their own on `/systems` (`PUT`/`DELETE /api/systems/:id`); the shared list cannot be changed.
+- **Every account has its own list of systems** (`systems.created_by`); there is no shared list. A new account starts with none and adds systems while creating a campaign or a session, or on `/systems`, where they can also be renamed and deleted (`POST`/`PUT`/`DELETE /api/systems`); a system in use cannot be deleted. Names are unique within one list, case-insensitive; two users may both have "D&D 5e". Migration 4 removed the starting list: whoever used one of its systems got their own copy. A canonical key to link a system with a Charmancer template can be added later as a nullable column, with no change for existing data.
 - **A session of a campaign that has a system always has that system.** The effective system is `COALESCE(campaign.system_id, session.system_id)` (list, filters, statistics); the server forces it on create and update, changing the system of a campaign copies it to its sessions, and migration 3 repaired the rows made before. Only a one-shot or a session of a campaign without a system picks its own, and the form shows the campaign's system read-only.
 - Times are chosen in 5-minute steps (`step=300` on every time input); the server still accepts any `HH:MM`.
-- A row of a session list is always: date and time, the name (title, else the campaign, else *One-shot*), then one line: campaign (only when the session has a title of its own), system, duration, number of people.
+- A session is named **"Campaign: Session"** everywhere (`sessionName` in `ui.tsx`: lists, calendar cells); with no title only the campaign, a one-shot only its title, else *One-shot*. The line under the name is system, duration, number of people.
 - The accent is a muted yellow: `--accent` and `--accent-text` in both colour sets. A colour goes in as a variable, never as a hex in a rule.
 - No inline scripts or styles (the CSP is `script-src 'self'`); the theme is `public/theme.js`.
 

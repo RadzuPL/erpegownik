@@ -14,8 +14,10 @@ after(async () => {
 
 describe('yearly statistics', () => {
   before(async () => {
-    const druga = await c.post('/api/campaigns', { name: 'Druga', systemId: 'seed-4', myRole: 'player' });
-    const radolf = await c.post('/api/campaigns', { name: 'Radolf', systemId: 'seed-2', myRole: 'gm' });
+    const mk = async (name: string): Promise<string> => (await c.post('/api/systems', { name })).json.system.id;
+    const [cthulhu, dnd35, dnd5] = [await mk('Zew Cthulhu 7e'), await mk('D&D 3.5e'), await mk('D&D 5e')];
+    const druga = await c.post('/api/campaigns', { name: 'Druga', systemId: cthulhu, myRole: 'player' });
+    const radolf = await c.post('/api/campaigns', { name: 'Radolf', systemId: dnd35, myRole: 'gm' });
     const d = druga.json.campaign.id;
     const r = radolf.json.campaign.id;
     const play = (body: Record<string, unknown>) => c.post('/api/sessions', { status: 'played', ...body });
@@ -24,7 +26,7 @@ describe('yearly statistics', () => {
     await play({ campaignId: d, date: '2026-02-14', durationMin: 180, people: [{ name: 'Marek', role: 'gm' }, { name: 'Kasia', role: 'player' }] });
     await play({ campaignId: d, date: '2026-03-14' });
     await play({ campaignId: r, date: '2026-03-21', durationMin: 120 });
-    await play({ campaignId: null, systemId: 'seed-1', date: '2026-12-31', durationMin: 60 });
+    await play({ campaignId: null, systemId: dnd5, date: '2026-12-31', durationMin: 60 });
     // Druga also ran in 2025 (counts for its all-time length, not for 2026)
     await play({ campaignId: d, date: '2025-11-02' });
     // not played: never counted as played

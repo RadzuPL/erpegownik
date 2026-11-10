@@ -64,8 +64,6 @@ export interface Person {
 export interface SystemInfo {
   id: string;
   name: string;
-  /** True for a system the user added (private); false for the shared list. */
-  mine: boolean;
 }
 
 export interface SessionItem {

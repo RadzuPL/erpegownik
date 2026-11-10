@@ -33,7 +33,7 @@ CI runs both. A failure of the first stops the release, the second only informs 
 
 ## Smoke test of the image
 
-`scripts/smoke_test.sh <image>` starts the built Docker image and runs `scripts/smoke_test.mjs` against it: health and version, the web app and its security headers, an admin login, the shared systems, a campaign with sessions and the statistics from them, a new account waiting for activation, that one user cannot open another's session, and deleting an account. It also checks file ownership in `/data` and that the container drops privileges. CI runs it on every push before the image is published. By hand, against a **fresh** instance with e-mail off (the statistics check expects an empty diary):
+`scripts/smoke_test.sh <image>` starts the built Docker image and runs `scripts/smoke_test.mjs` against it: health and version, the web app and its security headers, an admin login, an empty list of systems for a new account, a campaign with sessions and the statistics from them, a new account waiting for activation, that one user cannot open another's session, and deleting an account. It also checks file ownership in `/data` and that the container drops privileges. CI runs it on every push before the image is published. By hand, against a **fresh** instance with e-mail off (the statistics check expects an empty diary):
 
 ```
 node scripts/smoke_test.mjs <url> <admin e-mail> <admin password>

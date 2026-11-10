@@ -10,10 +10,10 @@ with sync_playwright() as pw:
     p.on('console', lambda m: errs.append(m.text) if m.type=='error' and 'Failed to load resource' not in m.text else None)
     p.goto(BASE+'/login'); p.fill('input[name=email]',EMAIL); p.fill('input[name=password]',PW); p.click('button[type=submit]'); p.wait_for_selector('.nav')
     p.evaluate("""async()=>{const q=await (await fetch('/api/sessions')).json();for(const x of q.sessions.filter(x=>x.title.startsWith('Test')))await fetch('/api/sessions/'+x.id,{method:'DELETE'})}""")
-    p.evaluate("""async()=>{const r=await (await fetch('/api/systems')).json();for(const x of r.systems.filter(x=>x.mine))await fetch('/api/systems/'+x.id,{method:'DELETE'})}""")
+    p.evaluate("""async()=>{const r=await (await fetch('/api/systems')).json();for(const x of r.systems.filter(x=>x.name==='Wolsung'||x.name==='Wolsung 2e'))await fetch('/api/systems/'+x.id,{method:'DELETE'})}""")
     # 1. add a session through the form with a custom system
     p.goto(BASE+'/sessions/new?date=2026-09-26&back=/sessions'); p.wait_for_selector('form')
-    p.click('text=Dodaj własny system'); p.fill('input[name=new-system]','Wolsung'); p.click('.system-select button.primary')
+    p.click('text=Dodaj system'); p.fill('input[name=new-system]','Wolsung'); p.click('.system-select button.primary')
     expect(p.locator('select[name=system] option:checked')).to_have_text('Wolsung')
     p.fill('input[name=hours]','3,5'); p.fill('input[name=title]','Test formularza')
     p.click('text=Dodaj osobę'); p.fill('input[name=person-0]','Basia')
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     assert p.locator('input[name=time]').get_attribute('step')=='300'
     p.fill('input[name=title]','Test sesja kampanii'); p.click('button[type=submit]'); p.wait_for_url('**/sessions')
     row=p.locator('.session-row:has-text("Test sesja kampanii")')
-    expect(row.locator('.session-sub .sub-campaign')).to_have_text('Test kampania')
+    expect(row.locator('strong')).to_have_text('Test kampania: Test sesja kampanii')
     expect(row.locator('.session-sub')).to_contain_text('Wolsung 2e')
     p.screenshot(path='/tmp/chronomancer-shots/sessions-row.png')
     p.evaluate("""async()=>{const q=await (await fetch('/api/sessions')).json();for(const x of q.sessions.filter(x=>x.title.startsWith('Test')))await fetch('/api/sessions/'+x.id,{method:'DELETE'});const c=await (await fetch('/api/campaigns')).json();for(const x of c.campaigns.filter(x=>x.name==='Test kampania'))await fetch('/api/campaigns/'+x.id+'?sessions=delete',{method:'DELETE'})}""")

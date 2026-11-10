@@ -90,10 +90,9 @@ await step('admin logs in', async () => {
   assert.equal((await admin.req('GET', '/api/auth/me')).json.user.email, adminEmail.toLowerCase());
 });
 
-await step('the shared list of systems is there', async () => {
-  const s = (await admin.req('GET', '/api/systems')).json.systems;
-  assert.ok(s.length >= 12);
-  assert.ok(s.some((x) => x.name === 'Zew Cthulhu 7e' && x.mine === false));
+await step('a new account has no systems and adds its own', async () => {
+  assert.deepEqual((await admin.req('GET', '/api/systems')).json.systems, []);
+  assert.equal((await admin.req('POST', '/api/systems', { name: 'Zew Cthulhu 7e' })).status, 201);
 });
 
 await step('the diary: a campaign, sessions, a busy day and the statistics', async () => {

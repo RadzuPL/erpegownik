@@ -66,22 +66,18 @@ export function registerDiaryRoutes(r: Router, app: App) {
 
   // ---------- systems ----------
 
-  /** A system the user may use: a shared one or one of their own. */
+  /** A system the user may use: one of their own (there is no shared list). */
   const systemUsable = (user: UserRow, id: string | null): string | null => {
     if (id === null) return null;
-    const row = one<{ id: string }>(app.db, 'SELECT id FROM systems WHERE id = ? AND (created_by IS NULL OR created_by = ?)', id, user.id);
+    const row = one<{ id: string }>(app.db, 'SELECT id FROM systems WHERE id = ? AND created_by = ?', id, user.id);
     if (!row) throw new HttpError(400, 'invalid_system');
     return row.id;
   };
 
   r.add('GET', '/api/systems', (ctx) => {
     const user = requireUser(app, ctx);
-    const rows = all<{ id: string; name: string; created_by: string | null }>(
-      app.db,
-      'SELECT id, name, created_by FROM systems WHERE created_by IS NULL OR created_by = ? ORDER BY name COLLATE NOCASE',
-      user.id,
-    );
-    ctx.json(200, { systems: rows.map((s) => ({ id: s.id, name: s.name, mine: s.created_by !== null })) });
+    const rows = all<{ id: string; name: string }>(app.db, 'SELECT id, name FROM systems WHERE created_by = ? ORDER BY name COLLATE NOCASE', user.id);
+    ctx.json(200, { systems: rows });
   });
 
   r.add('POST', '/api/systems', (ctx) => {
@@ -89,34 +85,28 @@ export function registerDiaryRoutes(r: Router, app: App) {
     write(user);
     const name = readText(ctx.object()['name'], 60, 'invalid_name', { required: true });
     if (count('SELECT COUNT(*) AS n FROM systems WHERE created_by = ?', user.id) >= MAX.systems) throw new HttpError(409, 'too_many');
-    const clash = one(
-      app.db,
-      'SELECT 1 AS x FROM systems WHERE name = ? COLLATE NOCASE AND (created_by IS NULL OR created_by = ?)',
-      name,
-      user.id,
-    );
+    const clash = one(app.db, 'SELECT 1 AS x FROM systems WHERE name = ? COLLATE NOCASE AND created_by = ?', name, user.id);
     if (clash) throw new HttpError(409, 'name_taken');
     const id = randomUUID();
     run(app.db, 'INSERT INTO systems (id, name, created_by) VALUES (?, ?, ?)', id, name, user.id);
-    ctx.json(201, { system: { id, name, mine: true } });
+    ctx.json(201, { system: { id, name } });
   });
 
   r.add('PUT', '/api/systems/:id', (ctx) => {
     const user = requireUser(app, ctx);
     write(user);
     const id = ctx.params['id'] ?? '';
-    // only the user's own systems can be renamed; the shared list is not theirs
     const row = one<{ id: string }>(app.db, 'SELECT id FROM systems WHERE id = ? AND created_by = ?', id, user.id);
     if (!row) throw new HttpError(404, 'not_found');
     const name = readText(ctx.object()['name'], 60, 'invalid_name', { required: true });
     const taken = one<{ x: number }>(
       app.db,
-      'SELECT 1 AS x FROM systems WHERE name = ? COLLATE NOCASE AND id <> ? AND (created_by IS NULL OR created_by = ?)',
+      'SELECT 1 AS x FROM systems WHERE name = ? COLLATE NOCASE AND id <> ? AND created_by = ?',
       name, id, user.id,
     );
     if (taken) throw new HttpError(409, 'name_taken');
     run(app.db, 'UPDATE systems SET name = ? WHERE id = ?', name, id);
-    ctx.json(200, { system: { id, name, mine: true } });
+    ctx.json(200, { system: { id, name } });
   });
 
   r.add('DELETE', '/api/systems/:id', (ctx) => {

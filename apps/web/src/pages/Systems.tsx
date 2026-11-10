@@ -4,14 +4,14 @@ import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { DangerButton } from '../ui';
 
-/** The systems the user added: rename or delete. The shared list is not theirs and does not show here. */
+/** The user's own systems: rename or delete. There is no shared list. */
 export function Systems() {
   const { t, err } = useI18n();
   const { systems, reloadSystems } = useAuth();
-  const mine = systems.filter((s) => s.mine);
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [fresh, setFresh] = useState('');
 
   async function save(id: string) {
     setError(null);
@@ -19,6 +19,17 @@ export function Systems() {
       await api('PUT', `/api/systems/${id}`, { name });
       await reloadSystems();
       setEditing(null);
+    } catch (e) {
+      setError(err(e instanceof ApiError ? e.code : 'default'));
+    }
+  }
+
+  async function add() {
+    setError(null);
+    try {
+      await api('POST', '/api/systems', { name: fresh });
+      await reloadSystems();
+      setFresh('');
     } catch (e) {
       setError(err(e instanceof ApiError ? e.code : 'default'));
     }
@@ -40,10 +51,22 @@ export function Systems() {
         <h1>{t('systems.title')}</h1>
       </div>
       <p className="muted">{t('systems.hint')}</p>
+      <form
+        className="btn-row inline"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void add();
+        }}
+      >
+        <input type="text" name="new-system" maxLength={60} placeholder={t('session.systemPlaceholder')} aria-label={t('session.systemPlaceholder')} value={fresh} onChange={(e) => setFresh(e.target.value)} />
+        <button type="submit" className="btn primary sm" disabled={fresh.trim() === ''}>
+          {t('session.addSystem')}
+        </button>
+      </form>
       {error && <p className="msg error" role="alert">{error}</p>}
-      {mine.length === 0 && <p className="muted">{t('systems.empty')}</p>}
+      {systems.length === 0 && <p className="muted">{t('systems.empty')}</p>}
       <ul className="session-list">
-        {mine.map((s) => (
+        {systems.map((s) => (
           <li key={s.id} className="session-row">
             {editing === s.id ? (
               <form

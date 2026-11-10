@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { MIGRATIONS, openDb, SEED_SYSTEMS } from '../src/db';
+import { MIGRATIONS, openDb } from '../src/db';
 
 describe('migrations', () => {
   it('build the database from nothing and are idempotent', () => {
@@ -15,8 +15,8 @@ describe('migrations', () => {
       const db = openDb(file);
       const v = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
       assert.equal(v, MIGRATIONS.length);
-      const n = (db.prepare('SELECT COUNT(*) AS n FROM systems WHERE created_by IS NULL').get() as { n: number }).n;
-      assert.equal(n, SEED_SYSTEMS.length);
+      const n = (db.prepare('SELECT COUNT(*) AS n FROM systems').get() as { n: number }).n;
+      assert.equal(n, 0, 'no shared list: a new database has no systems');
       db.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -38,5 +38,33 @@ describe('migrations', () => {
     db.exec(`DELETE FROM users WHERE id = 'a'`);
     assert.equal((db.prepare('SELECT COUNT(*) AS n FROM sessions_log').get() as { n: number }).n, 0);
     assert.equal((db.prepare('SELECT COUNT(*) AS n FROM session_participants').get() as { n: number }).n, 0);
+  });
+
+  it('give everyone who used the old shared list a copy of the system, and remove the list', () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec('PRAGMA foreign_keys = ON');
+    for (const m of MIGRATIONS.slice(0, 3)) db.exec(m);
+    const now = new Date().toISOString();
+    db.exec(`INSERT INTO users (id, email, password_hash, created_at) VALUES ('a', 'a@x.pl', 'h', '${now}'), ('b', 'b@x.pl', 'h', '${now}'), ('c', 'c@x.pl', 'h', '${now}')`);
+    db.exec(`INSERT INTO systems (id, name, created_by) VALUES ('own-a', 'Moja gra', 'a')`);
+    db.exec(`INSERT INTO campaigns (id, owner_id, name, system_id, created_at) VALUES ('ca', 'a', 'Druga', 'seed-4', '${now}'), ('cb', 'b', 'Inna', 'seed-4', '${now}')`);
+    db.exec(`INSERT INTO sessions_log (id, owner_id, campaign_id, system_id, date, created_at, updated_at) VALUES
+      ('s1', 'a', 'ca', 'seed-4', '2026-01-01', '${now}', '${now}'), ('s2', 'a', NULL, 'seed-1', '2026-01-02', '${now}', '${now}'),
+      ('s3', 'b', NULL, 'own-a', '2026-01-03', '${now}', '${now}'), ('s4', 'c', NULL, NULL, '2026-01-04', '${now}', '${now}')`);
+    db.exec(MIGRATIONS[3]!);
+    const q = (sql: string) => db.prepare(sql).all() as Record<string, string | null>[];
+    assert.equal((q('SELECT 1 FROM systems WHERE created_by IS NULL')).length, 0, 'the shared rows are gone');
+    const mine = (u: string) => q(`SELECT id, name FROM systems WHERE created_by = '${u}' ORDER BY name`);
+    assert.deepEqual(mine('a').map((x) => x.name), ['D&D 5e', 'Moja gra', 'Zew Cthulhu 7e']);
+    assert.deepEqual(mine('b').map((x) => x.name), ['Zew Cthulhu 7e']);
+    assert.deepEqual(mine('c'), [], 'someone who used none gets none');
+    const cz = (u: string) => mine(u).find((x) => x.name === 'Zew Cthulhu 7e')!.id;
+    assert.notEqual(cz('a'), cz('b'), 'each owner has a copy of their own');
+    assert.equal(q(`SELECT system_id FROM campaigns WHERE id = 'ca'`)[0]!['system_id'], cz('a'));
+    assert.equal(q(`SELECT system_id FROM campaigns WHERE id = 'cb'`)[0]!['system_id'], cz('b'));
+    assert.equal(q(`SELECT system_id FROM sessions_log WHERE id = 's1'`)[0]!['system_id'], cz('a'));
+    assert.equal(q(`SELECT system_id FROM sessions_log WHERE id = 's2'`)[0]!['system_id'], mine('a').find((x) => x.name === 'D&D 5e')!.id);
+    assert.equal(q(`SELECT system_id FROM sessions_log WHERE id = 's3'`)[0]!['system_id'], 'own-a', 'own systems are left alone');
+    assert.equal(q(`SELECT system_id FROM sessions_log WHERE id = 's4'`)[0]!['system_id'], null);
   });
 });

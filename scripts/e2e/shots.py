@@ -35,11 +35,12 @@ with sync_playwright() as pw:
     page.screenshot(path=f'{OUT}/01-home-empty.png')
 
     # --- seed ---
-    cz = call(page, 'POST', '/api/campaigns', {'name': 'Maski Nyarlathotepa', 'systemId': 'seed-4', 'status': 'active', 'myRole': 'gm', 'people': [{'name': 'Ola', 'role': 'player'}, {'name': 'Kuba', 'role': 'player'}, {'name': 'Marta', 'role': 'player'}]})
+    sysid = {n: call(page, 'POST', '/api/systems', {'name': n})['body']['system']['id'] for n in ['Zew Cthulhu 7e', 'D&D 5e', 'Mag: Wstąpienie', 'Fate']}
+    cz = call(page, 'POST', '/api/campaigns', {'name': 'Maski Nyarlathotepa', 'systemId': sysid['Zew Cthulhu 7e'], 'status': 'active', 'myRole': 'gm', 'people': [{'name': 'Ola', 'role': 'player'}, {'name': 'Kuba', 'role': 'player'}, {'name': 'Marta', 'role': 'player'}]})
     assert cz['status'] == 201, cz
     cz = cz['body']['campaign']['id']
-    dnd = call(page, 'POST', '/api/campaigns', {'name': 'Zaginiona kopalnia', 'systemId': 'seed-1', 'myRole': 'player', 'people': [{'name': 'Wojtek', 'role': 'gm'}, {'name': 'Ola', 'role': 'player'}]})['body']['campaign']['id']
-    mage = call(page, 'POST', '/api/campaigns', {'name': 'Zakon Świtu', 'systemId': 'seed-5', 'myRole': 'gm', 'status': 'paused', 'people': [{'name': 'Kuba', 'role': 'player'}]})['body']['campaign']['id']
+    dnd = call(page, 'POST', '/api/campaigns', {'name': 'Zaginiona kopalnia', 'systemId': sysid['D&D 5e'], 'myRole': 'player', 'people': [{'name': 'Wojtek', 'role': 'gm'}, {'name': 'Ola', 'role': 'player'}]})['body']['campaign']['id']
+    mage = call(page, 'POST', '/api/campaigns', {'name': 'Zakon Świtu', 'systemId': sysid['Mag: Wstąpienie'], 'myRole': 'gm', 'status': 'paused', 'people': [{'name': 'Kuba', 'role': 'player'}]})['body']['campaign']['id']
     plan = [
         (cz, ['2026-01-10', '2026-01-24', '2026-02-14', '2026-03-14', '2026-03-28', '2026-04-11', '2026-05-09', '2026-06-13', '2026-09-12', '2026-10-10']),
         (dnd, ['2026-02-05', '2026-02-19', '2026-03-05', '2026-04-02', '2026-06-18', '2026-07-02', '2026-08-06']),
@@ -50,8 +51,8 @@ with sync_playwright() as pw:
             r = call(page, 'POST', '/api/sessions', {'campaignId': cid, 'date': d, 'time': '18:00', 'durationMin': random.choice([180, 240, 270, 300]) if i % 4 else None, 'status': 'played', 'title': f'Sesja {i+1}'})
             assert r['status'] == 201, r
     # one-shots
-    call(page, 'POST', '/api/sessions', {'date': '2026-08-22', 'status': 'played', 'systemId': 'seed-12', 'title': 'Fate na konwencie', 'durationMin': 240, 'myRole': 'player', 'people': [{'name': 'Ola', 'role': 'player'}]})
-    call(page, 'POST', '/api/sessions', {'date': '2026-12-05', 'time': '17:30', 'status': 'planned', 'systemId': 'seed-4', 'title': 'Jednorazówka: Dom na wzgórzu', 'myRole': 'gm', 'capacity': 5})
+    call(page, 'POST', '/api/sessions', {'date': '2026-08-22', 'status': 'played', 'systemId': sysid['Fate'], 'title': 'Fate na konwencie', 'durationMin': 240, 'myRole': 'player', 'people': [{'name': 'Ola', 'role': 'player'}]})
+    call(page, 'POST', '/api/sessions', {'date': '2026-12-05', 'time': '17:30', 'status': 'planned', 'systemId': sysid['Zew Cthulhu 7e'], 'title': 'Jednorazówka: Dom na wzgórzu', 'myRole': 'gm', 'capacity': 5})
     # overdue and upcoming
     call(page, 'POST', '/api/sessions', {'campaignId': cz, 'date': '2026-11-07', 'time': '19:00', 'status': 'planned', 'title': 'Sesja po terminie'})
     call(page, 'POST', '/api/sessions', {'campaignId': cz, 'date': '2026-11-14', 'time': '18:00', 'status': 'planned', 'title': 'Sesja 11'})

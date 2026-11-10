@@ -6,7 +6,7 @@ Kolejność: najpierw rzecz, która działa przy jednym użytkowniku i od razu d
 
 - Konta: e-mail z hasłem (aktywacja linkiem albo przez administratora), Google OAuth, reset hasła, zmiana nazwy i hasła.
 - **Usuwanie konta** (z potwierdzeniem hasłem lub e-mailem).
-- Lista systemów RPG: wspólna, z początkową listą, plus własne systemy użytkownika (prywatne, zmiana nazwy i usuwanie na stronie *Moje systemy*). Sesja kampanii dostaje jej system.
+- Każde konto ma własną listę systemów RPG (na początku pusta; dodawanie przy kampanii lub sesji, zmiana nazwy i usuwanie na stronie *Moje systemy*). Sesja kampanii dostaje jej system.
 - Kampanie (jako gracz albo MG): system, MG, opis, status, uczestnicy wpisani ręcznie.
 - Sesje: z kampanią albo bez, data, godzina, czas trwania, system, uczestnicy (ręcznie), status, opis. Dopisywanie wstecz.
 - Kalendarz miesięczny z „+": nowa sesja albo zajęty termin.

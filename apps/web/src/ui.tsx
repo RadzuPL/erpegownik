@@ -54,10 +54,16 @@ export function RoleBadge({ role }: { role: PersonRole }) {
   return <span className={`badge ${role}`}>{t(`role.${role}` as TKey)}</span>;
 }
 
+/** What a session is called everywhere: "Campaign: Session", only the campaign when the session has no title, only the title for a one-shot. */
+export function sessionName(s: { title: string; campaignName: string | null }, oneShot: string): string {
+  if (s.campaignName && s.title) return `${s.campaignName}: ${s.title}`;
+  return s.campaignName || s.title || oneShot;
+}
+
 /** One session in a list: the date and time, what it was, the system, the role and the status. */
 export function SessionRow({ s, back, actions }: { s: SessionItem; back: string; actions?: ReactNode }) {
   const { t, lang } = useI18n();
-  const name = s.title || s.campaignName || t('sessions.oneShot');
+  const name = sessionName(s, t('sessions.oneShot'));
   return (
     <li className={`session-row st-${s.status}`}>
       <Link to={`/sessions/${s.id}?back=${encodeURIComponent(back)}`} className="session-main">
@@ -68,7 +74,6 @@ export function SessionRow({ s, back, actions }: { s: SessionItem; back: string;
         <strong>{name}</strong>
         <span className="session-sub small">
           {[
-            s.title && s.campaignName ? <span key="c" className="sub-campaign">{s.campaignName}</span> : null,
             s.systemName ? <span key="s">{s.systemName}</span> : null,
             s.durationMin !== null ? <span key="d">{fmtDuration(s.durationMin)}</span> : null,
             s.people.length > 0 ? <span key="p">{t('sessions.people', { n: s.people.length + 1 })}</span> : null,
@@ -153,7 +158,7 @@ export function PeopleEditor(props: { value: Person[]; onChange(v: Person[]): vo
   );
 }
 
-/** A picker of the shared systems and the user's own, with a small form to add one more of their own. */
+/** A picker of the user's own systems, with a small form to add one more. */
 export function SystemSelect(props: { value: string; onChange(id: string): void; emptyLabel: string; name?: string }) {
   const { t, err } = useI18n();
   const { systems, reloadSystems } = useAuth();
@@ -189,7 +194,7 @@ export function SystemSelect(props: { value: string; onChange(id: string): void;
           {t('session.addSystem')}
         </button>
       </div>
-      {systems.some((s) => s.mine) && (
+      {systems.length > 0 && (
         <p className="muted small">
           <a href="/systems" target="_blank" rel="noopener">
             {t('session.manageSystems')}
