@@ -1,0 +1,76 @@
+import { chownSync, mkdirSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { createApp } from './app';
+import { ensureAdmin, hasActiveAdmin } from './bootstrap';
+import { loadConfig, type Config } from './config';
+import { openDb } from './db';
+import { createGoogle } from './google';
+import { ConsoleMailer, SmtpMailer } from './mailer';
+import { purgeExpired } from './routes/auth';
+
+/**
+ * When started as root (the default in Docker) the data directory is handed over to PUID:PGID and the process
+ * drops privileges. Defaults match Unraid's "nobody:users" (99:100). PUID=0 keeps running as root.
+ */
+function dropPrivileges(config: Config) {
+  mkdirSync(config.dataDir, { recursive: true });
+  if (typeof process.getuid !== 'function' || process.getuid() !== 0) return;
+  const uid = Number(process.env.PUID ?? 99);
+  const gid = Number(process.env.PGID ?? 100);
+  if (!Number.isInteger(uid) || !Number.isInteger(gid)) throw new Error('PUID and PGID must be numbers');
+  if (uid === 0) {
+    console.warn('[chronomancer] running as root (PUID=0)');
+    return;
+  }
+  chownSync(config.dataDir, uid, gid);
+  for (const f of readdirSync(config.dataDir)) chownSync(join(config.dataDir, f), uid, gid);
+  process.setgroups?.([gid]);
+  process.setgid?.(gid);
+  process.setuid?.(uid);
+}
+
+async function main() {
+  const config = loadConfig();
+  dropPrivileges(config);
+
+  const db = openDb(config.dbFile);
+  const mailer = config.smtp ? new SmtpMailer(config.smtp) : new ConsoleMailer();
+
+  if (config.adminEmail && config.adminPassword) {
+    const result = await ensureAdmin(db, config.adminEmail, config.adminPassword);
+    if (result !== 'unchanged') console.log(`[chronomancer] admin account ${config.adminEmail}: ${result}`);
+  } else if (!hasActiveAdmin(db)) {
+    console.warn('[chronomancer] no admin account yet: set ADMIN_EMAIL and ADMIN_PASSWORD and restart');
+  }
+
+  const google = config.google ? createGoogle(config.google.clientId, config.google.clientSecret) : null;
+  const running = createApp({ config, db, mailer, google });
+  purgeExpired(running.app);
+  const purge = setInterval(() => purgeExpired(running.app), 60 * 60 * 1000);
+  purge.unref();
+
+  running.server.listen(config.port, config.host, () => {
+    console.log(
+      `[chronomancer] v${config.version} listening on ${config.host}:${config.port} (${config.baseUrl}), ` +
+        `mail ${mailer.enabled ? 'on' : 'off (accounts are activated by an admin)'}, ` +
+        `registration ${config.registrationEnabled ? 'open' : 'closed'}, ` +
+        `Google sign-in ${google ? 'on' : 'off'}`,
+    );
+  });
+
+  const shutdown = (signal: string) => {
+    console.log(`[chronomancer] ${signal}, shutting down`);
+    void running.close().then(() => {
+      db.close();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+main().catch((e) => {
+  console.error('[chronomancer] fatal:', e);
+  process.exit(1);
+});

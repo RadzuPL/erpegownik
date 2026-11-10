@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>chronomancer</Name>
+  <Repository>ghcr.io/radzupl/chronomancer:latest</Repository>
+  <Registry>https://github.com/RadzuPL/chronomancer/pkgs/container/chronomancer</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/RadzuPL/chronomancer/issues</Support>
+  <Project>https://github.com/RadzuPL/chronomancer</Project>
+  <Overview>Chronomancer – self-hosted tabletop RPG session log: a personal diary of sessions and campaigns, an internal calendar with busy times, and yearly statistics (sessions, hours, systems, campaigns). Accounts with e-mail confirmation or Google sign-in, PL/EN switch. / Self-hostowany dziennik sesji RPG: osobisty terminarz sesji i kampanii, wewnętrzny kalendarz z zajętymi terminami oraz statystyki roczne (sesje, godziny, systemy, kampanie). Konta z potwierdzeniem e-mail lub logowaniem przez Google, przełącznik PL/EN.</Overview>
+  <Category>Tools:</Category>
+  <WebUI>http://[IP]:[PORT:3000]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/RadzuPL/chronomancer/main/unraid/chronomancer.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/RadzuPL/chronomancer/main/unraid/icon.svg</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="WebUI Port" Target="3000" Default="3000" Mode="tcp" Description="Port of the web interface." Type="Port" Display="always" Required="true" Mask="false">3000</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/nvme/appdata/chronomancer" Mode="rw" Description="SQLite database. Use a direct pool path (not /mnt/user)." Type="Path" Display="always" Required="true" Mask="false">/mnt/nvme/appdata/chronomancer</Config>
+  <Config Name="Public URL" Target="BASE_URL" Default="https://chronomancer.example.com" Mode="" Description="Address users open in the browser, WITHOUT a trailing slash. Used in e-mail links and for the cookie Secure flag (https)." Type="Variable" Display="always" Required="true" Mask="false">https://chronomancer.example.com</Config>
+  <Config Name="Admin e-mail" Target="ADMIN_EMAIL" Default="" Mode="" Description="Account that is created (or promoted to administrator) at start." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Admin password" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Password for a NEW admin account (at least 10 characters). An existing account's password is never overwritten. Can be removed from the template after the first start." Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="Open registration" Target="REGISTRATION_ENABLED" Default="true" Mode="" Description="true = anyone can create an account (it still has to be activated by e-mail link or by an admin). false = only admins' accounts." Type="Variable" Display="always" Required="false" Mask="false">true</Config>
+  <Config Name="Behind a reverse proxy" Target="TRUST_PROXY" Default="true" Mode="" Description="true = read the visitor IP from CF-Connecting-IP / X-Forwarded-For (needed behind Cloudflare, a tunnel or a proxy, otherwise all visitors share one rate limit). Set false only if the container is reachable directly." Type="Variable" Display="always" Required="false" Mask="false">true</Config>
+  <Config Name="SMTP host" Target="SMTP_HOST" Default="" Mode="" Description="Leave empty to switch e-mail off: accounts are then activated by an admin from the Users page." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="SMTP port" Target="SMTP_PORT" Default="587" Mode="" Description="587 (STARTTLS) or 465 (TLS)." Type="Variable" Display="advanced" Required="false" Mask="false">587</Config>
+  <Config Name="SMTP TLS from start" Target="SMTP_SECURE" Default="" Mode="" Description="true for port 465. Empty = automatic (true only for 465)." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="SMTP user" Target="SMTP_USER" Default="" Mode="" Description="" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="SMTP password" Target="SMTP_PASS" Default="" Mode="" Description="" Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="SMTP sender" Target="SMTP_FROM" Default="" Mode="" Description='Sender shown in e-mails, e.g. Chronomancer &lt;no-reply@example.com&gt;. Empty = SMTP user.' Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Google client ID" Target="GOOGLE_CLIENT_ID" Default="" Mode="" Description="Optional. Client ID of the Google OAuth client (it ends with .apps.googleusercontent.com). Together with the secret it adds the Sign in with Google button. Setup: docs/en/deployment.md, section Sign in with Google." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Google client secret" Target="GOOGLE_CLIENT_SECRET" Default="" Mode="" Description="Optional. Client secret of the same Google OAuth client. Both fields must be filled in, otherwise the button stays off." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Session length (days)" Target="SESSION_DAYS" Default="30" Mode="" Description="How long a login stays valid." Type="Variable" Display="advanced" Required="false" Mask="false">30</Config>
+  <Config Name="User ID (PUID)" Target="PUID" Default="99" Mode="" Description="Owner of the files in /data (99 = nobody on Unraid)." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="Group ID (PGID)" Target="PGID" Default="100" Mode="" Description="Group of the files in /data (100 = users on Unraid)." Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+</Container>

@@ -1,0 +1,198 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { api, ApiError, type PersonRole, type Person, type SessionItem, type SessionStatus } from './api';
+import { useAuth } from './auth';
+import { fmtDate, fmtDuration } from './dates';
+import { useI18n, type TKey } from './i18n';
+import { Link, useLocation } from './router';
+
+/** Loads `path` (null = do not load) and again whenever it changes or `reload()` is called. */
+export function useFetch<T>(path: string | null) {
+  const { err } = useI18n();
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    if (path === null) return;
+    let live = true;
+    api<T>('GET', path).then(
+      (d) => {
+        if (live) {
+          setData(d);
+          setError(null);
+        }
+      },
+      (e) => {
+        if (live) setError(err(e instanceof ApiError ? e.code : 'default'));
+      },
+    );
+    return () => {
+      live = false;
+    };
+    // `err` changes with the language; the data does not
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, tick]);
+
+  const reload = useCallback(() => setTick((n) => n + 1), []);
+  return { data, error, reload, setData };
+}
+
+/** Only a path inside the app is a valid place to go back to. */
+export function safeBack(value: string | null, fallback: string): string {
+  return value && value.startsWith('/') && !value.startsWith('//') ? value : fallback;
+}
+
+export const useCurrentPath = (): string => useLocation();
+
+export function StatusBadge({ status }: { status: SessionStatus }) {
+  const { t } = useI18n();
+  return <span className={`badge st-${status}`}>{t(`status.${status}` as TKey)}</span>;
+}
+
+export function RoleBadge({ role }: { role: PersonRole }) {
+  const { t } = useI18n();
+  return <span className={`badge ${role}`}>{t(`role.${role}` as TKey)}</span>;
+}
+
+/** One session in a list: the date and time, what it was, the system, the role and the status. */
+export function SessionRow({ s, back, actions }: { s: SessionItem; back: string; actions?: ReactNode }) {
+  const { t, lang } = useI18n();
+  const name = s.title || s.campaignName || t('sessions.oneShot');
+  return (
+    <li className={`session-row st-${s.status}`}>
+      <Link to={`/sessions/${s.id}?back=${encodeURIComponent(back)}`} className="session-main">
+        <span className="session-date">
+          {fmtDate(s.date, lang)}
+          {s.time ? ` · ${s.time}` : ''}
+        </span>
+        <strong>{name}</strong>
+        <span className="muted small">
+          {[s.title && s.campaignName ? s.campaignName : null, s.systemName, fmtDuration(s.durationMin) || null, s.people.length > 0 ? t('sessions.people', { n: s.people.length + 1 }) : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+      </Link>
+      <span className="session-badges">
+        <RoleBadge role={s.myRole} />
+        <StatusBadge status={s.status} />
+      </span>
+      {actions}
+    </li>
+  );
+}
+
+/** A button that asks "sure?" before it does the thing. */
+export function DangerButton(props: { label: string; onConfirm(): void | Promise<void>; disabled?: boolean }) {
+  const { t } = useI18n();
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <button type="button" className="btn danger" disabled={props.disabled} onClick={() => setAsking(true)}>
+        {props.label}
+      </button>
+    );
+  }
+  return (
+    <span className="btn-row inline">
+      <button
+        type="button"
+        className="btn danger"
+        disabled={props.disabled}
+        onClick={() => {
+          setAsking(false);
+          void props.onConfirm();
+        }}
+      >
+        {t('common.confirm')}
+      </button>
+      <button type="button" className="btn ghost" onClick={() => setAsking(false)}>
+        {t('common.cancel')}
+      </button>
+    </span>
+  );
+}
+
+/** The other people of a session or a campaign, typed in by hand: a name and a role. */
+export function PeopleEditor(props: { value: Person[]; onChange(v: Person[]): void; hint?: string }) {
+  const { t } = useI18n();
+  const set = (i: number, patch: Partial<Person>) => props.onChange(props.value.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+  return (
+    <div className="people">
+      {props.value.map((p, i) => (
+        <div className="people-row" key={i}>
+          <input
+            type="text"
+            name={`person-${i}`}
+            maxLength={40}
+            placeholder={t('session.personName')}
+            aria-label={t('session.personName')}
+            value={p.name}
+            onChange={(e) => set(i, { name: e.target.value })}
+          />
+          <select name={`person-role-${i}`} aria-label={t('campaign.myRole')} value={p.role} onChange={(e) => set(i, { role: e.target.value as PersonRole })}>
+            <option value="player">{t('role.player')}</option>
+            <option value="gm">{t('role.gm')}</option>
+          </select>
+          <button type="button" className="btn ghost sm" aria-label={t('common.remove')} onClick={() => props.onChange(props.value.filter((_, j) => j !== i))}>
+            ×
+          </button>
+        </div>
+      ))}
+      <div className="btn-row">
+        <button type="button" className="btn sm" disabled={props.value.length >= 30} onClick={() => props.onChange([...props.value, { name: '', role: 'player' }])}>
+          {t('session.addPerson')}
+        </button>
+      </div>
+      {props.hint && <p className="muted small">{props.hint}</p>}
+    </div>
+  );
+}
+
+/** A picker of the shared systems and the user's own, with a small form to add one more of their own. */
+export function SystemSelect(props: { value: string; onChange(id: string): void; emptyLabel: string; name?: string }) {
+  const { t, err } = useI18n();
+  const { systems, reloadSystems } = useAuth();
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  async function add() {
+    setError(null);
+    try {
+      const r = await api<{ system: { id: string } }>('POST', '/api/systems', { name });
+      await reloadSystems();
+      props.onChange(r.system.id);
+      setName('');
+      setAdding(false);
+    } catch (e) {
+      setError(err(e instanceof ApiError ? e.code : 'default'));
+    }
+  }
+
+  return (
+    <div className="system-select">
+      <div className="btn-row inline">
+        <select name={props.name ?? 'system'} value={props.value} onChange={(e) => props.onChange(e.target.value)}>
+          <option value="">{props.emptyLabel}</option>
+          {systems.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+        <button type="button" className="btn sm" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
+          {t('session.addSystem')}
+        </button>
+      </div>
+      {adding && (
+        <div className="btn-row inline">
+          <input type="text" name="new-system" maxLength={60} placeholder={t('session.systemPlaceholder')} value={name} onChange={(e) => setName(e.target.value)} />
+          <button type="button" className="btn primary sm" disabled={name.trim() === ''} onClick={() => void add()}>
+            {t('common.add')}
+          </button>
+        </div>
+      )}
+      {error && <p className="msg error" role="alert">{error}</p>}
+    </div>
+  );
+}

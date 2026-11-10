@@ -1,0 +1,75 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { api, type AppConfig, type SystemInfo, type User } from './api';
+import { useI18n } from './i18n';
+
+interface AuthState {
+  ready: boolean;
+  user: User | null;
+  config: AppConfig;
+  /** The shared systems and the user's own, for the pickers of the forms. */
+  systems: SystemInfo[];
+  refresh(): Promise<void>;
+  reloadSystems(): Promise<void>;
+  logout(): Promise<void>;
+}
+
+const Ctx = createContext<AuthState | null>(null);
+const defaultConfig: AppConfig = { version: '', registrationEnabled: true, mailEnabled: false, googleEnabled: false };
+
+export function AuthProvider(props: { children: ReactNode }) {
+  const { lang } = useI18n();
+  const [ready, setReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [config, setConfig] = useState<AppConfig>(defaultConfig);
+  const [systems, setSystems] = useState<SystemInfo[]>([]);
+
+  const reloadSystems = useCallback(async () => {
+    const s = await api<{ systems: SystemInfo[] }>('GET', '/api/systems');
+    setSystems(s.systems);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    try {
+      const [cfg, me] = await Promise.all([
+        api<AppConfig>('GET', '/api/config'),
+        api<{ user: User | null }>('GET', '/api/auth/me'),
+      ]);
+      setConfig(cfg);
+      setUser(me.user);
+      if (me.user) await reloadSystems();
+      else setSystems([]);
+    } catch {
+      setUser(null);
+    } finally {
+      setReady(true);
+    }
+  }, [reloadSystems]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  // Keep the stored preference (used for e-mails) in step with the language chosen in the UI.
+  useEffect(() => {
+    if (user && user.locale !== lang) {
+      api('PATCH', '/api/auth/me', { locale: lang }).then(
+        () => setUser((u) => (u ? { ...u, locale: lang } : u)),
+        () => undefined,
+      );
+    }
+  }, [lang, user]);
+
+  const logout = useCallback(async () => {
+    await api('POST', '/api/auth/logout').catch(() => undefined);
+    setUser(null);
+    setSystems([]);
+  }, []);
+
+  return <Ctx.Provider value={{ ready, user, config, systems, refresh, reloadSystems, logout }}>{props.children}</Ctx.Provider>;
+}
+
+export function useAuth(): AuthState {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('AuthProvider missing');
+  return v;
+}

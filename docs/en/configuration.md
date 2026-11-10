@@ -1,0 +1,32 @@
+# Quick start and configuration
+
+🇵🇱 [Wersja polska](../pl/configuration.md)
+
+## Quick start
+
+Unraid (step by step): [deployment.md](deployment.md) · template: [unraid/chronomancer.xml](../../unraid/chronomancer.xml)
+
+Any Docker host:
+
+```bash
+docker run -d --name chronomancer --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/chronomancer:/data -e BASE_URL=https://chronomancer.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true ghcr.io/radzupl/chronomancer:latest
+```
+
+Open the address, log in with the admin account, done. Without `SMTP_*` variables e-mail is off and you activate new accounts yourself on the **Users** page (an account made with the Google button is active at once: Google has confirmed the address).
+
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `BASE_URL` | `http://localhost:3000` | Public address, no trailing slash. Used in e-mail links; `https://` turns on the cookie `Secure` flag. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | – | Admin account created (or promoted) at start. The password is used only when the account does not exist yet (min. 10 characters). |
+| `REGISTRATION_ENABLED` | `true` | `false` closes public registration. |
+| `TRUST_PROXY` | `false` (`true` in the Unraid template) | Take the visitor IP from `CF-Connecting-IP` / `X-Forwarded-For`. Needed behind Cloudflare or any proxy; otherwise all visitors share one rate limit. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | – | E-mail. Empty `SMTP_HOST` = e-mail off. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | – | Optional: the OAuth client of Google. Both together add the **Sign in with Google** button (one alone is ignored with a warning). Setup: [deployment.md](deployment.md#sign-in-with-google). |
+| `PORT`, `HOST` | `3000`, `0.0.0.0` | Listening address. |
+| `WEB_DIR` | `/app/dist/web` in the image | The built web app. Not meant to be changed. |
+| `APP_VERSION` | set by the build | Shown in the page footer and in `/api/health`. |
+| `DATA_DIR` | `/data` in the image | Folder with the SQLite database. |
+| `SESSION_DAYS` | `30` | Login lifetime. |
+| `PUID`, `PGID` | `99`, `100` | Owner of the files in `/data` (Unraid's nobody:users). The container starts as root only to apply this, then drops privileges. |

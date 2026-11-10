@@ -1,0 +1,197 @@
+import { DatabaseSync } from 'node:sqlite';
+
+export type DB = DatabaseSync;
+type Param = string | number | bigint | null | Uint8Array;
+
+export type Role = 'user' | 'admin';
+export type Status = 'pending' | 'active' | 'blocked';
+export type Locale = 'pl' | 'en';
+
+export interface UserRow {
+  id: string;
+  email: string;
+  password_hash: string;
+  role: Role;
+  status: Status;
+  locale: Locale;
+  created_at: string;
+  activated_at: string | null;
+  last_login_at: string | null;
+  /** What the user wants other people to see instead of the e-mail address; '' when not set. */
+  display_name: string;
+}
+
+/** The systems every account starts with (created_by NULL = shared). Users add their own, private ones. */
+export const SEED_SYSTEMS = [
+  'D&D 5e',
+  'D&D 3.5e',
+  'Pathfinder 2e',
+  'Zew Cthulhu 7e',
+  'Mag: Wstąpienie',
+  'Wampir: Maskarada',
+  'Warhammer Fantasy Roleplay',
+  'Neuroshima',
+  'Wiedźmin',
+  'Cyberpunk RED',
+  'Savage Worlds',
+  'Fate',
+] as const;
+
+/** Exported for the migration test only. Never edit an entry that was released: add a new one at the end. */
+export const MIGRATIONS: string[] = [
+  // Accounts, logins, single-use tokens (activation, reset) and sign-in through another provider (Google)
+  `
+  CREATE TABLE users (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin')),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','blocked')),
+    locale TEXT NOT NULL DEFAULT 'pl' CHECK (locale IN ('pl','en')),
+    created_at TEXT NOT NULL,
+    activated_at TEXT,
+    last_login_at TEXT,
+    display_name TEXT NOT NULL DEFAULT ''
+  );
+  CREATE TABLE sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    user_agent TEXT
+  );
+  CREATE INDEX sessions_user ON sessions(user_id);
+  CREATE TABLE tokens (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('activation','reset')),
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT
+  );
+  CREATE INDEX tokens_user ON tokens(user_id, kind);
+  CREATE TABLE identities (
+    provider TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    email TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (provider, subject)
+  );
+  CREATE INDEX identities_user ON identities(user_id);
+  `,
+  // The log: systems, campaigns, sessions and their participants. A participant is an account (user_id) or a manual
+  // entry (name), so that a session with someone who has no account can be recorded, and an account attached later.
+  // The table of played sessions is `sessions_log` because `sessions` is taken by the logins above.
+  `
+  CREATE TABLE systems (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_by TEXT REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE UNIQUE INDEX systems_shared_name ON systems(name COLLATE NOCASE) WHERE created_by IS NULL;
+  CREATE UNIQUE INDEX systems_own_name ON systems(created_by, name COLLATE NOCASE) WHERE created_by IS NOT NULL;
+  CREATE TABLE campaigns (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    system_id TEXT REFERENCES systems(id) ON DELETE SET NULL,
+    description TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','finished')),
+    visibility TEXT NOT NULL DEFAULT 'private' CHECK (visibility IN ('private','link','friends','public')),
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX campaigns_owner ON campaigns(owner_id);
+  CREATE TABLE campaign_members (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+    user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    name TEXT NOT NULL DEFAULT '',
+    role TEXT NOT NULL DEFAULT 'player' CHECK (role IN ('player','gm'))
+  );
+  CREATE INDEX campaign_members_campaign ON campaign_members(campaign_id);
+  CREATE INDEX campaign_members_user ON campaign_members(user_id);
+  CREATE TABLE sessions_log (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    campaign_id TEXT REFERENCES campaigns(id) ON DELETE SET NULL,
+    system_id TEXT REFERENCES systems(id) ON DELETE SET NULL,
+    date TEXT NOT NULL,
+    time TEXT,
+    duration_min INTEGER,
+    status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned','played','cancelled')),
+    title TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    visibility TEXT NOT NULL DEFAULT 'private' CHECK (visibility IN ('private','link','friends','public')),
+    capacity INTEGER,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX sessions_log_owner_date ON sessions_log(owner_id, date);
+  CREATE INDEX sessions_log_campaign ON sessions_log(campaign_id);
+  CREATE TABLE session_participants (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL REFERENCES sessions_log(id) ON DELETE CASCADE,
+    user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    name TEXT NOT NULL DEFAULT '',
+    role TEXT NOT NULL DEFAULT 'player' CHECK (role IN ('player','gm'))
+  );
+  CREATE INDEX session_participants_session ON session_participants(session_id);
+  CREATE INDEX session_participants_user ON session_participants(user_id);
+  CREATE TABLE busy_slots (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    from_time TEXT,
+    to_time TEXT
+  );
+  CREATE INDEX busy_slots_user_date ON busy_slots(user_id, date);
+  ${SEED_SYSTEMS.map((n, i) => `INSERT INTO systems (id, name, created_by) VALUES ('seed-${i + 1}', '${n.replace(/'/g, "''")}', NULL);`).join('\n  ')}
+  `,
+];
+
+export function openDb(file: string): DB {
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  migrate(db);
+  return db;
+}
+
+function migrate(db: DB): void {
+  const row = db.prepare('PRAGMA user_version').get() as { user_version: number };
+  for (let v = row.user_version; v < MIGRATIONS.length; v++) {
+    db.exec('BEGIN');
+    try {
+      db.exec(MIGRATIONS[v]!);
+      db.exec(`PRAGMA user_version = ${v + 1}`);
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+}
+
+export const one = <T>(db: DB, sql: string, ...p: Param[]): T | undefined =>
+  db.prepare(sql).get(...p) as unknown as T | undefined;
+
+export const all = <T>(db: DB, sql: string, ...p: Param[]): T[] => db.prepare(sql).all(...p) as unknown as T[];
+
+export const run = (db: DB, sql: string, ...p: Param[]): { changes: number } => {
+  const r = db.prepare(sql).run(...p);
+  return { changes: Number(r.changes) };
+};
+
+export function tx<T>(db: DB, fn: () => T): T {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const r = fn();
+    db.exec('COMMIT');
+    return r;
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+export const nowIso = (): string => new Date().toISOString();

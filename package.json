@@ -1,0 +1,30 @@
+{
+  "name": "chronomancer",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Self-hosted RPG session log, calendar and yearly statistics",
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node dist/server.mjs",
+    "dev": "node scripts/build.mjs && node --env-file-if-exists=.env dist/server.mjs",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "tsx --test \"apps/*/test/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "^0.28.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tsx": "^4.23.0",
+    "typescript": "^6.0.0"
+  }
+}

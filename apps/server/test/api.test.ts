@@ -1,0 +1,221 @@
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+import { startApp, type Client, type TestApp } from './helpers';
+
+let app: TestApp;
+before(async () => {
+  app = await startApp();
+});
+after(async () => {
+  await app.close();
+});
+
+describe('accounts', () => {
+  it('answers health and config without a login', async () => {
+    const c = app.client();
+    assert.equal((await c.get('/api/health')).status, 200);
+    const cfg = await c.get('/api/config');
+    assert.equal(cfg.json.registrationEnabled, true);
+    assert.equal(cfg.json.googleEnabled, false);
+  });
+
+  it('registers, activates by the e-mailed link and logs in', async () => {
+    const c = await app.user('anna@example.com');
+    const me = await c.get('/api/auth/me');
+    assert.equal(me.json.user.email, 'anna@example.com');
+    assert.equal(me.json.user.hasPassword, true);
+  });
+
+  it('keeps the API closed to anonymous clients', async () => {
+    const c = app.client();
+    for (const path of ['/api/sessions', '/api/campaigns', '/api/systems', '/api/busy', '/api/stats']) {
+      assert.equal((await c.get(path)).status, 401, path);
+    }
+  });
+
+  it('deletes the account with the password and everything that belonged to it', async () => {
+    const c = await app.user('delete-me@example.com');
+    const camp = await c.post('/api/campaigns', { name: 'Doomed', myRole: 'gm' });
+    await c.post('/api/sessions', { campaignId: camp.json.campaign.id, date: '2026-03-01', status: 'played' });
+    await c.post('/api/busy', { date: '2026-03-02' });
+
+    assert.equal((await c.post('/api/auth/delete-account', { password: 'wrong-password-1' })).status, 400);
+    assert.equal((await c.get('/api/auth/me')).json.user.email, 'delete-me@example.com');
+
+    assert.equal((await c.post('/api/auth/delete-account', { password: 'correct-horse-battery' })).status, 204);
+    assert.equal((await c.get('/api/auth/me')).json.user, null);
+    const again = await c.post('/api/auth/login', { email: 'delete-me@example.com', password: 'correct-horse-battery' });
+    assert.equal(again.status, 401);
+  });
+
+  it('refuses to delete the last administrator', async () => {
+    const admin = await app.admin();
+    const r = await admin.post('/api/auth/delete-account', { password: 'admin-password-123' });
+    assert.equal(r.status, 409);
+    assert.equal(r.json.error, 'last_admin');
+  });
+});
+
+describe('systems', () => {
+  let c: Client;
+  before(async () => {
+    c = await app.user('systems@example.com');
+  });
+
+  it('starts with the shared list and adds private systems', async () => {
+    const list = await c.get('/api/systems');
+    assert.ok(list.json.systems.some((s: { name: string; mine: boolean }) => s.name === 'D&D 5e' && !s.mine));
+    const mine = await c.post('/api/systems', { name: 'Moja gra' });
+    assert.equal(mine.status, 201);
+    assert.equal((await c.post('/api/systems', { name: 'moja gra' })).status, 409);
+    assert.equal((await c.post('/api/systems', { name: 'd&d 5e' })).status, 409);
+  });
+
+  it('keeps a private system private', async () => {
+    const other = await app.user('systems-other@example.com');
+    const before = await c.post('/api/systems', { name: 'Tylko moja' });
+    const list = await other.get('/api/systems');
+    assert.ok(!list.json.systems.some((s: { id: string }) => s.id === before.json.system.id));
+    const camp = await other.post('/api/campaigns', { name: 'X', systemId: before.json.system.id });
+    assert.equal(camp.status, 400);
+  });
+
+  it('does not delete a system that is in use', async () => {
+    const sys = await c.post('/api/systems', { name: 'W użyciu' });
+    await c.post('/api/sessions', { date: '2026-01-10', systemId: sys.json.system.id });
+    const del = await c.del(`/api/systems/${sys.json.system.id}`);
+    assert.equal(del.status, 409);
+  });
+});
+
+describe('campaigns and sessions', () => {
+  let c: Client;
+  let other: Client;
+  before(async () => {
+    c = await app.user('diary@example.com');
+    other = await app.user('diary-other@example.com');
+  });
+
+  it('records a campaign with people typed in by hand', async () => {
+    const r = await c.post('/api/campaigns', {
+      name: 'Druga',
+      systemId: 'seed-4',
+      myRole: 'player',
+      description: 'Zew Cthulhu',
+      people: [
+        { name: 'Marek', role: 'gm' },
+        { name: 'Kasia', role: 'player' },
+      ],
+    });
+    assert.equal(r.status, 201);
+    assert.equal(r.json.campaign.systemName, 'Zew Cthulhu 7e');
+    assert.equal(r.json.campaign.myRole, 'player');
+    assert.deepEqual(r.json.campaign.people.map((p: { name: string }) => p.name), ['Marek', 'Kasia']);
+  });
+
+  it('gives a session the system and the role of its campaign', async () => {
+    const camp = await c.post('/api/campaigns', { name: 'Radolf', systemId: 'seed-2', myRole: 'gm' });
+    const s = await c.post('/api/sessions', { campaignId: camp.json.campaign.id, date: '2026-02-14', time: '18:00', durationMin: 240, status: 'played' });
+    assert.equal(s.status, 201);
+    assert.equal(s.json.session.systemName, 'D&D 3.5e');
+    assert.equal(s.json.session.myRole, 'gm');
+    assert.equal(s.json.session.campaignName, 'Radolf');
+  });
+
+  it('refuses nonsense', async () => {
+    const bad = [
+      { date: '2026-02-30' },
+      { date: 'tomorrow' },
+      { date: '2026-02-10', time: '25:00' },
+      { date: '2026-02-10', status: 'maybe' },
+      { date: '2026-02-10', durationMin: 0 },
+      { date: '2026-02-10', people: [{ name: '<b>x</b>' }] },
+      { date: '2026-02-10', campaignId: 'does-not-exist' },
+    ];
+    for (const body of bad) assert.equal((await c.post('/api/sessions', body)).status, 400, JSON.stringify(body));
+  });
+
+  it('updates, changes the status and deletes a session', async () => {
+    const s = await c.post('/api/sessions', { date: '2026-04-01', title: 'Plan' });
+    const id = s.json.session.id;
+    assert.equal(s.json.session.status, 'planned');
+    const done = await c.req('PATCH', `/api/sessions/${id}`, { status: 'played' });
+    assert.equal(done.json.session.status, 'played');
+    const put = await c.put(`/api/sessions/${id}`, { date: '2026-04-02', title: 'Po zmianie', status: 'played', people: [{ name: 'Ola', role: 'player' }] });
+    assert.equal(put.json.session.date, '2026-04-02');
+    assert.equal(put.json.session.people[0].name, 'Ola');
+    assert.equal((await c.del(`/api/sessions/${id}`)).status, 204);
+    assert.equal((await c.get(`/api/sessions/${id}`)).status, 404);
+  });
+
+  it('shows a user nobody else\'s data: 404, never 403', async () => {
+    const camp = await c.post('/api/campaigns', { name: 'Prywatna' });
+    const s = await c.post('/api/sessions', { date: '2026-05-05', campaignId: camp.json.campaign.id });
+    for (const [method, path] of [
+      ['GET', `/api/campaigns/${camp.json.campaign.id}`],
+      ['DELETE', `/api/campaigns/${camp.json.campaign.id}`],
+      ['GET', `/api/sessions/${s.json.session.id}`],
+      ['DELETE', `/api/sessions/${s.json.session.id}`],
+    ] as const) {
+      assert.equal((await other.req(method, path)).status, 404, `${method} ${path}`);
+    }
+    assert.ok(!(await other.get('/api/sessions')).json.sessions.some((x: { id: string }) => x.id === s.json.session.id));
+    // a session cannot be pinned to somebody else's campaign
+    assert.equal((await other.post('/api/sessions', { date: '2026-05-06', campaignId: camp.json.campaign.id })).status, 400);
+  });
+
+  it('keeps the sessions of a deleted campaign unless told otherwise', async () => {
+    const camp = await c.post('/api/campaigns', { name: 'Do usunięcia' });
+    const a = await c.post('/api/sessions', { date: '2026-06-01', campaignId: camp.json.campaign.id });
+    assert.equal((await c.del(`/api/campaigns/${camp.json.campaign.id}`)).status, 204);
+    const kept = await c.get(`/api/sessions/${a.json.session.id}`);
+    assert.equal(kept.status, 200);
+    assert.equal(kept.json.session.campaignId, null);
+
+    const camp2 = await c.post('/api/campaigns', { name: 'Do usunięcia 2' });
+    const b = await c.post('/api/sessions', { date: '2026-06-02', campaignId: camp2.json.campaign.id });
+    assert.equal((await c.del(`/api/campaigns/${camp2.json.campaign.id}?sessions=delete`)).status, 204);
+    assert.equal((await c.get(`/api/sessions/${b.json.session.id}`)).status, 404);
+  });
+
+  it('filters the list by range and status', async () => {
+    const x = await app.user('filter@example.com');
+    await x.post('/api/sessions', { date: '2026-01-05', status: 'played' });
+    await x.post('/api/sessions', { date: '2026-02-05', status: 'planned' });
+    await x.post('/api/sessions', { date: '2026-03-05', status: 'played' });
+    const range = await x.get('/api/sessions?from=2026-02-01&to=2026-03-31');
+    assert.equal(range.json.sessions.length, 2);
+    const played = await x.get('/api/sessions?status=played&order=asc');
+    assert.deepEqual(played.json.sessions.map((s: { date: string }) => s.date), ['2026-01-05', '2026-03-05']);
+  });
+});
+
+describe('busy slots', () => {
+  it('marks a whole day or a range and removes it', async () => {
+    const c = await app.user('busy@example.com');
+    const day = await c.post('/api/busy', { date: '2026-07-01' });
+    assert.equal(day.status, 201);
+    assert.equal(day.json.busy.fromTime, null);
+    const range = await c.post('/api/busy', { date: '2026-07-02', fromTime: '18:00', toTime: '22:00' });
+    assert.equal(range.status, 201);
+    assert.equal((await c.post('/api/busy', { date: '2026-07-03', fromTime: '18:00' })).status, 400);
+    assert.equal((await c.post('/api/busy', { date: '2026-07-03', fromTime: '22:00', toTime: '18:00' })).status, 400);
+    assert.equal((await c.get('/api/busy?from=2026-07-01&to=2026-07-31')).json.busy.length, 2);
+    assert.equal((await c.del(`/api/busy/${day.json.busy.id}`)).status, 204);
+    assert.equal((await c.get('/api/busy')).json.busy.length, 1);
+    const other = await app.user('busy-other@example.com');
+    assert.equal((await other.del(`/api/busy/${range.json.busy.id}`)).status, 404);
+  });
+});
+
+describe('admin', () => {
+  it('lists users for an administrator only', async () => {
+    const user = await app.user('plain@example.com');
+    assert.equal((await user.get('/api/admin/users')).status, 403);
+    const admin = await app.admin();
+    const list = await admin.get('/api/admin/users');
+    assert.equal(list.status, 200);
+    assert.ok(list.json.users.some((u: { email: string }) => u.email === 'plain@example.com'));
+    assert.equal((await admin.get('/api/admin/system')).status, 200);
+  });
+});

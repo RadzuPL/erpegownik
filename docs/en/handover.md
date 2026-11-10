@@ -1,0 +1,63 @@
+# Project summary: how to start a new session
+
+🇵🇱 [Wersja polska](../pl/handover.md)
+
+## What it is
+
+Chronomancer is a self-hosted diary of tabletop RPG sessions: the user keeps their sessions and campaigns, an internal calendar with busy times, and gets yearly statistics (sessions, hours, systems, campaigns, averages). It is a sibling of Charmancer (same stack, look and deployment). The idea, the stages and the data model are in [concept.md](concept.md), [roadmap.md](roadmap.md) and [data-model.md](data-model.md).
+
+## Where things are
+
+| What | Where |
+|---|---|
+| Database, migrations (append only), seed list of systems | `apps/server/src/db.ts` |
+| Routes: diary (systems, campaigns, sessions) | `apps/server/src/routes/diary.ts` |
+| Routes: busy times, statistics | `apps/server/src/routes/calendar.ts`, `stats.ts` |
+| Accounts, deletion of an account, Google | `apps/server/src/routes/auth.ts`, `google.ts` |
+| Input checks | `apps/server/src/validate.ts` |
+| Pages and shared UI pieces | `apps/web/src/pages/`, `apps/web/src/ui.tsx` |
+| Texts (PL and EN, kept in step by TypeScript) | `apps/web/src/i18n.tsx` |
+| Colours (variables in the dark and the light set) | `apps/web/src/styles.css` |
+
+## How it works, in short
+
+- Dates and times are stored as typed (`YYYY-MM-DD`, `HH:MM`), with no time zones: a session at 18:00 is at 18:00 for everybody.
+- A participant of a session or a campaign is an account **or** a name typed in by hand (`user_id` is empty); the owner always has a participant row of their own. That is what later stages build on.
+- The statistics are computed on request from the user's played sessions; nothing is stored.
+- Someone else's data always answers 404, never 403. Everything that writes goes through the owner's checks in `diary.ts`.
+- Deleting an account removes the user's own data and renames the user in what is shared (`deleted user`).
+- A system is shared (the seed list) or the user's own (private); a system in use cannot be deleted.
+- The accent is a muted yellow: `--accent` and `--accent-text` in both colour sets. A colour goes in as a variable, never as a hex in a rule.
+- No inline scripts or styles (the CSP is `script-src 'self'`); the theme is `public/theme.js`.
+
+## What is done
+
+Stage 1 of the [roadmap](roadmap.md): accounts (e-mail, Google), the diary, the calendar with busy times, the statistics, deleting an account, the administrator pages, PL/EN, light and dark, the image, the Unraid template, the documentation.
+
+## Not verified from the sandbox
+
+A real Docker host, a real Unraid, a real SMTP server, a real Google and a real Cloudflare tunnel are not reachable from the sandbox where the code is written. The code of mail and Google is shared with Charmancer, where both were checked on 2026-11-03; in Chronomancer itself they were only run against fakes. The maintainer tests these and reports back.
+
+## Checking a change
+
+```
+npm test
+```
+
+```
+npm run typecheck -w @chronomancer/server
+```
+
+```
+node scripts/build.mjs
+```
+
+The web part cannot be type-checked in a sandbox without the React types: the build and `bash scripts/e2e/run.sh` are what check it (look at the screenshots). See [testing.md](testing.md).
+
+## Releases
+
+Every push to `main` is a release; batch related work into one push. Details: [releases.md](releases.md).
+
+## Next
+
+Stage 2 of the [roadmap](roadmap.md): campaigns with a group (invitations by link, date polls with guest voting, announcements, in-app notifications).

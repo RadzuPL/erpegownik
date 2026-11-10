@@ -1,0 +1,73 @@
+# Chronomancer: notes for an agent working on this repository
+
+**New session? Read `docs/en/handover.md` next** (where everything is, what is done and open, how to check a change). The idea, the stages and the data model are in `docs/en/concept.md`, `roadmap.md` and `data-model.md`.
+
+A self-hosted diary of tabletop RPG sessions (Node 22, TypeScript, React, SQLite): sessions and campaigns, an internal calendar with busy times, yearly statistics. A sibling of Charmancer (`https://github.com/RadzuPL/charmancer`), built the same way and looking the same, with a muted yellow accent. It runs as one container on the maintainer's Unraid server, published through a Cloudflare tunnel on its own subdomain. This file only holds what the code does not tell you and what already cost time.
+
+## Working with the maintainer
+
+- He writes Polish. Answer in Polish, conclusion first, then the details. Write the code, the commits and the docs in English, with the Polish docs next to the English ones (see "Documentation").
+- Say what you verified and what you could not. A real Docker host, a real Unraid, a real SMTP server, a real Google and a real Cloudflare are not available from the sandbox: he tests those and reports back. Do not invent facts, logs or tool capabilities.
+- Links as full `https://` URLs, commands in separate copy-ready code blocks, complete (no "add this after that"). Configuration steps with the exact names of the fields and buttons.
+- He is often busy: do the work, do not ask for permission for things that are clearly part of the request, and keep step-by-step instructions to the next step.
+- Never paste or store a password or a token. If you see one in something he pasted, tell him to change it.
+- Do not describe how to authorise Docker against GHCR: the package is made public before the first installation.
+
+## Releases: every push is one
+
+- Every push to `main` tests, builds, starts and checks the image, publishes `ghcr.io/radzupl/chronomancer` and creates a GitHub release with the next patch number (`scripts/next_version.sh`). That includes a push that only changes docs. Batch related work into one push.
+- `[minor]` or `[major]` bump those parts, but only when they end the commit **subject**. Never write those words at the end of a subject by accident (an agent session cannot delete tags or releases). The Monday 03:41 UTC schedule makes its own release. Details: `docs/en/releases.md`.
+- Commit messages end with the attribution trailer your harness asks for. The text of a release is made from the commit messages (`scripts/release_notes.py`), so write the body of a commit for the person who reads the release: what changed and why it matters. Trailers are filtered out.
+- CI is the only place where the Docker image is built and run. Watch a run with `gh run list -R RadzuPL/chronomancer --limit 1`; a failure is easiest to read in the annotations of the job.
+
+## Checking a change before you push
+
+```
+npm test
+```
+
+```
+npm run typecheck -w @chronomancer/server
+```
+
+```
+node scripts/build.mjs
+```
+
+UI changes are checked in a real browser: `bash scripts/e2e/run.sh` (Playwright for Python, Chromium) saves screenshots to `/tmp/chronomancer-shots`; look at them, in dark and light and on a phone width. The web app cannot be type-checked in the sandbox (no React types): the build and the browser suites are what check it. If the npm registry is not reachable, the tools that happen to be installed globally are enough (`tsx` runs the tests, `esbuild` builds, `tsc` checks types; link the packages into `node_modules` by hand, it is git-ignored) and do not try to route around the block.
+
+## Decisions that stand
+
+- **Only what the user typed is stored.** Dates and times as typed (`YYYY-MM-DD`, `HH:MM`), no time zones. Statistics are computed on request, never stored.
+- **A participant is an account or a name typed in by hand** (`session_participants`, `campaign_members`; `user_id` may be empty). The owner always has a row of their own. Stages 2 to 4 build on this, so do not turn it into a plain list of strings.
+- **Someone else's data answers 404, never 403.** Everything that writes goes through the owner checks in `routes/diary.ts`. E-mail addresses go to administrators only.
+- **Account deletion** (`POST /api/auth/delete-account`; a POST because DELETE has no body here): password accounts confirm with the password, Google-only ones (`NO_PASSWORD`) with their address; the last active administrator is refused (`last_admin`); the user's own data goes, the name in shared rows becomes `deleted user`.
+- **Deleting a campaign** keeps its sessions as one-shots unless `?sessions=delete`. A system in use is not deleted (`in_use`). A session takes the system and the role of its campaign unless given.
+- **No import from external calendars**, by decision (data safety). An export (.ics, a link to Google Calendar without OAuth) is stage 3.
+- **Open registration**: an account is active only after the e-mailed link, an administrator pressing *Activate*, or Google confirming the address. With no SMTP the app works and the administrator activates accounts.
+- **Sign in with Google** (`google.ts`, `oauth-state.ts`, `routes/google.ts`): optional, on when both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set; hand-written on `fetch` (authorization code + PKCE, no library). The key of an account is Google's `sub` (`identities`), never the e-mail. An existing account with the same *verified* address is linked; an unconfirmed (`pending`) one becomes active and its password is thrown away; a blocked one stays blocked. The secret, the code and the tokens never reach a log, an error or a response. This code is shared with Charmancer, where it was checked against a real Google on 2026-11-03; in Chronomancer it has only run against a fake. Say so.
+- No framework on the server (`node:http`) and no router or UI library in the web app, on purpose. The only runtime dependency is `nodemailer`, loaded lazily. The database is the built-in `node:sqlite`; all access is in `apps/server/src/db.ts`.
+- Everything user-facing exists in Polish and English (`apps/web/src/i18n.tsx`, which TypeScript keeps in step).
+- **Colours**: dark is the default in `:root`, light is `:root[data-theme='light']`; a colour goes in as a variable in both sets, never as a hex in a rule. The accent is a muted yellow: `--accent` for fills and borders, `--accent-text` where the accent is text (links, headings). Both were checked for contrast. Charts: one series, one colour, no legend, bars at most 24 px wide, values on hover and focus (`data-tip`), the data also as a table.
+- **The top bar** (`chrome.tsx`) is copied from Charmancer: the name in a frame at the right edge, the theme button cycling automatic, light, dark, the language switch. Do not set a height on those three controls (one flex row, `align-items: stretch`). The footer is `Chronomancer <version> · by Radzu`.
+
+## Invariants
+
+- No inline scripts or styles: the CSP is `script-src 'self'`. State-changing requests must be JSON and a foreign `Origin` is refused. The one exception is `GET /api/auth/google/callback`, protected by a `state` that must equal the `cm_oauth` cookie.
+- Everything that comes in is checked (`validate.ts`). Anything user-controlled is rendered by React, never as HTML.
+- Tokens (activation, reset, session) are stored only as SHA-256 hashes, passwords with scrypt. Sign-up and "forgot password" answer the same whether or not the address exists.
+- Database changes are a new entry at the end of `MIGRATIONS` in `apps/server/src/db.ts`, never an edit of an old one.
+- `unraid/chronomancer.xml`, the command in `docs/*/deployment.md` that creates it, and the variables in `config.ts` and the tables in `docs/*/configuration.md` must agree; `apps/server/test/docs.test.ts` fails when they do not.
+
+## Gotchas that already bit
+
+- A block comment containing `*/` (for example a path like `docs/*/x.md`) ends the comment early.
+- `pkill -f 'node dist/server.mjs'` also matches the shell that contains that text and kills it. Kill by pid, or use `pkill -x node`.
+- Tests that log in as the admin more than a few times hit the per-account login limit: log in once per suite. A test that registers many users from one address hits the registration limit: the test clients send distinct `X-Forwarded-For` values with `TRUST_PROXY` on.
+- Chromium reports expected 4xx answers (a 403 for an inactive account) as console errors; filter those in browser tests. The CSP also blocks `wait_for_function` with a string in Playwright: use `expect(locator)`.
+- The smoke test and the e2e suites write to the admin's diary: run them against a fresh instance.
+- A CSS `1fr` grid column grows to the width of a wide table inside it: use `minmax(0, 1fr)`. A `.btn-row .btn` is `flex: 1`; buttons that should keep their size need `.sm` or `.btn-row.inline`.
+
+## Documentation
+
+A feature is not done until it is in `docs/en/` and `docs/pl/` and, when a user can see it, in the feature table of the single bilingual `README.md`, and, when an environment variable changes, in `unraid/chronomancer.xml`, the command in the deployment docs, `.env.example` and the tables of `docs/*/configuration.md`.

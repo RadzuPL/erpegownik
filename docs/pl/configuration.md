@@ -1,0 +1,32 @@
+# Szybki start i konfiguracja
+
+🇬🇧 [English version](../en/configuration.md)
+
+## Szybki start
+
+Unraid (krok po kroku): [deployment.md](deployment.md) · szablon: [unraid/chronomancer.xml](../../unraid/chronomancer.xml)
+
+Dowolny host z Dockerem:
+
+```bash
+docker run -d --name chronomancer --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/chronomancer:/data -e BASE_URL=https://chronomancer.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true ghcr.io/radzupl/chronomancer:latest
+```
+
+Otwórz adres, zaloguj się kontem admina i gotowe. Bez zmiennych `SMTP_*` poczta jest wyłączona, a nowe konta aktywujesz sam na stronie **Użytkownicy** (konto założone przyciskiem Google jest aktywne od razu: adres potwierdziło Google).
+
+## Konfiguracja
+
+| Zmienna | Domyślnie | Znaczenie |
+|---|---|---|
+| `BASE_URL` | `http://localhost:3000` | Publiczny adres, bez ukośnika na końcu. Trafia do linków w mailach; `https://` włącza flagę `Secure` ciasteczka. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | – | Konto admina tworzone (lub awansowane) przy starcie. Hasło jest używane tylko, gdy konta jeszcze nie ma (min. 10 znaków). |
+| `REGISTRATION_ENABLED` | `true` | `false` zamyka publiczną rejestrację. |
+| `TRUST_PROXY` | `false` (`true` w szablonie Unraid) | Adres IP gościa z `CF-Connecting-IP` / `X-Forwarded-For`. Potrzebne za Cloudflare lub innym proxy; inaczej wszyscy goście dzielą jeden limit zapytań. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | – | Poczta. Pusty `SMTP_HOST` = poczta wyłączona. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | – | Opcjonalnie: klient OAuth Google. Oba razem dodają przycisk **Zaloguj się przez Google** (sama jedna jest ignorowana z ostrzeżeniem). Ustawienie: [deployment.md](deployment.md#logowanie-przez-google). |
+| `PORT`, `HOST` | `3000`, `0.0.0.0` | Adres nasłuchu. |
+| `WEB_DIR` | `/app/dist/web` w obrazie | Zbudowana aplikacja webowa. Nie do zmiany. |
+| `APP_VERSION` | ustawia build | Widoczna w stopce strony i w `/api/health`. |
+| `DATA_DIR` | `/data` w obrazie | Folder z bazą SQLite. |
+| `SESSION_DAYS` | `30` | Ważność logowania. |
+| `PUID`, `PGID` | `99`, `100` | Właściciel plików w `/data` (nobody:users z Unraida). Kontener startuje jako root tylko po to, by to ustawić, potem zrzuca uprawnienia. |
