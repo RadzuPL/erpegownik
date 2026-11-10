@@ -176,6 +176,80 @@ export const MIGRATIONS: string[] = [
   ) WHERE system_id IN (SELECT id FROM systems WHERE created_by IS NULL);
   DELETE FROM systems WHERE created_by IS NULL;
   `,
+  // Stage 2: a campaign shared with a group. A member is an account (user_id) with a name of their own in this campaign; the
+  // invitation is a link. Polls for a date (a vote is an account or a guest with a signature), GM announcements and
+  // notifications (with a channel, so that e-mail or Discord can be added without a rebuild).
+  `
+  CREATE UNIQUE INDEX campaign_members_account ON campaign_members(campaign_id, user_id) WHERE user_id IS NOT NULL;
+  CREATE TABLE campaign_invites (
+    campaign_id TEXT PRIMARY KEY REFERENCES campaigns(id) ON DELETE CASCADE,
+    token TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  );
+  CREATE TABLE polls (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    campaign_id TEXT REFERENCES campaigns(id) ON DELETE SET NULL,
+    token TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    allow_guests INTEGER NOT NULL DEFAULT 1,
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed')),
+    chosen_option_id TEXT,
+    session_id TEXT REFERENCES sessions_log(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL,
+    closed_at TEXT
+  );
+  CREATE INDEX polls_owner ON polls(owner_id);
+  CREATE INDEX polls_campaign ON polls(campaign_id);
+  CREATE TABLE poll_options (
+    id TEXT PRIMARY KEY,
+    poll_id TEXT NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    time TEXT,
+    position INTEGER NOT NULL
+  );
+  CREATE INDEX poll_options_poll ON poll_options(poll_id);
+  CREATE TABLE poll_votes (
+    id TEXT PRIMARY KEY,
+    poll_id TEXT NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+    user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    guest_name TEXT NOT NULL DEFAULT '',
+    guest_token_hash TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE UNIQUE INDEX poll_votes_user ON poll_votes(poll_id, user_id) WHERE user_id IS NOT NULL;
+  CREATE INDEX poll_votes_poll ON poll_votes(poll_id);
+  CREATE TABLE poll_answers (
+    vote_id TEXT NOT NULL REFERENCES poll_votes(id) ON DELETE CASCADE,
+    option_id TEXT NOT NULL REFERENCES poll_options(id) ON DELETE CASCADE,
+    answer TEXT NOT NULL CHECK (answer IN ('yes','maybe','no')),
+    PRIMARY KEY (vote_id, option_id)
+  );
+  CREATE TABLE announcements (
+    id TEXT PRIMARY KEY,
+    campaign_id TEXT REFERENCES campaigns(id) ON DELETE CASCADE,
+    session_id TEXT REFERENCES sessions_log(id) ON DELETE CASCADE,
+    author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (campaign_id IS NOT NULL OR session_id IS NOT NULL)
+  );
+  CREATE INDEX announcements_campaign ON announcements(campaign_id, created_at);
+  CREATE INDEX announcements_session ON announcements(session_id, created_at);
+  CREATE TABLE notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    data TEXT NOT NULL DEFAULT '{}',
+    channel TEXT NOT NULL DEFAULT 'app',
+    created_at TEXT NOT NULL,
+    read_at TEXT
+  );
+  CREATE INDEX notifications_user ON notifications(user_id, read_at, id);
+  `,
 ];
 
 export function openDb(file: string): DB {

@@ -25,6 +25,7 @@ export function Campaigns() {
               <span className="card-title">
                 <strong>{c.name}</strong>
                 <span className="badge-row">
+                  {!c.mine && <span className="badge">{t('campaigns.shared')}</span>}
                   <RoleBadge role={c.myRole} />
                   <span className={`badge cs-${c.status}`}>{t(`cstatus.${c.status}` as TKey)}</span>
                 </span>

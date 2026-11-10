@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { api, ApiError, type CampaignItem, type CampaignStatus, type Person, type PersonRole, type SessionItem } from '../api';
+import { api, ApiError, type Announcement, type CampaignItem, type Invite, type Member, type CampaignStatus, type Person, type PersonRole, type SessionItem } from '../api';
 import { useI18n, type TKey } from '../i18n';
 import { Link, navigate } from '../router';
+import { Announcements, CampaignPolls, InvitePanel, MembersList } from '../social';
 import { DangerButton, PeopleEditor, SessionRow, SystemSelect, useCurrentPath, useFetch } from '../ui';
 
 interface Form {
@@ -19,7 +20,7 @@ const EMPTY: Form = { name: '', systemId: '', status: 'active', myRole: 'player'
 export function CampaignPage({ id }: { id?: string }) {
   const { t, err } = useI18n();
   const here = useCurrentPath();
-  const detail = useFetch<{ campaign: CampaignItem; sessions: SessionItem[] }>(id ? `/api/campaigns/${id}` : null);
+  const detail = useFetch<{ campaign: CampaignItem; sessions: SessionItem[]; announcements: Announcement[]; invite: Invite | null }>(id ? `/api/campaigns/${id}` : null);
   const [form, setForm] = useState<Form | null>(id ? null : EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -31,6 +32,9 @@ export function CampaignPage({ id }: { id?: string }) {
   }, [detail.data]);
 
   if (!form) return <div className="center muted">{detail.error ?? t('common.loading')}</div>;
+  if (id && detail.data && !detail.data.campaign.mine) {
+    return <CampaignView campaign={detail.data.campaign} sessions={detail.data.sessions} announcements={detail.data.announcements} here={here} />;
+  }
   const set = (patch: Partial<Form>) => {
     setForm({ ...form, ...patch });
     setSaved(false);
@@ -67,6 +71,16 @@ export function CampaignPage({ id }: { id?: string }) {
   }
 
   const sessions = detail.data?.sessions ?? [];
+  const members = (detail.data?.campaign.members ?? []).filter((m) => !m.owner);
+
+  async function removeMember(m: Member) {
+    try {
+      await api('DELETE', `/api/campaigns/${id}/members/${m.id}`);
+      detail.reload();
+    } catch (e) {
+      setError(err(e instanceof ApiError ? e.code : 'default'));
+    }
+  }
 
   return (
     <div className="page narrow">
@@ -126,6 +140,24 @@ export function CampaignPage({ id }: { id?: string }) {
 
       {id && (
         <>
+          <section className="panel-box" aria-labelledby="h-camp-members">
+            <h2 id="h-camp-members">{t('campaign.membersTitle')}</h2>
+            <p className="muted small">{t('campaign.membersHint')}</p>
+            {members.length === 0 && <p className="muted">{t('campaign.membersEmpty')}</p>}
+            <MembersList members={members} onRemove={removeMember} />
+          </section>
+
+          <InvitePanel campaignId={id} invite={detail.data?.invite ?? null} onChange={detail.reload} />
+
+          <Announcements
+            items={detail.data?.announcements ?? []}
+            post={`/api/campaigns/${id}/announcements`}
+            onChange={(items) => detail.data && detail.setData({ ...detail.data, announcements: items })}
+            onDeleted={detail.reload}
+          />
+
+          <CampaignPolls campaignId={id} canCreate />
+
           <section className="panel-box" aria-labelledby="h-camp-sessions">
             <div className="page-head tight">
               <h2 id="h-camp-sessions">{t('campaign.sessions')}</h2>
@@ -151,6 +183,70 @@ export function CampaignPage({ id }: { id?: string }) {
           </section>
         </>
       )}
+    </div>
+  );
+}
+
+/** A campaign somebody else runs: what the organiser has put in, who plays, the dates; and a way out. */
+function CampaignView(props: { campaign: CampaignItem; sessions: SessionItem[]; announcements: Announcement[]; here: string }) {
+  const { t, err } = useI18n();
+  const c = props.campaign;
+  const [error, setError] = useState<string | null>(null);
+  const organiser = c.members.find((m) => m.owner);
+
+  async function leave() {
+    try {
+      await api('POST', `/api/campaigns/${c.id}/leave`);
+      navigate('/campaigns');
+    } catch (e) {
+      setError(err(e instanceof ApiError ? e.code : 'default'));
+    }
+  }
+
+  return (
+    <div className="page narrow">
+      <div className="page-head">
+        <h1>{c.name}</h1>
+        <span className="badge">{t(`cstatus.${c.status}` as TKey)}</span>
+      </div>
+      <p className="msg warn">{t('campaign.readOnlyHint')}</p>
+      <p className="muted">
+        {[organiser ? t('campaign.organiser', { name: organiser.name || t('people.organiser') }) : null, c.systemName].filter(Boolean).join(' · ')}
+      </p>
+      {c.description && <p className="pre">{c.description}</p>}
+      <section className="panel-box" aria-labelledby="h-cv-people">
+        <h2 id="h-cv-people">{t('campaign.membersTitle')}</h2>
+        <MembersList members={c.members} />
+        {c.people.length > 0 && (
+          <ul className="member-list">
+            {c.people.map((p, i) => (
+              <li key={i}>
+                <span className="member-name">{p.name}</span>
+                <span className={`badge ${p.role}`}>{t(`role.${p.role}` as TKey)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <Announcements items={props.announcements} onChange={() => undefined} onDeleted={() => undefined} />
+      <CampaignPolls campaignId={c.id} canCreate={false} />
+      <section className="panel-box" aria-labelledby="h-cv-sessions">
+        <h2 id="h-cv-sessions">{t('campaign.sessions')}</h2>
+        {props.sessions.length === 0 && <p className="muted">{t('campaign.noSessions')}</p>}
+        <ul className="session-list">
+          {props.sessions.map((s) => (
+            <SessionRow key={s.id} s={s} back={props.here} />
+          ))}
+        </ul>
+      </section>
+      <section className="panel-box danger-zone" aria-labelledby="h-cv-leave">
+        <h2 id="h-cv-leave">{t('campaign.leave')}</h2>
+        <p className="muted small">{t('campaign.leaveHint')}</p>
+        {error && <p className="msg error" role="alert">{error}</p>}
+        <div className="btn-row">
+          <DangerButton label={t('campaign.leave')} onConfirm={leave} />
+        </div>
+      </section>
     </div>
   );
 }

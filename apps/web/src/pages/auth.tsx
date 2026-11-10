@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
-import { Link, navigate, useQuery } from '../router';
+import { Link, useQuery } from '../router';
 
 function Panel(props: { title: string; children: ReactNode }) {
   return (
@@ -76,8 +76,8 @@ export function Login() {
     setResent(false);
     try {
       await api('POST', '/api/auth/login', { email, password });
+      // once the user is known the shell moves on: to the page they were sent from, else to the start page
       await refresh();
-      navigate('/');
     } catch (ex) {
       if (ex instanceof ApiError && ex.code === 'not_active') setNotActive(true);
       else setError(err(codeOf(ex)));

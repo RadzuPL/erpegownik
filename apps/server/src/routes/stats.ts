@@ -1,4 +1,5 @@
 import type { App } from '../context';
+import { ROLE_IN_SESSION, roleParams, VISIBLE_SESSION, visibleParams } from '../access';
 import { all } from '../db';
 import type { Router } from '../http';
 import { requireUser } from '../session';
@@ -52,32 +53,30 @@ const round1 = (n: number): number => Math.round(n * 10) / 10;
 export function computeStats(app: App, userId: string, year: number): Stats {
   const played = all<PlayedRow>(
     app.db,
-    `SELECT s.id, s.date, s.duration_min, s.campaign_id, c.name AS campaign_name, COALESCE(c.system_id, s.system_id) AS system_id, sy.name AS system_name, p.role AS my_role
-     FROM session_participants p
-     JOIN sessions_log s ON s.id = p.session_id
+    `SELECT s.id, s.date, s.duration_min, s.campaign_id, c.name AS campaign_name, COALESCE(c.system_id, s.system_id) AS system_id, sy.name AS system_name, ${ROLE_IN_SESSION} AS my_role
+     FROM sessions_log s
      LEFT JOIN campaigns c ON c.id = s.campaign_id
      LEFT JOIN systems sy ON sy.id = COALESCE(c.system_id, s.system_id)
-     WHERE p.user_id = ? AND s.status = 'played' AND substr(s.date, 1, 4) = ?
+     WHERE ${VISIBLE_SESSION} AND s.status = 'played' AND substr(s.date, 1, 4) = ?
      ORDER BY s.date`,
-    userId,
+    ...roleParams(userId),
+    ...visibleParams(userId),
     String(year),
   );
 
   const statusCount = (status: string): number =>
     all<{ n: number }>(
       app.db,
-      `SELECT COUNT(*) AS n FROM session_participants p JOIN sessions_log s ON s.id = p.session_id
-       WHERE p.user_id = ? AND s.status = ? AND substr(s.date, 1, 4) = ?`,
-      userId,
+      `SELECT COUNT(*) AS n FROM sessions_log s WHERE ${VISIBLE_SESSION} AND s.status = ? AND substr(s.date, 1, 4) = ?`,
+      ...visibleParams(userId),
       status,
       String(year),
     )[0]?.n ?? 0;
 
   const yearRows = all<{ y: string }>(
     app.db,
-    `SELECT DISTINCT substr(s.date, 1, 4) AS y FROM session_participants p JOIN sessions_log s ON s.id = p.session_id
-     WHERE p.user_id = ? AND s.status = 'played' ORDER BY y DESC`,
-    userId,
+    `SELECT DISTINCT substr(s.date, 1, 4) AS y FROM sessions_log s WHERE ${VISIBLE_SESSION} AND s.status = 'played' ORDER BY y DESC`,
+    ...visibleParams(userId),
   );
   const years = [...new Set([...yearRows.map((r) => Number(r.y)), year])].sort((a, b) => b - a);
 
@@ -123,9 +122,9 @@ export function computeStats(app: App, userId: string, year: number): Stats {
   if (ids.length > 0) {
     for (const row of all<{ campaign_id: string; n: number }>(
       app.db,
-      `SELECT s.campaign_id, COUNT(*) AS n FROM session_participants p JOIN sessions_log s ON s.id = p.session_id
-       WHERE p.user_id = ? AND s.status = 'played' AND s.campaign_id IN (${ids.map(() => '?').join(',')}) GROUP BY s.campaign_id`,
-      userId,
+      `SELECT s.campaign_id, COUNT(*) AS n FROM sessions_log s
+       WHERE ${VISIBLE_SESSION} AND s.status = 'played' AND s.campaign_id IN (${ids.map(() => '?').join(',')}) GROUP BY s.campaign_id`,
+      ...visibleParams(userId),
       ...ids,
     )) {
       allTime.set(row.campaign_id, row.n);
@@ -142,12 +141,11 @@ export function computeStats(app: App, userId: string, year: number): Stats {
   const togetherRows = all<{ name: string; n: number }>(
     app.db,
     `SELECT o.name AS name, COUNT(DISTINCT s.id) AS n
-     FROM session_participants me
-     JOIN sessions_log s ON s.id = me.session_id
+     FROM sessions_log s
      JOIN session_participants o ON o.session_id = s.id AND o.user_id IS NULL AND o.name <> ''
-     WHERE me.user_id = ? AND s.status = 'played' AND substr(s.date, 1, 4) = ?
+     WHERE ${VISIBLE_SESSION} AND s.status = 'played' AND substr(s.date, 1, 4) = ?
      GROUP BY o.name COLLATE NOCASE ORDER BY n DESC, o.name COLLATE NOCASE LIMIT 10`,
-    userId,
+    ...visibleParams(userId),
     String(year),
   );
 

@@ -18,7 +18,7 @@ export function Home() {
   const thisYear = useFetch<{ sessions: SessionItem[] }>(`/api/sessions?status=played&from=${year}-01-01&to=${year}-12-31`);
   const [error, setError] = useState<string | null>(null);
 
-  const overdue = (planned.data?.sessions ?? []).filter((s) => s.date < now);
+  const overdue = (planned.data?.sessions ?? []).filter((s) => s.mine && s.date < now);
 
   async function mark(id: string, status: SessionStatus) {
     setError(null);

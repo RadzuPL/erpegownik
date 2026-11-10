@@ -220,8 +220,9 @@ export function registerAuthRoutes(r: Router, app: App) {
       throw new HttpError(400, 'wrong_password');
     }
     tx(app.db, () => {
-      run(app.db, "UPDATE session_participants SET name = 'deleted user' WHERE user_id = ? AND name = ''", user.id);
-      run(app.db, "UPDATE campaign_members SET name = 'deleted user' WHERE user_id = ? AND name = ''", user.id);
+      run(app.db, "UPDATE session_participants SET name = 'deleted user' WHERE user_id = ?", user.id);
+      run(app.db, "UPDATE campaign_members SET name = 'deleted user' WHERE user_id = ?", user.id);
+      run(app.db, "UPDATE poll_votes SET guest_name = 'deleted user' WHERE user_id = ?", user.id);
       run(app.db, 'DELETE FROM users WHERE id = ?', user.id);
     });
     endSession(app, ctx);

@@ -10,12 +10,20 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = any>(method: string, path: string, body?: unknown, keepalive = false): Promise<T> {
+export async function api<T = any>(
+  method: string,
+  path: string,
+  body?: unknown,
+  /** `true` = keepalive (a save while the page closes); an object adds request headers. */
+  extra: boolean | { keepalive?: boolean; headers?: Record<string, string> } = false,
+): Promise<T> {
+  const keepalive = typeof extra === 'boolean' ? extra : (extra.keepalive ?? false);
+  const extraHeaders = typeof extra === 'boolean' ? undefined : extra.headers;
   let res: Response;
   try {
     res = await fetch(path, {
       method,
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      headers: body !== undefined || extraHeaders ? { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...extraHeaders } : undefined,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       credentials: 'same-origin',
       keepalive,
@@ -66,8 +74,76 @@ export interface SystemInfo {
   name: string;
 }
 
+/** Another account taking part in a session or a campaign. */
+export interface Member {
+  id: number;
+  name: string;
+  role: PersonRole;
+  /** In a campaign: this is the one who runs it. */
+  owner?: boolean;
+}
+
+export interface Announcement {
+  id: string;
+  text: string;
+  createdAt: string;
+  author: string;
+  campaignId: string | null;
+  sessionId: string | null;
+}
+
+export interface Invite {
+  token: string;
+  expiresAt: string;
+}
+
+export type PollAnswer = 'yes' | 'maybe' | 'no';
+
+export interface PollSummary {
+  id: string;
+  token: string;
+  title: string;
+  status: 'open' | 'closed';
+  mine: boolean;
+  campaignId: string | null;
+  campaignName: string | null;
+  ownerName: string;
+  options: number;
+  votes: number;
+  createdAt: string;
+}
+
+export interface PollDetail {
+  id: string;
+  title: string;
+  description: string;
+  status: 'open' | 'closed';
+  allowGuests: boolean;
+  campaignId: string | null;
+  campaignName: string | null;
+  ownerName: string;
+  owner: boolean;
+  token: string | null;
+  chosenOptionId: string | null;
+  sessionId: string | null;
+  createdAt: string;
+  options: { id: string; date: string; time: string | null }[];
+  votes: { id: string; name: string; guest: boolean; mine: boolean; answers: Record<string, PollAnswer> }[];
+  conflicts: Record<string, 'busy' | 'session'>;
+}
+
+export interface NotificationItem {
+  id: number;
+  kind: 'member_joined' | 'member_left' | 'member_removed' | 'poll_opened' | 'date_chosen' | 'announcement';
+  data: Record<string, string | number | null>;
+  createdAt: string;
+  read: boolean;
+}
+
 export interface SessionItem {
   id: string;
+  /** False for a session of somebody else's campaign (read only). */
+  mine: boolean;
   campaignId: string | null;
   campaignName: string | null;
   systemId: string | null;
@@ -81,10 +157,12 @@ export interface SessionItem {
   capacity: number | null;
   myRole: PersonRole;
   people: Person[];
+  members: Member[];
 }
 
 export interface CampaignItem {
   id: string;
+  mine: boolean;
   name: string;
   systemId: string | null;
   systemName: string | null;
@@ -92,6 +170,7 @@ export interface CampaignItem {
   status: CampaignStatus;
   myRole: PersonRole;
   people: Person[];
+  members: Member[];
   played: number;
   planned: number;
   cancelled: number;

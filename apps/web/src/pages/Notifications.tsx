@@ -1,0 +1,69 @@
+import { useEffect } from 'react';
+import { api, type NotificationItem } from '../api';
+import { fmtDate } from '../dates';
+import { useI18n, type TKey } from '../i18n';
+import { Link } from '../router';
+import { useFetch } from '../ui';
+
+/** Where a notification leads, as a path inside the app. */
+function target(n: NotificationItem): string | null {
+  const d = n.data;
+  switch (n.kind) {
+    case 'member_joined':
+    case 'member_left':
+      return d['campaignId'] ? `/campaigns/${d['campaignId']}` : null;
+    case 'member_removed':
+      return null;
+    case 'poll_opened':
+      return d['token'] ? `/p/${d['token']}` : null;
+    case 'date_chosen':
+      return d['sessionId'] ? `/sessions/${d['sessionId']}` : d['token'] ? `/p/${d['token']}` : null;
+    case 'announcement':
+      return d['sessionId'] ? `/sessions/${d['sessionId']}` : d['campaignId'] ? `/campaigns/${d['campaignId']}` : null;
+  }
+}
+
+export function Notifications() {
+  const { t, lang, date } = useI18n();
+  const list = useFetch<{ notifications: NotificationItem[]; unread: number }>('/api/notifications');
+  const items = list.data?.notifications ?? [];
+  const hasUnread = (list.data?.unread ?? 0) > 0;
+
+  // Looking at them is reading them: the bell is cleared once the list is on the screen.
+  useEffect(() => {
+    if (hasUnread) void api('POST', '/api/notifications/read', { all: true }).then(() => window.dispatchEvent(new Event('chronomancer:notifications')));
+  }, [hasUnread]);
+
+  function text(n: NotificationItem): string {
+    const d = n.data;
+    const vars: Record<string, string | number> = {};
+    for (const [k, v] of Object.entries(d)) vars[k] = v ?? '';
+    if (n.kind === 'date_chosen') {
+      vars['when'] = `${fmtDate(String(d['date']), lang)}${d['time'] ? ` · ${String(d['time'])}` : ''}`;
+    }
+    if (n.kind === 'member_joined' || n.kind === 'member_left') vars['name'] = String(d['name'] || t('people.unnamed'));
+    if (n.kind === 'poll_opened') vars['campaign'] = String(d['campaign'] ?? '');
+    return t(`notif.${n.kind}` as TKey, vars);
+  }
+
+  return (
+    <div className="page narrow">
+      <div className="page-head">
+        <h1>{t('notif.title')}</h1>
+      </div>
+      {list.error && <p className="msg error" role="alert">{list.error}</p>}
+      {list.data && items.length === 0 && <p className="muted">{t('notif.empty')}</p>}
+      <ul className="notif-list">
+        {items.map((n) => {
+          const to = target(n);
+          return (
+            <li key={n.id} className={n.read ? '' : 'unread'}>
+              {to ? <Link to={to}>{text(n)}</Link> : <span>{text(n)}</span>}
+              <span className="muted small">{date(n.createdAt)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

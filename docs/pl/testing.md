@@ -16,6 +16,7 @@ Ta strona wyjaśnia każdy rodzaj sprawdzania w repozytorium, żeby nowa sesja (
 Zwykły `node:test`, uruchamiany przez `tsx`. Bez przeglądarki i bez sieci. Cały serwer startuje na losowym porcie z prawdziwym plikiem SQLite w katalogu tymczasowym i z wysyłką poczty, która tylko zapisuje, co by wysłała. `helpers.ts` uruchamia aplikację i daje klientów testowych z własnym fałszywym IP.
 
 - `api.test.ts`: konta, dziennik (systemy, kampanie, sesje), zajęte terminy, izolacja między użytkownikami (cudze dane odpowiadają 404), walidacja, usuwanie konta (i ostatni administrator), pliki statyczne i utwardzenie.
+- `groups.test.ts`: etap 2: obcy nic nie widzi (404), zaproszenie, wskazanie wpisanego imienia, członek tylko do odczytu, statystyki członka, zapis formularza zachowuje członków, powiadomienia, zapowiedzi, odnowienie linku, wyjście i usunięcie członka, usunięte konto; ankiety (kolizje z kalendarzem, głosy kont i gości z tokenem edycji, goście wyłączeni, zamknięcie tworzy sesję i powiadamia, czyszczenie po 30 dniach).
 - `stats.test.ts`: statystyki roczne na datach, których dni tygodnia policzono ręcznie.
 - `migrations.test.ts`: migracje przechodzą na pustej bazie i drugi raz bez zmian.
 
@@ -49,4 +50,4 @@ Napisane po to, żeby **zobaczyć interfejs w prawdziwej przeglądarce** (Playwr
 bash scripts/e2e/run.sh
 ```
 
-Skrypt buduje, startuje serwer na porcie 8099 ze świeżą bazą w katalogu tymczasowym i losowym hasłem admina, po czym uruchamia `shots.py` (zasiewa rok sesji i zapisuje zrzuty każdej strony, na komputerze i telefonie, w ciemnym i jasnym motywie, do `/tmp/chronomancer-shots`; obejrzyj je) oraz `flow.py` (przeklikuje dodawanie, edycję i usuwanie sesji, kampanię, zajęte terminy, szybkie „Odbyła się” i usunięcie konta, a błąd w konsoli kończy porażką). Czytaj zrzuty, nie ufaj samemu kodowi wyjścia.
+Skrypt buduje, startuje serwer na porcie 8099 ze świeżą bazą w katalogu tymczasowym i losowym hasłem admina, po czym uruchamia `shots.py` (zasiewa rok sesji i zapisuje zrzuty każdej strony, na komputerze i telefonie, w ciemnym i jasnym motywie, do `/tmp/chronomancer-shots`; obejrzyj je) `flow.py` i `group.py` (etap 2 w trzech przeglądarkach: prowadzący, członek, który przychodzi przez link zaproszenia, i gość na szerokości telefonu; zaproszenie, dołączenie, widoki tylko do odczytu, zapowiedzi i dzwonek, ankieta z głosem konta i gościa, jej zamknięcie, wyjście z kampanii). `flow.py` przeklikuje dodawanie, edycję i usuwanie sesji, kampanię, zajęte terminy, szybkie „Odbyła się” i usunięcie konta, a błąd w konsoli kończy porażką). Czytaj zrzuty, nie ufaj samemu kodowi wyjścia.

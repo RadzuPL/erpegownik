@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { HOUR, limit, type App } from '../context';
+import { MEMBER_CAMPAIGN, VISIBLE_SESSION, visibleParams } from '../access';
 import { all, nowIso, one, run, tx, type UserRow } from '../db';
 import { HttpError, type Ctx, type Router } from '../http';
 import { requireUser } from '../session';
+import { announcementsOf, inviteOf } from './groups';
 import {
   CAMPAIGN_STATUSES,
   readDate,
@@ -22,6 +24,7 @@ const MAX = { systems: 100, campaigns: 500, sessions: 20000 };
 
 interface SessionRow {
   id: string;
+  owner_id: string;
   campaign_id: string | null;
   campaign_name: string | null;
   system_id: string | null;
@@ -36,14 +39,25 @@ interface SessionRow {
 }
 
 interface PersonRow {
+  id: number;
   owner_key: string;
   user_id: string | null;
+  name: string;
+  display_name: string | null;
+  alias: string | null;
+  role: PersonRole;
+}
+
+/** An account taking part, as the others see it: a name the person gave in the campaign, else their display name, else nothing. */
+export interface Member {
+  id: number;
   name: string;
   role: PersonRole;
 }
 
 interface CampaignRow {
   id: string;
+  owner_id: string;
   name: string;
   system_id: string | null;
   system_name: string | null;
@@ -53,7 +67,7 @@ interface CampaignRow {
 }
 
 const SESSION_SELECT = `
-  SELECT s.id, s.campaign_id, c.name AS campaign_name, COALESCE(c.system_id, s.system_id) AS system_id, sy.name AS system_name, s.date, s.time,
+  SELECT s.id, s.owner_id, s.campaign_id, c.name AS campaign_name, COALESCE(c.system_id, s.system_id) AS system_id, sy.name AS system_name, s.date, s.time,
          s.duration_min, s.status, s.title, s.description, s.capacity
   FROM sessions_log s
   LEFT JOIN campaigns c ON c.id = s.campaign_id
@@ -123,28 +137,43 @@ export function registerDiaryRoutes(r: Router, app: App) {
 
   // ---------- people (campaign members and session participants) ----------
 
-  /** The people of one session or campaign other than the owner's own row, and the owner's role. */
+  /**
+   * The people of one session or campaign. `people` are the names typed in by hand (the owner edits them), `members` the other accounts
+   * (they come in through an invitation or a poll and are never touched by a save of the form), `myRole` is the role of the viewer.
+   */
   const peopleOf = (table: 'session_participants' | 'campaign_members', key: 'session_id' | 'campaign_id', ids: string[], userId: string) => {
-    const byId = new Map<string, { people: Person[]; myRole: PersonRole }>();
-    for (const id of ids) byId.set(id, { people: [], myRole: 'player' });
+    const byId = new Map<string, { people: Person[]; members: Member[]; myRole: PersonRole; hasMe: boolean }>();
+    for (const id of ids) byId.set(id, { people: [], members: [], myRole: 'player', hasMe: false });
     if (ids.length === 0) return byId;
+    // for a session an account is called what it is called in the campaign of that session
+    const alias =
+      table === 'session_participants'
+        ? `(SELECT cm.name FROM campaign_members cm JOIN sessions_log sl ON sl.campaign_id = cm.campaign_id WHERE sl.id = t.session_id AND cm.user_id = t.user_id)`
+        : 'NULL';
     const rows = all<PersonRow>(
       app.db,
-      `SELECT ${key} AS owner_key, user_id, name, role FROM ${table} WHERE ${key} IN (${ids.map(() => '?').join(',')}) ORDER BY id`,
+      `SELECT t.id, t.${key} AS owner_key, t.user_id, t.name, u.display_name, ${alias} AS alias, t.role
+       FROM ${table} t LEFT JOIN users u ON u.id = t.user_id WHERE t.${key} IN (${ids.map(() => '?').join(',')}) ORDER BY t.id`,
       ...ids,
     );
     for (const p of rows) {
       const entry = byId.get(p.owner_key);
       if (!entry) continue;
-      if (p.user_id === userId) entry.myRole = p.role;
-      else entry.people.push({ name: p.name, role: p.role });
+      if (p.user_id === userId) {
+        entry.myRole = p.role;
+        entry.hasMe = true;
+      } else if (p.user_id === null) entry.people.push({ name: p.name, role: p.role });
+      else entry.members.push({ id: p.id, name: p.name || p.alias || p.display_name || '', role: p.role });
     }
     return byId;
   };
 
+  /** Saves the form: the owner's own role and the names typed in. The accounts (members) stay as they are. */
   const replacePeople = (table: 'session_participants' | 'campaign_members', key: 'session_id' | 'campaign_id', id: string, user: UserRow, myRole: PersonRole, people: Person[]) => {
-    run(app.db, `DELETE FROM ${table} WHERE ${key} = ?`, id);
-    run(app.db, `INSERT INTO ${table} (${key}, user_id, name, role) VALUES (?, ?, '', ?)`, id, user.id, myRole);
+    const mine = one<{ id: number }>(app.db, `SELECT id FROM ${table} WHERE ${key} = ? AND user_id = ?`, id, user.id);
+    if (mine) run(app.db, `UPDATE ${table} SET role = ? WHERE id = ?`, myRole, mine.id);
+    else run(app.db, `INSERT INTO ${table} (${key}, user_id, name, role) VALUES (?, ?, '', ?)`, id, user.id, myRole);
+    run(app.db, `DELETE FROM ${table} WHERE ${key} = ? AND user_id IS NULL`, id);
     for (const p of people) run(app.db, `INSERT INTO ${table} (${key}, user_id, name, role) VALUES (?, NULL, ?, ?)`, id, p.name, p.role);
   };
 
@@ -158,9 +187,18 @@ export function registerDiaryRoutes(r: Router, app: App) {
         `SELECT campaign_id,
                 SUM(status = 'played') AS played, SUM(status = 'planned') AS planned, SUM(status = 'cancelled') AS cancelled,
                 MIN(CASE WHEN status = 'played' THEN date END) AS first, MAX(CASE WHEN status = 'played' THEN date END) AS last
-         FROM sessions_log WHERE owner_id = ? AND campaign_id IS NOT NULL GROUP BY campaign_id`,
-        user.id,
+         FROM sessions_log WHERE campaign_id IN (${rows.map(() => '?').join(',') || "''"}) GROUP BY campaign_id`,
+        ...rows.map((c) => c.id),
       ).map((t) => [t.campaign_id, t]),
+    );
+    // the member row of the organiser, so that the others can tell who runs the campaign
+    const ownerRows = new Map(
+      all<{ campaign_id: string; id: number }>(
+        app.db,
+        `SELECT m.campaign_id, m.id FROM campaign_members m JOIN campaigns c ON c.id = m.campaign_id AND c.owner_id = m.user_id
+         WHERE m.campaign_id IN (${rows.map(() => '?').join(',') || "''"})`,
+        ...rows.map((c) => c.id),
+      ).map((o) => [o.campaign_id, o.id]),
     );
     return rows.map((c) => {
       const p = people.get(c.id)!;
@@ -172,8 +210,10 @@ export function registerDiaryRoutes(r: Router, app: App) {
         systemName: c.system_name,
         description: c.description,
         status: c.status,
+        mine: c.owner_id === user.id,
         myRole: p.myRole,
         people: p.people,
+        members: p.members.map((m) => ({ ...m, owner: m.id === ownerRows.get(c.id) })),
         played: t?.played ?? 0,
         planned: t?.planned ?? 0,
         cancelled: t?.cancelled ?? 0,
@@ -184,11 +224,18 @@ export function registerDiaryRoutes(r: Router, app: App) {
   };
 
   const CAMPAIGN_SELECT = `
-    SELECT c.id, c.name, c.system_id, sy.name AS system_name, c.description, c.status, c.created_at
+    SELECT c.id, c.owner_id, c.name, c.system_id, sy.name AS system_name, c.description, c.status, c.created_at
     FROM campaigns c LEFT JOIN systems sy ON sy.id = c.system_id`;
 
   const ownedCampaign = (user: UserRow, id: string): CampaignRow => {
     const row = one<CampaignRow>(app.db, `${CAMPAIGN_SELECT} WHERE c.id = ? AND c.owner_id = ?`, id, user.id);
+    if (!row) throw new HttpError(404, 'not_found');
+    return row;
+  };
+
+  /** A campaign the user belongs to: their own or one they were invited to (read only). */
+  const visibleCampaign = (user: UserRow, id: string): CampaignRow => {
+    const row = one<CampaignRow>(app.db, `${CAMPAIGN_SELECT} WHERE c.id = ? AND ${MEMBER_CAMPAIGN}`, id, user.id);
     if (!row) throw new HttpError(404, 'not_found');
     return row;
   };
@@ -207,7 +254,7 @@ export function registerDiaryRoutes(r: Router, app: App) {
 
   r.add('GET', '/api/campaigns', (ctx) => {
     const user = requireUser(app, ctx);
-    const rows = all<CampaignRow>(app.db, `${CAMPAIGN_SELECT} WHERE c.owner_id = ? ORDER BY c.created_at DESC`, user.id);
+    const rows = all<CampaignRow>(app.db, `${CAMPAIGN_SELECT} WHERE ${MEMBER_CAMPAIGN} ORDER BY c.created_at DESC`, user.id);
     ctx.json(200, { campaigns: campaignView(user, rows) });
   });
 
@@ -226,9 +273,14 @@ export function registerDiaryRoutes(r: Router, app: App) {
 
   r.add('GET', '/api/campaigns/:id', (ctx) => {
     const user = requireUser(app, ctx);
-    const row = ownedCampaign(user, ctx.params['id'] ?? '');
-    const sessions = all<SessionRow>(app.db, `${SESSION_SELECT} WHERE s.owner_id = ? AND s.campaign_id = ? ORDER BY s.date DESC, COALESCE(s.time, '') DESC`, user.id, row.id);
-    ctx.json(200, { campaign: campaignView(user, [row])[0], sessions: sessionView(user, sessions) });
+    const row = visibleCampaign(user, ctx.params['id'] ?? '');
+    const sessions = all<SessionRow>(app.db, `${SESSION_SELECT} WHERE s.campaign_id = ? ORDER BY s.date DESC, COALESCE(s.time, '') DESC`, row.id);
+    ctx.json(200, {
+      campaign: campaignView(user, [row])[0],
+      sessions: sessionView(user, sessions),
+      announcements: announcementsOf(app, 'campaign_id', row.id),
+      invite: row.owner_id === user.id ? inviteOf(app, row.id) : null,
+    });
   });
 
   r.add('PUT', '/api/campaigns/:id', (ctx) => {
@@ -261,10 +313,23 @@ export function registerDiaryRoutes(r: Router, app: App) {
 
   function sessionView(user: UserRow, rows: SessionRow[]) {
     const people = peopleOf('session_participants', 'session_id', rows.map((s) => s.id), user.id);
+    // somebody who sees a session only through its campaign has the role they have in the campaign
+    const campaignIds = [...new Set(rows.map((s) => s.campaign_id).filter((x): x is string => x !== null))];
+    const campaignRoles = new Map<string, PersonRole>();
+    if (campaignIds.length > 0) {
+      for (const m of all<{ campaign_id: string; role: PersonRole }>(
+        app.db,
+        `SELECT campaign_id, role FROM campaign_members WHERE user_id = ? AND campaign_id IN (${campaignIds.map(() => '?').join(',')})`,
+        user.id,
+        ...campaignIds,
+      )) campaignRoles.set(m.campaign_id, m.role);
+    }
     return rows.map((s) => {
       const p = people.get(s.id)!;
+      const myRole = p.hasMe ? p.myRole : (campaignRoles.get(s.campaign_id ?? '') ?? 'player');
       return {
         id: s.id,
+        mine: s.owner_id === user.id,
         campaignId: s.campaign_id,
         campaignName: s.campaign_name,
         systemId: s.system_id,
@@ -276,14 +341,22 @@ export function registerDiaryRoutes(r: Router, app: App) {
         title: s.title,
         description: s.description,
         capacity: s.capacity,
-        myRole: p.myRole,
+        myRole,
         people: p.people,
+        members: p.members,
       };
     });
   }
 
   const ownedSession = (user: UserRow, id: string): SessionRow => {
     const row = one<SessionRow>(app.db, `${SESSION_SELECT} WHERE s.id = ? AND s.owner_id = ?`, id, user.id);
+    if (!row) throw new HttpError(404, 'not_found');
+    return row;
+  };
+
+  /** A session the user may see: their own, one of a campaign they belong to, or one they are listed in (read only). */
+  const visibleSession = (user: UserRow, id: string): SessionRow => {
+    const row = one<SessionRow>(app.db, `${SESSION_SELECT} WHERE s.id = ? AND ${VISIBLE_SESSION}`, id, ...visibleParams(user.id));
     if (!row) throw new HttpError(404, 'not_found');
     return row;
   };
@@ -321,8 +394,8 @@ export function registerDiaryRoutes(r: Router, app: App) {
   r.add('GET', '/api/sessions', (ctx) => {
     const user = requireUser(app, ctx);
     const q = ctx.url.searchParams;
-    const where = ['s.owner_id = ?'];
-    const params: string[] = [user.id];
+    const where = [VISIBLE_SESSION];
+    const params: string[] = visibleParams(user.id);
     const from = q.get('from');
     const to = q.get('to');
     if (from) {
@@ -375,7 +448,8 @@ export function registerDiaryRoutes(r: Router, app: App) {
 
   r.add('GET', '/api/sessions/:id', (ctx) => {
     const user = requireUser(app, ctx);
-    ctx.json(200, { session: sessionView(user, [ownedSession(user, ctx.params['id'] ?? '')])[0] });
+    const row = visibleSession(user, ctx.params['id'] ?? '');
+    ctx.json(200, { session: sessionView(user, [row])[0], announcements: announcementsOf(app, 'session_id', row.id) });
   });
 
   r.add('PUT', '/api/sessions/:id', (ctx) => {

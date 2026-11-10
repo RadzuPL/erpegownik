@@ -14,9 +14,27 @@ Zasada nadrzędna: **uczestnik to konto albo wpis ręczny**. Dzięki temu da si�
 - `session_participants`: `session_id`, `user_id` / `name` (jak wyżej), `role` (`player`, `gm`). Właściciel ma zawsze własny wiersz; statystyki liczą sesje, w których użytkownik ma taki wiersz.
 - `busy_slots`: `id`, `user_id`, `date`, `from_time`, `to_time` (NULL = cały dzień). Bez opisu, żeby nie trzymać niczego ponad to, co potrzebne.
 
+## Tabele etapu 2 (migracja 5)
+
+- `campaign_members` trzyma teraz także **konta**: wiersz z ustawionym `user_id` i `name` jako imieniem członka w tej kampanii (puste = jego nazwa wyświetlana). Jeden wiersz na konto i kampanię (indeks unikalny). Wiersz prowadzącego ma `user_id` właściciela.
+- `campaign_invites`: `campaign_id` (klucz główny: jeden link na kampanię), `token`, `created_at`, `expires_at`. Token jest zapisany wprost, celowo: prowadzący musi móc pokazać link ponownie. To link-uprawnienie, ważny 14 dni.
+- `polls`: `id`, `owner_id`, `campaign_id` (SET NULL, gdy kampania znika), `token` (link, zapisany wprost z tego samego powodu), `title`, `description`, `allow_guests`, `status` (`open`, `closed`), `chosen_option_id`, `session_id` (sesja utworzona przy zamknięciu), `created_at`, `closed_at`.
+- `poll_options`: `id`, `poll_id`, `date`, `time` (opcjonalnie), `position`.
+- `poll_votes`: `id`, `poll_id`, `user_id` (konto) **albo** `guest_name` + `guest_token_hash` (gość; trzymany jest tylko skrót tokenu edycji). Jeden głos na konto i ankietę.
+- `poll_answers`: `vote_id`, `option_id`, `answer` (`yes`, `maybe`, `no`).
+- `announcements`: `id`, `campaign_id` **albo** `session_id` (dokładnie jedno), `author_id`, `text`, `created_at`.
+- `notifications`: `id`, `user_id`, `kind`, `data` (tekst JSON: identyfikatory i imiona potrzebne do pokazania i podlinkowania wpisu), `channel` (`app`), `created_at`, `read_at`.
+
+### Kto co czyta
+
+Czytanie rozstrzyga jedno miejsce, `apps/server/src/access.ts`: sesję widzi jej właściciel, członek jej kampanii i konto wpisane jako jej uczestnik. Wszystko, co zapisuje, nadal przechodzi przez sprawdzanie właściciela. Obcy dostaje 404. Statystyki używają tych samych warunków (`VISIBLE_SESSION`, `ROLE_IN_SESSION`), więc rola członka pochodzi z kampanii, o ile sesja nie ma jego własnego wiersza.
+
+### Goście i przechowywanie
+
+Gość nie ma konta: ma podpis i token edycji (nagłówek `X-Guest-Token`, zapamiętany w przeglądarce i w osobistym linku). `purge` (przy starcie i raz dziennie) usuwa głosy gości 30 dni po zamknięciu ankiety. Usunięcie konta zmienia imię użytkownika w `campaign_members`, `session_participants` i `poll_votes` na *usunięty użytkownik*.
+
 ## Dokładane w kolejnych etapach (bez przebudowy)
 
-- Etap 2: `invites` (link do kampanii), `polls`, `poll_options`, `poll_votes` (`user_id` albo `guest_name` + `guest_token_hash`), `announcements`, `notifications` (z polem `channel`).
 - Etap 3: `session_signups` (miejsca, lista rezerwowa).
 - Etap 4: `friendships`, pole `profiles.searchable`.
 

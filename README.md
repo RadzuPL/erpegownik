@@ -4,7 +4,7 @@
 
 **EN:** An app for RPG players and game masters: a log of sessions and campaigns, a calendar, scheduling dates with the group and yearly statistics (how many sessions, in which systems, how many campaigns, how long). Self-hosted, one container (Node 22, TypeScript, React, SQLite). Part of the family with Charmancer, Datamancer and Melomancer.
 
-Status: stage 1 (log, calendar, statistics) is built; stages 2–4 are on the roadmap. The repository is private for now.
+Status: stages 1 (log, calendar, statistics) and 2 (campaigns with a group) are built; stages 3–4 are on the roadmap. The repository is private for now.
 
 ## Features / Funkcje
 
@@ -16,7 +16,9 @@ Status: stage 1 (log, calendar, statistics) is built; stages 2–4 are on the ro
 | Month calendar with busy times / Kalendarz miesięczny z zajętymi terminami | 1 |
 | Yearly statistics / Statystyki roczne | 1 |
 | PL/EN, light and dark theme / PL/EN, motyw jasny i ciemny | 1 |
-| Campaign invitations, date polls, announcements, notifications / Zaproszenia do kampanii, ankiety terminów, zapowiedzi, powiadomienia | 2 |
+| Invitations to a campaign by link, members with a read-only view / Zaproszenia do kampanii linkiem, członkowie z widokiem tylko do odczytu | 2 |
+| Date polls with a link, guests can vote; the chosen date becomes a session / Ankiety terminów z linkiem, głosują też goście; wybrany termin staje się sesją | 2 |
+| Announcements on a campaign and a session, in-app notifications / Zapowiedzi przy kampanii i sesji, powiadomienia w aplikacji | 2 |
 | Session sign-ups, .ics export, Discord login / Zapisy na sesje, eksport .ics, logowanie przez Discorda | 3 |
 | Friends, searchable profiles, data export / Znajomi, wyszukiwalne profile, eksport danych | 4 |
 

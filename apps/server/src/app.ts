@@ -11,7 +11,10 @@ import { registerAuthRoutes } from './routes/auth';
 import { registerCalendarRoutes } from './routes/calendar';
 import { registerDiaryRoutes } from './routes/diary';
 import { registerGoogleRoutes } from './routes/google';
+import { registerGroupRoutes } from './routes/groups';
 import { registerMetaRoutes } from './routes/meta';
+import { registerNotificationRoutes } from './routes/notifications';
+import { registerPollRoutes } from './routes/polls';
 import { registerStatsRoutes } from './routes/stats';
 import { RateLimiter } from './security';
 
@@ -44,6 +47,9 @@ export function createApp(deps: AppDeps): RunningApp {
   registerAuthRoutes(router, app);
   registerGoogleRoutes(router, app);
   registerDiaryRoutes(router, app);
+  registerGroupRoutes(router, app);
+  registerPollRoutes(router, app);
+  registerNotificationRoutes(router, app);
   registerCalendarRoutes(router, app);
   registerStatsRoutes(router, app);
   registerAdminRoutes(router, app);

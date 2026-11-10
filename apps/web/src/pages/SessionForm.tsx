@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { api, ApiError, type CampaignItem, type Person, type PersonRole, type SessionItem, type SessionStatus } from '../api';
+import { api, ApiError, type Announcement, type CampaignItem, type Person, type PersonRole, type SessionItem, type SessionStatus } from '../api';
 import { hoursToMinutes, minutesToHours, today } from '../dates';
 import { useI18n, type TKey } from '../i18n';
 import { navigate, useQuery } from '../router';
+import { Announcements } from '../social';
 import { DangerButton, PeopleEditor, safeBack, SystemSelect, useFetch } from '../ui';
+import { SessionView } from './SessionView';
 
 interface Form {
   campaignId: string;
@@ -25,7 +27,7 @@ export function SessionForm({ id }: { id?: string }) {
   const q = useQuery();
   const back = safeBack(q.get('back'), '/sessions');
   const campaigns = useFetch<{ campaigns: CampaignItem[] }>('/api/campaigns');
-  const existing = useFetch<{ session: SessionItem }>(id ? `/api/sessions/${id}` : null);
+  const existing = useFetch<{ session: SessionItem; announcements: Announcement[] }>(id ? `/api/sessions/${id}` : null);
   const [form, setForm] = useState<Form | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -49,7 +51,7 @@ export function SessionForm({ id }: { id?: string }) {
           description: s.description,
         });
     } else if (campaigns.data) {
-      const c = campaigns.data.campaigns.find((x) => x.id === q.get('campaign'));
+      const c = campaigns.data.campaigns.find((x) => x.id === q.get('campaign') && x.mine);
       const date = q.get('date') ?? today();
       setForm({
         campaignId: c?.id ?? '',
@@ -70,12 +72,14 @@ export function SessionForm({ id }: { id?: string }) {
   }, [id, existing.data, campaigns.data === null]);
 
   if (!form) return <div className="center muted">{existing.error ?? t('common.loading')}</div>;
+  if (existing.data && !existing.data.session.mine) return <SessionView session={existing.data.session} announcements={existing.data.announcements} back={back} />;
 
   const set = (patch: Partial<Form>) => setForm({ ...form, ...patch });
-  const campaign = campaigns.data?.campaigns.find((c) => c.id === form.campaignId);
+  const ownCampaigns = (campaigns.data?.campaigns ?? []).filter((c) => c.mine);
+  const campaign = ownCampaigns.find((c) => c.id === form.campaignId);
 
   function pickCampaign(cid: string) {
-    const c = campaigns.data?.campaigns.find((x) => x.id === cid);
+    const c = ownCampaigns.find((x) => x.id === cid);
     // picking a campaign fills in what it already knows, once; the fields stay editable
     set(c ? { campaignId: cid, myRole: c.myRole, people: form!.people.length > 0 ? form!.people : c.people } : { campaignId: '' });
   }
@@ -136,7 +140,7 @@ export function SessionForm({ id }: { id?: string }) {
           <span>{t('session.campaign')}</span>
           <select name="campaign" value={form.campaignId} onChange={(e) => pickCampaign(e.target.value)}>
             <option value="">{t('sessions.oneShot')}</option>
-            {(campaigns.data?.campaigns ?? []).map((c) => (
+            {ownCampaigns.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
@@ -231,6 +235,14 @@ export function SessionForm({ id }: { id?: string }) {
           {id && <DangerButton label={t('session.delete')} onConfirm={remove} />}
         </div>
       </form>
+      {id && existing.data && (
+        <Announcements
+          items={existing.data.announcements}
+          post={`/api/sessions/${id}/announcements`}
+          onChange={(items) => existing.setData({ ...existing.data!, announcements: items })}
+          onDeleted={existing.reload}
+        />
+      )}
     </div>
   );
 }

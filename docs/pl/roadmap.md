@@ -2,7 +2,7 @@
 
 Kolejność: najpierw rzecz, która działa przy jednym użytkowniku i od razu daje pożytek (dziennik i statystyki), na końcu „społeczność", która jest najdroższa i najmniej potrzebna małej ekipie.
 
-## Etap 1: dziennik, kalendarz, statystyki (w budowie)
+## Etap 1: dziennik, kalendarz, statystyki (gotowy)
 
 - Konta: e-mail z hasłem (aktywacja linkiem albo przez administratora), Google OAuth, reset hasła, zmiana nazwy i hasła.
 - **Usuwanie konta** (z potwierdzeniem hasłem lub e-mailem).
@@ -17,11 +17,16 @@ Kolejność: najpierw rzecz, która działa przy jednym użytkowniku i od razu d
 
 ## Etap 2: kampanie z ekipą
 
-- Zaproszenia do kampanii linkiem; uczestnik jako konto albo gość.
-- Zaproponuj terminy: ankieta z linkiem (goście z podpisem i tokenem edycji).
-- Termin wybrany przez MG trafia do kalendarzy graczy.
-- Zapowiedzi MG przy kampanii i sesji.
-- Powiadomienia w aplikacji (tabela zdarzeń z polem „kanał").
+Zbudowany; na prawdziwym serwerze jeszcze nie działał (zobacz [handover.md](handover.md)).
+
+- Zaproszenia do kampanii linkiem (jeden link na kampanię, ważny 14 dni, można go odnowić i wyłączyć). Kto go otworzy, loguje się, może wskazać „to ja" przy imieniu wpisanym przez prowadzącego i zostaje członkiem. Kampania przyjmuje najwyżej 50 kont.
+- Członek widzi kampanię i wszystkie jej sesje **tylko do odczytu**; zmienia wszystko wyłącznie prowadzący. Członek może wyjść, prowadzący może usunąć członka. Statystyki członka liczą sesje kampanii, do których należy (także te zagrane, zanim dołączył).
+- Ankiety terminów z linkiem (`/p/<token>`): od 2 do 20 terminów, odpowiedzi *tak / może / nie*, najlepszy termin jest oznaczony. Konta głosują jako one same (terminy, które kolidują z zajętym terminem albo inną planowaną sesją, zaczynają od *nie*); goście głosują pod podpisem i dostają osobisty link z tokenem edycji (token jest też zapamiętany w przeglądarce). Prowadzący decyduje, czy goście są wpuszczani. Dane gości znikają 30 dni po zamknięciu ankiety.
+- Zamknięcie ankiety wybiera termin: ankieta kampanii tworzy planowaną sesję kampanii (widać ją w kalendarzach członków), ankieta bez kampanii może utworzyć sesję z osobami, które odpowiedziały *tak*.
+- Zapowiedzi prowadzącego przy kampanii i przy sesji.
+- Powiadomienia w aplikacji (tabela `notifications` z polem `channel`, na razie tylko `app`): dzwonek w menu z liczbą nieprzeczytanych i strona z listą. Rodzaje: ktoś dołączył / wyszedł, usunięto Cię, nowa ankieta, wybrany termin, zapowiedź.
+
+Świadomie pominięte: powiadomienia e-mailem (pole `channel` zostawia drzwi otwarte), drugi prowadzący, kilka linków zaproszenia na kampanię, gość w kampanii (gość tylko głosuje w ankietach).
 
 ## Etap 3: zapisy na sesje i eksporty kalendarza
 

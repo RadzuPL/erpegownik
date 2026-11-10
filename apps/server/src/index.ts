@@ -7,6 +7,7 @@ import { openDb } from './db';
 import { createGoogle } from './google';
 import { ConsoleMailer, SmtpMailer } from './mailer';
 import { purgeExpired } from './routes/auth';
+import { purge as purgeOld } from './routes/polls';
 
 /**
  * When started as root (the default in Docker) the data directory is handed over to PUID:PGID and the process
@@ -48,6 +49,9 @@ async function main() {
   purgeExpired(running.app);
   const purge = setInterval(() => purgeExpired(running.app), 60 * 60 * 1000);
   purge.unref();
+  // guests of closed polls and old read notifications: once at the start and then every day
+  purgeOld(running.app);
+  setInterval(() => purgeOld(running.app), 24 * 60 * 60 * 1000).unref();
 
   running.server.listen(config.port, config.host, () => {
     console.log(

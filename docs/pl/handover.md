@@ -13,9 +13,13 @@ Chronomancer to self-hostowany dziennik sesji RPG: użytkownik prowadzi swoje se
 | Baza, migracje (tylko dopisywane) | `apps/server/src/db.ts` |
 | Trasy: dziennik (systemy, kampanie, sesje) | `apps/server/src/routes/diary.ts` |
 | Trasy: zajęte terminy, statystyki | `apps/server/src/routes/calendar.ts`, `stats.ts` |
+| Trasy: zaproszenia, członkowie, zapowiedzi | `apps/server/src/routes/groups.ts` |
+| Trasy: ankiety terminów (także czyszczenie danych gości) | `apps/server/src/routes/polls.ts` |
+| Trasy i pomocnik: powiadomienia | `apps/server/src/routes/notifications.ts`, `notify.ts` |
+| Kto może czytać sesję albo kampanię | `apps/server/src/access.ts` |
 | Konta, usuwanie konta, Google | `apps/server/src/routes/auth.ts`, `google.ts` |
 | Sprawdzanie wejścia | `apps/server/src/validate.ts` |
-| Strony i wspólne elementy UI | `apps/web/src/pages/`, `apps/web/src/ui.tsx` |
+| Strony i wspólne elementy UI | `apps/web/src/pages/`, `apps/web/src/ui.tsx`, `apps/web/src/social.tsx` (członkowie, zaproszenie, zapowiedzi, dzwonek) |
 | Teksty (PL i EN, zgodność pilnuje TypeScript) | `apps/web/src/i18n.tsx` |
 | Kolory (zmienne w zestawie ciemnym i jasnym) | `apps/web/src/styles.css` |
 
@@ -30,12 +34,18 @@ Chronomancer to self-hostowany dziennik sesji RPG: użytkownik prowadzi swoje se
 - **Sesja kampanii, która ma system, zawsze ma ten system.** System efektywny to `COALESCE(campaign.system_id, session.system_id)` (lista, filtry, statystyki); serwer wymusza go przy tworzeniu i zmianie, zmiana systemu kampanii kopiuje go do jej sesji, a migracja 3 naprawiła wiersze sprzed zmiany. Własny system wybiera tylko sesja jednorazowa albo sesja kampanii bez systemu, a formularz pokazuje system kampanii tylko do odczytu.
 - Godziny wybiera się co 5 minut (`step=300` w każdym polu godziny); serwer nadal przyjmuje dowolne `HH:MM`.
 - Sesja nazywa się wszędzie **„Kampania: Sesja”** (`sessionName` w `ui.tsx`: listy, komórki kalendarza); bez tytułu jest tylko kampania, jednorazówka ma tylko tytuł, a bez niego *Jednorazówka*. Linia pod nazwą to system, czas trwania i liczba osób.
+- **Grupa** (etap 2): konto dołącza do kampanii linkiem zaproszenia i dostaje wiersz w `campaign_members`. Członek **czyta** kampanię i wszystkie jej sesje (`access.ts`, jedno miejsce) i niczego nie zmienia: każdy zapis nadal przechodzi przez sprawdzanie właściciela. Cudze dane odpowiadają 404, także kampania i sesja kogoś innego. Aplikacja pokazuje widok tylko do odczytu (`SessionView`, `CampaignView`), gdy `mine` jest fałszem; formularze oferują wyłącznie kampanie z `mine`.
+- **Linki to uprawnienia.** Token zaproszenia i token ankiety są zapisane wprost (prowadzący musi znów zobaczyć link); token edycji gościa jest zapisany tylko jako skrót. Linki zaproszeń wygasają po 14 dniach. `/p/<token>` działa bez logowania; przy wyłączonych gościach prosi o logowanie. Link, który wymaga logowania, jest zapamiętany w `sessionStorage` (`chronomancer.next`), a po zalogowaniu powłoka przenosi tam użytkownika.
+- Zamknięcie ankiety kampanii tworzy planowaną sesję kampanii na wybrany dzień; członkowie widzą ją wszędzie, gdzie widać sesje (lista, kalendarz, start).
+- Powiadomienia to wiersze w `notifications` (`channel` = `app`); `notify()` to jedyne miejsce, które je zapisuje. Dzwonek pyta `/api/notifications/count` co minutę i po przeczytaniu listy.
 - Akcent to przygaszony żółty: `--accent` i `--accent-text` w obu zestawach kolorów. Kolor wchodzi jako zmienna, nigdy jako hex w regule.
 - Bez skryptów i stylów inline (CSP to `script-src 'self'`); motyw to `public/theme.js`.
 
 ## Co jest zrobione
 
-Etap 1 z [roadmapy](roadmap.md): konta (e-mail, Google), dziennik, kalendarz z zajętymi terminami, statystyki, usuwanie konta, strony administratora, PL/EN, jasny i ciemny motyw, obraz, szablon Unraida, dokumentacja.
+Etapy 1 i 2 z [roadmapy](roadmap.md): konta (e-mail, Google), dziennik, kalendarz z zajętymi terminami, statystyki, usuwanie konta, strony administratora, zaproszenia do kampanii, członkowie z widokiem tylko do odczytu, ankiety terminów z głosowaniem gości, zapowiedzi, powiadomienia w aplikacji, PL/EN, jasny i ciemny motyw, obraz, szablon Unraida, dokumentacja.
+
+Znane ograniczenia etapu 2: statystyki członka liczą całą historię kampanii, także sprzed jego dołączenia; osoby wpisane w sesji obok członków to same imiona; sesja członka używa systemu kampanii; jeden link zaproszenia na kampanię; brak powiadomień e-mailem; konto bez nazwy wyświetlanej widnieje w ankiecie jako *(bez nazwy)* (dołączenie do kampanii pyta o imię, głosowanie nie).
 
 ## Niesprawdzone z piaskownicy
 
@@ -63,4 +73,4 @@ Każdy push do `main` to wydanie; łącz powiązane prace w jeden push. Szczegó
 
 ## Dalej
 
-Etap 2 z [roadmapy](roadmap.md): kampanie z grupą (zaproszenia linkiem, ankiety terminów z głosowaniem gości, zapowiedzi, powiadomienia w aplikacji).
+Etap 3 z [roadmapy](roadmap.md): zapisy na sesje i eksporty kalendarza. Wcześniej etap 2 wymaga prawdziwego uruchomienia: migracja 5 na bazie właściciela, drugie konto, gość na telefonie.

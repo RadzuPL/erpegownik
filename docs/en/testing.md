@@ -16,6 +16,7 @@ This page explains every kind of check in the repository, so that a new session 
 Plain `node:test`, run with `tsx`. No browser and no network. The whole server is started on a random port with a real SQLite file in a temporary folder and a mailer that only records what it would send. `helpers.ts` starts the app and gives test clients with their own fake IP.
 
 - `api.test.ts`: accounts, the diary (systems, campaigns, sessions), the busy times, isolation between users (another user's data answers 404), validation, deleting an account (and the last administrator), static files and hardening.
+- `groups.test.ts`: stage 2: strangers see nothing (404), invitation, claiming a typed name, a read-only member, statistics of a member, saving the form keeps the members, notifications, announcements, renewing a link, leaving and removing, a deleted account; polls (conflicts with the calendar, account and guest votes with the edit token, guests off, closing creates the session and notifies, the purge after 30 days).
 - `stats.test.ts`: the yearly statistics against dates whose weekdays were worked out by hand.
 - `migrations.test.ts`: the migrations run on an empty database and again without change.
 
@@ -49,4 +50,4 @@ Written to **look at the interface in a real browser** (Playwright for Python, C
 bash scripts/e2e/run.sh
 ```
 
-It builds, starts the server on port 8099 with a fresh database in a temporary folder and a random admin password, then runs `shots.py` (seeds a year of sessions and saves screenshots of every page, desktop and phone, dark and light, to `/tmp/chronomancer-shots`; look at them) and `flow.py` (clicks through adding, editing and deleting a session, a campaign, busy times, the quick "it took place" action and deleting an account, and fails on a console error). Read the screenshots, do not only trust the exit code.
+It builds, starts the server on port 8099 with a fresh database in a temporary folder and a random admin password, then runs `shots.py` (seeds a year of sessions and saves screenshots of every page, desktop and phone, dark and light, to `/tmp/chronomancer-shots`; look at them) `flow.py` and `group.py` (stage 2 with three browsers: the organiser, a member who arrives through an invitation link and a guest on a phone width; invitation, joining, the read-only views, announcements and the bell, a poll voted by an account and by a guest, closing it, leaving). `flow.py` clicks through adding, editing and deleting a session, a campaign, busy times, the quick "it took place" action and deleting an account, and fails on a console error). Read the screenshots, do not only trust the exit code.

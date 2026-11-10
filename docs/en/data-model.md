@@ -14,9 +14,27 @@ The overriding rule: **a participant is an account or a manual entry**. That mak
 - `session_participants`: `session_id`, `user_id` / `name` (as above), `role` (`player`, `gm`). The owner always has a row of their own; statistics count the sessions in which the user has such a row.
 - `busy_slots`: `id`, `user_id`, `date`, `from_time`, `to_time` (NULL = the whole day). No description, so that nothing is kept beyond what is needed.
 
+## Tables of stage 2 (migration 5)
+
+- `campaign_members` now also holds **accounts**: a row with `user_id` set and `name` as the member's name in this campaign (empty = their display name). One row per account and campaign (unique index). The organiser's own row has `user_id` of the owner.
+- `campaign_invites`: `campaign_id` (primary key: one link per campaign), `token`, `created_at`, `expires_at`. The token is stored as it is, on purpose: the organiser has to be able to show the link again. It is a capability link, valid 14 days.
+- `polls`: `id`, `owner_id`, `campaign_id` (SET NULL when the campaign goes), `token` (the link, stored as it is for the same reason), `title`, `description`, `allow_guests`, `status` (`open`, `closed`), `chosen_option_id`, `session_id` (the session made when it closed), `created_at`, `closed_at`.
+- `poll_options`: `id`, `poll_id`, `date`, `time` (optional), `position`.
+- `poll_votes`: `id`, `poll_id`, `user_id` (an account) **or** `guest_name` + `guest_token_hash` (a guest; only the hash of the edit token is kept). One vote per account and poll.
+- `poll_answers`: `vote_id`, `option_id`, `answer` (`yes`, `maybe`, `no`).
+- `announcements`: `id`, `campaign_id` **or** `session_id` (exactly one), `author_id`, `text`, `created_at`.
+- `notifications`: `id`, `user_id`, `kind`, `data` (JSON text: ids and names needed to show and link the entry), `channel` (`app`), `created_at`, `read_at`.
+
+### Who reads what
+
+Reading is decided in one place, `apps/server/src/access.ts`: a session is visible to its owner, to a member of its campaign and to an account listed as its participant. Everything that writes still goes through the owner checks. A stranger gets 404. The statistics use the same predicates (`VISIBLE_SESSION`, `ROLE_IN_SESSION`), so a member's role comes from the campaign unless the session has a row of their own.
+
+### Guests and retention
+
+A guest has no account: a signature and an edit token (sent as the `X-Guest-Token` header, kept in the browser and in the personal link). `purge` (at start and daily) deletes the guest votes of a poll 30 days after it closed. Deleting an account renames the user in `campaign_members`, `session_participants` and `poll_votes` to *deleted user*.
+
 ## Added in later stages (without a rebuild)
 
-- Stage 2: `invites` (a link to a campaign), `polls`, `poll_options`, `poll_votes` (`user_id` or `guest_name` + `guest_token_hash`), `announcements`, `notifications` (with a `channel` field).
 - Stage 3: `session_signups` (seats, a waiting list).
 - Stage 4: `friendships`, a `profiles.searchable` field.
 
