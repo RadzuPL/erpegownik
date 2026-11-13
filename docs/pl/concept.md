@@ -9,7 +9,7 @@ Nazwa pasuje do rodziny aplikacji tego samego autora (Charmancer, Datamancer, Me
 
 ## Użytkownicy i konta
 
-- Rejestracja dowolna: e-mail z hasłem albo OAuth (Google od początku, Discord planowany).
+- Rejestracja dowolna: e-mail z hasłem albo OAuth (Google i Discord).
 - Konto użytkownika widzi tylko to, co sam wpisał albo co zostało mu udostępnione (kampania, sesja, ankieta).
 - Profil jest domyślnie niewidoczny. Można go upublicznić do wyszukiwania (etap późny).
 - Znajomi: dodawanie innych osób do znajomych (etap późny). Do czasu znajomych ekipę zaprasza się linkiem.
@@ -35,7 +35,7 @@ MG generuje link do wyznaczenia spotkania. Gracz z kontem głosuje jako on sam. 
 - Dane gości są kasowane po jakimś czasie od zamknięcia ankiety.
 
 ### Zapisy na sesje
-Sesje otwarte z opisem, datą i liczbą miejsc. Zalogowani gracze (OAuth, Discord) zapisują się i zajmują miejsce. Na start dostępne przez link, a publiczna lista otwartych sesji to późniejszy widok (pole widoczności jest w modelu od początku).
+Sesje otwarte z opisem, datą i liczbą miejsc. Zalogowani gracze (konto z hasłem, Google albo Discord) zapisują się przez link i zajmują miejsce; gdy miejsca się skończą, kolejne osoby trafiają na listę oczekujących i wskakują, gdy ktoś zrezygnuje. Dostępne przez link (pole widoczności sesji to `link`); publiczna lista otwartych sesji to późniejszy widok. Imiona widzi tylko prowadzący; strona pod linkiem pokazuje liczby. Eksport: plik `.ics` i link do Kalendarza Google (zobacz roadmapę, etap 3).
 
 ### Kalendarz
 Wewnętrzny kalendarz aplikacji, bez integracji z kalendarzami zewnętrznymi. Przycisk „+" dodaje pojedynczą sesję albo zaznacza termin jako zajęty (bez podawania, co się w nim robi).

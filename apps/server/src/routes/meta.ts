@@ -12,6 +12,7 @@ export function registerMetaRoutes(r: Router, app: App) {
       registrationEnabled: app.config.registrationEnabled,
       mailEnabled: app.mailer.enabled,
       googleEnabled: app.google !== null,
+      discordEnabled: app.discord !== null,
     });
   });
 }

@@ -35,6 +35,9 @@ Chronomancer is a self-hosted diary of tabletop RPG sessions: the user keeps the
 - Times are chosen in 5-minute steps (`step=300` on every time input); the server still accepts any `HH:MM`.
 - A session is named **"Campaign: Session"** everywhere (`sessionName` in `ui.tsx`: lists, calendar cells); with no title only the campaign, a one-shot only its title, else *One-shot*. The line under the name is system, duration, number of people.
 - **A group** (stage 2): an account joins a campaign through an invitation link and gets a row in `campaign_members`. A member **reads** the campaign and all its sessions (`access.ts`, one place) and changes nothing: every write still goes through the owner checks. Other people's data answers 404, also for a campaign or a session of somebody else's. The web app shows a read-only view (`SessionView`, `CampaignView`) when `mine` is false; forms offer only campaigns that are `mine`.
+- **Open sessions** (stage 3, `routes/signups.ts`): the link is `sessions_log.signup_token`, the page is `/s/<token>` (works signed out, like `/p/<token>`; the visitor who has to sign in is sent back through `chronomancer.next`). `session_signups` holds the order; confirmed or waiting is derived from order and capacity by `rebalance()`, which every change goes through (a sign-up, a cancellation, a removal, a changed capacity in `PUT /api/sessions/:id`, an account deletion through `leaveAll`). A confirmed account is also a row of `session_participants`, so `access.ts` needs no new rule. The page behind the link shows numbers, never names; names go to the organiser only. `GET /api/sessions/:id` returns `signup` (the organiser) and `mySignup`.
+- **Export**: `ics.ts` builds the file (floating local times, CRLF, folding at 75 octets, `UID` from the session id); `routes/export.ts` serves one session and the planned ones, only what the user may see. `signups.tsx` has the Google Calendar link (`googleCalendarUrl`) and the panels.
+- **Discord sign-in**: `discord.ts` (no `id_token`: the profile comes from `/users/@me`), `routes/discord.ts`, `accounts-oauth.ts` (the matching rules shared with Google), state cookie `chr_oauth` per provider path. Same rules as Google; setup in `deployment.md`.
 - **Links are capabilities.** The invitation token and the poll token are stored as they are (the organiser has to see the link again); a guest's edit token is stored only as a hash. Invitation links expire after 14 days. `/p/<token>` works without signing in; with guests off it asks for a sign-in. A link that needs a sign-in is remembered in `sessionStorage` (`chronomancer.next`) and the shell takes the user there after the login.
 - Closing a poll with a campaign makes a planned session of the campaign for the chosen date; the members see it everywhere a session shows (list, calendar, home).
 - Notifications are rows in `notifications` (`channel` is `app`); `notify()` is the one place that writes them. The bell asks `/api/notifications/count` every minute and when the list is read.
@@ -43,13 +46,13 @@ Chronomancer is a self-hosted diary of tabletop RPG sessions: the user keeps the
 
 ## What is done
 
-Stages 1 and 2 of the [roadmap](roadmap.md): accounts (e-mail, Google), the diary, the calendar with busy times, the statistics, deleting an account, the administrator pages, invitations to a campaign, members with a read-only view, date polls with guest voting, announcements, in-app notifications, PL/EN, light and dark, the image, the Unraid template, the documentation.
+Stages 1 to 3 of the [roadmap](roadmap.md): accounts (e-mail, Google, Discord), open sessions with sign-ups and a waiting list, the .ics export and the Google Calendar link, the diary, the calendar with busy times, the statistics, deleting an account, the administrator pages, invitations to a campaign, members with a read-only view, date polls with guest voting, announcements, in-app notifications, PL/EN, light and dark, the image, the Unraid template, the documentation.
 
 Known limits of stage 2: a member's statistics count the whole history of the campaign, also from before they joined; the people a session lists besides the members are typed names only; a member's session uses the system of the campaign; one invitation link per campaign; no e-mail notifications; an account without a display name shows as *(no name)* in a poll (joining a campaign asks for a name, voting does not).
 
 ## Not verified from the sandbox
 
-A real Docker host, a real Unraid, a real SMTP server, a real Google and a real Cloudflare tunnel are not reachable from the sandbox where the code is written. The code of mail and Google is shared with Charmancer, where both were checked on 2026-11-03; in Chronomancer itself they were only run against fakes. The maintainer tests these and reports back.
+A real Docker host, a real Unraid, a real SMTP server, a real Google and a real Cloudflare tunnel are not reachable from the sandbox where the code is written. The code of mail and Google is shared with Charmancer, where both were checked on 2026-11-03. In Chronomancer itself the maintainer confirmed the Google sign-in on the real server on 2026-11-13 (the case of an unconfirmed account has only run against a fake); the mail is still untested there, and the Discord sign-in has only run against a fake Discord. The maintainer tests these and reports back.
 
 ## Checking a change
 
@@ -73,4 +76,4 @@ Every push to `main` is a release; batch related work into one push. Details: [r
 
 ## Next
 
-Stage 3 of the [roadmap](roadmap.md): session sign-ups and calendar exports. Before that, stage 2 needs a real run: migration 5 on the maintainer's database, a second account, a guest on a phone.
+Stage 4 of the [roadmap](roadmap.md): community (friends, searchable profiles, export of the user's data). Before that, stage 3 needs a real run: migration 6 on the maintainer's database, two accounts signing up for a one-seat session (the second on the waiting list), the .ics file opened in a real calendar, and the Discord sign-in against a real Discord (it has only run against a fake).

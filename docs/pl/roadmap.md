@@ -30,9 +30,13 @@ Zbudowany; na prawdziwym serwerze jeszcze nie działał (zobacz [handover.md](ha
 
 ## Etap 3: zapisy na sesje i eksporty kalendarza
 
-- Sesje otwarte: miejsca, zapisy, lista rezerwowa. Dostęp przez link (widoczność „tylko z linkiem").
-- Eksport .ics i link „dodaj do Kalendarza Google".
-- Logowanie przez Discord.
+Zbudowany; nie działał jeszcze na prawdziwym serwerze, a logowanie przez Discorda nigdy nie spotkało prawdziwego Discorda (zobacz [handover.md](handover.md)).
+
+- Sesje otwarte: prowadzący otwiera zapisy na zaplanowanej sesji i dostaje link (`/s/<token>`, widoczność sesji zmienia się na „tylko z linkiem"). Kto go otworzy, widzi sesję i liczbę wolnych miejsc; zapis wymaga konta (niezalogowany jest odsyłany do logowania i wraca). Pierwsze osoby zajmują miejsca (liczba miejsc to pojemność sesji, puste = bez limitu), kolejne trafiają na **listę oczekujących** i wskakują w kolejności, gdy ktoś zrezygnuje, zostanie usunięty albo prowadzący zwiększy liczbę miejsc; zmniejszenie jej cofa ostatnie osoby na listę. Potwierdzone konto jest uczestnikiem sesji, więc widać ją w jego kalendarzu i statystykach; oczekujące nie jest. Wszyscy zainteresowani dostają powiadomienie. Imiona zapisanych widzi tylko prowadzący; strona pod linkiem pokazuje liczby.
+- Eksport: plik `.ics` jednej sesji albo wszystkich zaplanowanych (`/api/calendar.ics`) oraz link „dodaj do Kalendarza Google" (zwykły link, bez OAuth). Godziny zostają takie, jak wpisano: bez strefy czasowej, więc kalendarz pokaże je we własnej. Sesja bez godziny to wydarzenie całodniowe; bez czasu trwania plik nie ma końca (Kalendarz Google proponuje godzinę). Nadal **brak importu** z zewnętrznych kalendarzy, z decyzji.
+- Logowanie przez Discorda (kod autoryzacji + PKCE, zakresy `identify email`, napisane ręcznie jak to przez Google; konto rozpoznaje się po identyfikatorze Discorda, istniejące konto łączy się tylko po zweryfikowanym adresie). Obaj dostawcy mają jedną funkcję dopasowania kont (`accounts-oauth.ts`).
+
+Świadomie pominięte: publiczna lista otwartych sesji i wyszukiwalne profile (etap 4), mail do zapisanych, zapis samym imieniem bez konta.
 
 ## Etap 4: społeczność
 

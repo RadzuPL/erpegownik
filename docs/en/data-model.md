@@ -33,9 +33,15 @@ Reading is decided in one place, `apps/server/src/access.ts`: a session is visib
 
 A guest has no account: a signature and an edit token (sent as the `X-Guest-Token` header, kept in the browser and in the personal link). `purge` (at start and daily) deletes the guest votes of a poll 30 days after it closed. Deleting an account renames the user in `campaign_members`, `session_participants` and `poll_votes` to *deleted user*.
 
+## Tables of stage 3 (migration 6)
+
+- `sessions_log.signup_token`: the sign-up link of a session (unique where set; null = sign-ups are closed). Stored as it is, for the same reason as the other links. `sessions_log.capacity` (already there) is the number of seats; empty = no limit. Opening sign-ups also sets `visibility` to `link`, closing them back to `private`.
+- `session_signups`: `id` (the order of sign-ups), `session_id` (cascade), `user_id` (cascade), `name` (as the person typed it for this session, else their display name), `status` (`confirmed`, `waiting`), `created_at`. One row per account and session (unique index). Who is confirmed follows from the order and the capacity: the first `capacity` rows; `rebalance()` in `routes/signups.ts` makes the statuses agree after every change and sends the notifications.
+- A confirmed sign-up also has a row in `session_participants` (role `player`, `user_id` set), which is what makes the session visible to that account and counts it in their statistics; a waiting one has none. Deleting an account hands its places to the next in line (`leaveAll`).
+- `identities.provider` now also holds `discord` (the subject is Discord's numeric id).
+
 ## Added in later stages (without a rebuild)
 
-- Stage 3: `session_signups` (seats, a waiting list).
 - Stage 4: `friendships`, a `profiles.searchable` field.
 
 ## Account deletion

@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { Config } from './config';
 import type { App } from './context';
 import type { DB } from './db';
+import type { DiscordApi } from './discord';
 import type { GoogleApi } from './google';
 import { OAuthStates } from './oauth-state';
 import { checkOrigin, Ctx, HttpError, readJsonBody, Router, securityHeaders, serveStatic } from './http';
@@ -10,11 +11,14 @@ import { registerAdminRoutes } from './routes/admin';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCalendarRoutes } from './routes/calendar';
 import { registerDiaryRoutes } from './routes/diary';
+import { registerDiscordRoutes } from './routes/discord';
+import { registerExportRoutes } from './routes/export';
 import { registerGoogleRoutes } from './routes/google';
 import { registerGroupRoutes } from './routes/groups';
 import { registerMetaRoutes } from './routes/meta';
 import { registerNotificationRoutes } from './routes/notifications';
 import { registerPollRoutes } from './routes/polls';
+import { registerSignupRoutes } from './routes/signups';
 import { registerStatsRoutes } from './routes/stats';
 import { RateLimiter } from './security';
 
@@ -24,6 +28,7 @@ export interface AppDeps {
   mailer: Mailer;
   limiter?: RateLimiter;
   google?: GoogleApi | null;
+  discord?: DiscordApi | null;
 }
 
 export interface RunningApp {
@@ -39,6 +44,7 @@ export function createApp(deps: AppDeps): RunningApp {
     mailer: deps.mailer,
     limiter: deps.limiter ?? new RateLimiter(),
     google: deps.google ?? null,
+    discord: deps.discord ?? null,
     oauth: new OAuthStates(),
   };
 
@@ -46,9 +52,12 @@ export function createApp(deps: AppDeps): RunningApp {
   registerMetaRoutes(router, app);
   registerAuthRoutes(router, app);
   registerGoogleRoutes(router, app);
+  registerDiscordRoutes(router, app);
   registerDiaryRoutes(router, app);
   registerGroupRoutes(router, app);
   registerPollRoutes(router, app);
+  registerSignupRoutes(router, app);
+  registerExportRoutes(router, app);
   registerNotificationRoutes(router, app);
   registerCalendarRoutes(router, app);
   registerStatsRoutes(router, app);

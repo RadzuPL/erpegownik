@@ -9,7 +9,7 @@ export CHRONO_URL="http://127.0.0.1:8099"
 export CHRONO_EMAIL="admin@example.test"
 CHRONO_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(14))')"
 export CHRONO_PASSWORD
-DATA_DIR="$data" ADMIN_EMAIL="$CHRONO_EMAIL" ADMIN_PASSWORD="$CHRONO_PASSWORD" PORT=8099 PUID=0 PGID=0 node dist/server.mjs >"$data/server.log" 2>&1 &
+DATA_DIR="$data" DISCORD_CLIENT_ID=111111111111111111 DISCORD_CLIENT_SECRET=not-a-real-secret ADMIN_EMAIL="$CHRONO_EMAIL" ADMIN_PASSWORD="$CHRONO_PASSWORD" PORT=8099 PUID=0 PGID=0 node dist/server.mjs >"$data/server.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; rm -rf "$data"' EXIT
 for _ in $(seq 1 30); do curl -fsS "$CHRONO_URL/api/health" >/dev/null 2>&1 && break; sleep 1; done
@@ -17,3 +17,4 @@ mkdir -p /tmp/chronomancer-shots
 python3 scripts/e2e/shots.py
 python3 scripts/e2e/flow.py
 python3 scripts/e2e/group.py
+python3 scripts/e2e/open.py

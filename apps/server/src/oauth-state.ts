@@ -1,6 +1,8 @@
 import { newToken, sha256 } from './security';
 
 export interface OAuthPending {
+  /** A state issued for one provider is refused at the callback of another. */
+  provider: 'google' | 'discord';
   nonce: string;
   codeVerifier: string;
   locale: 'pl' | 'en';
@@ -32,12 +34,12 @@ export class OAuthStates {
   }
 
   /** One use only: a state that was taken is gone, so a repeated callback fails. */
-  take(state: string, now = Date.now()): OAuthPending | null {
+  take(state: string, provider: OAuthPending['provider'], now = Date.now()): OAuthPending | null {
     const key = sha256(state);
     const found = this.pending.get(key);
     this.pending.delete(key);
-    if (!found || found.expires <= now) return null;
-    return { nonce: found.nonce, codeVerifier: found.codeVerifier, locale: found.locale };
+    if (!found || found.expires <= now || found.provider !== provider) return null;
+    return { provider: found.provider, nonce: found.nonce, codeVerifier: found.codeVerifier, locale: found.locale };
   }
 
   get size(): number {

@@ -1,0 +1,303 @@
+import { HOUR, limit, type App } from '../context';
+import { all, nowIso, one, run, tx, type UserRow } from '../db';
+import { HttpError, type Ctx, type Router } from '../http';
+import { buildCalendar } from '../ics';
+import { notify } from '../notify';
+import { newToken } from '../security';
+import { requireUser, sessionUser } from '../session';
+import { readText } from '../validate';
+
+/**
+ * Sign-ups for a session. The organiser opens a link; a signed-in account takes a seat, or a place on the waiting list.
+ * Who is confirmed is a function of the order of the sign-ups and of the capacity (the first `capacity` are confirmed),
+ * so raising the capacity, lowering it, or somebody leaving all go through one function, `rebalance`.
+ * A confirmed account is a participant of the session (a row of `session_participants`), so the session shows in their
+ * calendar and in their statistics like any other; a waiting one is not.
+ */
+
+export type SignupStatus = 'confirmed' | 'waiting';
+
+interface SessionRow {
+  id: string;
+  owner_id: string;
+  campaign_name: string | null;
+  title: string;
+  description: string;
+  system_name: string | null;
+  date: string;
+  time: string | null;
+  duration_min: number | null;
+  status: 'planned' | 'played' | 'cancelled';
+  capacity: number | null;
+  signup_token: string | null;
+  updated_at: string;
+  owner_name: string | null;
+}
+
+const SELECT = `SELECT s.id, s.owner_id, c.name AS campaign_name, s.title, s.description, sy.name AS system_name, s.date, s.time, s.duration_min,
+                       s.status, s.capacity, s.signup_token, s.updated_at, u.display_name AS owner_name
+                FROM sessions_log s
+                LEFT JOIN campaigns c ON c.id = s.campaign_id
+                LEFT JOIN systems sy ON sy.id = COALESCE(c.system_id, s.system_id)
+                JOIN users u ON u.id = s.owner_id`;
+
+/** "Campaign: Session", only the campaign, only the title; empty for a one-shot with no title (the web app writes its own word). */
+export const sessionLabel = (s: { campaign_name: string | null; title: string }): string =>
+  s.campaign_name ? (s.title ? `${s.campaign_name}: ${s.title}` : s.campaign_name) : s.title;
+
+const displayName = (u: UserRow): string => u.display_name || '';
+
+interface SignupRow {
+  id: number;
+  user_id: string;
+  name: string;
+  status: SignupStatus;
+  created_at: string;
+}
+
+const signupsOf = (app: App, sessionId: string): SignupRow[] =>
+  all<SignupRow>(app.db, 'SELECT id, user_id, name, status, created_at FROM session_signups WHERE session_id = ? ORDER BY id', sessionId);
+
+/** The person is a participant of the session exactly while they are confirmed. */
+function seat(app: App, sessionId: string, userId: string, name: string): void {
+  if (!one(app.db, 'SELECT 1 AS x FROM session_participants WHERE session_id = ? AND user_id = ?', sessionId, userId)) {
+    run(app.db, "INSERT INTO session_participants (session_id, user_id, name, role) VALUES (?, ?, ?, 'player')", sessionId, userId, name);
+  }
+}
+const unseat = (app: App, sessionId: string, userId: string): void => {
+  run(app.db, "DELETE FROM session_participants WHERE session_id = ? AND user_id = ? AND role = 'player'", sessionId, userId);
+};
+
+/**
+ * Makes the statuses agree with the order and the capacity, and tells the people whose place changed. Call it after a sign-up was
+ * removed and after the capacity changed; a new sign-up is inserted with the right status and does not need it.
+ */
+export function rebalance(app: App, sessionId: string): void {
+  const s = one<SessionRow>(app.db, `${SELECT} WHERE s.id = ?`, sessionId);
+  if (!s) return;
+  signupsOf(app, sessionId).forEach((row, i) => {
+    const want: SignupStatus = s.capacity === null || i < s.capacity ? 'confirmed' : 'waiting';
+    if (want === 'confirmed') seat(app, sessionId, row.user_id, row.name);
+    else unseat(app, sessionId, row.user_id);
+    if (want !== row.status) {
+      run(app.db, 'UPDATE session_signups SET status = ? WHERE id = ?', want, row.id);
+      notify(app, [row.user_id], want === 'confirmed' ? 'signup_promoted' : 'signup_waitlisted', {
+        sessionId,
+        session: sessionLabel(s),
+        date: s.date,
+        time: s.time,
+        token: s.signup_token,
+      });
+    }
+  });
+}
+
+/** Takes the account out of every sign-up (it is being deleted): their seats go to the next in line. Call inside a transaction. */
+export function leaveAll(app: App, userId: string): void {
+  const sessions = all<{ session_id: string }>(app.db, 'SELECT session_id FROM session_signups WHERE user_id = ?', userId);
+  for (const { session_id } of sessions) {
+    unseat(app, session_id, userId);
+    run(app.db, 'DELETE FROM session_signups WHERE session_id = ? AND user_id = ?', session_id, userId);
+    rebalance(app, session_id);
+  }
+}
+
+export interface SignupInfo {
+  /** The sign-up link's token while sign-ups are open, else null. */
+  token: string | null;
+  capacity: number | null;
+  confirmed: number;
+  waiting: number;
+  entries: { id: number; name: string; status: SignupStatus; createdAt: string }[];
+}
+
+/** What the organiser sees: the link and everybody who signed up, in order. */
+export function signupInfo(app: App, sessionId: string): SignupInfo {
+  const s = one<{ capacity: number | null; signup_token: string | null }>(app.db, 'SELECT capacity, signup_token FROM sessions_log WHERE id = ?', sessionId);
+  const rows = signupsOf(app, sessionId);
+  return {
+    token: s?.signup_token ?? null,
+    capacity: s?.capacity ?? null,
+    confirmed: rows.filter((x) => x.status === 'confirmed').length,
+    waiting: rows.filter((x) => x.status === 'waiting').length,
+    entries: rows.map((x) => ({ id: x.id, name: x.name, status: x.status, createdAt: x.created_at })),
+  };
+}
+
+/** The own sign-up of a user is cancelled; the first on the waiting list moves up. */
+function cancelOwn(app: App, s: SessionRow, user: UserRow): void {
+  tx(app.db, () => {
+    const mine = one<SignupRow>(app.db, 'SELECT id, user_id, name, status, created_at FROM session_signups WHERE session_id = ? AND user_id = ?', s.id, user.id);
+    if (!mine) throw new HttpError(404, 'not_found');
+    unseat(app, s.id, user.id);
+    run(app.db, 'DELETE FROM session_signups WHERE id = ?', mine.id);
+    rebalance(app, s.id);
+    notify(app, [s.owner_id], 'signup_cancelled', { sessionId: s.id, session: sessionLabel(s), name: mine.name || displayName(user) });
+  });
+}
+
+export function registerSignupRoutes(r: Router, app: App) {
+  const write = (user: UserRow) => limit(app, `write:${user.id}`, 600, HOUR);
+
+  const owned = (user: UserRow, id: string): SessionRow => {
+    const row = one<SessionRow>(app.db, `${SELECT} WHERE s.id = ? AND s.owner_id = ?`, id, user.id);
+    if (!row) throw new HttpError(404, 'not_found');
+    return row;
+  };
+
+  // ---------- the organiser ----------
+
+  /** Opens sign-ups (makes the link) or, with `renew`, replaces the link with a new one. Only a planned session can be open. */
+  r.add('POST', '/api/sessions/:id/signup-link', (ctx) => {
+    const user = requireUser(app, ctx);
+    write(user);
+    const s = owned(user, ctx.params['id'] ?? '');
+    if (s.status !== 'planned') throw new HttpError(409, 'session_not_planned');
+    const renew = ctx.object()['renew'] === true;
+    if (!s.signup_token || renew) {
+      run(app.db, "UPDATE sessions_log SET signup_token = ?, visibility = 'link', updated_at = ? WHERE id = ?", newToken(), nowIso(), s.id);
+    }
+    ctx.json(200, { signup: signupInfo(app, s.id) });
+  });
+
+  /** Closes sign-ups: the link stops working. Those who signed up stay. */
+  r.add('DELETE', '/api/sessions/:id/signup-link', (ctx) => {
+    const user = requireUser(app, ctx);
+    write(user);
+    const s = owned(user, ctx.params['id'] ?? '');
+    run(app.db, "UPDATE sessions_log SET signup_token = NULL, visibility = 'private', updated_at = ? WHERE id = ?", nowIso(), s.id);
+    ctx.json(200, { signup: signupInfo(app, s.id) });
+  });
+
+  r.add('DELETE', '/api/sessions/:id/signups/:signupId', (ctx) => {
+    const user = requireUser(app, ctx);
+    write(user);
+    const s = owned(user, ctx.params['id'] ?? '');
+    const sid = Number(ctx.params['signupId']);
+    tx(app.db, () => {
+      const row = Number.isInteger(sid) ? one<SignupRow>(app.db, 'SELECT id, user_id, name, status, created_at FROM session_signups WHERE id = ? AND session_id = ?', sid, s.id) : undefined;
+      if (!row) throw new HttpError(404, 'not_found');
+      unseat(app, s.id, row.user_id);
+      run(app.db, 'DELETE FROM session_signups WHERE id = ?', row.id);
+      rebalance(app, s.id);
+      notify(app, [row.user_id], 'signup_removed', { sessionId: s.id, session: sessionLabel(s), date: s.date, time: s.time });
+    });
+    ctx.json(200, { signup: signupInfo(app, s.id) });
+  });
+
+  // ---------- somebody who signed up ----------
+
+  /** Cancels the own sign-up, also when the link has been closed since. */
+  r.add('DELETE', '/api/sessions/:id/my-signup', (ctx) => {
+    const user = requireUser(app, ctx);
+    write(user);
+    const s = one<SessionRow>(app.db, `${SELECT} WHERE s.id = ?`, ctx.params['id'] ?? '');
+    if (!s) throw new HttpError(404, 'not_found');
+    cancelOwn(app, s, user);
+    ctx.empty();
+  });
+
+  // ---------- the page behind the link ----------
+
+  const byToken = (token: string): SessionRow => {
+    const row = token.length >= 20 && token.length <= 100 ? one<SessionRow>(app.db, `${SELECT} WHERE s.signup_token = ?`, token) : undefined;
+    if (!row) throw new HttpError(404, 'invalid_signup_link');
+    return row;
+  };
+
+  /** What anybody holding the link sees. The names of the others stay with the organiser: only the numbers are shown. */
+  const openView = (s: SessionRow, viewer: UserRow | null) => {
+    const rows = signupsOf(app, s.id);
+    const confirmed = rows.filter((x) => x.status === 'confirmed').length;
+    const mine = viewer ? rows.find((x) => x.user_id === viewer.id) : undefined;
+    const waitingPosition = mine?.status === 'waiting' ? rows.filter((x) => x.status === 'waiting' && x.id <= mine.id).length : null;
+    return {
+      session: {
+        campaignName: s.campaign_name,
+        title: s.title,
+        description: s.description,
+        systemName: s.system_name,
+        date: s.date,
+        time: s.time,
+        durationMin: s.duration_min,
+        status: s.status,
+        capacity: s.capacity,
+        organiser: s.owner_name ?? '',
+      },
+      open: s.status === 'planned',
+      confirmed,
+      waiting: rows.length - confirmed,
+      seatsLeft: s.capacity === null ? null : Math.max(0, s.capacity - confirmed),
+      signedIn: viewer !== null,
+      own: viewer?.id === s.owner_id,
+      needsName: viewer !== null && displayName(viewer) === '',
+      mine: mine ? { status: mine.status, position: waitingPosition } : null,
+    };
+  };
+
+  r.add('GET', '/api/open/:token', (ctx) => {
+    limit(app, `open:ip:${ctx.ip}`, 300, HOUR);
+    const s = byToken(ctx.params['token'] ?? '');
+    ctx.json(200, openView(s, sessionUser(app, ctx)));
+  });
+
+  r.add('POST', '/api/open/:token/signup', (ctx) => {
+    const user = requireUser(app, ctx);
+    limit(app, `signup:user:${user.id}`, 60, HOUR);
+    limit(app, `signup:ip:${ctx.ip}`, 120, HOUR);
+    const s = byToken(ctx.params['token'] ?? '');
+    if (s.owner_id === user.id) throw new HttpError(409, 'own_session');
+    if (s.status !== 'planned') throw new HttpError(409, 'session_not_planned');
+    const name = readText(ctx.object()['name'], 40, 'invalid_name') || displayName(user);
+    if (name === '') throw new HttpError(400, 'name_required');
+    tx(app.db, () => {
+      if (one(app.db, 'SELECT 1 AS x FROM session_signups WHERE session_id = ? AND user_id = ?', s.id, user.id)) return;
+      const taken = one<{ n: number }>(app.db, "SELECT COUNT(*) AS n FROM session_signups WHERE session_id = ? AND status = 'confirmed'", s.id)?.n ?? 0;
+      const status: SignupStatus = s.capacity === null || taken < s.capacity ? 'confirmed' : 'waiting';
+      run(app.db, 'INSERT INTO session_signups (session_id, user_id, name, status, created_at) VALUES (?, ?, ?, ?, ?)', s.id, user.id, name, status, nowIso());
+      if (status === 'confirmed') seat(app, s.id, user.id, name);
+      notify(app, [s.owner_id], 'signup_new', { sessionId: s.id, session: sessionLabel(s), name, status });
+    });
+    ctx.json(200, openView(s, user));
+  });
+
+  r.add('DELETE', '/api/open/:token/signup', (ctx) => {
+    const user = requireUser(app, ctx);
+    limit(app, `signup:user:${user.id}`, 60, HOUR);
+    const s = byToken(ctx.params['token'] ?? '');
+    cancelOwn(app, s, user);
+    ctx.json(200, openView(s, user));
+  });
+
+  /** The .ics of the session for somebody who has the link (they may not see the session otherwise). */
+  r.add('GET', '/api/open/:token/ics', (ctx) => {
+    limit(app, `open:ip:${ctx.ip}`, 300, HOUR);
+    const s = byToken(ctx.params['token'] ?? '');
+    sendIcs(ctx, app, [s]);
+  });
+}
+
+/** Writes the answer of an .ics export: ASCII file name, no caching (the data can change). */
+export function sendIcs(ctx: Ctx, app: App, sessions: SessionRow[], file = `chronomancer-${sessions[0]?.date ?? 'sessions'}.ics`): void {
+  const host = new URL(app.config.baseUrl).host;
+  const body = buildCalendar(
+    sessions.map((s) => ({
+      id: s.id,
+      summary: sessionLabel(s) || 'RPG',
+      description: [s.description, s.system_name ?? ''].filter(Boolean).join('\n'),
+      date: s.date,
+      time: s.time,
+      durationMin: s.duration_min,
+      status: s.status,
+      updatedAt: s.updated_at,
+    })),
+    host,
+  );
+  ctx.bytes(200, Buffer.from(body, 'utf8'), 'text/calendar; charset=utf-8', {
+    'Content-Disposition': `attachment; filename="${file.replace(/[^\w.-]/g, '_')}"`,
+    'Cache-Control': 'no-store',
+  });
+}
+
+export { SELECT as SESSION_ICS_SELECT };
+export type { SessionRow as IcsSessionRow };

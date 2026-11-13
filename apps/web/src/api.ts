@@ -58,6 +58,7 @@ export interface AppConfig {
   registrationEnabled: boolean;
   mailEnabled: boolean;
   googleEnabled: boolean;
+  discordEnabled: boolean;
 }
 
 export type SessionStatus = 'planned' | 'played' | 'cancelled';
@@ -134,7 +135,18 @@ export interface PollDetail {
 
 export interface NotificationItem {
   id: number;
-  kind: 'member_joined' | 'member_left' | 'member_removed' | 'poll_opened' | 'date_chosen' | 'announcement';
+  kind:
+    | 'member_joined'
+    | 'member_left'
+    | 'member_removed'
+    | 'poll_opened'
+    | 'date_chosen'
+    | 'announcement'
+    | 'signup_new'
+    | 'signup_cancelled'
+    | 'signup_removed'
+    | 'signup_promoted'
+    | 'signup_waitlisted';
   data: Record<string, string | number | null>;
   createdAt: string;
   read: boolean;
@@ -230,4 +242,39 @@ export interface AdminSystem {
   users: number;
   campaigns: number;
   sessions: number;
+}
+
+export type SignupStatus = 'confirmed' | 'waiting';
+
+/** What the organiser sees of the sign-ups of a session. */
+export interface SignupInfo {
+  token: string | null;
+  capacity: number | null;
+  confirmed: number;
+  waiting: number;
+  entries: { id: number; name: string; status: SignupStatus; createdAt: string }[];
+}
+
+/** The page behind a sign-up link: numbers, never names. */
+export interface OpenView {
+  session: {
+    campaignName: string | null;
+    title: string;
+    description: string;
+    systemName: string | null;
+    date: string;
+    time: string | null;
+    durationMin: number | null;
+    status: SessionStatus;
+    capacity: number | null;
+    organiser: string;
+  };
+  open: boolean;
+  confirmed: number;
+  waiting: number;
+  seatsLeft: number | null;
+  signedIn: boolean;
+  own: boolean;
+  needsName: boolean;
+  mine: { status: SignupStatus; position: number | null } | null;
 }

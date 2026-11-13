@@ -5,6 +5,7 @@ import { HttpError, type Router } from '../http';
 import { activationMail, resetMail, type MailMessage } from '../mailer';
 import { hashPassword, newToken, NO_PASSWORD, sha256, verifyDummy, verifyPassword } from '../security';
 import { COOKIE, endSession, publicUser, requireUser, sessionUser, startSession } from '../session';
+import { leaveAll } from './signups';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -220,6 +221,7 @@ export function registerAuthRoutes(r: Router, app: App) {
       throw new HttpError(400, 'wrong_password');
     }
     tx(app.db, () => {
+      leaveAll(app, user.id);
       run(app.db, "UPDATE session_participants SET name = 'deleted user' WHERE user_id = ?", user.id);
       run(app.db, "UPDATE campaign_members SET name = 'deleted user' WHERE user_id = ?", user.id);
       run(app.db, "UPDATE poll_votes SET guest_name = 'deleted user' WHERE user_id = ?", user.id);

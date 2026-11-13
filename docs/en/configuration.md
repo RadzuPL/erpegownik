@@ -24,6 +24,7 @@ Open the address, log in with the admin account, done. Without `SMTP_*` variable
 | `TRUST_PROXY` | `false` (`true` in the Unraid template) | Take the visitor IP from `CF-Connecting-IP` / `X-Forwarded-For`. Needed behind Cloudflare or any proxy; otherwise all visitors share one rate limit. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | – | E-mail. Empty `SMTP_HOST` = e-mail off. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | – | Optional: the OAuth client of Google. Both together add the **Sign in with Google** button (one alone is ignored with a warning). Setup: [deployment.md](deployment.md#sign-in-with-google). |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | – | Optional: the OAuth2 settings of a Discord application. Both together add the **Sign in with Discord** button (one alone is ignored with a warning). Setup: [deployment.md](deployment.md#sign-in-with-discord). |
 | `PORT`, `HOST` | `3000`, `0.0.0.0` | Listening address. |
 | `WEB_DIR` | `/app/dist/web` in the image | The built web app. Not meant to be changed. |
 | `APP_VERSION` | set by the build | Shown in the page footer and in `/api/health`. |

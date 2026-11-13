@@ -5,6 +5,7 @@ import { all, nowIso, one, run, tx, type UserRow } from '../db';
 import { HttpError, type Ctx, type Router } from '../http';
 import { requireUser } from '../session';
 import { announcementsOf, inviteOf } from './groups';
+import { rebalance, signupInfo } from './signups';
 import {
   CAMPAIGN_STATUSES,
   readDate,
@@ -449,7 +450,14 @@ export function registerDiaryRoutes(r: Router, app: App) {
   r.add('GET', '/api/sessions/:id', (ctx) => {
     const user = requireUser(app, ctx);
     const row = visibleSession(user, ctx.params['id'] ?? '');
-    ctx.json(200, { session: sessionView(user, [row])[0], announcements: announcementsOf(app, 'session_id', row.id) });
+    const mine = one<{ status: string }>(app.db, 'SELECT status FROM session_signups WHERE session_id = ? AND user_id = ?', row.id, user.id);
+    ctx.json(200, {
+      session: sessionView(user, [row])[0],
+      announcements: announcementsOf(app, 'session_id', row.id),
+      // the list of those who signed up is the organiser's alone
+      signup: row.owner_id === user.id ? signupInfo(app, row.id) : null,
+      mySignup: mine ? { status: mine.status } : null,
+    });
   });
 
   r.add('PUT', '/api/sessions/:id', (ctx) => {
@@ -465,8 +473,10 @@ export function registerDiaryRoutes(r: Router, app: App) {
         s.campaignId, s.systemId, s.date, s.time, s.durationMin, s.status, s.title, s.description, s.capacity, nowIso(), row.id,
       );
       replacePeople('session_participants', 'session_id', row.id, user, s.myRole, s.people);
+      // a changed capacity moves people between the seats and the waiting list; the confirmed are seated again
+      rebalance(app, row.id);
     });
-    ctx.json(200, { session: sessionView(user, [ownedSession(user, row.id)])[0] });
+    ctx.json(200, { session: sessionView(user, [ownedSession(user, row.id)])[0], signup: signupInfo(app, row.id) });
   });
 
   /** A quick change of the status alone (the "played" and "cancelled" buttons). */

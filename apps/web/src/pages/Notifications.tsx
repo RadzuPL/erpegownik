@@ -18,6 +18,13 @@ function target(n: NotificationItem): string | null {
       return d['token'] ? `/p/${d['token']}` : null;
     case 'date_chosen':
       return d['sessionId'] ? `/sessions/${d['sessionId']}` : d['token'] ? `/p/${d['token']}` : null;
+    case 'signup_new':
+    case 'signup_cancelled':
+    case 'signup_promoted':
+    case 'signup_waitlisted':
+      return d['sessionId'] ? `/sessions/${d['sessionId']}` : null;
+    case 'signup_removed':
+      return null;
     case 'announcement':
       return d['sessionId'] ? `/sessions/${d['sessionId']}` : d['campaignId'] ? `/campaigns/${d['campaignId']}` : null;
   }
@@ -38,6 +45,10 @@ export function Notifications() {
     const d = n.data;
     const vars: Record<string, string | number> = {};
     for (const [k, v] of Object.entries(d)) vars[k] = v ?? '';
+    if (n.kind === 'signup_new') vars['state'] = t(d['status'] === 'waiting' ? 'notif.state.waiting' : 'notif.state.confirmed');
+    if (n.kind === 'signup_promoted' || n.kind === 'signup_waitlisted' || n.kind === 'signup_removed') {
+      vars['when'] = `${fmtDate(String(d['date']), lang)}${d['time'] ? ` · ${String(d['time'])}` : ''}`;
+    }
     if (n.kind === 'date_chosen') {
       vars['when'] = `${fmtDate(String(d['date']), lang)}${d['time'] ? ` · ${String(d['time'])}` : ''}`;
     }

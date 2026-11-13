@@ -40,17 +40,25 @@ function FormField(props: {
 
 const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : 'default');
 
-/** "Sign in with Google": an ordinary link, the whole exchange with Google happens on the server. */
-function GoogleButton(props: { label: string; hint?: string }) {
+/** "Sign in with Google / Discord": ordinary links, the whole exchange with the provider happens on the server. */
+function OAuthButtons(props: { google: boolean; discord: boolean; googleLabel: string; discordLabel: string; hint?: string }) {
   const { t, lang } = useI18n();
+  if (!props.google && !props.discord) return null;
   return (
     <div className="oauth">
       <div className="auth-or" role="separator">
         <span>{t('auth.or')}</span>
       </div>
-      <a className="btn google" href={`/api/auth/google/start?lang=${lang}`}>
-        {props.label}
-      </a>
+      {props.google && (
+        <a className="btn google" href={`/api/auth/google/start?lang=${lang}`}>
+          {props.googleLabel}
+        </a>
+      )}
+      {props.discord && (
+        <a className="btn discord" href={`/api/auth/discord/start?lang=${lang}`}>
+          {props.discordLabel}
+        </a>
+      )}
       {props.hint && <p className="muted small">{props.hint}</p>}
     </div>
   );
@@ -123,7 +131,7 @@ export function Login() {
           {t('auth.login')}
         </button>
       </form>
-      {config.googleEnabled && <GoogleButton label={t('auth.googleLogin')} />}
+      <OAuthButtons google={config.googleEnabled} discord={config.discordEnabled} googleLabel={t('auth.googleLogin')} discordLabel={t('auth.discordLogin')} />
       <p className="links">
         <Link to="/forgot">{t('auth.forgotLink')}</Link>
         {config.registrationEnabled && (
@@ -214,7 +222,7 @@ export function Register() {
           {t('auth.register')}
         </button>
       </form>
-      {config.googleEnabled && <GoogleButton label={t('auth.googleRegister')} hint={t('auth.googleRegisterHint')} />}
+      <OAuthButtons google={config.googleEnabled} discord={config.discordEnabled} googleLabel={t('auth.googleRegister')} discordLabel={t('auth.discordRegister')} hint={t('auth.oauthRegisterHint')} />
       <p className="links">
         <span>
           {t('auth.haveAccount')} <Link to="/login">{t('auth.login')}</Link>

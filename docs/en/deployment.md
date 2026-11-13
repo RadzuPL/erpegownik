@@ -29,7 +29,7 @@ mkdir -p /boot/config/plugins/dockerMan/templates-user && cat > /boot/config/plu
   <Privileged>false</Privileged>
   <Support>https://github.com/RadzuPL/chronomancer/issues</Support>
   <Project>https://github.com/RadzuPL/chronomancer</Project>
-  <Overview>Chronomancer – self-hosted tabletop RPG session log: a personal diary of sessions and campaigns, an internal calendar with busy times, and yearly statistics (sessions, hours, systems, campaigns). Accounts with e-mail confirmation or Google sign-in, PL/EN switch. / Self-hostowany dziennik sesji RPG: osobisty terminarz sesji i kampanii, wewnętrzny kalendarz z zajętymi terminami oraz statystyki roczne (sesje, godziny, systemy, kampanie). Konta z potwierdzeniem e-mail lub logowaniem przez Google, przełącznik PL/EN.</Overview>
+  <Overview>Chronomancer – self-hosted tabletop RPG session log: a personal diary of sessions and campaigns, an internal calendar with busy times, and yearly statistics (sessions, hours, systems, campaigns). Accounts with e-mail confirmation, Google or Discord sign-in, PL/EN switch. / Self-hostowany dziennik sesji RPG: osobisty terminarz sesji i kampanii, wewnętrzny kalendarz z zajętymi terminami oraz statystyki roczne (sesje, godziny, systemy, kampanie). Konta z potwierdzeniem e-mail lub logowaniem przez Google albo Discorda, przełącznik PL/EN.</Overview>
   <Category>Tools:</Category>
   <WebUI>http://[IP]:[PORT:3000]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/RadzuPL/chronomancer/main/unraid/chronomancer.xml</TemplateURL>
@@ -56,6 +56,8 @@ mkdir -p /boot/config/plugins/dockerMan/templates-user && cat > /boot/config/plu
   <Config Name="SMTP sender" Target="SMTP_FROM" Default="" Mode="" Description='Sender shown in e-mails, e.g. Chronomancer &lt;no-reply@example.com&gt;. Empty = SMTP user.' Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Google client ID" Target="GOOGLE_CLIENT_ID" Default="" Mode="" Description="Optional. Client ID of the Google OAuth client (it ends with .apps.googleusercontent.com). Together with the secret it adds the Sign in with Google button. Setup: docs/en/deployment.md, section Sign in with Google." Type="Variable" Display="always" Required="false" Mask="false"/>
   <Config Name="Google client secret" Target="GOOGLE_CLIENT_SECRET" Default="" Mode="" Description="Optional. Client secret of the same Google OAuth client. Both fields must be filled in, otherwise the button stays off." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Discord client ID" Target="DISCORD_CLIENT_ID" Default="" Mode="" Description="Optional. Application ID of the Discord application (Developer Portal, OAuth2, Client ID). Together with the secret it adds the Sign in with Discord button. Setup: docs/en/deployment.md, section Sign in with Discord." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Discord client secret" Target="DISCORD_CLIENT_SECRET" Default="" Mode="" Description="Optional. Client secret of the same Discord application. Both fields must be filled in, otherwise the button stays off." Type="Variable" Display="always" Required="false" Mask="true"/>
   <Config Name="Session length (days)" Target="SESSION_DAYS" Default="30" Mode="" Description="How long a login stays valid." Type="Variable" Display="advanced" Required="false" Mask="false">30</Config>
   <Config Name="User ID (PUID)" Target="PUID" Default="99" Mode="" Description="Owner of the files in /data (99 = nobody on Unraid)." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
   <Config Name="Group ID (PGID)" Target="PGID" Default="100" Mode="" Description="Group of the files in /data (100 = users on Unraid)." Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
@@ -82,7 +84,7 @@ EOF
 Click the container icon → **WebUI**, or open the **Public URL**. Log in with the admin e-mail and password. The log (container icon → **Logs**) should contain a line like:
 
 ```
-[chronomancer] v0.1.0 listening on 0.0.0.0:3000 (https://chronomancer.example.com), mail off (accounts are activated by an admin), registration open, Google sign-in off
+[chronomancer] v0.1.0 listening on 0.0.0.0:3000 (https://chronomancer.example.com), mail off (accounts are activated by an admin), registration open, Google sign-in off, Discord sign-in off
 ```
 
 The admin password is only read when the account does not exist yet. After the first start you can open the container's settings (**Edit**) and empty the **Admin password** field.
@@ -180,7 +182,7 @@ To stop Chronomancer sending mail, delete its entry on https://myaccount.google.
 
 ## Sign in with Google
 
-> **Status:** the Google sign-in code is shared with Charmancer, where it was checked on 2026-11-03 against a real Google account (linking an existing account by its address, and making a new account from a second Google account). It has not been run against a real Google from Chronomancer itself yet; the case of an unconfirmed account (registered with a password, never confirmed) has only run against a fake Google, in tests.
+> **Status:** the Google sign-in code is shared with Charmancer, where it was checked on 2026-11-03 against a real Google account. In Chronomancer the maintainer confirmed on 2026-11-13 that signing in works on the real server. The case of an unconfirmed account (registered with a password, never confirmed) has only run against a fake Google, in tests.
 
 With a Google OAuth client set up, the login and sign-up pages get a **Sign in with Google** button. Whoever uses it needs no password and no confirmation e-mail: Google has already confirmed the address. Passwords keep working next to it.
 
@@ -223,7 +225,7 @@ On Unraid: **Docker** tab → click the Chronomancer icon → **Edit** → fill 
 On any other Docker host, this is the full command of the quick start with the two variables added (replace the values):
 
 ```bash
-docker run -d --name chronomancer --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/chronomancer:/data -e BASE_URL=https://chronomancer.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e GOOGLE_CLIENT_ID=123456789-abcdef.apps.googleusercontent.com -e GOOGLE_CLIENT_SECRET='GOCSPX-your-secret' ghcr.io/radzupl/chronomancer:latest
+docker run -d --name chronomancer --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/chronomancer:/data -e BASE_URL=https://chronomancer.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e GOOGLE_CLIENT_ID=123456789-abcdef.apps.googleusercontent.com -e GOOGLE_CLIENT_SECRET='GOCSPX-your-secret' -e DISCORD_CLIENT_ID=123456789012345678 -e DISCORD_CLIENT_SECRET='your-discord-secret' ghcr.io/radzupl/chronomancer:latest
 ```
 
 Both variables are needed. With only one of them the container logs a warning and the button stays off.
@@ -245,6 +247,54 @@ If it does not work:
 The log never contains the secret, the authorization code or a token; a failed sign-in logs only a short reason.
 
 A player who no longer wants to use it can remove Chronomancer from https://myaccount.google.com/connections. To stop accepting Google altogether, empty the two fields (or remove the variables) and restart the container: the button disappears; accounts made through Google stay and can get a password as described above.
+
+## Sign in with Discord
+
+> **Status:** the Discord sign-in has only run against a fake Discord, in the tests. It has not been tried against a real Discord yet. The names of the pages and buttons in the Developer Portal below are from memory of how it looked; Discord changes it from time to time, so go by the names on screen.
+
+With a Discord application set up, the login and sign-up pages get a **Sign in with Discord** button next to the Google one (each shows only when it is configured). Whoever uses it needs no password and no confirmation e-mail: Discord has already confirmed the address.
+
+How the accounts are matched is the same as for Google (see above):
+
+- The key is Discord's own numeric id of the person, not the e-mail address. Chronomancer stores that id and the address; it asks Discord only for the scopes `identify` and `email`, uses them once to read the profile, and keeps no Discord token (it also asks Discord to revoke the token right away).
+- An address that already has an account in Chronomancer is **linked** on the first Discord sign-in, but only when Discord says the address is verified. An address that was never confirmed (the account is *Inactive*) becomes active and its password is deleted. A blocked account stays blocked. An account linked to one Discord account is not handed to another.
+- An address with no account gets a new, active one, unless `REGISTRATION_ENABLED` is `false`.
+- A Discord account without a verified e-mail address cannot sign in (the login page says so).
+- An account made through Discord has no password; **I forgot my password** (needs SMTP) or **Password reset link** on the Users page gives it one.
+
+It needs a public `https://` address as `BASE_URL`; Chronomancer builds the redirect address from it.
+
+### Setting it up in Discord
+
+Once, about five minutes, with any Discord account (it owns the application; it is not the one the players sign in with).
+
+1. Open https://discord.com/developers/applications and press **New Application**. Name it `Chronomancer`, accept the terms and press **Create**.
+2. In the left menu open **OAuth2**. Under **Client information** copy the **Client ID**. Press **Reset Secret** (or **Copy**, if the secret is shown) and copy the **Client Secret** now: Discord shows it only once.
+3. In the same **OAuth2** page, under **Redirects**, press **Add Redirect** and enter your `BASE_URL` followed by `/api/auth/discord/callback`, for example `https://chronomancer.example.com/api/auth/discord/callback`. It has to match to the last character. Press **Save Changes**.
+4. Nothing else is needed: no bot, no *Installation* settings, no *Public Bot*. Chronomancer builds the authorisation address itself, with the scopes `identify email`.
+
+Then give the two values to Chronomancer.
+
+On Unraid: **Docker** tab → click the Chronomancer icon → **Edit** → fill in **Discord client ID** and **Discord client secret** → **Apply**.
+
+On any other Docker host, add `-e DISCORD_CLIENT_ID=...` and `-e DISCORD_CLIENT_SECRET='...'` to the command of the quick start (the full command with both providers is in the Google section above).
+
+Both variables are needed. With only one of them the container logs a warning and the button stays off.
+
+Check it: the log now says `Discord sign-in on` in the start line. Open the login page in a private window: the button **Sign in with Discord** is under the form. Press it, press **Authorise** on Discord's page, and you land on the start page.
+
+If it does not work:
+
+| What you see | Reason |
+|---|---|
+| Discord's page says *Invalid OAuth2 redirect_uri* | The address in step 3 is not the one Chronomancer sends: compare it with `BASE_URL` + `/api/auth/discord/callback` character by character. |
+| Back on the login page with *Signing in with Discord failed*, and in the log `[discord] sign-in failed: invalid_client` | The client ID or the secret in the container is wrong (a space, a reset secret that was not copied again). |
+| The same, with `invalid_grant` in the log | The page was reloaded after the sign-in had already finished, or the redirect address differs from the registered one. |
+| *The Discord sign-in expired or was interrupted* | It took more than ten minutes, the container was restarted in the middle, or the cookie was blocked. Try again. |
+| *Discord has not verified this e-mail address* | Confirm the address in Discord's own settings first. |
+| *This account is already connected to a different Discord account* | See the rules above. |
+
+The log never contains the secret, the authorisation code or a token; a failed sign-in logs only a short reason. A player who no longer wants it can remove Chronomancer under **Settings → Authorized Apps** in Discord. To stop accepting Discord, empty the two fields and restart the container.
 
 ## Admin tasks (Users page)
 

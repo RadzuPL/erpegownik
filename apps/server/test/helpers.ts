@@ -6,6 +6,7 @@ import { createApp, type RunningApp } from '../src/app';
 import { ensureAdmin } from '../src/bootstrap';
 import { loadConfig } from '../src/config';
 import { openDb } from '../src/db';
+import type { DiscordApi } from '../src/discord';
 import type { GoogleApi } from '../src/google';
 import type { MailMessage, Mailer } from '../src/mailer';
 import { RateLimiter } from '../src/security';
@@ -85,7 +86,7 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
-export async function startApp(opts: { mail?: boolean; env?: Record<string, string>; google?: GoogleApi } = {}): Promise<TestApp> {
+export async function startApp(opts: { mail?: boolean; env?: Record<string, string>; google?: GoogleApi; discord?: DiscordApi } = {}): Promise<TestApp> {
   const dir = mkdtempSync(join(tmpdir(), 'chronomancer-test-'));
   const webDir = join(dir, 'web');
   mkdirSync(join(webDir, 'assets'), { recursive: true });
@@ -104,7 +105,7 @@ export async function startApp(opts: { mail?: boolean; env?: Record<string, stri
   const db = openDb(config.dbFile);
   const mailer = new CaptureMailer(opts.mail ?? true);
   await ensureAdmin(db, 'admin@example.com', 'admin-password-123');
-  const running = createApp({ config, db, mailer, limiter: new RateLimiter(), google: opts.google });
+  const running = createApp({ config, db, mailer, limiter: new RateLimiter(), google: opts.google, discord: opts.discord });
   await new Promise<void>((resolve) => running.server.listen(0, '127.0.0.1', resolve));
   const url = `http://127.0.0.1:${(running.server.address() as AddressInfo).port}`;
 

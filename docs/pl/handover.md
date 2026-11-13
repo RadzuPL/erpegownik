@@ -35,7 +35,10 @@ Chronomancer to self-hostowany dziennik sesji RPG: użytkownik prowadzi swoje se
 - Godziny wybiera się co 5 minut (`step=300` w każdym polu godziny); serwer nadal przyjmuje dowolne `HH:MM`.
 - Sesja nazywa się wszędzie **„Kampania: Sesja”** (`sessionName` w `ui.tsx`: listy, komórki kalendarza); bez tytułu jest tylko kampania, jednorazówka ma tylko tytuł, a bez niego *Jednorazówka*. Linia pod nazwą to system, czas trwania i liczba osób.
 - **Grupa** (etap 2): konto dołącza do kampanii linkiem zaproszenia i dostaje wiersz w `campaign_members`. Członek **czyta** kampanię i wszystkie jej sesje (`access.ts`, jedno miejsce) i niczego nie zmienia: każdy zapis nadal przechodzi przez sprawdzanie właściciela. Cudze dane odpowiadają 404, także kampania i sesja kogoś innego. Aplikacja pokazuje widok tylko do odczytu (`SessionView`, `CampaignView`), gdy `mine` jest fałszem; formularze oferują wyłącznie kampanie z `mine`.
-- **Linki to uprawnienia.** Token zaproszenia i token ankiety są zapisane wprost (prowadzący musi znów zobaczyć link); token edycji gościa jest zapisany tylko jako skrót. Linki zaproszeń wygasają po 14 dniach. `/p/<token>` działa bez logowania; przy wyłączonych gościach prosi o logowanie. Link, który wymaga logowania, jest zapamiętany w `sessionStorage` (`chronomancer.next`), a po zalogowaniu powłoka przenosi tam użytkownika.
+- **Sesje otwarte** (etap 3, `routes/signups.ts`): link to `sessions_log.signup_token`, strona to `/s/<token>` (działa bez logowania, jak `/p/<token>`; odwiedzający, który musi się zalogować, wraca przez `chronomancer.next`). `session_signups` trzyma kolejność; potwierdzony albo oczekujący wynika z kolejności i pojemności i liczy to `rebalance()`, przez które przechodzi każda zmiana (zapis, rezygnacja, usunięcie, zmieniona pojemność w `PUT /api/sessions/:id`, usunięcie konta przez `leaveAll`). Potwierdzone konto ma też wiersz w `session_participants`, więc `access.ts` nie potrzebuje nowej reguły. Strona pod linkiem pokazuje liczby, nigdy imiona; imiona dostaje tylko prowadzący. `GET /api/sessions/:id` zwraca `signup` (prowadzący) i `mySignup`.
+- **Eksport**: `ics.ts` buduje plik (czas lokalny bez strefy, CRLF, składanie linii co 75 oktetów, `UID` z identyfikatora sesji); `routes/export.ts` oddaje jedną sesję i zaplanowane, tylko to, co użytkownik może widzieć. `signups.tsx` ma link do Kalendarza Google (`googleCalendarUrl`) i panele.
+- **Logowanie przez Discorda**: `discord.ts` (bez `id_token`: profil z `/users/@me`), `routes/discord.ts`, `accounts-oauth.ts` (reguły łączenia kont wspólne z Google), ciasteczko stanu `chr_oauth` na ścieżkę dostawcy. Reguły jak przy Google; ustawienie w `deployment.md`.
+- **Linki są uprawnieniami.** Token zaproszenia i token ankiety są zapisane wprost (prowadzący musi znów zobaczyć link); token edycji gościa jest zapisany tylko jako skrót. Linki zaproszeń wygasają po 14 dniach. `/p/<token>` działa bez logowania; przy wyłączonych gościach prosi o logowanie. Link, który wymaga logowania, jest zapamiętany w `sessionStorage` (`chronomancer.next`), a po zalogowaniu powłoka przenosi tam użytkownika.
 - Zamknięcie ankiety kampanii tworzy planowaną sesję kampanii na wybrany dzień; członkowie widzą ją wszędzie, gdzie widać sesje (lista, kalendarz, start).
 - Powiadomienia to wiersze w `notifications` (`channel` = `app`); `notify()` to jedyne miejsce, które je zapisuje. Dzwonek pyta `/api/notifications/count` co minutę i po przeczytaniu listy.
 - Akcent to przygaszony żółty: `--accent` i `--accent-text` w obu zestawach kolorów. Kolor wchodzi jako zmienna, nigdy jako hex w regule.
@@ -43,13 +46,13 @@ Chronomancer to self-hostowany dziennik sesji RPG: użytkownik prowadzi swoje se
 
 ## Co jest zrobione
 
-Etapy 1 i 2 z [roadmapy](roadmap.md): konta (e-mail, Google), dziennik, kalendarz z zajętymi terminami, statystyki, usuwanie konta, strony administratora, zaproszenia do kampanii, członkowie z widokiem tylko do odczytu, ankiety terminów z głosowaniem gości, zapowiedzi, powiadomienia w aplikacji, PL/EN, jasny i ciemny motyw, obraz, szablon Unraida, dokumentacja.
+Etapy 1 do 3 z [roadmapy](roadmap.md): konta (e-mail, Google, Discord), sesje otwarte z zapisami i listą oczekujących, eksport .ics i link do Kalendarza Google, dziennik, kalendarz z zajętymi terminami, statystyki, usuwanie konta, strony administratora, zaproszenia do kampanii, członkowie z widokiem tylko do odczytu, ankiety terminów z głosowaniem gości, zapowiedzi, powiadomienia w aplikacji, PL/EN, jasny i ciemny motyw, obraz, szablon Unraida, dokumentacja.
 
 Znane ograniczenia etapu 2: statystyki członka liczą całą historię kampanii, także sprzed jego dołączenia; osoby wpisane w sesji obok członków to same imiona; sesja członka używa systemu kampanii; jeden link zaproszenia na kampanię; brak powiadomień e-mailem; konto bez nazwy wyświetlanej widnieje w ankiecie jako *(bez nazwy)* (dołączenie do kampanii pyta o imię, głosowanie nie).
 
 ## Niesprawdzone z piaskownicy
 
-Prawdziwy host Dockera, prawdziwy Unraid, prawdziwy serwer SMTP, prawdziwy Google i prawdziwy tunel Cloudflare są poza zasięgiem piaskownicy, w której powstaje kod. Kod poczty i Google jest wspólny z Charmancerem, gdzie oba sprawdzono 2026-11-03; w samym Chronomancerze działały tylko na atrapach. Te rzeczy testuje opiekun i zgłasza wyniki.
+Prawdziwy host Dockera, prawdziwy Unraid, prawdziwy serwer SMTP, prawdziwy Google i prawdziwy tunel Cloudflare są poza zasięgiem piaskownicy, w której powstaje kod. Kod poczty i Google jest wspólny z Charmancerem, gdzie oba sprawdzono 2026-11-03. W samym Chronomancerze opiekun potwierdził logowanie przez Google na prawdziwym serwerze 2026-11-13 (przypadek niepotwierdzonego konta działał tylko na atrapie); poczta nadal nie jest tam sprawdzona, a logowanie przez Discorda działało tylko na fałszywym Discordzie. Te rzeczy testuje opiekun i zgłasza wyniki.
 
 ## Sprawdzanie zmiany
 
@@ -73,4 +76,4 @@ Każdy push do `main` to wydanie; łącz powiązane prace w jeden push. Szczegó
 
 ## Dalej
 
-Etap 3 z [roadmapy](roadmap.md): zapisy na sesje i eksporty kalendarza. Wcześniej etap 2 wymaga prawdziwego uruchomienia: migracja 5 na bazie właściciela, drugie konto, gość na telefonie.
+Etap 4 z [roadmapy](roadmap.md): społeczność (znajomi, wyszukiwalne profile, eksport danych użytkownika). Wcześniej etap 3 wymaga prawdziwego uruchomienia: migracja 6 na bazie właściciela, dwa konta zapisujące się na sesję z jednym miejscem (drugie trafia na listę oczekujących), plik .ics otwarty w prawdziwym kalendarzu i logowanie przez Discorda na prawdziwym Discordzie (działało tylko na fałszywym).

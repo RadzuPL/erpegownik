@@ -13,6 +13,7 @@ import { Campaigns } from './pages/Campaigns';
 import { Home } from './pages/Home';
 import { Join } from './pages/Join';
 import { Notifications } from './pages/Notifications';
+import { OpenSession } from './pages/OpenSession';
 import { PollNew } from './pages/PollNew';
 import { PollPage } from './pages/PollPage';
 import { Polls } from './pages/Polls';
@@ -53,7 +54,8 @@ function Shell() {
 
   const poll = match('/p/:token', path);
   const isPublic = path in PUBLIC_PAGES;
-  const isOpen = isPublic || poll !== null;
+  const open = match('/s/:token', path);
+  const isOpen = isPublic || poll !== null || open !== null;
   const isGuestOnly = path === '/login' || path === '/register';
 
   useEffect(() => {
@@ -87,6 +89,8 @@ function Shell() {
     page = !user || !isGuestOnly ? PUBLIC_PAGES[path]!() : null;
   } else if (poll) {
     page = <PollPage key={poll['token']} token={poll['token']!} />;
+  } else if (open) {
+    page = <OpenSession key={open['token']} token={open['token']!} />;
   } else if (user) {
     const join = match('/join/:token', path);
     const session = match('/sessions/:id', path);

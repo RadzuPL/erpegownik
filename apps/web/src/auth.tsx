@@ -14,7 +14,7 @@ interface AuthState {
 }
 
 const Ctx = createContext<AuthState | null>(null);
-const defaultConfig: AppConfig = { version: '', registrationEnabled: true, mailEnabled: false, googleEnabled: false };
+const defaultConfig: AppConfig = { version: '', registrationEnabled: true, mailEnabled: false, googleEnabled: false, discordEnabled: false };
 
 export function AuthProvider(props: { children: ReactNode }) {
   const { lang } = useI18n();

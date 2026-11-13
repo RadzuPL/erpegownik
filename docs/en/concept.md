@@ -9,7 +9,7 @@ The name fits the family of apps by the same author (Charmancer, Datamancer, Mel
 
 ## Users and accounts
 
-- Open registration: e-mail with a password, or OAuth (Google from the start, Discord planned).
+- Open registration: e-mail with a password, or OAuth (Google and Discord).
 - An account sees only what it entered itself or what was shared with it (a campaign, a session, a poll).
 - A profile is hidden by default. It can be made public for search (a late stage).
 - Friends: adding other people as friends (a late stage). Until then a group is invited by a link.
@@ -35,7 +35,7 @@ The GM generates a link for setting a meeting. A player with an account votes as
 - Guest data is deleted some time after the poll closes.
 
 ### Sign-ups for sessions
-Open sessions with a description, a date and a number of seats. Logged-in players (OAuth, Discord) sign up and take a seat. At first available by link; a public list of open sessions is a later view (the visibility field is in the model from the start).
+Open sessions with a description, a date and a number of seats. Logged-in players (an account made with a password, Google or Discord) sign up through a link and take a seat; when the seats are gone, the next ones go on a waiting list and move up when somebody drops out. Available by link (the visibility field of the session is `link`); a public list of open sessions is a later view. The organiser alone sees the names; the page behind the link shows numbers. Export: an `.ics` file and a link to Google Calendar (see roadmap, stage 3).
 
 ### Calendar
 The app's own calendar, with no integration with external calendars. The "+" button adds a single session or marks a time as busy (without saying what is done in it).

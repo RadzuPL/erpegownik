@@ -4,6 +4,7 @@ import { createApp } from './app';
 import { ensureAdmin, hasActiveAdmin } from './bootstrap';
 import { loadConfig, type Config } from './config';
 import { openDb } from './db';
+import { createDiscord } from './discord';
 import { createGoogle } from './google';
 import { ConsoleMailer, SmtpMailer } from './mailer';
 import { purgeExpired } from './routes/auth';
@@ -45,7 +46,8 @@ async function main() {
   }
 
   const google = config.google ? createGoogle(config.google.clientId, config.google.clientSecret) : null;
-  const running = createApp({ config, db, mailer, google });
+  const discord = config.discord ? createDiscord(config.discord.clientId, config.discord.clientSecret) : null;
+  const running = createApp({ config, db, mailer, google, discord });
   purgeExpired(running.app);
   const purge = setInterval(() => purgeExpired(running.app), 60 * 60 * 1000);
   purge.unref();
@@ -58,7 +60,7 @@ async function main() {
       `[chronomancer] v${config.version} listening on ${config.host}:${config.port} (${config.baseUrl}), ` +
         `mail ${mailer.enabled ? 'on' : 'off (accounts are activated by an admin)'}, ` +
         `registration ${config.registrationEnabled ? 'open' : 'closed'}, ` +
-        `Google sign-in ${google ? 'on' : 'off'}`,
+        `Google sign-in ${google ? 'on' : 'off'}, Discord sign-in ${discord ? 'on' : 'off'}`,
     );
   });
 

@@ -24,6 +24,7 @@ Otwórz adres, zaloguj się kontem admina i gotowe. Bez zmiennych `SMTP_*` poczt
 | `TRUST_PROXY` | `false` (`true` w szablonie Unraid) | Adres IP gościa z `CF-Connecting-IP` / `X-Forwarded-For`. Potrzebne za Cloudflare lub innym proxy; inaczej wszyscy goście dzielą jeden limit zapytań. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | – | Poczta. Pusty `SMTP_HOST` = poczta wyłączona. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | – | Opcjonalnie: klient OAuth Google. Oba razem dodają przycisk **Zaloguj się przez Google** (sama jedna jest ignorowana z ostrzeżeniem). Ustawienie: [deployment.md](deployment.md#logowanie-przez-google). |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | – | Opcjonalnie: ustawienia OAuth2 aplikacji Discorda. Oba razem dodają przycisk **Zaloguj się przez Discorda** (sam jeden jest ignorowany z ostrzeżeniem). Ustawienie: [deployment.md](deployment.md#logowanie-przez-discorda). |
 | `PORT`, `HOST` | `3000`, `0.0.0.0` | Adres nasłuchu. |
 | `WEB_DIR` | `/app/dist/web` w obrazie | Zbudowana aplikacja webowa. Nie do zmiany. |
 | `APP_VERSION` | ustawia build | Widoczna w stopce strony i w `/api/health`. |

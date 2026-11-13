@@ -125,6 +125,38 @@ await step('sign in with Google is off without a client', async () => {
   assert.equal((await anon.req('GET', '/api/auth/google/start')).status, 404);
 });
 
+await step('sign in with Discord is off without a client', async () => {
+  assert.equal((await anon.req('GET', '/api/config')).json.discordEnabled, false);
+  assert.equal((await anon.req('GET', '/api/auth/discord/start')).status, 404);
+});
+
+await step('an open session: link, a seat, the waiting list, the .ics', async () => {
+  const mk = async (email) => {
+    const made = await admin.req('POST', '/api/admin/users', { email, password: 'made-by-admin-pass-1' });
+    assert.equal(made.status, 201);
+    const c = new Client();
+    assert.equal((await c.req('POST', '/api/auth/login', { email, password: 'made-by-admin-pass-1' })).status, 200);
+    assert.equal((await c.req('PATCH', '/api/auth/me', { displayName: email.slice(0, 6) })).status, 200);
+    return { c, id: made.json.user.id };
+  };
+  const stamp = Date.now();
+  const one = await mk(`seat1-${stamp}@example.com`);
+  const two = await mk(`seat2-${stamp}@example.com`);
+  const s = await admin.req('POST', '/api/sessions', { date: '2031-05-01', time: '18:00', durationMin: 120, status: 'planned', title: 'Smoke open', capacity: 1, people: [] });
+  assert.equal(s.status, 201);
+  const sid = s.json.session.id;
+  const link = (await admin.req('POST', `/api/sessions/${sid}/signup-link`, {})).json.signup.token;
+  assert.equal((await anon.req('GET', `/api/open/${link}`)).json.seatsLeft, 1);
+  assert.equal((await one.c.req('POST', `/api/open/${link}/signup`, {})).json.mine.status, 'confirmed');
+  assert.equal((await two.c.req('POST', `/api/open/${link}/signup`, {})).json.mine.status, 'waiting');
+  const ics = await anon.req('GET', `/api/open/${link}/ics`);
+  assert.equal(ics.status, 200);
+  assert.ok(ics.text.includes('BEGIN:VCALENDAR'));
+  assert.equal((await admin.req('DELETE', `/api/sessions/${sid}`)).status, 204);
+  await admin.req('DELETE', `/api/admin/users/${one.id}`);
+  await admin.req('DELETE', `/api/admin/users/${two.id}`);
+});
+
 await step('admin: the Settings page data and a hand-made account', async () => {
   const sys = (await admin.req('GET', '/api/admin/system')).json;
   assert.ok(sys.users >= 1);

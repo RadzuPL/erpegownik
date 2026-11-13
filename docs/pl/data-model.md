@@ -33,9 +33,15 @@ Czytanie rozstrzyga jedno miejsce, `apps/server/src/access.ts`: sesję widzi jej
 
 Gość nie ma konta: ma podpis i token edycji (nagłówek `X-Guest-Token`, zapamiętany w przeglądarce i w osobistym linku). `purge` (przy starcie i raz dziennie) usuwa głosy gości 30 dni po zamknięciu ankiety. Usunięcie konta zmienia imię użytkownika w `campaign_members`, `session_participants` i `poll_votes` na *usunięty użytkownik*.
 
+## Tabele etapu 3 (migracja 6)
+
+- `sessions_log.signup_token`: link do zapisów na sesję (unikalny, gdy ustawiony; null = zapisy zamknięte). Zapisany wprost, z tego samego powodu co pozostałe linki. `sessions_log.capacity` (był już wcześniej) to liczba miejsc; puste = bez limitu. Otwarcie zapisów ustawia też `visibility` na `link`, zamknięcie z powrotem na `private`.
+- `session_signups`: `id` (kolejność zapisów), `session_id` (kaskada), `user_id` (kaskada), `name` (tak, jak osoba wpisała na tę sesję, inaczej jej nazwa wyświetlana), `status` (`confirmed`, `waiting`), `created_at`. Jeden wiersz na konto i sesję (unikalny indeks). Kto jest potwierdzony, wynika z kolejności i pojemności: pierwsze `capacity` wierszy; `rebalance()` w `routes/signups.ts` po każdej zmianie wyrównuje statusy i wysyła powiadomienia.
+- Potwierdzony zapis ma też wiersz w `session_participants` (rola `player`, ustawione `user_id`), przez który sesja jest widoczna dla tego konta i liczy się w jego statystykach; oczekujący go nie ma. Usunięcie konta oddaje jego miejsca następnym w kolejce (`leaveAll`).
+- `identities.provider` przyjmuje teraz także `discord` (identyfikatorem jest numeryczne id z Discorda).
+
 ## Dokładane w kolejnych etapach (bez przebudowy)
 
-- Etap 3: `session_signups` (miejsca, lista rezerwowa).
 - Etap 4: `friendships`, pole `profiles.searchable`.
 
 ## Usuwanie konta

@@ -1,5 +1,6 @@
 import type { Config } from './config';
 import type { DB } from './db';
+import type { DiscordApi } from './discord';
 import type { GoogleApi } from './google';
 import { HttpError, type Ctx } from './http';
 import type { Mailer } from './mailer';
@@ -12,6 +13,8 @@ export interface App {
   limiter: RateLimiter;
   /** Sign in with Google, or null when GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not set. */
   google: GoogleApi | null;
+  /** Sign in with Discord, or null when DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET are not set. */
+  discord: DiscordApi | null;
   /** Sign-ins that are on their way to Google and back (see routes/google.ts). */
   oauth: import('./oauth-state').OAuthStates;
 }

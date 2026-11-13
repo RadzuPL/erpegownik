@@ -296,9 +296,13 @@ h3 {
 .oauth {
   margin-top: 1.1rem;
 }
-.oauth .btn.google {
+.oauth .btn.google,
+.oauth .btn.discord {
   display: flex;
   width: 100%;
+}
+.oauth .btn + .btn {
+  margin-top: 0.5rem;
 }
 .oauth .muted.small {
   margin: 0.5rem 0 0;
@@ -1236,6 +1240,7 @@ table.data th {
   min-width: 0;
 }
 .member-list,
+.signup-list,
 .announce-list,
 .notif-list,
 .vote-list {
@@ -1246,7 +1251,8 @@ table.data th {
   flex-direction: column;
   gap: 0.5rem;
 }
-.member-list li {
+.member-list li,
+.signup-list li {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1440,4 +1446,12 @@ table.data th {
   .option-row {
     grid-template-columns: minmax(0, 1fr) 6.5rem auto;
   }
+}
+
+.signup-count {
+  margin: 0.8rem 0 0;
+  font-weight: 600;
+}
+.signup-list li > .muted {
+  margin-left: auto;
 }

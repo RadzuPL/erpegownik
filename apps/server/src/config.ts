@@ -23,6 +23,8 @@ export interface Config {
   smtp: SmtpConfig | null;
   /** Sign in with Google (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, both); null = the button is not offered. */
   google: { clientId: string; clientSecret: string } | null;
+  /** Sign in with Discord (DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET, both); null = the button is not offered. */
+  discord: { clientId: string; clientSecret: string } | null;
   adminEmail?: string;
   adminPassword?: string;
   sessionDays: number;
@@ -51,6 +53,22 @@ function googleClient(env: Record<string, string | undefined>): Config['google']
   }
   if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
     console.warn('[chronomancer] GOOGLE_CLIENT_ID does not look like a client ID (it ends with .apps.googleusercontent.com); sign-in with Google is off.');
+    return null;
+  }
+  return { clientId, clientSecret };
+}
+
+/** A Discord application needs both values; the client ID is a snowflake (17 to 20 digits). One alone is a mistake and is ignored with a warning. */
+function discordClient(env: Record<string, string | undefined>): Config['discord'] {
+  const clientId = env.DISCORD_CLIENT_ID?.trim();
+  const clientSecret = env.DISCORD_CLIENT_SECRET?.trim();
+  if (!clientId && !clientSecret) return null;
+  if (!clientId || !clientSecret) {
+    console.warn('[chronomancer] DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET must both be set; sign-in with Discord is off.');
+    return null;
+  }
+  if (!/^\d{17,20}$/.test(clientId)) {
+    console.warn('[chronomancer] DISCORD_CLIENT_ID does not look like an application ID (17 to 20 digits); sign-in with Discord is off.');
     return null;
   }
   return { clientId, clientSecret };
@@ -94,6 +112,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     version: env.APP_VERSION || 'dev',
     smtp,
     google: googleClient(env),
+    discord: discordClient(env),
     adminEmail: env.ADMIN_EMAIL?.trim().toLowerCase() || undefined,
     adminPassword: env.ADMIN_PASSWORD || undefined,
     sessionDays: int(env.SESSION_DAYS, 30),

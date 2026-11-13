@@ -1,12 +1,13 @@
 import type { Announcement, SessionItem } from '../api';
 import { fmtDate, fmtDuration } from '../dates';
 import { useI18n } from '../i18n';
+import { AddToCalendar, MySignup } from '../signups';
 import { Announcements, MembersList } from '../social';
 import { Link } from '../router';
 import { RoleBadge, sessionName, StatusBadge } from '../ui';
 
 /** A session of somebody else's campaign: everything the organiser has put in, read only. */
-export function SessionView(props: { session: SessionItem; announcements: Announcement[]; back: string }) {
+export function SessionView(props: { session: SessionItem; announcements: Announcement[]; mySignup: { status: 'confirmed' | 'waiting' } | null; back: string; onChanged(): void }) {
   const { t, lang } = useI18n();
   const s = props.session;
   return (
@@ -67,6 +68,8 @@ export function SessionView(props: { session: SessionItem; announcements: Announ
           )}
         </section>
       )}
+      {props.mySignup && <MySignup sessionId={s.id} status={props.mySignup.status} onGone={props.onChanged} />}
+      <AddToCalendar s={s} />
       <Announcements items={props.announcements} onChange={() => undefined} onDeleted={() => undefined} />
       <div className="btn-row">
         <Link to={props.back} className="btn ghost">

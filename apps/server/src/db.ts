@@ -250,6 +250,21 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX notifications_user ON notifications(user_id, read_at, id);
   `,
+  // 6: sign-ups for an open session (a link, seats, a waiting list)
+  `
+  ALTER TABLE sessions_log ADD COLUMN signup_token TEXT;
+  CREATE UNIQUE INDEX sessions_log_signup_token ON sessions_log(signup_token) WHERE signup_token IS NOT NULL;
+  CREATE TABLE session_signups (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL REFERENCES sessions_log(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN ('confirmed','waiting')),
+    created_at TEXT NOT NULL
+  );
+  CREATE UNIQUE INDEX session_signups_account ON session_signups(session_id, user_id);
+  CREATE INDEX session_signups_session ON session_signups(session_id, id);
+  `,
 ];
 
 export function openDb(file: string): DB {

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { api, ApiError, type Announcement, type CampaignItem, type Person, type PersonRole, type SessionItem, type SessionStatus } from '../api';
+import { api, ApiError, type Announcement, type CampaignItem, type Person, type PersonRole, type SessionItem, type SessionStatus, type SignupInfo } from '../api';
 import { hoursToMinutes, minutesToHours, today } from '../dates';
 import { useI18n, type TKey } from '../i18n';
 import { navigate, useQuery } from '../router';
+import { AddToCalendar, SignupPanel } from '../signups';
 import { Announcements } from '../social';
 import { DangerButton, PeopleEditor, safeBack, SystemSelect, useFetch } from '../ui';
 import { SessionView } from './SessionView';
@@ -27,7 +28,7 @@ export function SessionForm({ id }: { id?: string }) {
   const q = useQuery();
   const back = safeBack(q.get('back'), '/sessions');
   const campaigns = useFetch<{ campaigns: CampaignItem[] }>('/api/campaigns');
-  const existing = useFetch<{ session: SessionItem; announcements: Announcement[] }>(id ? `/api/sessions/${id}` : null);
+  const existing = useFetch<{ session: SessionItem; announcements: Announcement[]; signup: SignupInfo | null; mySignup: { status: 'confirmed' | 'waiting' } | null }>(id ? `/api/sessions/${id}` : null);
   const [form, setForm] = useState<Form | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -72,7 +73,7 @@ export function SessionForm({ id }: { id?: string }) {
   }, [id, existing.data, campaigns.data === null]);
 
   if (!form) return <div className="center muted">{existing.error ?? t('common.loading')}</div>;
-  if (existing.data && !existing.data.session.mine) return <SessionView session={existing.data.session} announcements={existing.data.announcements} back={back} />;
+  if (existing.data && !existing.data.session.mine) return <SessionView session={existing.data.session} announcements={existing.data.announcements} mySignup={existing.data.mySignup} back={back} onChanged={() => navigate(back)} />;
 
   const set = (patch: Partial<Form>) => setForm({ ...form, ...patch });
   const ownCampaigns = (campaigns.data?.campaigns ?? []).filter((c) => c.mine);
@@ -235,6 +236,15 @@ export function SessionForm({ id }: { id?: string }) {
           {id && <DangerButton label={t('session.delete')} onConfirm={remove} />}
         </div>
       </form>
+      {id && existing.data?.signup && (
+        <SignupPanel
+          sessionId={id}
+          planned={existing.data.session.status === 'planned'}
+          info={existing.data.signup}
+          onChange={(signup) => existing.setData({ ...existing.data!, signup })}
+        />
+      )}
+      {id && existing.data && <AddToCalendar s={existing.data.session} />}
       {id && existing.data && (
         <Announcements
           items={existing.data.announcements}
