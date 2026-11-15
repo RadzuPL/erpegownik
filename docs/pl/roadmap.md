@@ -36,11 +36,13 @@ Zbudowany; logowanie przez Discorda potwierdzono na prawdziwym serwerze 2026-11-
 - Eksport: plik `.ics` jednej sesji albo wszystkich zaplanowanych (`/api/calendar.ics`) oraz link „dodaj do Kalendarza Google" (zwykły link, bez OAuth). Godziny zostają takie, jak wpisano: bez strefy czasowej, więc kalendarz pokaże je we własnej. Sesja bez godziny to wydarzenie całodniowe; bez czasu trwania plik nie ma końca (Kalendarz Google proponuje godzinę). Nadal **brak importu** z zewnętrznych kalendarzy, z decyzji.
 - Logowanie przez Discorda (kod autoryzacji + PKCE, zakresy `identify email`, napisane ręcznie jak to przez Google; konto rozpoznaje się po identyfikatorze Discorda, istniejące konto łączy się tylko po zweryfikowanym adresie). Obaj dostawcy mają jedną funkcję dopasowania kont (`accounts-oauth.ts`).
 
-Świadomie pominięte: publiczna lista otwartych sesji i wyszukiwalne profile (etap 4), mail do zapisanych, zapis samym imieniem bez konta.
+- Lista otwartych sesji: pole wyboru *Pokaż na liście otwartych sesji* przy linku do zapisów (ustawia `visibility` sesji na `public`; bez niego jest `link`, jak dotąd). Każde **zalogowane** konto widzi wtedy sesję na stronie *Otwarte sesje* (menu *Zapisy*, `/open`): zaplanowaną, od dziś, z liczbą miejsc. Niezalogowani jej nie widzą.
+
+Świadomie pominięte: lista otwartych sesji dla osób bez konta oraz wyszukiwalne profile (etap 4), mail do zapisanych, zapis samym imieniem bez konta.
 
 ## Etap 4: społeczność
 
-- Znajomi, wyszukiwalne profile (domyślnie niewidoczne), publiczna lista otwartych sesji.
+- Znajomi, wyszukiwalne profile (domyślnie niewidoczne), lista otwartych sesji dla odwiedzających bez konta.
 - Eksport danych użytkownika.
 - Opcjonalnie: powiadomienia na Discordzie.
 

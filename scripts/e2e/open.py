@@ -63,6 +63,19 @@ with sync_playwright() as pw:
     assert 'BEGIN:VCALENDAR' in body and 'DTSTART:20270410T180000' in body and 'DTEND:20270410T210000' in body and 'SUMMARY:Otwarta sesja' in body, body
     ap.screenshot(path=SHOTS+'/34-open-confirmed.png', full_page=True)
 
+    # the organiser lists the session: every signed-in account finds it under "Otwarte sesje"
+    org.goto(BASE+'/sessions/'+sid); org.wait_for_selector('input[name=public]')
+    assert not org.is_checked('input[name=public]')
+    org.check('input[name=public]'); org.wait_for_selector('section[aria-labelledby=h-signup] .copy-field input')
+    org.reload(); org.wait_for_selector('input[name=public]'); assert org.is_checked('input[name=public]')
+    org.screenshot(path=SHOTS+'/45-signup-public.png', full_page=True); org.goto(BASE+'/open'); org.wait_for_selector('.nav'); org.screenshot(path=SHOTS+'/47-open-list-admin.png')
+    ap.goto(BASE+'/open'); ap.wait_for_selector('.session-row')
+    expect(ap.locator('.session-row')).to_have_count(1)
+    expect(ap.locator('.session-row').first).to_contain_text('Otwarta sesja')
+    expect(ap.locator('.session-row').first).to_contain_text('Ma miejsce')
+    ap.screenshot(path=SHOTS+'/46-open-list.png', full_page=True)
+    ap.click('.session-row a'); ap.wait_for_url('**'+path)
+
     # the second person, on a phone: no seat left, so the waiting list
     ph=b.new_context(viewport={'width':390,'height':800}, locale='pl-PL').new_page(); watch(ph)
     ph.goto(BASE+path); ph.click('button:has-text("Zaloguj się lub załóż konto")'); ph.wait_for_url('**/login')
@@ -109,6 +122,7 @@ with sync_playwright() as pw:
 
     # closing the link: the old address stops working, with a readable message
     org.click('button:has-text("Zamknij zapisy")'); org.wait_for_selector('button:has-text("Otwórz zapisy")')
+    ap.goto(BASE+'/open'); ap.wait_for_selector('text=Na razie nikt nie wystawił otwartej sesji.')
     ap.goto(BASE+path); ap.wait_for_selector('text=Ten link nie działa'); ap.screenshot(path=SHOTS+'/40-open-invalid.png')
 
     # the calendar: export link of the planned sessions, and the file it gives

@@ -1455,3 +1455,13 @@ table.data th {
 .signup-list li > .muted {
   margin-left: auto;
 }
+
+/* with the administrator's two extra links the menu and the controls no longer fit one row on a laptop screen */
+@media (min-width: 761px) and (max-width: 1500px) {
+  .nav a {
+    padding: 0.35rem 0.45rem;
+  }
+  .top {
+    gap: 0.6rem;
+  }
+}

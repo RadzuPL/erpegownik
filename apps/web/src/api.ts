@@ -249,6 +249,7 @@ export type SignupStatus = 'confirmed' | 'waiting';
 /** What the organiser sees of the sign-ups of a session. */
 export interface SignupInfo {
   token: string | null;
+  public: boolean;
   capacity: number | null;
   confirmed: number;
   waiting: number;
@@ -277,4 +278,22 @@ export interface OpenView {
   own: boolean;
   needsName: boolean;
   mine: { status: SignupStatus; position: number | null } | null;
+}
+
+/** One line of the list of open sessions. */
+export interface OpenListItem {
+  token: string;
+  campaignName: string | null;
+  title: string;
+  systemName: string | null;
+  date: string;
+  time: string | null;
+  durationMin: number | null;
+  organiser: string;
+  capacity: number | null;
+  confirmed: number;
+  waiting: number;
+  seatsLeft: number | null;
+  own: boolean;
+  mine: SignupStatus | null;
 }

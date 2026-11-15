@@ -30,12 +30,13 @@ interface SessionRow {
   status: 'planned' | 'played' | 'cancelled';
   capacity: number | null;
   signup_token: string | null;
+  visibility: string;
   updated_at: string;
   owner_name: string | null;
 }
 
 const SELECT = `SELECT s.id, s.owner_id, c.name AS campaign_name, s.title, s.description, sy.name AS system_name, s.date, s.time, s.duration_min,
-                       s.status, s.capacity, s.signup_token, s.updated_at, u.display_name AS owner_name
+                       s.status, s.capacity, s.signup_token, s.visibility, s.updated_at, u.display_name AS owner_name
                 FROM sessions_log s
                 LEFT JOIN campaigns c ON c.id = s.campaign_id
                 LEFT JOIN systems sy ON sy.id = COALESCE(c.system_id, s.system_id)
@@ -105,6 +106,8 @@ export function leaveAll(app: App, userId: string): void {
 export interface SignupInfo {
   /** The sign-up link's token while sign-ups are open, else null. */
   token: string | null;
+  /** Listed on the page of open sessions, for every signed-in account (otherwise only people with the link get in). */
+  public: boolean;
   capacity: number | null;
   confirmed: number;
   waiting: number;
@@ -113,10 +116,11 @@ export interface SignupInfo {
 
 /** What the organiser sees: the link and everybody who signed up, in order. */
 export function signupInfo(app: App, sessionId: string): SignupInfo {
-  const s = one<{ capacity: number | null; signup_token: string | null }>(app.db, 'SELECT capacity, signup_token FROM sessions_log WHERE id = ?', sessionId);
+  const s = one<{ capacity: number | null; signup_token: string | null; visibility: string }>(app.db, 'SELECT capacity, signup_token, visibility FROM sessions_log WHERE id = ?', sessionId);
   const rows = signupsOf(app, sessionId);
   return {
     token: s?.signup_token ?? null,
+    public: s?.signup_token != null && s.visibility === 'public',
     capacity: s?.capacity ?? null,
     confirmed: rows.filter((x) => x.status === 'confirmed').length,
     waiting: rows.filter((x) => x.status === 'waiting').length,
@@ -153,9 +157,16 @@ export function registerSignupRoutes(r: Router, app: App) {
     write(user);
     const s = owned(user, ctx.params['id'] ?? '');
     if (s.status !== 'planned') throw new HttpError(409, 'session_not_planned');
-    const renew = ctx.object()['renew'] === true;
+    const body = ctx.object();
+    const renew = body['renew'] === true;
+    if (body['public'] !== undefined && typeof body['public'] !== 'boolean') throw new HttpError(400, 'invalid_body');
+    // `public` says who may find the link: true = listed for every signed-in account, false = only those who were given it.
+    // Left out, the choice stays as it was (a new link starts as link only).
+    const visibility = typeof body['public'] === 'boolean' ? (body['public'] ? 'public' : 'link') : s.signup_token ? s.visibility : 'link';
     if (!s.signup_token || renew) {
-      run(app.db, "UPDATE sessions_log SET signup_token = ?, visibility = 'link', updated_at = ? WHERE id = ?", newToken(), nowIso(), s.id);
+      run(app.db, 'UPDATE sessions_log SET signup_token = ?, visibility = ?, updated_at = ? WHERE id = ?', newToken(), visibility, nowIso(), s.id);
+    } else if (visibility !== s.visibility) {
+      run(app.db, 'UPDATE sessions_log SET visibility = ?, updated_at = ? WHERE id = ?', visibility, nowIso(), s.id);
     }
     ctx.json(200, { signup: signupInfo(app, s.id) });
   });
@@ -195,6 +206,46 @@ export function registerSignupRoutes(r: Router, app: App) {
     if (!s) throw new HttpError(404, 'not_found');
     cancelOwn(app, s, user);
     ctx.empty();
+  });
+
+  // ---------- the list of open sessions ----------
+
+  /**
+   * The sessions whose organisers chose to list them: planned, from today on, with sign-ups open. Visible to every signed-in account.
+   * The token of each is part of the answer, as the link itself would be. Only the organiser's display name is shown, never an address.
+   */
+  r.add('GET', '/api/open', (ctx) => {
+    const user = requireUser(app, ctx);
+    limit(app, `openlist:user:${user.id}`, 300, HOUR);
+    const today = new Date().toISOString().slice(0, 10);
+    const rows = all<SessionRow>(
+      app.db,
+      `${SELECT} WHERE s.signup_token IS NOT NULL AND s.visibility = 'public' AND s.status = 'planned' AND s.date >= ? ORDER BY s.date, COALESCE(s.time, '') LIMIT 200`,
+      today,
+    );
+    ctx.json(200, {
+      sessions: rows.map((s) => {
+        const people = signupsOf(app, s.id);
+        const confirmed = people.filter((x) => x.status === 'confirmed').length;
+        const mine = people.find((x) => x.user_id === user.id);
+        return {
+          token: s.signup_token,
+          campaignName: s.campaign_name,
+          title: s.title,
+          systemName: s.system_name,
+          date: s.date,
+          time: s.time,
+          durationMin: s.duration_min,
+          organiser: s.owner_name ?? '',
+          capacity: s.capacity,
+          confirmed,
+          waiting: people.length - confirmed,
+          seatsLeft: s.capacity === null ? null : Math.max(0, s.capacity - confirmed),
+          own: s.owner_id === user.id,
+          mine: mine ? mine.status : null,
+        };
+      }),
+    });
   });
 
   // ---------- the page behind the link ----------

@@ -161,6 +161,74 @@ describe('open sessions: seats, sign-ups and the waiting list', () => {
   });
 });
 
+describe('the list of open sessions', () => {
+  let gm: Client;
+  let viewer: Client;
+  let hidden: string;
+  let listed: string;
+  let listedToken: string;
+
+  const titles = async (c: Client): Promise<string[]> => (await c.get('/api/open')).json.sessions.map((x: { title: string }) => x.title);
+
+  before(async () => {
+    gm = await named('gm5@example.com', 'Mistrz Listy');
+    viewer = await named('viewer5@example.com', 'Widz');
+    hidden = (await gm.post('/api/sessions', { date: '2031-03-01', status: 'planned', title: 'Tylko z linkiem' })).json.session.id;
+    listed = (await gm.post('/api/sessions', { date: '2031-03-02', time: '17:00', status: 'planned', title: 'Na liście', capacity: 3 })).json.session.id;
+  });
+
+  it('lists only the sessions that were made public, for signed-in accounts only', async () => {
+    assert.equal((await app.client().get('/api/open')).status, 401);
+    const link = await gm.post(`/api/sessions/${hidden}/signup-link`, {});
+    assert.equal(link.json.signup.public, false);
+    assert.deepEqual(await titles(viewer), []);
+    const pub = await gm.post(`/api/sessions/${listed}/signup-link`, { public: true });
+    assert.equal(pub.json.signup.public, true);
+    listedToken = pub.json.signup.token;
+    const list = (await viewer.get('/api/open')).json.sessions;
+    assert.equal(list.length, 1);
+    assert.equal(list[0].title, 'Na liście');
+    assert.equal(list[0].organiser, 'Mistrz Listy');
+    assert.equal(list[0].token, listedToken);
+    assert.equal(list[0].seatsLeft, 3);
+    assert.equal(list[0].own, false);
+    assert.equal(JSON.stringify(list).includes('@'), false, 'no e-mail addresses');
+    assert.equal((await gm.get('/api/open')).json.sessions[0].own, true);
+  });
+
+  it('keeps the choice when the link is opened again, changes it on request, and renewing the link keeps it', async () => {
+    assert.equal((await gm.post(`/api/sessions/${listed}/signup-link`, {})).json.signup.public, true);
+    const renewed = await gm.post(`/api/sessions/${listed}/signup-link`, { renew: true });
+    assert.equal(renewed.json.signup.public, true);
+    assert.notEqual(renewed.json.signup.token, listedToken);
+    listedToken = renewed.json.signup.token;
+    assert.equal((await gm.post(`/api/sessions/${listed}/signup-link`, { public: 'yes' })).status, 400);
+    assert.equal((await gm.post(`/api/sessions/${listed}/signup-link`, { public: false })).json.signup.public, false);
+    assert.deepEqual(await titles(viewer), []);
+    assert.equal((await gm.post(`/api/sessions/${listed}/signup-link`, { public: true })).json.signup.public, true);
+    assert.deepEqual(await titles(viewer), ['Na liście']);
+  });
+
+  it('shows who signed up in numbers and where the viewer stands, and only the owner can change it', async () => {
+    assert.equal((await viewer.post(`/api/open/${listedToken}/signup`, {})).json.mine.status, 'confirmed');
+    const item = (await viewer.get('/api/open')).json.sessions[0];
+    assert.equal(item.mine, 'confirmed');
+    assert.equal(item.confirmed, 1);
+    assert.equal(item.seatsLeft, 2);
+    assert.equal((await viewer.post(`/api/sessions/${listed}/signup-link`, { public: false })).status, 404);
+  });
+
+  it('drops a session off the list when sign-ups are closed, when it is no longer planned, or when it is in the past', async () => {
+    const past = (await gm.post('/api/sessions', { date: '2020-05-05', status: 'planned', title: 'Dawna' })).json.session.id;
+    await gm.post(`/api/sessions/${past}/signup-link`, { public: true });
+    assert.deepEqual(await titles(viewer), ['Na liście']);
+    await gm.del(`/api/sessions/${listed}/signup-link`);
+    assert.deepEqual(await titles(viewer), []);
+    const again = await gm.post(`/api/sessions/${listed}/signup-link`, {});
+    assert.equal(again.json.signup.public, false, 'a new link starts as link only');
+  });
+});
+
 describe('calendar export (.ics)', () => {
   let gm: Client;
   let player: Client;

@@ -13,6 +13,7 @@ import { Campaigns } from './pages/Campaigns';
 import { Home } from './pages/Home';
 import { Join } from './pages/Join';
 import { Notifications } from './pages/Notifications';
+import { OpenList } from './pages/OpenList';
 import { OpenSession } from './pages/OpenSession';
 import { PollNew } from './pages/PollNew';
 import { PollPage } from './pages/PollPage';
@@ -103,6 +104,7 @@ function Shell() {
     else if (path === '/campaigns/new') page = <CampaignPage key="new" />;
     else if (campaign) page = <CampaignPage key={campaign['id']} id={campaign['id']!} />;
     else if (join) page = <Join key={join['token']} token={join['token']!} />;
+    else if (path === '/open') page = <OpenList />;
     else if (path === '/polls') page = <Polls />;
     else if (path === '/polls/new') page = <PollNew />;
     else if (path === '/notifications') page = <Notifications />;
@@ -131,6 +133,9 @@ function Shell() {
             </Link>
             <Link to="/campaigns" className={path.startsWith('/campaigns') ? 'on' : ''}>
               {t('nav.campaigns')}
+            </Link>
+            <Link to="/open" className={path === '/open' ? 'on' : ''}>
+              {t('nav.open')}
             </Link>
             <Link to="/polls" className={path.startsWith('/polls') ? 'on' : ''}>
               {t('nav.polls')}

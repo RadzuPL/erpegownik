@@ -35,7 +35,7 @@ The GM generates a link for setting a meeting. A player with an account votes as
 - Guest data is deleted some time after the poll closes.
 
 ### Sign-ups for sessions
-Open sessions with a description, a date and a number of seats. Logged-in players (an account made with a password, Google or Discord) sign up through a link and take a seat; when the seats are gone, the next ones go on a waiting list and move up when somebody drops out. Available by link (the visibility field of the session is `link`); a public list of open sessions is a later view. The organiser alone sees the names; the page behind the link shows numbers. Export: an `.ics` file and a link to Google Calendar (see roadmap, stage 3).
+Open sessions with a description, a date and a number of seats. Logged-in players (an account made with a password, Google or Discord) sign up through a link and take a seat; when the seats are gone, the next ones go on a waiting list and move up when somebody drops out. Available by link (the visibility field of the session is `link`); with a checkbox the organiser also lists the session (`public`) on a page of open sessions, which every signed-in account sees. A list for people with no account is a later view. The organiser alone sees the names; the page behind the link shows numbers. Export: an `.ics` file and a link to Google Calendar (see roadmap, stage 3).
 
 ### Calendar
 The app's own calendar, with no integration with external calendars. The "+" button adds a single session or marks a time as busy (without saying what is done in it).

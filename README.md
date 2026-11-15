@@ -19,7 +19,7 @@ Status: stages 1 (log, calendar, statistics), 2 (campaigns with a group) and 3 (
 | Invitations to a campaign by link, members with a read-only view / Zaproszenia do kampanii linkiem, członkowie z widokiem tylko do odczytu | 2 |
 | Date polls with a link, guests can vote; the chosen date becomes a session / Ankiety terminów z linkiem, głosują też goście; wybrany termin staje się sesją | 2 |
 | Announcements on a campaign and a session, in-app notifications / Zapowiedzi przy kampanii i sesji, powiadomienia w aplikacji | 2 |
-| Open sessions: sign-up link, seats and a waiting list / Sesje otwarte: link do zapisów, miejsca i lista oczekujących | 3 |
+| Open sessions: sign-up link, seats and a waiting list, an optional list of open sessions for every signed-in account / Sesje otwarte: link do zapisów, miejsca i lista oczekujących, opcjonalna lista otwartych sesji dla każdego zalogowanego konta | 3 |
 | .ics export and an "add to Google Calendar" link (no import) / Eksport .ics i link „dodaj do Kalendarza Google” (bez importu) | 3 |
 | Sign in with Discord / Logowanie przez Discorda | 3 |
 | Friends, searchable profiles, data export / Znajomi, wyszukiwalne profile, eksport danych | 4 |

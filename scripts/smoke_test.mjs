@@ -147,6 +147,9 @@ await step('an open session: link, a seat, the waiting list, the .ics', async ()
   const sid = s.json.session.id;
   const link = (await admin.req('POST', `/api/sessions/${sid}/signup-link`, {})).json.signup.token;
   assert.equal((await anon.req('GET', `/api/open/${link}`)).json.seatsLeft, 1);
+  assert.equal((await one.c.req('GET', '/api/open')).json.sessions.length, 0);
+  assert.equal((await admin.req('POST', `/api/sessions/${sid}/signup-link`, { public: true })).json.signup.public, true);
+  assert.equal((await one.c.req('GET', '/api/open')).json.sessions.some((x) => x.token === link), true);
   assert.equal((await one.c.req('POST', `/api/open/${link}/signup`, {})).json.mine.status, 'confirmed');
   assert.equal((await two.c.req('POST', `/api/open/${link}/signup`, {})).json.mine.status, 'waiting');
   const ics = await anon.req('GET', `/api/open/${link}/ics`);

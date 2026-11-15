@@ -60,15 +60,20 @@ export function AddToCalendar(props: { s: Plain; icsPath?: string }) {
 export function SignupPanel(props: { sessionId: string; planned: boolean; info: SignupInfo; onChange(info: SignupInfo): void }) {
   const { t, err, date } = useI18n();
   const [error, setError] = useState<string | null>(null);
+  // before the link exists the choice is only remembered here and sent along when sign-ups are opened
+  const [wantPublic, setWantPublic] = useState(props.info.public);
   const info = props.info;
 
-  async function call(method: 'POST' | 'DELETE', path: string, body?: unknown) {
+  /** True when the server accepted it. */
+  async function call(method: 'POST' | 'DELETE', path: string, body?: unknown): Promise<boolean> {
     setError(null);
     try {
       const r = await api<{ signup: SignupInfo }>(method, path, body);
       props.onChange(r.signup);
+      return true;
     } catch (e) {
       setError(err(e instanceof ApiError ? e.code : 'default'));
+      return false;
     }
   }
   const base = `/api/sessions/${props.sessionId}`;
@@ -77,6 +82,22 @@ export function SignupPanel(props: { sessionId: string; planned: boolean; info: 
     <section className="panel-box" aria-labelledby="h-signup">
       <h2 id="h-signup">{t('signup.title')}</h2>
       <p className="muted small">{t('signup.hint')}</p>
+      <label className="choice-row">
+        <input
+          type="checkbox"
+          name="public"
+          checked={wantPublic}
+          onChange={(e) => {
+            setWantPublic(e.target.checked);
+            if (info.token) void call('POST', `${base}/signup-link`, { public: e.target.checked }).then((ok) => (ok ? undefined : setWantPublic(info.public)));
+          }}
+        />
+        <span>
+          {t('signup.public')}
+          <br />
+          <span className="muted small">{t('signup.publicHint')}</span>
+        </span>
+      </label>
       {info.token ? (
         <>
           <CopyField label={t('signup.link')} value={`${window.location.origin}/s/${info.token}`} />
@@ -91,7 +112,7 @@ export function SignupPanel(props: { sessionId: string; planned: boolean; info: 
         </>
       ) : (
         <div className="btn-row inline">
-          <button type="button" className="btn primary sm" disabled={!props.planned} onClick={() => void call('POST', `${base}/signup-link`, {})}>
+          <button type="button" className="btn primary sm" disabled={!props.planned} onClick={() => void call('POST', `${base}/signup-link`, { public: wantPublic })}>
             {t('signup.open')}
           </button>
         </div>

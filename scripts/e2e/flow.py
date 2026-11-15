@@ -53,7 +53,12 @@ with sync_playwright() as pw:
     assert p.locator('.busy-list :text("10:00–12:00")').count()==1
     p.click('.busy-list button'); p.wait_for_selector('.busy-list', state='detached')
     # 4. overdue quick action
-    p.goto(BASE+'/'); p.wait_for_selector('.attention'); p.click('.attention >> text=Odbyła się'); p.wait_for_selector('.attention', state='detached')
+    p.goto(BASE+'/'); p.wait_for_selector('.attention')
+    # the seed has planned sessions on fixed dates, so how many are overdue depends on today: press the button until none is left
+    for _ in range(10):
+        if p.locator('.attention').count()==0: break
+        p.locator('.attention button:has-text("Odbyła się")').first.click(); p.wait_for_timeout(400)
+    p.wait_for_selector('.attention', state='detached')
     # 5. campaign delete keep sessions
     p.goto(BASE+'/campaigns/new'); p.fill('input[name=name]','Do usunięcia'); p.click('button[type=submit]'); p.wait_for_url('**/campaigns/*'); p.wait_for_selector('text=Usuń kampanię, sesje zostaw')
     p.click('text=Usuń kampanię, sesje zostaw'); p.click('text=Na pewno?'); p.wait_for_url('**/campaigns')
