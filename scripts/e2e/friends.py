@@ -62,5 +62,13 @@ with sync_playwright() as pw:
     fr.get_by_role('button', name='Usuń').click(); fr.get_by_role('button', name='Na pewno?').click()
     expect(fr.locator('.session-row')).to_have_count(0)
     hania.reload(); hania.wait_for_selector('section[aria-labelledby=h-friends]'); expect(hania.locator('section[aria-labelledby=h-friends] .session-row')).to_have_count(0)
+    # the export of one's own data: a downloaded JSON file with the name typed above and without the e-mail of the other account
+    hania.goto(BASE+'/account'); hania.wait_for_selector('#export a')
+    with hania.expect_download() as dl: hania.click('#export a')
+    import json
+    path=dl.value.path(); text=open(path).read(); data=json.loads(text)
+    assert dl.value.suggested_filename.startswith('chronomancer-data-') and dl.value.suggested_filename.endswith('.json')
+    assert data['format']=='chronomancer-export' and data['account']['displayName']=='Hania Znajoma' and 'igor@example.test' not in text
+    hania.screenshot(path=SHOTS+'/64-account-export.png', full_page=True)
     print('friends ok; errors:', errs)
     if errs: sys.exit(1)

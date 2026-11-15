@@ -22,6 +22,7 @@ Chronomancer to self-hostowany dziennik sesji RPG: użytkownik prowadzi swoje se
 | Strony i wspólne elementy UI | `apps/web/src/pages/`, `apps/web/src/ui.tsx`, `apps/web/src/social.tsx` (członkowie, zaproszenie, zapowiedzi, dzwonek) |
 | Znajomi, wyszukiwanie, przełącznik widoczności profilu | `apps/server/src/routes/friends.ts`, `apps/web/src/pages/Friends.tsx` |
 | Zaproszenia do znajomego | `apps/server/src/routes/invitations.ts`, `apps/web/src/invitations.tsx` (panel właściciela), `apps/web/src/pages/OpenList.tsx` (odpowiedź) |
+| Eksport danych użytkownika | `apps/server/src/user-export.ts` (co w nim jest i czego nigdy nie ma), trasa w `routes/export.ts`, przycisk w `pages/Account.tsx` |
 | Pasek u góry: rozwijane grupy, menu konta, zakładki obu obszarów ustawień | `apps/web/src/chrome.tsx` (`NavMenu`, `UserMenu`, wspólny `useDropdown`), `apps/web/src/subnav.tsx` (`AccountTabs`, `AdminTabs`), trasy w `App.tsx` |
 | Teksty (PL i EN, zgodność pilnuje TypeScript) | `apps/web/src/i18n.tsx` |
 | Kolory (zmienne w zestawie ciemnym i jasnym) | `apps/web/src/styles.css` |
@@ -49,7 +50,7 @@ Chronomancer to self-hostowany dziennik sesji RPG: użytkownik prowadzi swoje se
 
 ## Co jest zrobione
 
-Etapy 1 do 3 i dotychczasowy etap 4 (znajomi, profile do znalezienia po nazwie, zaproszenia adresowane do znajomych) z [roadmapy](roadmap.md): konta (e-mail, Google, Discord), sesje otwarte z zapisami i listą oczekujących, eksport .ics i link do Kalendarza Google, dziennik, kalendarz z zajętymi terminami, statystyki, usuwanie konta, strony administratora, zaproszenia do kampanii, członkowie z widokiem tylko do odczytu, ankiety terminów z głosowaniem gości, zapowiedzi, powiadomienia w aplikacji, PL/EN, jasny i ciemny motyw, obraz, szablon Unraida, dokumentacja.
+Etapy 1 do 3 i dotychczasowy etap 4 (znajomi, profile do znalezienia po nazwie, zaproszenia adresowane do znajomych, eksport danych użytkownika) z [roadmapy](roadmap.md): konta (e-mail, Google, Discord), sesje otwarte z zapisami i listą oczekujących, eksport .ics i link do Kalendarza Google, dziennik, kalendarz z zajętymi terminami, statystyki, usuwanie konta, strony administratora, zaproszenia do kampanii, członkowie z widokiem tylko do odczytu, ankiety terminów z głosowaniem gości, zapowiedzi, powiadomienia w aplikacji, PL/EN, jasny i ciemny motyw, obraz, szablon Unraida, dokumentacja.
 
 Znane ograniczenia etapu 2: statystyki członka liczą całą historię kampanii, także sprzed jego dołączenia; osoby wpisane w sesji obok członków to same imiona; sesja członka używa systemu kampanii; jeden link zaproszenia na kampanię; brak powiadomień e-mailem; konto bez nazwy wyświetlanej widnieje w ankiecie jako *(bez nazwy)* (dołączenie do kampanii pyta o imię, głosowanie nie).
 
@@ -79,4 +80,4 @@ Każdy push do `main` to wydanie; łącz powiązane prace w jeden push. Szczegó
 
 ## Dalej
 
-Reszta etapu 4 z [roadmapy](roadmap.md): eksport danych użytkownika, lista otwartych sesji dla gości. Jeszcze nie sprawdzone naprawdę: migracje 7 i 8 na bazie właściciela oraz prośba o znajomość i zaproszenie między dwoma prawdziwymi kontami.
+Reszta etapu 4 z [roadmapy](roadmap.md): lista otwartych sesji dla gości. Jeszcze nie sprawdzone naprawdę: migracje 7 i 8 na bazie właściciela oraz prośba o znajomość i zaproszenie między dwoma prawdziwymi kontami.

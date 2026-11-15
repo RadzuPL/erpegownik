@@ -24,7 +24,8 @@ Status: stages 1 (log, calendar, statistics), 2 (campaigns with a group) and 3 (
 | Sign in with Discord / Logowanie przez Discorda | 3 |
 | Friends and profiles that can be found by name (hidden by default) / Znajomi i profile do znalezienia po nazwie (domyślnie ukryte) | 4 |
 | Invitations to a campaign or a session addressed to a friend, answered under Sign-ups / Zaproszenia do kampanii i sesji adresowane do znajomego, z odpowiedzią w Zapisach | 4 |
-| Data export, a list of open sessions for visitors / Eksport danych, lista otwartych sesji dla gości | 4 (planned / planowane) |
+| Download all your data as one JSON file / Pobranie wszystkich swoich danych jednym plikiem JSON | 4 |
+| A list of open sessions for visitors without an account / Lista otwartych sesji dla gości bez konta | 4 (planned / planowane) |
 
 ## Documentation / Dokumentacja
 

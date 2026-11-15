@@ -56,6 +56,15 @@ export function Account() {
         </div>
       </form>
       <PasswordForm />
+      <section className="stack" id="export">
+        <h2>{t('account.exportTitle')}</h2>
+        <p className="muted small">{t('account.exportHint')}</p>
+        <div className="btn-row">
+          <a className="btn" href="/api/account/export" download>
+            {t('account.exportButton')}
+          </a>
+        </div>
+      </section>
       <DeleteAccount />
     </div>
   );

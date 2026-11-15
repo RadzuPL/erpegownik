@@ -1514,3 +1514,8 @@ table.data th {
 .list-title {
   margin-top: 1.6rem;
 }
+#export {
+  margin-top: 1.6rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
