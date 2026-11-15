@@ -1,15 +1,35 @@
-import { type MySignupItem, type OpenListItem } from '../api';
+import { useState } from 'react';
+import { api, ApiError, type InvitationItem, type MySignupItem, type OpenListItem } from '../api';
 import { fmtDate, fmtDuration } from '../dates';
 import { useI18n } from '../i18n';
-import { Link } from '../router';
+import { Link, navigate } from '../router';
 import { sessionName, useFetch } from '../ui';
 
 /** Sessions whose organisers listed them: every signed-in account sees them and can open the sign-up page. */
 export function OpenList() {
-  const { t, lang } = useI18n();
+  const { t, lang, err } = useI18n();
+  const invitations = useFetch<{ invitations: InvitationItem[] }>('/api/invitations');
+  const [invError, setInvError] = useState<string | null>(null);
   const list = useFetch<{ sessions: OpenListItem[]; mySignups: MySignupItem[] }>('/api/open');
   const items = list.data?.sessions ?? [];
   const mine = list.data?.mySignups ?? [];
+  const invited = invitations.data?.invitations ?? [];
+
+  async function answer(i: InvitationItem, accept: boolean) {
+    setInvError(null);
+    try {
+      if (accept) {
+        const r = await api<{ campaignId: string | null; sessionId: string | null }>('POST', `/api/invitations/${i.id}/accept`, {});
+        navigate(r.campaignId ? `/campaigns/${r.campaignId}` : r.sessionId ? `/sessions/${r.sessionId}` : '/open');
+      } else {
+        await api('DELETE', `/api/invitations/${i.id}`);
+        invitations.reload();
+      }
+    } catch (e) {
+      setInvError(err(e instanceof ApiError ? e.code : 'default'));
+      invitations.reload();
+    }
+  }
   return (
     <div className="page">
       <div className="page-head">
@@ -17,6 +37,36 @@ export function OpenList() {
       </div>
       <p className="muted">{t('open.list.hint')}</p>
       {list.error && <p className="msg error" role="alert">{list.error}</p>}
+      {invError && <p className="msg error" role="alert">{invError}</p>}
+      {invited.length > 0 && (
+        <section className="panel-box" aria-labelledby="h-invitations">
+          <h2 id="h-invitations">{t('open.invitations')}</h2>
+          <ul className="session-list">
+            {invited.map((i) => (
+              <li key={i.id} className="session-row st-planned">
+                <div className="session-main">
+                  {i.date && (
+                    <span className="session-date">
+                      {fmtDate(i.date, lang)}
+                      {i.time ? ` · ${i.time}` : ''}
+                    </span>
+                  )}
+                  <strong>{i.name || t('open.untitled')}</strong>
+                  <span className="session-sub small">{[t(i.kind === 'campaign' ? 'open.invitedCampaign' : 'open.invitedSession', { name: i.from }), i.systemName ?? ''].filter(Boolean).join(' · ')}</span>
+                </div>
+                <span className="btn-row inline">
+                  <button type="button" className="btn primary sm" onClick={() => void answer(i, true)}>
+                    {t('friends.accept')}
+                  </button>
+                  <button type="button" className="btn ghost sm" onClick={() => void answer(i, false)}>
+                    {t('friends.decline')}
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {mine.length > 0 && (
         <section className="panel-box" aria-labelledby="h-mysignups">
           <h2 id="h-mysignups">{t('open.list.mine')}</h2>
@@ -51,7 +101,7 @@ export function OpenList() {
           </ul>
         </section>
       )}
-      <h2>{t('open.list.all')}</h2>
+      <h2 className="list-title">{t('open.list.all')}</h2>
       {list.data && items.length === 0 && <p className="muted">{t('open.list.empty')}</p>}
       <ul className="session-list" aria-label={t('open.list.all')}>
         {items.map((s) => {

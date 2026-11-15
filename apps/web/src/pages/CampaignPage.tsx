@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, type Announcement, type CampaignItem, type Invite, type Member, type CampaignStatus, type Person, type PersonRole, type SessionItem } from '../api';
 import { useI18n, type TKey } from '../i18n';
 import { Link, navigate } from '../router';
+import { InviteFriends } from '../invitations';
 import { Announcements, CampaignPolls, InvitePanel, MembersList } from '../social';
 import { DangerButton, PeopleEditor, SessionRow, SystemSelect, useCurrentPath, useFetch } from '../ui';
 
@@ -146,6 +147,8 @@ export function CampaignPage({ id }: { id?: string }) {
             {members.length === 0 && <p className="muted">{t('campaign.membersEmpty')}</p>}
             <MembersList members={members} onRemove={removeMember} />
           </section>
+
+          <InviteFriends kind="campaign" id={id} />
 
           <InvitePanel campaignId={id} invite={detail.data?.invite ?? null} onChange={detail.reload} />
 

@@ -28,6 +28,11 @@ function target(n: NotificationItem): string | null {
     case 'friend_request':
     case 'friend_accepted':
       return '/friends';
+    case 'invited_campaign':
+    case 'invited_session':
+      return '/open';
+    case 'invitation_accepted':
+      return d['sessionId'] ? `/sessions/${d['sessionId']}` : null;
     case 'announcement':
       return d['sessionId'] ? `/sessions/${d['sessionId']}` : d['campaignId'] ? `/campaigns/${d['campaignId']}` : null;
   }
@@ -52,6 +57,7 @@ export function Notifications() {
     if (n.kind === 'signup_promoted' || n.kind === 'signup_waitlisted' || n.kind === 'signup_removed') {
       vars['when'] = `${fmtDate(String(d['date']), lang)}${d['time'] ? ` · ${String(d['time'])}` : ''}`;
     }
+    if (n.kind === 'invited_session') vars['when'] = `${fmtDate(String(d['date']), lang)}${d['time'] ? ` · ${String(d['time'])}` : ''}`;
     if (n.kind === 'date_chosen') {
       vars['when'] = `${fmtDate(String(d['date']), lang)}${d['time'] ? ` · ${String(d['time'])}` : ''}`;
     }

@@ -144,6 +144,7 @@ export function registerGroupRoutes(r: Router, app: App) {
       } else {
         run(app.db, "INSERT INTO campaign_members (campaign_id, user_id, name, role) VALUES (?, ?, ?, 'player')", inv.campaign_id, user.id, name);
       }
+      run(app.db, 'DELETE FROM invitations WHERE campaign_id = ? AND invitee_id = ?', inv.campaign_id, user.id);
       notify(app, [inv.owner_id], 'member_joined', { campaignId: inv.campaign_id, campaign: inv.name, name: name || displayName(user) });
     });
     ctx.json(200, { campaignId: inv.campaign_id, joined: true });

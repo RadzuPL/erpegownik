@@ -1511,3 +1511,6 @@ table.data th {
 .signup-list li > .muted {
   margin-left: auto;
 }
+.list-title {
+  margin-top: 1.6rem;
+}

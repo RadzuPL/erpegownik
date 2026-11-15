@@ -20,3 +20,4 @@ python3 scripts/e2e/group.py
 python3 scripts/e2e/open.py
 python3 scripts/e2e/menu.py
 python3 scripts/e2e/friends.py
+python3 scripts/e2e/invite.py

@@ -143,6 +143,9 @@ export interface NotificationItem {
     | 'member_removed'
     | 'poll_opened'
     | 'date_chosen'
+    | 'invited_campaign'
+    | 'invited_session'
+    | 'invitation_accepted'
     | 'friend_request'
     | 'friend_accepted'
     | 'announcement'
@@ -282,6 +285,18 @@ export interface OpenView {
   own: boolean;
   needsName: boolean;
   mine: { status: SignupStatus; position: number | null } | null;
+}
+
+/** An invitation from a friend to a campaign or to one session, waiting for an answer. */
+export interface InvitationItem {
+  id: number;
+  kind: 'campaign' | 'session';
+  from: string;
+  name: string;
+  systemName: string | null;
+  date: string | null;
+  time: string | null;
+  createdAt: string;
 }
 
 /** A session the viewer signed up for (somebody else's), with where they stand. */

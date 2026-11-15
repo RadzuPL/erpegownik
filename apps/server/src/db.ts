@@ -283,6 +283,21 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX friendships_addressee ON friendships(addressee_id, status);
   CREATE INDEX friendships_requester ON friendships(requester_id, status);
   `,
+  // 8: invitations addressed to a friend, to a campaign or to one session; a row lives until it is accepted, declined or taken back
+  `
+  CREATE TABLE invitations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    campaign_id TEXT REFERENCES campaigns(id) ON DELETE CASCADE,
+    session_id TEXT REFERENCES sessions_log(id) ON DELETE CASCADE,
+    inviter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    invitee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    CHECK ((campaign_id IS NULL) <> (session_id IS NULL))
+  );
+  CREATE UNIQUE INDEX invitations_campaign ON invitations(campaign_id, invitee_id) WHERE campaign_id IS NOT NULL;
+  CREATE UNIQUE INDEX invitations_session ON invitations(session_id, invitee_id) WHERE session_id IS NOT NULL;
+  CREATE INDEX invitations_invitee ON invitations(invitee_id);
+  `,
 ];
 
 export function openDb(file: string): DB {

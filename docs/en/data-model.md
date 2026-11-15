@@ -45,9 +45,11 @@ A guest has no account: a signature and an edit token (sent as the `X-Guest-Toke
 - `users.searchable` (0 or 1, default 0): whether signed-in accounts can find this one by its display name. A profile without a name is never searchable (the server refuses it and clearing the name turns it off).
 - `friendships`: `requester_id`, `addressee_id`, `status` (`pending`, `accepted`), `created_at`, `accepted_at`. One row for a pair, whichever way it was asked (a unique index on the pair, smaller id first). Both foreign keys cascade, so deleting an account removes its friendships and requests. A declined or taken-back request is simply deleted.
 
+- `invitations` (migration 8): `campaign_id` or `session_id` (exactly one), `inviter_id`, `invitee_id`, `created_at`. One row per target and person (unique index). A row is deleted when it is accepted, declined or taken back; all four foreign keys cascade, and ending a friendship deletes the invitations between the two.
+
 ## Added in later stages (without a rebuild)
 
-- Stage 4, later: addressed invitations, an export of the user's data.
+- Stage 4, later: an export of the user's data.
 
 ## Account deletion
 

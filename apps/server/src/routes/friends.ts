@@ -148,7 +148,11 @@ export function registerFriendRoutes(r: Router, app: App) {
     const id = Number(ctx.params['id']);
     const f = Number.isInteger(id) ? one<FriendshipRow>(app.db, 'SELECT * FROM friendships WHERE id = ?', id) : undefined;
     if (!f || (f.requester_id !== user.id && f.addressee_id !== user.id)) throw new HttpError(404, 'not_found');
-    run(app.db, 'DELETE FROM friendships WHERE id = ?', f.id);
+    tx(app.db, () => {
+      run(app.db, 'DELETE FROM friendships WHERE id = ?', f.id);
+      // an invitation was a favour between friends: it ends with the friendship
+      run(app.db, 'DELETE FROM invitations WHERE (inviter_id = ? AND invitee_id = ?) OR (inviter_id = ? AND invitee_id = ?)', f.requester_id, f.addressee_id, f.addressee_id, f.requester_id);
+    });
     ctx.empty();
   });
 }

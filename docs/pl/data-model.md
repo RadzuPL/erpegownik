@@ -45,9 +45,11 @@ Gość nie ma konta: ma podpis i token edycji (nagłówek `X-Guest-Token`, zapam
 - `users.searchable` (0 albo 1, domyślnie 0): czy zalogowane konta mogą znaleźć to konto po nazwie wyświetlanej. Profil bez nazwy nigdy nie jest wyszukiwalny (serwer odmawia, a wyczyszczenie nazwy wyłącza widoczność).
 - `friendships`: `requester_id`, `addressee_id`, `status` (`pending`, `accepted`), `created_at`, `accepted_at`. Jeden wiersz na parę, niezależnie od tego, kto prosił (unikalny indeks na parze, mniejszy id pierwszy). Oba klucze obce kaskadowo, więc usunięcie konta usuwa jego znajomości i prośby. Odrzucona albo cofnięta prośba jest po prostu usuwana.
 
+- `invitations` (migracja 8): `campaign_id` albo `session_id` (dokładnie jedno), `inviter_id`, `invitee_id`, `created_at`. Jeden wiersz na cel i osobę (unikalny indeks). Wiersz znika po przyjęciu, odrzuceniu i cofnięciu; wszystkie cztery klucze obce są kaskadowe, a zakończenie znajomości usuwa zaproszenia między tą dwójką.
+
 ## Dokładane w kolejnych etapach (bez przebudowy)
 
-- Etap 4, dalej: zaproszenia adresowane, eksport danych użytkownika.
+- Etap 4, dalej: eksport danych użytkownika.
 
 ## Usuwanie konta
 

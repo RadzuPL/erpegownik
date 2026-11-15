@@ -3,6 +3,7 @@ import { api, ApiError, type Announcement, type CampaignItem, type Person, type 
 import { hoursToMinutes, minutesToHours, today } from '../dates';
 import { useI18n, type TKey } from '../i18n';
 import { navigate, useQuery } from '../router';
+import { InviteFriends } from '../invitations';
 import { AddToCalendar, SignupPanel } from '../signups';
 import { Announcements } from '../social';
 import { DangerButton, PeopleEditor, safeBack, SystemSelect, useFetch } from '../ui';
@@ -236,6 +237,7 @@ export function SessionForm({ id }: { id?: string }) {
           {id && <DangerButton label={t('session.delete')} onConfirm={remove} />}
         </div>
       </form>
+      {id && existing.data?.signup && existing.data.session.status === 'planned' && <InviteFriends kind="session" id={id} />}
       {id && existing.data?.signup && (
         <SignupPanel
           sessionId={id}
