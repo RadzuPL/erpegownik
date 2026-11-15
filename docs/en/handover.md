@@ -52,7 +52,7 @@ Known limits of stage 2: a member's statistics count the whole history of the ca
 
 ## Not verified from the sandbox
 
-A real Docker host, a real Unraid, a real SMTP server, a real Google and a real Cloudflare tunnel are not reachable from the sandbox where the code is written. The code of mail and Google is shared with Charmancer, where both were checked on 2026-11-03. In Chronomancer itself the maintainer confirmed the Google sign-in on the real server on 2026-11-13 (the case of an unconfirmed account has only run against a fake); the mail is still untested there, and the Discord sign-in has only run against a fake Discord. The maintainer tests these and reports back.
+A real Docker host, a real Unraid, a real SMTP server, a real Google and a real Cloudflare tunnel are not reachable from the sandbox where the code is written. The code of mail and Google is shared with Charmancer, where both were checked on 2026-11-03. In Chronomancer itself the maintainer confirmed the Google sign-in on the real server on 2026-11-13 (the case of an unconfirmed account has only run against a fake); the mail is still untested there, and the Discord sign-in was confirmed on the real server on 2026-11-15. The maintainer tests these and reports back.
 
 ## Checking a change
 
@@ -76,4 +76,4 @@ Every push to `main` is a release; batch related work into one push. Details: [r
 
 ## Next
 
-Stage 4 of the [roadmap](roadmap.md): community (friends, searchable profiles, export of the user's data). Before that, stage 3 needs a real run: migration 6 on the maintainer's database, two accounts signing up for a one-seat session (the second on the waiting list), the .ics file opened in a real calendar, and the Discord sign-in against a real Discord (it has only run against a fake).
+Stage 4 of the [roadmap](roadmap.md): community (friends, searchable profiles, export of the user's data). Before that, stage 3 needs a real run: migration 6 on the maintainer's database, two accounts signing up for a one-seat session (the second on the waiting list), the .ics file opened in a real calendar, .

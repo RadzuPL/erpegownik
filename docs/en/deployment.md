@@ -250,7 +250,7 @@ A player who no longer wants to use it can remove Chronomancer from https://myac
 
 ## Sign in with Discord
 
-> **Status:** the Discord sign-in has only run against a fake Discord, in the tests. It has not been tried against a real Discord yet. The names of the pages and buttons in the Developer Portal below are from memory of how it looked; Discord changes it from time to time, so go by the names on screen.
+> **Status:** the Discord sign-in was confirmed by the maintainer on the real server on 2026-11-15 (a sign-in through a real Discord account). The names of the pages and buttons in the Developer Portal below are from memory of how it looked; Discord changes it from time to time, so go by the names on screen.
 
 With a Discord application set up, the login and sign-up pages get a **Sign in with Discord** button next to the Google one (each shows only when it is configured). Whoever uses it needs no password and no confirmation e-mail: Discord has already confirmed the address.
 
@@ -288,7 +288,7 @@ If it does not work:
 | What you see | Reason |
 |---|---|
 | Discord's page says *Invalid OAuth2 redirect_uri* | The address in step 3 is not the one Chronomancer sends: compare it with `BASE_URL` + `/api/auth/discord/callback` character by character. |
-| Back on the login page with *Signing in with Discord failed*, and in the log `[discord] sign-in failed: invalid_client` | The client ID or the secret in the container is wrong (a space, a reset secret that was not copied again). |
+| Back on the login page with *Signing in with Discord failed*, and in the log `[discord] sign-in failed: invalid_client (HTTP 401)` | The client ID or the secret in the container is wrong. Typical mistakes: the **Token** from the **Bot** page pasted instead of the **Client Secret** from **OAuth2**, a space copied with it, a secret that was reset and not copied again. This error comes from Discord's answer to the container, so neither the tunnel nor Cloudflare is involved. |
 | The same, with `invalid_grant` in the log | The page was reloaded after the sign-in had already finished, or the redirect address differs from the registered one. |
 | *The Discord sign-in expired or was interrupted* | It took more than ten minutes, the container was restarted in the middle, or the cookie was blocked. Try again. |
 | *Discord has not verified this e-mail address* | Confirm the address in Discord's own settings first. |

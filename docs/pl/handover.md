@@ -52,7 +52,7 @@ Znane ograniczenia etapu 2: statystyki członka liczą całą historię kampanii
 
 ## Niesprawdzone z piaskownicy
 
-Prawdziwy host Dockera, prawdziwy Unraid, prawdziwy serwer SMTP, prawdziwy Google i prawdziwy tunel Cloudflare są poza zasięgiem piaskownicy, w której powstaje kod. Kod poczty i Google jest wspólny z Charmancerem, gdzie oba sprawdzono 2026-11-03. W samym Chronomancerze opiekun potwierdził logowanie przez Google na prawdziwym serwerze 2026-11-13 (przypadek niepotwierdzonego konta działał tylko na atrapie); poczta nadal nie jest tam sprawdzona, a logowanie przez Discorda działało tylko na fałszywym Discordzie. Te rzeczy testuje opiekun i zgłasza wyniki.
+Prawdziwy host Dockera, prawdziwy Unraid, prawdziwy serwer SMTP, prawdziwy Google i prawdziwy tunel Cloudflare są poza zasięgiem piaskownicy, w której powstaje kod. Kod poczty i Google jest wspólny z Charmancerem, gdzie oba sprawdzono 2026-11-03. W samym Chronomancerze opiekun potwierdził logowanie przez Google na prawdziwym serwerze 2026-11-13 (przypadek niepotwierdzonego konta działał tylko na atrapie); poczta nadal nie jest tam sprawdzona, a logowanie przez Discorda opiekun potwierdził na prawdziwym serwerze 2026-11-15. Te rzeczy testuje opiekun i zgłasza wyniki.
 
 ## Sprawdzanie zmiany
 
@@ -76,4 +76,4 @@ Każdy push do `main` to wydanie; łącz powiązane prace w jeden push. Szczegó
 
 ## Dalej
 
-Etap 4 z [roadmapy](roadmap.md): społeczność (znajomi, wyszukiwalne profile, eksport danych użytkownika). Wcześniej etap 3 wymaga prawdziwego uruchomienia: migracja 6 na bazie właściciela, dwa konta zapisujące się na sesję z jednym miejscem (drugie trafia na listę oczekujących), plik .ics otwarty w prawdziwym kalendarzu i logowanie przez Discorda na prawdziwym Discordzie (działało tylko na fałszywym).
+Etap 4 z [roadmapy](roadmap.md): społeczność (znajomi, wyszukiwalne profile, eksport danych użytkownika). Wcześniej etap 3 wymaga prawdziwego uruchomienia: migracja 6 na bazie właściciela, dwa konta zapisujące się na sesję z jednym miejscem (drugie trafia na listę oczekujących), plik .ics otwarty w prawdziwym kalendarzu .

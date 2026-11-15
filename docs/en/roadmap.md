@@ -30,7 +30,7 @@ Left out on purpose: e-mail notifications (the `channel` field leaves the door o
 
 ## Stage 3: session sign-ups and calendar exports
 
-Built; it has not run on the real server yet, and the Discord sign-in has never met a real Discord (see [handover.md](handover.md)).
+Built; the Discord sign-in was confirmed on the real server on 2026-11-15, the rest of the stage has not run there yet (see [handover.md](handover.md)).
 
 - Open sessions: the organiser opens sign-ups on a planned session and gets a link (`/s/<token>`, the visibility of the session becomes "link only"). Whoever opens it sees the session and how many seats are left; signing up needs an account (a signed-out visitor is sent to the login and comes back). The first ones take the seats (the number of seats is the session's capacity, empty = no limit), the next ones go on a **waiting list** and move up in order when somebody cancels, is removed, or the organiser raises the number of seats; lowering it moves the last ones back to the list. A confirmed account is a participant of the session, so it shows in their calendar and statistics; a waiting one is not. Everybody concerned gets a notification. The names of those who signed up are seen by the organiser only; the page behind the link shows numbers.
 - Export: an `.ics` file of one session or of all planned sessions (`/api/calendar.ics`), and an "add to Google Calendar" link (a plain link, no OAuth). Times stay as typed: no time zone, so the calendar shows them in its own. A session with no time is an all-day event; with no duration the file has no end (Google Calendar proposes one hour). Still **no import** from external calendars, by decision.

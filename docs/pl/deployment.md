@@ -250,7 +250,7 @@ Gracz, który nie chce już z tego korzystać, może usunąć Chronomancera na h
 
 ## Logowanie przez Discorda
 
-> **Stan:** logowanie przez Discorda działało dotąd tylko na fałszywym Discordzie, w testach. Na prawdziwym Discordzie jeszcze go nie próbowano. Nazwy stron i przycisków w Developer Portal poniżej są z pamięci, jak to wyglądało; Discord zmienia to co jakiś czas, więc kieruj się nazwami na ekranie.
+> **Stan:** logowanie przez Discorda potwierdził opiekun na prawdziwym serwerze 2026-11-15 (logowanie prawdziwym kontem Discorda). Nazwy stron i przycisków w Developer Portal poniżej są z pamięci, jak to wyglądało; Discord zmienia to co jakiś czas, więc kieruj się nazwami na ekranie.
 
 Gdy skonfigurujesz aplikację w Discordzie, strony logowania i rejestracji dostają przycisk **Zaloguj się przez Discorda** obok przycisku Google (każdy pokazuje się tylko wtedy, gdy jest skonfigurowany). Kto go użyje, nie potrzebuje hasła ani maila potwierdzającego: adres potwierdził już Discord.
 
@@ -288,7 +288,7 @@ Jeśli nie działa:
 | Co widzisz | Przyczyna |
 |---|---|
 | Strona Discorda mówi *Invalid OAuth2 redirect_uri* | Adres z kroku 3 nie jest tym, który wysyła Chronomancer: porównaj go ze znaku na znak z `BASE_URL` + `/api/auth/discord/callback`. |
-| Powrót na stronę logowania z komunikatem o nieudanym logowaniu przez Discorda, a w logu `[discord] sign-in failed: invalid_client` | Zły Client ID albo sekret w kontenerze (spacja, zresetowany sekret, którego nie skopiowano ponownie). |
+| Powrót na stronę logowania z komunikatem o nieudanym logowaniu przez Discorda, a w logu `[discord] sign-in failed: invalid_client (HTTP 401)` | Zły Client ID albo sekret w kontenerze. Typowe pomyłki: **Token** z zakładki **Bot** wklejony zamiast **Client Secret** z **OAuth2**, spacja skopiowana razem z nim, zresetowany sekret, którego nie skopiowano ponownie. Ten błąd to odpowiedź Discorda dla kontenera, więc tunel ani Cloudflare nie mają z nim nic wspólnego. |
 | To samo, z `invalid_grant` w logu | Strona została przeładowana po zakończonym już logowaniu albo adres powrotu różni się od zarejestrowanego. |
 | *Logowanie przez Discorda wygasło lub zostało przerwane* | Trwało dłużej niż dziesięć minut, kontener restartował się w trakcie albo ciasteczko było zablokowane. Spróbuj ponownie. |
 | *Discord nie zweryfikował tego adresu e-mail* | Najpierw potwierdź adres w ustawieniach samego Discorda. |
