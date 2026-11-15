@@ -15,6 +15,8 @@ export interface PublicUser {
   displayName: string;
   /** False for an account that only signs in with Google (it sets a password through "forgot password"). */
   hasPassword: boolean;
+  /** Whether other signed-in people can find this account by its name (off until the user turns it on). */
+  searchable: boolean;
 }
 
 export const publicUser = (u: UserRow): PublicUser => ({
@@ -25,6 +27,7 @@ export const publicUser = (u: UserRow): PublicUser => ({
   locale: u.locale,
   displayName: u.display_name,
   hasPassword: u.password_hash !== NO_PASSWORD,
+  searchable: u.searchable === 1,
 });
 
 function cookie(app: App, value: string, maxAgeSec: number): string {

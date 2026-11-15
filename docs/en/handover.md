@@ -20,6 +20,7 @@ Chronomancer is a self-hosted diary of tabletop RPG sessions: the user keeps the
 | Accounts, deletion of an account, Google | `apps/server/src/routes/auth.ts`, `google.ts` |
 | Input checks | `apps/server/src/validate.ts` |
 | Pages and shared UI pieces | `apps/web/src/pages/`, `apps/web/src/ui.tsx`, `apps/web/src/social.tsx` (members, invitation, announcements, the bell) |
+| Friends, the search, the switch for a findable profile | `apps/server/src/routes/friends.ts`, `apps/web/src/pages/Friends.tsx` |
 | The top bar: dropdown groups, the account menu, the tabs of both settings areas | `apps/web/src/chrome.tsx` (`NavMenu`, `UserMenu`, one `useDropdown`), `apps/web/src/subnav.tsx` (`AccountTabs`, `AdminTabs`), the routes in `App.tsx` |
 | Texts (PL and EN, kept in step by TypeScript) | `apps/web/src/i18n.tsx` |
 | Colours (variables in the dark and the light set) | `apps/web/src/styles.css` |
@@ -47,7 +48,7 @@ Chronomancer is a self-hosted diary of tabletop RPG sessions: the user keeps the
 
 ## What is done
 
-Stages 1 to 3 of the [roadmap](roadmap.md): accounts (e-mail, Google, Discord), open sessions with sign-ups and a waiting list, the .ics export and the Google Calendar link, the diary, the calendar with busy times, the statistics, deleting an account, the administrator pages, invitations to a campaign, members with a read-only view, date polls with guest voting, announcements, in-app notifications, PL/EN, light and dark, the image, the Unraid template, the documentation.
+Stages 1 to 3 and the first part of stage 4 (friends, profiles that can be found by name) of the [roadmap](roadmap.md): accounts (e-mail, Google, Discord), open sessions with sign-ups and a waiting list, the .ics export and the Google Calendar link, the diary, the calendar with busy times, the statistics, deleting an account, the administrator pages, invitations to a campaign, members with a read-only view, date polls with guest voting, announcements, in-app notifications, PL/EN, light and dark, the image, the Unraid template, the documentation.
 
 Known limits of stage 2: a member's statistics count the whole history of the campaign, also from before they joined; the people a session lists besides the members are typed names only; a member's session uses the system of the campaign; one invitation link per campaign; no e-mail notifications; an account without a display name shows as *(no name)* in a poll (joining a campaign asks for a name, voting does not).
 
@@ -77,4 +78,4 @@ Every push to `main` is a release; batch related work into one push. Details: [r
 
 ## Next
 
-Stage 4 of the [roadmap](roadmap.md): community (friends, searchable profiles, export of the user's data). Before that, stage 3 needs a real run: migration 6 on the maintainer's database, two accounts signing up for a one-seat session (the second on the waiting list), the .ics file opened in a real calendar.
+The rest of stage 4 of the [roadmap](roadmap.md): invitations addressed to friends (shown on *Sign-ups*), export of the user's data, a list of open sessions for visitors. `areFriends()` in `routes/friends.ts` is what the invitations use. Not yet run for real: migration 7 on the maintainer's database and a friend request between two real accounts.

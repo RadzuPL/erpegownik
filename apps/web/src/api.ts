@@ -51,6 +51,8 @@ export interface User {
   locale: Locale;
   displayName: string;
   hasPassword: boolean;
+  /** Whether other signed-in people can find this account by its name. */
+  searchable: boolean;
 }
 
 export interface AppConfig {
@@ -141,6 +143,8 @@ export interface NotificationItem {
     | 'member_removed'
     | 'poll_opened'
     | 'date_chosen'
+    | 'friend_request'
+    | 'friend_accepted'
     | 'announcement'
     | 'signup_new'
     | 'signup_cancelled'

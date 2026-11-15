@@ -43,7 +43,9 @@ Left out on purpose: a list of open sessions open to people with no account, and
 
 ## Stage 4: community
 
-- Friends, searchable profiles (hidden by default), a list of open sessions for visitors with no account.
+- **Friends and searchable profiles (done).** The switch *Let others find me by name* (Account settings, tab *Friends*) is off by default and needs a display name: the e-mail address is never shown. A signed-in account searches by a part of the name (3 characters at least, 10 results at most, 60 searches an hour) and sees the name only. A friend request needs agreement; if both ask each other it is agreed at once. A friend sees nothing more than a stranger in a shared campaign does. Hiding the profile later does not end friendships. Either side can end a friendship, decline or take back a request, and the other side is not told. Asking needs a name of one's own, so that the other side sees who asks. A hidden profile answers like a missing one (404). Limit: 20 requests an hour. Two accounts with the same name look the same in a search; asking is by the account behind the row, so the risk is asking the wrong namesake.
+- Invitations addressed to friends (a campaign, a session), shown on *Sign-ups* until accepted: next.
+- A list of open sessions for visitors with no account.
 - Export of the user's data.
 - Optionally: notifications on Discord.
 

@@ -11,8 +11,8 @@ The name fits the family of apps by the same author (Charmancer, Datamancer, Mel
 
 - Open registration: e-mail with a password, or OAuth (Google and Discord).
 - An account sees only what it entered itself or what was shared with it (a campaign, a session, a poll).
-- A profile is hidden by default. It can be made public for search (a late stage).
-- Friends: adding other people as friends (a late stage). Until then a group is invited by a link.
+- A profile is hidden by default. The owner can make it findable by display name (stage 4); only the name is shown, never the e-mail address.
+- Friends (stage 4): a request that the other person accepts. A group can still be invited by a link.
 - **Account deletion exists from the start.** Shared data (sessions and campaigns with other participants) is anonymised: the participant becomes "deleted user". A campaign deleted by its only GM goes away with its sessions.
 - **Data export** is one of the last stages, so that it is not rebuilt with every new feature. The data model ties everything to `user_id` from the start so that an export is possible.
 - Personal data in the GDPR sense includes the e-mail address, the display name and availability (busy slots). Hence: a privacy policy, account deletion, no import of other people's calendars.

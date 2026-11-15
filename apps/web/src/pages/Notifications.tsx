@@ -25,6 +25,9 @@ function target(n: NotificationItem): string | null {
       return d['sessionId'] ? `/sessions/${d['sessionId']}` : null;
     case 'signup_removed':
       return null;
+    case 'friend_request':
+    case 'friend_accepted':
+      return '/friends';
     case 'announcement':
       return d['sessionId'] ? `/sessions/${d['sessionId']}` : d['campaignId'] ? `/campaigns/${d['campaignId']}` : null;
   }

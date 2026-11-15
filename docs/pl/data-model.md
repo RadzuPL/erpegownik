@@ -40,9 +40,14 @@ Gość nie ma konta: ma podpis i token edycji (nagłówek `X-Guest-Token`, zapam
 - Potwierdzony zapis ma też wiersz w `session_participants` (rola `player`, ustawione `user_id`), przez który sesja jest widoczna dla tego konta i liczy się w jego statystykach; oczekujący go nie ma. Usunięcie konta oddaje jego miejsca następnym w kolejce (`leaveAll`).
 - `identities.provider` przyjmuje teraz także `discord` (identyfikatorem jest numeryczne id z Discorda).
 
+## Tabele etapu 4 (migracja 7)
+
+- `users.searchable` (0 albo 1, domyślnie 0): czy zalogowane konta mogą znaleźć to konto po nazwie wyświetlanej. Profil bez nazwy nigdy nie jest wyszukiwalny (serwer odmawia, a wyczyszczenie nazwy wyłącza widoczność).
+- `friendships`: `requester_id`, `addressee_id`, `status` (`pending`, `accepted`), `created_at`, `accepted_at`. Jeden wiersz na parę, niezależnie od tego, kto prosił (unikalny indeks na parze, mniejszy id pierwszy). Oba klucze obce kaskadowo, więc usunięcie konta usuwa jego znajomości i prośby. Odrzucona albo cofnięta prośba jest po prostu usuwana.
+
 ## Dokładane w kolejnych etapach (bez przebudowy)
 
-- Etap 4: `friendships`, pole `profiles.searchable`.
+- Etap 4, dalej: zaproszenia adresowane, eksport danych użytkownika.
 
 ## Usuwanie konta
 

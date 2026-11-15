@@ -11,8 +11,8 @@ Nazwa pasuje do rodziny aplikacji tego samego autora (Charmancer, Datamancer, Me
 
 - Rejestracja dowolna: e-mail z hasłem albo OAuth (Google i Discord).
 - Konto użytkownika widzi tylko to, co sam wpisał albo co zostało mu udostępnione (kampania, sesja, ankieta).
-- Profil jest domyślnie niewidoczny. Można go upublicznić do wyszukiwania (etap późny).
-- Znajomi: dodawanie innych osób do znajomych (etap późny). Do czasu znajomych ekipę zaprasza się linkiem.
+- Profil jest domyślnie niewidoczny. Właściciel może go udostępnić do wyszukiwania po nazwie wyświetlanej (etap 4); widać tylko nazwę, nigdy adresu e-mail.
+- Znajomi (etap 4): prośba, którą druga osoba przyjmuje. Ekipę nadal można zaprosić linkiem.
 - **Usuwanie konta jest dostępne od początku.** Dane wspólne (sesje i kampanie z innymi uczestnikami) są anonimizowane: uczestnik zamienia się w „usunięty użytkownik". Kampania usuwana przez jedynego MG znika razem z sesjami.
 - **Eksport danych** jest jednym z ostatnich etapów, żeby nie przebudowywać go przy każdej nowej rzeczy. Model danych od początku wiąże wszystko z `user_id`, żeby eksport był możliwy.
 - Dane osobowe w rozumieniu RODO to m.in. adres e-mail, nazwa wyświetlana i dostępność (zajęte terminy). Dlatego: polityka prywatności, usuwanie konta, brak importu cudzych kalendarzy.

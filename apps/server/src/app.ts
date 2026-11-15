@@ -16,6 +16,7 @@ import { registerExportRoutes } from './routes/export';
 import { registerGoogleRoutes } from './routes/google';
 import { registerGroupRoutes } from './routes/groups';
 import { registerMetaRoutes } from './routes/meta';
+import { registerFriendRoutes } from './routes/friends';
 import { registerNotificationRoutes } from './routes/notifications';
 import { registerPollRoutes } from './routes/polls';
 import { registerSignupRoutes } from './routes/signups';
@@ -59,6 +60,7 @@ export function createApp(deps: AppDeps): RunningApp {
   registerSignupRoutes(router, app);
   registerExportRoutes(router, app);
   registerNotificationRoutes(router, app);
+  registerFriendRoutes(router, app);
   registerCalendarRoutes(router, app);
   registerStatsRoutes(router, app);
   registerAdminRoutes(router, app);

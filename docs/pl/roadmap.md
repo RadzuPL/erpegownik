@@ -44,7 +44,9 @@ Zbudowany; logowanie przez Discorda potwierdzono na prawdziwym serwerze 2026-11-
 
 ## Etap 4: społeczność
 
-- Znajomi, wyszukiwalne profile (domyślnie niewidoczne), lista otwartych sesji dla odwiedzających bez konta.
+- **Znajomi i wyszukiwalne profile (zrobione).** Przełącznik *Pozwól innym znaleźć mnie po nazwie* (Ustawienia konta, zakładka *Znajomi*) jest domyślnie wyłączony i wymaga nazwy wyświetlanej: adres e-mail nigdy nie jest pokazywany. Zalogowane konto szuka po części nazwy (co najmniej 3 znaki, najwyżej 10 wyników, 60 wyszukań na godzinę) i widzi tylko nazwę. Prośba o znajomość wymaga zgody; gdy obie strony proszą się nawzajem, zgoda jest od razu. Znajomy nie widzi więcej niż obcy we wspólnej kampanii. Ukrycie profilu nie kończy znajomości. Każda strona może zakończyć znajomość, odrzucić prośbę albo ją cofnąć, druga strona nie dostaje o tym wiadomości. Żeby poprosić, trzeba mieć własną nazwę, by druga strona widziała, kto prosi. Ukryty profil odpowiada jak nieistniejący (404). Limit: 20 próśb na godzinę. Dwa konta o tej samej nazwie wyglądają w wynikach tak samo, a prośba idzie do konta za danym wierszem, więc można pomylić imienników.
+- Zaproszenia adresowane do znajomych (kampania, sesja), widoczne w *Zapisach* do czasu przyjęcia: następny kawałek.
+- Lista otwartych sesji dla odwiedzających bez konta.
 - Eksport danych użytkownika.
 - Opcjonalnie: powiadomienia na Discordzie.
 

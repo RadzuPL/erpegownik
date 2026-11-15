@@ -1,0 +1,169 @@
+import { HOUR, limit, type App } from '../context';
+import { all, nowIso, one, run, tx } from '../db';
+import { HttpError, type Router } from '../http';
+import { notify } from '../notify';
+import { requireUser } from '../session';
+
+interface FriendshipRow {
+  id: number;
+  requester_id: string;
+  addressee_id: string;
+  status: 'pending' | 'accepted';
+}
+
+interface PersonRow {
+  id: string;
+  display_name: string;
+}
+
+/** The name shown for a person: always the chosen name, never the e-mail address (an account without one shows as an empty string). */
+const person = (p: PersonRow) => ({ id: p.id, name: p.display_name });
+
+/** The shortest search that is accepted; with fewer characters nearly everybody would match. */
+export const MIN_SEARCH = 3;
+const MAX_RESULTS = 10;
+
+/**
+ * Friends and the search for people. A profile is found only when its owner turned `searchable` on (and has a name), and only by
+ * signed-in, active accounts; the answer holds the name and nothing else. A friend request needs the other side to agree. A friend
+ * sees nothing more of an account than a stranger in a shared campaign does: the name.
+ */
+export function registerFriendRoutes(r: Router, app: App) {
+  const between = (a: string, b: string) =>
+    one<FriendshipRow>(
+      app.db,
+      'SELECT * FROM friendships WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)',
+      a,
+      b,
+      b,
+      a,
+    );
+
+  r.add('GET', '/api/friends', (ctx) => {
+    const user = requireUser(app, ctx);
+    const friends = all<PersonRow & { friendship_id: number }>(
+      app.db,
+      `SELECT u.id, u.display_name, f.id AS friendship_id FROM friendships f
+       JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
+       WHERE f.status = 'accepted' AND (f.requester_id = ? OR f.addressee_id = ?) AND u.status = 'active'
+       ORDER BY u.display_name COLLATE NOCASE, u.id`,
+      user.id,
+      user.id,
+      user.id,
+    );
+    const incoming = all<PersonRow & { friendship_id: number; created_at: string }>(
+      app.db,
+      `SELECT u.id, u.display_name, f.id AS friendship_id, f.created_at FROM friendships f JOIN users u ON u.id = f.requester_id
+       WHERE f.addressee_id = ? AND f.status = 'pending' AND u.status = 'active' ORDER BY f.id`,
+      user.id,
+    );
+    const outgoing = all<PersonRow & { friendship_id: number; created_at: string }>(
+      app.db,
+      `SELECT u.id, u.display_name, f.id AS friendship_id, f.created_at FROM friendships f JOIN users u ON u.id = f.addressee_id
+       WHERE f.requester_id = ? AND f.status = 'pending' AND u.status = 'active' ORDER BY f.id`,
+      user.id,
+    );
+    ctx.json(200, {
+      friends: friends.map((p) => ({ ...person(p), friendshipId: p.friendship_id })),
+      incoming: incoming.map((p) => ({ ...person(p), friendshipId: p.friendship_id, createdAt: p.created_at })),
+      outgoing: outgoing.map((p) => ({ ...person(p), friendshipId: p.friendship_id, createdAt: p.created_at })),
+    });
+  });
+
+  // People who agreed to be found, by a part of their name. `relation` says what is already between the two of you.
+  r.add('GET', '/api/friends/search', (ctx) => {
+    const user = requireUser(app, ctx);
+    limit(app, `friend-search:${user.id}`, 60, HOUR);
+    const q = (ctx.url.searchParams.get('q') ?? '').trim().replace(/\s+/g, ' ');
+    if (q.length < MIN_SEARCH) throw new HttpError(400, 'search_too_short');
+    if (q.length > 40) throw new HttpError(400, 'invalid_body');
+    const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const rows = all<PersonRow>(
+      app.db,
+      `SELECT id, display_name FROM users WHERE searchable = 1 AND status = 'active' AND display_name <> '' AND id <> ?
+       AND display_name LIKE ? ESCAPE '\\' ORDER BY display_name COLLATE NOCASE, id LIMIT ?`,
+      user.id,
+      like,
+      MAX_RESULTS,
+    );
+    ctx.json(200, {
+      people: rows.map((p) => {
+        const f = between(user.id, p.id);
+        const relation = !f ? null : f.status === 'accepted' ? 'friend' : f.requester_id === user.id ? 'requested' : 'incoming';
+        return { ...person(p), relation };
+      }),
+    });
+  });
+
+  // Asks somebody to be friends. Only a profile that can be found, or one that already asked us (then it is simply accepted).
+  r.add('POST', '/api/friends/requests', (ctx) => {
+    const user = requireUser(app, ctx);
+    limit(app, `friend-request:${user.id}`, 20, HOUR);
+    // the other side must be able to see who is asking
+    if (user.display_name === '') throw new HttpError(400, 'profile_name_required');
+    const id = ctx.object()['userId'];
+    if (typeof id !== 'string' || id.length > 64) throw new HttpError(400, 'invalid_body');
+    if (id === user.id) throw new HttpError(400, 'invalid_body');
+    const target = one<PersonRow & { searchable: number }>(app.db, "SELECT id, display_name, searchable FROM users WHERE id = ? AND status = 'active'", id);
+    const existing = target ? between(user.id, target.id) : undefined;
+    // somebody who hides their profile answers exactly like somebody who does not exist, unless they asked us first
+    if (!target || (!existing && target.searchable !== 1)) throw new HttpError(404, 'not_found');
+    if (existing) {
+      if (existing.status === 'accepted') throw new HttpError(409, 'already_friends');
+      if (existing.requester_id === user.id) throw new HttpError(409, 'already_requested');
+      // they asked first: asking back is agreeing
+      tx(app.db, () => {
+        run(app.db, "UPDATE friendships SET status = 'accepted', accepted_at = ? WHERE id = ?", nowIso(), existing.id);
+        notify(app, [target.id], 'friend_accepted', { userId: user.id, name: user.display_name });
+      });
+      ctx.json(200, { status: 'accepted' });
+      return;
+    }
+    tx(app.db, () => {
+      run(app.db, "INSERT INTO friendships (requester_id, addressee_id, status, created_at) VALUES (?, ?, 'pending', ?)", user.id, target.id, nowIso());
+      notify(app, [target.id], 'friend_request', { userId: user.id, name: user.display_name });
+    });
+    ctx.json(201, { status: 'requested' });
+  });
+
+  // The person who was asked agrees.
+  r.add('POST', '/api/friends/:id/accept', (ctx) => {
+    const user = requireUser(app, ctx);
+    limit(app, `write:${user.id}`, 600, HOUR);
+    const id = Number(ctx.params['id']);
+    const f = Number.isInteger(id) ? one<FriendshipRow>(app.db, 'SELECT * FROM friendships WHERE id = ?', id) : undefined;
+    if (!f || f.addressee_id !== user.id) throw new HttpError(404, 'not_found');
+    if (f.status === 'accepted') throw new HttpError(409, 'already_friends');
+    tx(app.db, () => {
+      run(app.db, "UPDATE friendships SET status = 'accepted', accepted_at = ? WHERE id = ?", nowIso(), f.id);
+      notify(app, [f.requester_id], 'friend_accepted', { userId: user.id, name: user.display_name });
+    });
+    ctx.json(200, { status: 'accepted' });
+  });
+
+  // Declines a request, takes back one's own, or ends a friendship; either side may. The other side is not told.
+  r.add('DELETE', '/api/friends/:id', (ctx) => {
+    const user = requireUser(app, ctx);
+    limit(app, `write:${user.id}`, 600, HOUR);
+    const id = Number(ctx.params['id']);
+    const f = Number.isInteger(id) ? one<FriendshipRow>(app.db, 'SELECT * FROM friendships WHERE id = ?', id) : undefined;
+    if (!f || (f.requester_id !== user.id && f.addressee_id !== user.id)) throw new HttpError(404, 'not_found');
+    run(app.db, 'DELETE FROM friendships WHERE id = ?', f.id);
+    ctx.empty();
+  });
+}
+
+/** Whether two accounts are friends. The invitations of the next slice use it: only a friend can be invited by name. */
+export function areFriends(app: App, a: string, b: string): boolean {
+  return (
+    one<{ n: number }>(
+      app.db,
+      `SELECT COUNT(*) AS n FROM friendships WHERE status = 'accepted'
+       AND ((requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?))`,
+      a,
+      b,
+      b,
+      a,
+    )?.n === 1
+  );
+}

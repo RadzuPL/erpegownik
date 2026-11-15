@@ -21,6 +21,7 @@ import { Polls } from './pages/Polls';
 import { SessionForm } from './pages/SessionForm';
 import { Sessions } from './pages/Sessions';
 import { Stats } from './pages/Stats';
+import { Friends } from './pages/Friends';
 import { Systems } from './pages/Systems';
 import { NotificationBell } from './social';
 import { Link, match, navigate, pathOf, useLocation } from './router';
@@ -111,6 +112,7 @@ function Shell() {
     else if (path === '/calendar') page = <Calendar />;
     else if (path === '/stats') page = <Stats />;
     else if (path === '/systems') page = <Systems />;
+    else if (path === '/friends') page = <Friends />;
     else if (path === '/account') page = <Account />;
     else if (path === '/admin' && user.role === 'admin') page = <AdminUsers />;
     else if (path === '/admin/users' && user.role === 'admin') page = <AdminUsers />;

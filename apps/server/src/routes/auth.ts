@@ -181,6 +181,18 @@ export function registerAuthRoutes(r: Router, app: App) {
       if (name === null || name.length > 40 || /[\u0000-\u001f\u007f<>]/.test(name)) throw new HttpError(400, 'invalid_name');
       run(app.db, 'UPDATE users SET display_name = ? WHERE id = ?', name, user.id);
       next = { ...next, display_name: name };
+      // a profile without a name has nothing to be found by
+      if (name === '') {
+        run(app.db, 'UPDATE users SET searchable = 0 WHERE id = ?', user.id);
+        next = { ...next, searchable: 0 };
+      }
+    }
+    // Whether others may find the account by its name. It needs a name to be found by: the e-mail address is never shown.
+    if (body['searchable'] !== undefined) {
+      if (typeof body['searchable'] !== 'boolean') throw new HttpError(400, 'invalid_body');
+      if (body['searchable'] && next.display_name === '') throw new HttpError(400, 'profile_name_required');
+      run(app.db, 'UPDATE users SET searchable = ? WHERE id = ?', body['searchable'] ? 1 : 0, user.id);
+      next = { ...next, searchable: body['searchable'] ? 1 : 0 };
     }
     ctx.json(200, { user: publicUser(next) });
   });

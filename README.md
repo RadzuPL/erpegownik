@@ -22,7 +22,8 @@ Status: stages 1 (log, calendar, statistics), 2 (campaigns with a group) and 3 (
 | Open sessions: sign-up link, seats and a waiting list, an optional list of open sessions for every signed-in account / Sesje otwarte: link do zapisów, miejsca i lista oczekujących, opcjonalna lista otwartych sesji dla każdego zalogowanego konta | 3 |
 | .ics export and an "add to Google Calendar" link (no import) / Eksport .ics i link „dodaj do Kalendarza Google” (bez importu) | 3 |
 | Sign in with Discord / Logowanie przez Discorda | 3 |
-| Friends, searchable profiles, data export / Znajomi, wyszukiwalne profile, eksport danych | 4 |
+| Friends and profiles that can be found by name (hidden by default) / Znajomi i profile do znalezienia po nazwie (domyślnie ukryte) | 4 |
+| Invitations to friends, data export, a list of open sessions for visitors / Zaproszenia dla znajomych, eksport danych, lista otwartych sesji dla gości | 4 (planned / planowane) |
 
 ## Documentation / Dokumentacja
 

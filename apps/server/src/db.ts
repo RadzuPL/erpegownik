@@ -19,6 +19,8 @@ export interface UserRow {
   last_login_at: string | null;
   /** What the user wants other people to see instead of the e-mail address; '' when not set. */
   display_name: string;
+  /** 1 when other signed-in people may find the account by its name (migration 7). */
+  searchable: 0 | 1;
 }
 
 /** Only what migration 2 inserted. Since migration 4 there is no shared list: every account keeps its own systems. */
@@ -264,6 +266,22 @@ export const MIGRATIONS: string[] = [
   );
   CREATE UNIQUE INDEX session_signups_account ON session_signups(session_id, user_id);
   CREATE INDEX session_signups_session ON session_signups(session_id, id);
+  `,
+  // 7: friends, and a profile that can be found by name (hidden until the user says otherwise)
+  `
+  ALTER TABLE users ADD COLUMN searchable INTEGER NOT NULL DEFAULT 0 CHECK (searchable IN (0, 1));
+  CREATE TABLE friendships (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    requester_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    addressee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status TEXT NOT NULL CHECK (status IN ('pending','accepted')),
+    created_at TEXT NOT NULL,
+    accepted_at TEXT,
+    CHECK (requester_id <> addressee_id)
+  );
+  CREATE UNIQUE INDEX friendships_pair ON friendships(MIN(requester_id, addressee_id), MAX(requester_id, addressee_id));
+  CREATE INDEX friendships_addressee ON friendships(addressee_id, status);
+  CREATE INDEX friendships_requester ON friendships(requester_id, status);
   `,
 ];
 

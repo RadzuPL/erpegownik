@@ -157,7 +157,7 @@ export function UserMenu() {
       </button>
       {open && (
         <div className="menu" role="menu" onKeyDown={arrows}>
-          <Link to="/account" role="menuitem" className="menu-item" current={path === '/account' || path === '/systems'} onNavigate={() => setOpen(false)}>
+          <Link to="/account" role="menuitem" className="menu-item" current={path === '/account' || path === '/friends' || path === '/systems'} onNavigate={() => setOpen(false)}>
             {t('menu.account')}
           </Link>
           {user.role === 'admin' && (

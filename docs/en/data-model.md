@@ -40,9 +40,14 @@ A guest has no account: a signature and an edit token (sent as the `X-Guest-Toke
 - A confirmed sign-up also has a row in `session_participants` (role `player`, `user_id` set), which is what makes the session visible to that account and counts it in their statistics; a waiting one has none. Deleting an account hands its places to the next in line (`leaveAll`).
 - `identities.provider` now also holds `discord` (the subject is Discord's numeric id).
 
+## Tables of stage 4 (migration 7)
+
+- `users.searchable` (0 or 1, default 0): whether signed-in accounts can find this one by its display name. A profile without a name is never searchable (the server refuses it and clearing the name turns it off).
+- `friendships`: `requester_id`, `addressee_id`, `status` (`pending`, `accepted`), `created_at`, `accepted_at`. One row for a pair, whichever way it was asked (a unique index on the pair, smaller id first). Both foreign keys cascade, so deleting an account removes its friendships and requests. A declined or taken-back request is simply deleted.
+
 ## Added in later stages (without a rebuild)
 
-- Stage 4: `friendships`, a `profiles.searchable` field.
+- Stage 4, later: addressed invitations, an export of the user's data.
 
 ## Account deletion
 

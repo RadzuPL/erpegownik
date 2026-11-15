@@ -29,6 +29,7 @@ export function AccountTabs() {
       title={t('menu.account')}
       tabs={[
         { to: '/account', label: t('account.title') },
+        { to: '/friends', label: t('friends.title') },
         { to: '/systems', label: t('systems.title') },
       ]}
     />
