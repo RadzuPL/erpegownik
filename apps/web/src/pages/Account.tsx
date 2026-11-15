@@ -3,6 +3,7 @@ import { api, ApiError, type User } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Link, useQuery } from '../router';
+import { AccountTabs } from '../subnav';
 
 /** The account: the name other people see instead of the e-mail address, and the password. */
 export function Account() {
@@ -27,6 +28,7 @@ export function Account() {
 
   return (
     <div className="page narrow">
+      <AccountTabs />
       <div className="page-head">
         <h1>{t('account.title')}</h1>
       </div>

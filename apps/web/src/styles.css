@@ -152,6 +152,62 @@ h3 {
   padding: 0.35rem 0.7rem;
   border-radius: 6px;
 }
+.navmenu {
+  position: relative;
+  display: flex;
+}
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+}
+.nav-btn.on,
+.nav-btn:hover,
+.nav-btn[aria-expanded='true'] {
+  color: var(--text);
+  background: var(--panel-2);
+}
+.menu.left {
+  left: 0;
+  right: auto;
+}
+.menu a.menu-item[aria-current='page'] {
+  color: var(--accent-text);
+}
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
+  margin: 0 0 1.2rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--line);
+}
+.subnav-title {
+  margin-right: 0.8rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.subnav a {
+  color: var(--muted);
+  padding: 0.3rem 0.7rem;
+  border-radius: 6px;
+}
+.subnav a.on,
+.subnav a:hover {
+  color: var(--text);
+  background: var(--panel-2);
+  text-decoration: none;
+}
 .nav a.on,
 .nav a:hover {
   color: var(--text);
@@ -1454,14 +1510,4 @@ table.data th {
 }
 .signup-list li > .muted {
   margin-left: auto;
-}
-
-/* with the administrator's two extra links the menu and the controls no longer fit one row on a laptop screen */
-@media (min-width: 761px) and (max-width: 1500px) {
-  .nav a {
-    padding: 0.35rem 0.45rem;
-  }
-  .top {
-    gap: 0.6rem;
-  }
 }

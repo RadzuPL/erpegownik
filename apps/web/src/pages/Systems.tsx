@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
+import { AccountTabs } from '../subnav';
 import { DangerButton } from '../ui';
 
 /** The user's own systems: rename or delete. There is no shared list. */
@@ -47,6 +48,7 @@ export function Systems() {
 
   return (
     <div className="page narrow">
+      <AccountTabs />
       <div className="page-head">
         <h1>{t('systems.title')}</h1>
       </div>

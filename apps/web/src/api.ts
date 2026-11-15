@@ -280,6 +280,24 @@ export interface OpenView {
   mine: { status: SignupStatus; position: number | null } | null;
 }
 
+/** A session the viewer signed up for (somebody else's), with where they stand. */
+export interface MySignupItem {
+  /** Set only for a confirmed place: a waiting one cannot open the session. */
+  sessionId: string | null;
+  token: string | null;
+  campaignName: string | null;
+  title: string;
+  systemName: string | null;
+  date: string;
+  time: string | null;
+  durationMin: number | null;
+  organiser: string;
+  status: SignupStatus;
+  position: number | null;
+  capacity: number | null;
+  confirmed: number;
+}
+
 /** One line of the list of open sessions. */
 export interface OpenListItem {
   token: string;

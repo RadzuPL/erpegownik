@@ -218,6 +218,23 @@ describe('the list of open sessions', () => {
     assert.equal((await viewer.post(`/api/sessions/${listed}/signup-link`, { public: false })).status, 404);
   });
 
+  it('tells the viewer where they stand in sessions they signed up for, listed or not', async () => {
+    const solo = (await gm.post('/api/sessions', { date: '2031-04-01', status: 'planned', title: 'Mała', capacity: 1 })).json.session.id;
+    const link = (await gm.post(`/api/sessions/${solo}/signup-link`, {})).json.signup.token;
+    const first = await named('first5@example.com', 'Pierwszy');
+    await first.post(`/api/open/${link}/signup`, {});
+    assert.equal((await viewer.post(`/api/open/${link}/signup`, {})).json.mine.status, 'waiting');
+    const mine = (await viewer.get('/api/open')).json.mySignups as { title: string; status: string; position: number | null; sessionId: string | null }[];
+    const small = mine.find((x) => x.title === 'Mała')!;
+    assert.equal(small.status, 'waiting');
+    assert.equal(small.position, 1);
+    assert.equal(small.sessionId, null, 'a waiting place does not open the session');
+    assert.equal(mine.find((x) => x.title === 'Na liście')?.status, 'confirmed');
+    assert.equal((await gm.get('/api/open')).json.mySignups.length, 0, 'the organiser has no sign-ups of their own here');
+    assert.ok(!(await titles(viewer)).includes('Mała'), 'link only: not in the public list');
+    await viewer.del(`/api/open/${link}/signup`);
+  });
+
   it('drops a session off the list when sign-ups are closed, when it is no longer planned, or when it is in the past', async () => {
     const past = (await gm.post('/api/sessions', { date: '2020-05-05', status: 'planned', title: 'Dawna' })).json.session.id;
     await gm.post(`/api/sessions/${past}/signup-link`, { public: true });

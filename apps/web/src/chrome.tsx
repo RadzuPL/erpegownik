@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useAuth } from './auth';
 import { useI18n } from './i18n';
-import { navigate, useLocation } from './router';
+import { Link, navigate, useLocation } from './router';
 import { getTheme, nextTheme, setTheme, type ThemeMode } from './theme';
 
 const REPO = 'https://github.com/RadzuPL/chronomancer';
@@ -48,16 +48,16 @@ export function ThemeButton() {
   );
 }
 
-/** The display name in a frame; a click opens: change the name, change the password, log out. */
-export function UserMenu() {
-  const { t } = useI18n();
-  const { user, logout } = useAuth();
+/**
+ * What every dropdown of the top bar shares: it closes on a click elsewhere, on Escape and when the page changes, it starts on its
+ * first item when it opens, and the arrow keys move between the items.
+ */
+function useDropdown() {
   const loc = useLocation();
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
-  // closes on a click elsewhere, on Escape and when the page changes
   useEffect(() => setOpen(false), [loc]);
   useEffect(() => {
     if (!open) return;
@@ -77,17 +77,9 @@ export function UserMenu() {
       document.removeEventListener('keydown', key);
     };
   }, [open]);
-  // a menu opened from the keyboard starts on its first item
   useEffect(() => {
     if (open) wrap.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [open]);
-
-  if (!user) return null;
-  const name = user.displayName || user.email;
-  const go = (to: string) => {
-    setOpen(false);
-    navigate(to);
-  };
   const arrows = (e: ReactKeyboardEvent) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const items = [...(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
@@ -95,6 +87,59 @@ export function UserMenu() {
     items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
     e.preventDefault();
   };
+  return { open, setOpen, wrap, trigger, arrows };
+}
+
+const chevron = (
+  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+
+export interface NavItem {
+  to: string;
+  label: string;
+}
+
+/** A group of the main menu ("Sessions", "Planner"): a button that opens a list of links. It is lit while the page is one of its own. */
+export function NavMenu(props: { label: string; items: NavItem[]; active: boolean }) {
+  const { open, setOpen, wrap, trigger, arrows } = useDropdown();
+  const path = useLocation().split('?')[0]!;
+  return (
+    <div className="navmenu" ref={wrap}>
+      <button
+        type="button"
+        ref={trigger}
+        className={`nav-btn${props.active ? ' on' : ''}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {props.label}
+        {chevron}
+      </button>
+      {open && (
+        <div className="menu left" role="menu" onKeyDown={arrows}>
+          {props.items.map((i) => (
+            <Link key={i.to} to={i.to} role="menuitem" className="menu-item" current={path === i.to} onNavigate={() => setOpen(false)}>
+              {i.label}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The display name in a frame; a click opens: the settings of the account, the settings of the administrator (administrators only), log out. */
+export function UserMenu() {
+  const { t } = useI18n();
+  const { user, logout } = useAuth();
+  const { open, setOpen, wrap, trigger, arrows } = useDropdown();
+  const path = useLocation().split('?')[0]!;
+
+  if (!user) return null;
+  const name = user.displayName || user.email;
 
   return (
     <div className="usermenu" ref={wrap}>
@@ -108,21 +153,18 @@ export function UserMenu() {
         onClick={() => setOpen((o) => !o)}
       >
         <span className="hdr-user-name">{name}</span>
-        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+        {chevron}
       </button>
       {open && (
         <div className="menu" role="menu" onKeyDown={arrows}>
-          <button type="button" role="menuitem" className="menu-item" onClick={() => go('/account')}>
-            {t('menu.rename')}
-          </button>
-          <button type="button" role="menuitem" className="menu-item" onClick={() => go('/systems')}>
-            {t('menu.systems')}
-          </button>
-          <button type="button" role="menuitem" className="menu-item" onClick={() => go('/account?focus=password')}>
-            {t('menu.password')}
-          </button>
+          <Link to="/account" role="menuitem" className="menu-item" current={path === '/account' || path === '/systems'} onNavigate={() => setOpen(false)}>
+            {t('menu.account')}
+          </Link>
+          {user.role === 'admin' && (
+            <Link to="/admin/users" role="menuitem" className="menu-item" current={path.startsWith('/admin')} onNavigate={() => setOpen(false)}>
+              {t('menu.admin')}
+            </Link>
+          )}
           <div className="menu-sep" role="separator" />
           <button
             type="button"

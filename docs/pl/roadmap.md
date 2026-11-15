@@ -37,6 +37,8 @@ Zbudowany; logowanie przez Discorda potwierdzono na prawdziwym serwerze 2026-11-
 - Logowanie przez Discorda (kod autoryzacji + PKCE, zakresy `identify email`, napisane ręcznie jak to przez Google; konto rozpoznaje się po identyfikatorze Discorda, istniejące konto łączy się tylko po zweryfikowanym adresie). Obaj dostawcy mają jedną funkcję dopasowania kont (`accounts-oauth.ts`).
 
 - Lista otwartych sesji: pole wyboru *Pokaż na liście otwartych sesji* przy linku do zapisów (ustawia `visibility` sesji na `public`; bez niego jest `link`, jak dotąd). Każde **zalogowane** konto widzi wtedy sesję na stronie *Otwarte sesje* (menu *Zapisy*, `/open`): zaplanowaną, od dziś, z liczbą miejsc. Niezalogowani jej nie widzą.
+- Strona *Zapisy* zaczyna się od sekcji *Moje zapisy*: cudze sesje, na które się zapisałeś (zaplanowane, od dziś), każda z napisem *Ma miejsce* albo *Lista oczekujących* i Twoim miejscem w kolejce, także te spoza listy publicznej. Miejsce na liście oczekujących nie jest nigdzie indziej widoczne, bo nie czyni uczestnikiem.
+- Menu jest pogrupowane: *Sesje* (*Moje sesje*, *Moje kampanie*, *Zapisy*), *Terminarz* (*Ustalanie terminów*, *Kalendarz*), *Statystyki*, dzwonek; pod nazwą *Ustawienia konta* (imię, hasło, moje systemy, usunięcie konta, jako zakładki) i, dla administratorów, *Ustawienia administratora* (użytkownicy, system), na końcu *Wyloguj*. `/admin` otwiera listę użytkowników. Adresy stron się nie zmieniły.
 
 Świadomie pominięte: lista otwartych sesji dla osób bez konta oraz wyszukiwalne profile (etap 4), mail do zapisanych, zapis samym imieniem bez konta.
 

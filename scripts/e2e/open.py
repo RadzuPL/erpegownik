@@ -69,12 +69,14 @@ with sync_playwright() as pw:
     org.check('input[name=public]'); org.wait_for_selector('section[aria-labelledby=h-signup] .copy-field input')
     org.reload(); org.wait_for_selector('input[name=public]'); assert org.is_checked('input[name=public]')
     org.screenshot(path=SHOTS+'/45-signup-public.png', full_page=True); org.goto(BASE+'/open'); org.wait_for_selector('.nav'); org.screenshot(path=SHOTS+'/47-open-list-admin.png')
-    ap.goto(BASE+'/open'); ap.wait_for_selector('.session-row')
-    expect(ap.locator('.session-row')).to_have_count(1)
-    expect(ap.locator('.session-row').first).to_contain_text('Otwarta sesja')
-    expect(ap.locator('.session-row').first).to_contain_text('Ma miejsce')
+    ap.goto(BASE+'/open'); ap.wait_for_selector('ul[aria-label="Sesje z otwartymi zapisami"] .session-row')
+    pub=ap.locator('ul[aria-label="Sesje z otwartymi zapisami"] .session-row')
+    expect(pub).to_have_count(1)
+    expect(pub.first).to_contain_text('Otwarta sesja')
+    expect(pub.first).to_contain_text('Ma miejsce')
+    expect(ap.locator('section[aria-labelledby=h-mysignups]')).to_contain_text('Ma miejsce')   # the confirmed account also sees its own place
     ap.screenshot(path=SHOTS+'/46-open-list.png', full_page=True)
-    ap.click('.session-row a'); ap.wait_for_url('**'+path)
+    pub.locator('a').first.click(); ap.wait_for_url('**'+path)
 
     # the second person, on a phone: no seat left, so the waiting list
     ph=b.new_context(viewport={'width':390,'height':800}, locale='pl-PL').new_page(); watch(ph)
@@ -84,6 +86,10 @@ with sync_playwright() as pw:
     ph.fill('input[name=name]','Bartek'); ph.click('button:has-text("Zapisz mnie na listę oczekujących")')
     ph.wait_for_selector('text=Jesteś na liście oczekujących (miejsce 1)')
     ph.screenshot(path=SHOTS+'/35-open-waiting-phone.png', full_page=True)
+    ph.goto(BASE+'/open'); ph.wait_for_selector('#h-mysignups')       # the waiting place shows under "Moje zapisy" although the session is not listed
+    expect(ph.locator('section[aria-labelledby=h-mysignups]')).to_contain_text('miejsce 1')
+    ph.screenshot(path=SHOTS+'/48-my-signups-phone.png', full_page=True)
+    ph.goto(BASE+path); ph.wait_for_selector('text=Jesteś na liście oczekujących')
     assert ph.locator('#h-cal').count()==0                       # a waiting person gets no calendar entry yet
     assert not ph.evaluate("document.documentElement.scrollWidth > window.innerWidth")
 

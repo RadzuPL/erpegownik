@@ -18,3 +18,4 @@ python3 scripts/e2e/shots.py
 python3 scripts/e2e/flow.py
 python3 scripts/e2e/group.py
 python3 scripts/e2e/open.py
+python3 scripts/e2e/menu.py

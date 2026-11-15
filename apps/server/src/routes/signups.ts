@@ -223,7 +223,42 @@ export function registerSignupRoutes(r: Router, app: App) {
       `${SELECT} WHERE s.signup_token IS NOT NULL AND s.visibility = 'public' AND s.status = 'planned' AND s.date >= ? ORDER BY s.date, COALESCE(s.time, '') LIMIT 200`,
       today,
     );
+    // where the viewer stands in sessions of other people they signed up for, listed or not: a place on a waiting list shows nowhere else
+    const mine = all<SessionRow & { signup_id: number; signup_status: SignupStatus }>(
+      app.db,
+      `SELECT s.id, s.owner_id, c.name AS campaign_name, s.title, s.description, sy.name AS system_name, s.date, s.time, s.duration_min,
+              s.status, s.capacity, s.signup_token, s.visibility, s.updated_at, u.display_name AS owner_name, g.id AS signup_id, g.status AS signup_status
+       FROM session_signups g
+       JOIN sessions_log s ON s.id = g.session_id
+       LEFT JOIN campaigns c ON c.id = s.campaign_id
+       LEFT JOIN systems sy ON sy.id = COALESCE(c.system_id, s.system_id)
+       JOIN users u ON u.id = s.owner_id
+       WHERE g.user_id = ? AND s.owner_id != ? AND s.status = 'planned' AND s.date >= ?
+       ORDER BY s.date, COALESCE(s.time, '') LIMIT 200`,
+      user.id,
+      user.id,
+      today,
+    );
     ctx.json(200, {
+      mySignups: mine.map((s) => {
+        const people = signupsOf(app, s.id);
+        const confirmed = people.filter((x) => x.status === 'confirmed').length;
+        return {
+          sessionId: s.signup_status === 'confirmed' ? s.id : null,
+          token: s.signup_token,
+          campaignName: s.campaign_name,
+          title: s.title,
+          systemName: s.system_name,
+          date: s.date,
+          time: s.time,
+          durationMin: s.duration_min,
+          organiser: s.owner_name ?? '',
+          status: s.signup_status,
+          position: s.signup_status === 'waiting' ? people.filter((x) => x.status === 'waiting' && x.id <= s.signup_id).length : null,
+          capacity: s.capacity,
+          confirmed,
+        };
+      }),
       sessions: rows.map((s) => {
         const people = signupsOf(app, s.id);
         const confirmed = people.filter((x) => x.status === 'confirmed').length;

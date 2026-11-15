@@ -53,14 +53,15 @@ export function match(pattern: string, path: string): Record<string, string> | n
   return params;
 }
 
-export function Link(props: { to: string; className?: string; children: ReactNode; title?: string }) {
+export function Link(props: { to: string; className?: string; children: ReactNode; title?: string; role?: string; current?: boolean; onNavigate?: () => void }) {
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
+    props.onNavigate?.();
     navigate(props.to);
   };
   return (
-    <a href={props.to} onClick={onClick} className={props.className} title={props.title}>
+    <a href={props.to} onClick={onClick} className={props.className} title={props.title} role={props.role} aria-current={props.current ? 'page' : undefined}>
       {props.children}
     </a>
   );

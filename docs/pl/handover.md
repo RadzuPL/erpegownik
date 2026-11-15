@@ -20,6 +20,7 @@ Chronomancer to self-hostowany dziennik sesji RPG: użytkownik prowadzi swoje se
 | Konta, usuwanie konta, Google | `apps/server/src/routes/auth.ts`, `google.ts` |
 | Sprawdzanie wejścia | `apps/server/src/validate.ts` |
 | Strony i wspólne elementy UI | `apps/web/src/pages/`, `apps/web/src/ui.tsx`, `apps/web/src/social.tsx` (członkowie, zaproszenie, zapowiedzi, dzwonek) |
+| Pasek u góry: rozwijane grupy, menu konta, zakładki obu obszarów ustawień | `apps/web/src/chrome.tsx` (`NavMenu`, `UserMenu`, wspólny `useDropdown`), `apps/web/src/subnav.tsx` (`AccountTabs`, `AdminTabs`), trasy w `App.tsx` |
 | Teksty (PL i EN, zgodność pilnuje TypeScript) | `apps/web/src/i18n.tsx` |
 | Kolory (zmienne w zestawie ciemnym i jasnym) | `apps/web/src/styles.css` |
 

@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { AuthProvider, useAuth } from './auth';
-import { SiteFooter, ThemeButton, UserMenu } from './chrome';
+import { NavMenu, SiteFooter, ThemeButton, UserMenu } from './chrome';
 import { I18nProvider, LangSwitch, useI18n } from './i18n';
 import { useCssHeight } from './measure';
 import { Account } from './pages/Account';
@@ -112,6 +112,7 @@ function Shell() {
     else if (path === '/stats') page = <Stats />;
     else if (path === '/systems') page = <Systems />;
     else if (path === '/account') page = <Account />;
+    else if (path === '/admin' && user.role === 'admin') page = <AdminUsers />;
     else if (path === '/admin/users' && user.role === 'admin') page = <AdminUsers />;
     else if (path === '/admin/settings' && user.role === 'admin') page = <AdminSettings />;
     else page = <div className="center muted">{t('common.notFound')}</div>;
@@ -128,35 +129,27 @@ function Shell() {
             <Link to="/" className={path === '/' ? 'on' : ''}>
               {t('nav.home')}
             </Link>
-            <Link to="/sessions" className={path.startsWith('/sessions') ? 'on' : ''}>
-              {t('nav.sessions')}
-            </Link>
-            <Link to="/campaigns" className={path.startsWith('/campaigns') ? 'on' : ''}>
-              {t('nav.campaigns')}
-            </Link>
-            <Link to="/open" className={path === '/open' ? 'on' : ''}>
-              {t('nav.open')}
-            </Link>
-            <Link to="/polls" className={path.startsWith('/polls') ? 'on' : ''}>
-              {t('nav.polls')}
-            </Link>
-            <Link to="/calendar" className={path === '/calendar' ? 'on' : ''}>
-              {t('nav.calendar')}
-            </Link>
+            <NavMenu
+              label={t('nav.sessions')}
+              active={path.startsWith('/sessions') || path.startsWith('/campaigns') || path === '/open'}
+              items={[
+                { to: '/sessions', label: t('nav.mySessions') },
+                { to: '/campaigns', label: t('nav.myCampaigns') },
+                { to: '/open', label: t('nav.open') },
+              ]}
+            />
+            <NavMenu
+              label={t('nav.planner')}
+              active={path.startsWith('/polls') || path === '/calendar'}
+              items={[
+                { to: '/polls', label: t('nav.polls') },
+                { to: '/calendar', label: t('nav.calendar') },
+              ]}
+            />
             <Link to="/stats" className={path === '/stats' ? 'on' : ''}>
               {t('nav.stats')}
             </Link>
             <NotificationBell active={path === '/notifications'} />
-            {user.role === 'admin' && (
-              <>
-                <Link to="/admin/users" className={path === '/admin/users' ? 'on' : ''}>
-                  {t('nav.admin')}
-                </Link>
-                <Link to="/admin/settings" className={path === '/admin/settings' ? 'on' : ''}>
-                  {t('nav.settings')}
-                </Link>
-              </>
-            )}
           </nav>
         )}
         <div className="spacer" />

@@ -1,5 +1,6 @@
 import type { AdminSystem } from '../api';
 import { useI18n } from '../i18n';
+import { AdminTabs } from '../subnav';
 import { useFetch } from '../ui';
 
 function uptime(sec: number): string {
@@ -16,6 +17,7 @@ export function AdminSettings() {
   const s = sys.data;
   return (
     <div className="page narrow">
+      <AdminTabs />
       <div className="page-head">
         <h1>{t('adminSettings.title')}</h1>
       </div>

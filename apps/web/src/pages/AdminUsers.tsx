@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, ApiError, type AdminUser } from '../api';
 import { useAuth } from '../auth';
 import { useI18n, type TKey } from '../i18n';
+import { AdminTabs } from '../subnav';
 
 type Filter = 'all' | AdminUser['status'];
 
@@ -113,6 +114,7 @@ export function AdminUsers() {
 
   return (
     <div className="page wide">
+      <AdminTabs />
       <div className="page-head">
         <h1>{t('admin.title')}</h1>
         {pending > 0 && <span className="badge pending">{t('admin.pendingCount', { n: pending })}</span>}
