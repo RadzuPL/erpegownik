@@ -76,4 +76,4 @@ Every push to `main` is a release; batch related work into one push. Details: [r
 
 ## Next
 
-Stage 4 of the [roadmap](roadmap.md): community (friends, searchable profiles, export of the user's data). Before that, stage 3 needs a real run: migration 6 on the maintainer's database, two accounts signing up for a one-seat session (the second on the waiting list), the .ics file opened in a real calendar, .
+Stage 4 of the [roadmap](roadmap.md): community (friends, searchable profiles, export of the user's data). Before that, stage 3 needs a real run: migration 6 on the maintainer's database, two accounts signing up for a one-seat session (the second on the waiting list), the .ics file opened in a real calendar.

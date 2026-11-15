@@ -76,4 +76,4 @@ Każdy push do `main` to wydanie; łącz powiązane prace w jeden push. Szczegó
 
 ## Dalej
 
-Etap 4 z [roadmapy](roadmap.md): społeczność (znajomi, wyszukiwalne profile, eksport danych użytkownika). Wcześniej etap 3 wymaga prawdziwego uruchomienia: migracja 6 na bazie właściciela, dwa konta zapisujące się na sesję z jednym miejscem (drugie trafia na listę oczekujących), plik .ics otwarty w prawdziwym kalendarzu .
+Etap 4 z [roadmapy](roadmap.md): społeczność (znajomi, wyszukiwalne profile, eksport danych użytkownika). Wcześniej etap 3 wymaga prawdziwego uruchomienia: migracja 6 na bazie właściciela, dwa konta zapisujące się na sesję z jednym miejscem (drugie trafia na listę oczekujących), plik .ics otwarty w prawdziwym kalendarzu.
