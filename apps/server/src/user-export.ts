@@ -61,8 +61,8 @@ export function buildUserExport(app: App, user: UserRow) {
   );
   const votes = q<{ vote_id: string; poll_id: string; guest_name: string; display_name: string | null; option_id: string; answer: string }>(
     `SELECT v.id AS vote_id, v.poll_id, v.guest_name, u.display_name, a.option_id, a.answer
-     FROM poll_votes v LEFT JOIN users u ON u.id = v.user_id JOIN poll_answers a ON a.vote_id = v.id
-     WHERE v.poll_id IN (SELECT id FROM polls WHERE owner_id = ?) ORDER BY v.created_at, v.id`,
+     FROM poll_votes v LEFT JOIN users u ON u.id = v.user_id JOIN poll_answers a ON a.vote_id = v.id JOIN poll_options o ON o.id = a.option_id
+     WHERE v.poll_id IN (SELECT id FROM polls WHERE owner_id = ?) ORDER BY v.created_at, v.id, o.position`,
     user.id,
   );
 
