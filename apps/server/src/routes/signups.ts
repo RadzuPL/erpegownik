@@ -211,12 +211,14 @@ export function registerSignupRoutes(r: Router, app: App) {
   // ---------- the list of open sessions ----------
 
   /**
-   * The sessions whose organisers chose to list them: planned, from today on, with sign-ups open. Visible to every signed-in account.
+   * The sessions whose organisers chose to list them: planned, from today on, with sign-ups open. Visible to everybody, signed in or not.
    * The token of each is part of the answer, as the link itself would be. Only the organiser's display name is shown, never an address.
    */
   r.add('GET', '/api/open', (ctx) => {
-    const user = requireUser(app, ctx);
-    limit(app, `openlist:user:${user.id}`, 300, HOUR);
+    // anybody may look, signed in or not: a session is listed only because its organiser ticked the box, and the list holds no names
+    // of the people who signed up. A visitor gets no "mine", no "own" and no sign-ups of their own: those need an account.
+    const user = sessionUser(app, ctx);
+    limit(app, user ? `openlist:user:${user.id}` : `openlist:ip:${ctx.ip}`, 300, HOUR);
     const today = new Date().toISOString().slice(0, 10);
     const rows = all<SessionRow>(
       app.db,
@@ -224,7 +226,7 @@ export function registerSignupRoutes(r: Router, app: App) {
       today,
     );
     // where the viewer stands in sessions of other people they signed up for, listed or not: a place on a waiting list shows nowhere else
-    const mine = all<SessionRow & { signup_id: number; signup_status: SignupStatus }>(
+    const mine = !user ? [] : all<SessionRow & { signup_id: number; signup_status: SignupStatus }>(
       app.db,
       `SELECT s.id, s.owner_id, c.name AS campaign_name, s.title, s.description, sy.name AS system_name, s.date, s.time, s.duration_min,
               s.status, s.capacity, s.signup_token, s.visibility, s.updated_at, u.display_name AS owner_name, g.id AS signup_id, g.status AS signup_status
@@ -240,6 +242,7 @@ export function registerSignupRoutes(r: Router, app: App) {
       today,
     );
     ctx.json(200, {
+      signedIn: user !== null,
       mySignups: mine.map((s) => {
         const people = signupsOf(app, s.id);
         const confirmed = people.filter((x) => x.status === 'confirmed').length;
@@ -262,7 +265,7 @@ export function registerSignupRoutes(r: Router, app: App) {
       sessions: rows.map((s) => {
         const people = signupsOf(app, s.id);
         const confirmed = people.filter((x) => x.status === 'confirmed').length;
-        const mine = people.find((x) => x.user_id === user.id);
+        const mine = user ? people.find((x) => x.user_id === user.id) : undefined;
         return {
           token: s.signup_token,
           campaignName: s.campaign_name,
@@ -276,7 +279,7 @@ export function registerSignupRoutes(r: Router, app: App) {
           confirmed,
           waiting: people.length - confirmed,
           seatsLeft: s.capacity === null ? null : Math.max(0, s.capacity - confirmed),
-          own: s.owner_id === user.id,
+          own: user !== null && s.owner_id === user.id,
           mine: mine ? mine.status : null,
         };
       }),

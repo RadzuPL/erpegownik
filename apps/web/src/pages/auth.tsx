@@ -133,6 +133,7 @@ export function Login() {
       </form>
       <OAuthButtons google={config.googleEnabled} discord={config.discordEnabled} googleLabel={t('auth.googleLogin')} discordLabel={t('auth.discordLogin')} />
       <p className="links">
+        <Link to="/open">{t('auth.openSessions')}</Link>
         <Link to="/forgot">{t('auth.forgotLink')}</Link>
         {config.registrationEnabled && (
           <span>

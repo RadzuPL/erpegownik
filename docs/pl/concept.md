@@ -35,7 +35,7 @@ MG generuje link do wyznaczenia spotkania. Gracz z kontem głosuje jako on sam. 
 - Dane gości są kasowane po jakimś czasie od zamknięcia ankiety.
 
 ### Zapisy na sesje
-Sesje otwarte z opisem, datą i liczbą miejsc. Zalogowani gracze (konto z hasłem, Google albo Discord) zapisują się przez link i zajmują miejsce; gdy miejsca się skończą, kolejne osoby trafiają na listę oczekujących i wskakują, gdy ktoś zrezygnuje. Dostępne przez link (pole widoczności sesji to `link`); polem wyboru prowadzący wystawia też sesję (`public`) na stronie otwartych sesji, którą widzi każde zalogowane konto. Lista dla osób bez konta to późniejszy widok. Imiona widzi tylko prowadzący; strona pod linkiem pokazuje liczby. Eksport: plik `.ics` i link do Kalendarza Google (zobacz roadmapę, etap 3).
+Sesje otwarte z opisem, datą i liczbą miejsc. Zalogowani gracze (konto z hasłem, Google albo Discord) zapisują się przez link i zajmują miejsce; gdy miejsca się skończą, kolejne osoby trafiają na listę oczekujących i wskakują, gdy ktoś zrezygnuje. Dostępne przez link (pole widoczności sesji to `link`); polem wyboru prowadzący wystawia też sesję (`public`) na stronie otwartych sesji, którą widzi każdy, także bez konta; zapisać się można tylko z kontem. Imiona widzi tylko prowadzący; strona pod linkiem pokazuje liczby. Eksport: plik `.ics` i link do Kalendarza Google (zobacz roadmapę, etap 3).
 
 ### Kalendarz
 Wewnętrzny kalendarz aplikacji, bez integracji z kalendarzami zewnętrznymi. Przycisk „+" dodaje pojedynczą sesję albo zaznacza termin jako zajęty (bez podawania, co się w nim robi).

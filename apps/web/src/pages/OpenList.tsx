@@ -1,19 +1,32 @@
 import { useState } from 'react';
 import { api, ApiError, type InvitationItem, type MySignupItem, type OpenListItem } from '../api';
+import { useAuth } from '../auth';
 import { fmtDate, fmtDuration } from '../dates';
 import { useI18n } from '../i18n';
 import { Link, navigate } from '../router';
 import { sessionName, useFetch } from '../ui';
 
-/** Sessions whose organisers listed them: every signed-in account sees them and can open the sign-up page. */
+/** Sessions whose organisers listed them: anybody sees them, and the sign-up page behind each needs an account. */
+const NEXT_KEY = 'chronomancer.next';
+
 export function OpenList() {
   const { t, lang, err } = useI18n();
-  const invitations = useFetch<{ invitations: InvitationItem[] }>('/api/invitations');
+  const { user } = useAuth();
+  const invitations = useFetch<{ invitations: InvitationItem[] }>(user ? '/api/invitations' : null);
   const [invError, setInvError] = useState<string | null>(null);
   const list = useFetch<{ sessions: OpenListItem[]; mySignups: MySignupItem[] }>('/api/open');
   const items = list.data?.sessions ?? [];
   const mine = list.data?.mySignups ?? [];
   const invited = invitations.data?.invitations ?? [];
+
+  function signIn() {
+    try {
+      window.sessionStorage.setItem(NEXT_KEY, '/open');
+    } catch {
+      /* then they land on the start page */
+    }
+    navigate('/login');
+  }
 
   async function answer(i: InvitationItem, accept: boolean) {
     setInvError(null);
@@ -35,7 +48,14 @@ export function OpenList() {
       <div className="page-head">
         <h1>{t('open.list.title')}</h1>
       </div>
-      <p className="muted">{t('open.list.hint')}</p>
+      <p className="muted">{t(user ? 'open.list.hint' : 'open.list.hintVisitor')}</p>
+      {!user && (
+        <p>
+          <button type="button" className="btn primary sm" onClick={() => signIn()}>
+            {t('open.list.signIn')}
+          </button>
+        </p>
+      )}
       {list.error && <p className="msg error" role="alert">{list.error}</p>}
       {invError && <p className="msg error" role="alert">{invError}</p>}
       {invited.length > 0 && (

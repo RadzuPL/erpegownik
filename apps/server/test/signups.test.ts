@@ -177,8 +177,8 @@ describe('the list of open sessions', () => {
     listed = (await gm.post('/api/sessions', { date: '2031-03-02', time: '17:00', status: 'planned', title: 'Na liście', capacity: 3 })).json.session.id;
   });
 
-  it('lists only the sessions that were made public, for signed-in accounts only', async () => {
-    assert.equal((await app.client().get('/api/open')).status, 401);
+  it('lists only the sessions that were made public, to anybody', async () => {
+    assert.deepEqual((await app.client().get('/api/open')).json.sessions, [], 'a visitor may look, and nothing is listed yet');
     const link = await gm.post(`/api/sessions/${hidden}/signup-link`, {});
     assert.equal(link.json.signup.public, false);
     assert.deepEqual(await titles(viewer), []);
@@ -194,6 +194,28 @@ describe('the list of open sessions', () => {
     assert.equal(list[0].own, false);
     assert.equal(JSON.stringify(list).includes('@'), false, 'no e-mail addresses');
     assert.equal((await gm.get('/api/open')).json.sessions[0].own, true);
+  });
+
+  it('shows a visitor without an account the list, but nothing about people: no names of those who signed up, no own or mine', async () => {
+    assert.equal((await viewer.post(`/api/open/${listedToken}/signup`, {})).status, 200);
+    const anon = await app.client().get('/api/open');
+    assert.equal(anon.status, 200);
+    assert.equal(anon.json.signedIn, false);
+    assert.deepEqual(anon.json.mySignups, []);
+    assert.equal(anon.json.sessions.length, 1);
+    const item = anon.json.sessions[0];
+    assert.equal(item.title, 'Na liście');
+    assert.equal(item.confirmed, 1);
+    assert.equal(item.seatsLeft, 2);
+    assert.equal(item.own, false);
+    assert.equal(item.mine, null);
+    assert.equal(JSON.stringify(anon.json).includes('Widz'), false, 'the name of the person who signed up is not in the list');
+    assert.equal(JSON.stringify(anon.json).includes('@'), false, 'no e-mail addresses');
+    // signing up stays with accounts
+    assert.equal((await app.client().post(`/api/open/${listedToken}/signup`, { name: 'Gość' })).status, 401);
+    assert.equal((await viewer.del(`/api/open/${listedToken}/signup`)).status, 200);
+    // a signed-in viewer still gets the old fields
+    assert.equal((await viewer.get('/api/open')).json.signedIn, true);
   });
 
   it('keeps the choice when the link is opened again, changes it on request, and renewing the link keeps it', async () => {

@@ -19,13 +19,13 @@ Status: stages 1 (log, calendar, statistics), 2 (campaigns with a group) and 3 (
 | Invitations to a campaign by link, members with a read-only view / Zaproszenia do kampanii linkiem, członkowie z widokiem tylko do odczytu | 2 |
 | Date polls with a link, guests can vote; the chosen date becomes a session / Ankiety terminów z linkiem, głosują też goście; wybrany termin staje się sesją | 2 |
 | Announcements on a campaign and a session, in-app notifications / Zapowiedzi przy kampanii i sesji, powiadomienia w aplikacji | 2 |
-| Open sessions: sign-up link, seats and a waiting list, an optional list of open sessions for every signed-in account / Sesje otwarte: link do zapisów, miejsca i lista oczekujących, opcjonalna lista otwartych sesji dla każdego zalogowanego konta | 3 |
+| Open sessions: sign-up link, seats and a waiting list, an optional public list of open sessions, visible without an account (signing up needs one) / Sesje otwarte: link do zapisów, miejsca i lista oczekujących, opcjonalna publiczna lista otwartych sesji, widoczna bez konta (zapis wymaga konta) | 3 |
 | .ics export and an "add to Google Calendar" link (no import) / Eksport .ics i link „dodaj do Kalendarza Google” (bez importu) | 3 |
 | Sign in with Discord / Logowanie przez Discorda | 3 |
 | Friends and profiles that can be found by name (hidden by default) / Znajomi i profile do znalezienia po nazwie (domyślnie ukryte) | 4 |
 | Invitations to a campaign or a session addressed to a friend, answered under Sign-ups / Zaproszenia do kampanii i sesji adresowane do znajomego, z odpowiedzią w Zapisach | 4 |
 | Download all your data as one JSON file / Pobranie wszystkich swoich danych jednym plikiem JSON | 4 |
-| A list of open sessions for visitors without an account / Lista otwartych sesji dla gości bez konta | 4 (planned / planowane) |
+| A list of open sessions for visitors without an account / Lista otwartych sesji dla gości bez konta | 4 |
 
 ## Documentation / Dokumentacja
 

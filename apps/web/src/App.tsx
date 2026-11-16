@@ -57,7 +57,8 @@ function Shell() {
   const poll = match('/p/:token', path);
   const isPublic = path in PUBLIC_PAGES;
   const open = match('/s/:token', path);
-  const isOpen = isPublic || poll !== null || open !== null;
+  // the list of open sessions is for visitors too; signing up on it is not
+  const isOpen = isPublic || poll !== null || open !== null || path === '/open';
   const isGuestOnly = path === '/login' || path === '/register';
 
   useEffect(() => {
@@ -93,6 +94,8 @@ function Shell() {
     page = <PollPage key={poll['token']} token={poll['token']!} />;
   } else if (open) {
     page = <OpenSession key={open['token']} token={open['token']!} />;
+  } else if (path === '/open') {
+    page = <OpenList />;
   } else if (user) {
     const join = match('/join/:token', path);
     const session = match('/sessions/:id', path);
@@ -105,7 +108,6 @@ function Shell() {
     else if (path === '/campaigns/new') page = <CampaignPage key="new" />;
     else if (campaign) page = <CampaignPage key={campaign['id']} id={campaign['id']!} />;
     else if (join) page = <Join key={join['token']} token={join['token']!} />;
-    else if (path === '/open') page = <OpenList />;
     else if (path === '/polls') page = <Polls />;
     else if (path === '/polls/new') page = <PollNew />;
     else if (path === '/notifications') page = <Notifications />;

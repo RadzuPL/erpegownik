@@ -78,6 +78,25 @@ with sync_playwright() as pw:
     ap.screenshot(path=SHOTS+'/46-open-list.png', full_page=True)
     pub.locator('a').first.click(); ap.wait_for_url('**'+path)
 
+    # a visitor with no account: the login screen links to the list, the list shows the session without any names, a click opens
+    # the page behind the link, and "sign in to sign up" brings the visitor back to the list
+    vis=b.new_context(viewport={'width':1280,'height':900}, locale='pl-PL'); vp=vis.new_page(); watch(vp)
+    vp.goto(BASE+'/login'); vp.wait_for_selector('a:has-text("Otwarte sesje")'); vp.click('a:has-text("Otwarte sesje")'); vp.wait_for_url('**/open')
+    vp.wait_for_selector('ul[aria-label="Sesje z otwartymi zapisami"] .session-row')
+    vrow=vp.locator('ul[aria-label="Sesje z otwartymi zapisami"] .session-row'); expect(vrow).to_have_count(1)
+    expect(vrow.first).to_contain_text('Otwarta sesja'); expect(vrow.first).to_contain_text('Brak wolnych miejsc')
+    assert vp.locator('#h-mysignups').count()==0 and vp.locator('#h-invitations').count()==0 and vp.locator('.nav').count()==0
+    assert 'ola@example.test' not in vp.content() and '"Ola"' not in vp.content()
+    assert vp.url.endswith('/open')                                  # no redirect to the login
+    vp.screenshot(path=SHOTS+'/49-open-list-visitor.png', full_page=True)
+    vrow.locator('a').first.click(); vp.wait_for_url('**'+path); vp.wait_for_selector('h1')
+    assert vp.locator('button:has-text("Zapisz mnie")').count()==0
+    vp.goto(BASE+'/open'); vp.click('button:has-text("Zaloguj się, żeby się zapisać")'); vp.wait_for_url('**/login')
+    vp.fill('input[name=email]','bartek@example.test'); vp.fill('input[name=password]','tymczasowe-haslo-3'); vp.click('button[type=submit]')
+    vp.wait_for_url('**/open'); vp.wait_for_selector('.nav'); vp.wait_for_selector('#h-mysignups, ul[aria-label="Sesje z otwartymi zapisami"] .session-row')
+    assert vp.locator('button:has-text("Zaloguj się, żeby się zapisać")').count()==0
+    vis.close()
+
     # the second person, on a phone: no seat left, so the waiting list
     ph=b.new_context(viewport={'width':390,'height':800}, locale='pl-PL').new_page(); watch(ph)
     ph.goto(BASE+path); ph.click('button:has-text("Zaloguj się lub załóż konto")'); ph.wait_for_url('**/login')
