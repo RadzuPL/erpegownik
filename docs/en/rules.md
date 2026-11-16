@@ -1,0 +1,113 @@
+# Rules checked against the books
+
+🇵🇱 [Wersja polska](../pl/rules.md)
+
+Every rule of the game that the sheets and the dice use, with the page of the book it comes from, so that it can be checked with the book at hand. A rule that is not in the book is marked as an assumption. The code points here from its comments. (Moved from the Charmancer roadmap when the two apps were merged into Erpegownik.)
+
+## Rules checked against the Keeper's Book
+
+Page numbers are the printed pages of the Polish *Księga Strażnika* (they equal the PDF page numbers).
+
+| Rule | In Erpegownik | Book | Result |
+|---|---|---|---|
+| Hit points maximum: (CON + SIZ) / 10, rounded down | `hp_max` | pp. 37, 38 | confirmed |
+| Magic points maximum: POW / 5 | `mp_max` | p. 38 (rounding: p. 36) | confirmed |
+| Starting sanity equals POW | `san_start` | p. 38 | confirmed |
+| Maximum sanity: 99 − Cthulhu Mythos | `san_max` | p. 171 (example: 99 → 96) | confirmed |
+| Maximum luck: 99 | `luck_max` | p. 111 | confirmed; the starting value is 3D6 × 5 (pp. 36, 38), a job for the wizard |
+| ½ and ⅕ rounded down | all skills and characteristics | p. 36 | confirmed |
+| Damage bonus and Build, including "every further 80 points" | `damage_bonus()`, `build()` | p. 37 (Table I), p. 39 | confirmed |
+| Movement rate 7 / 8 / 9 from STR, DEX, SIZ | `move()` | pp. 37–38 | confirmed |
+| Age penalty to movement | `move()` | pp. 37–38 | **corrected**: −1 per decade, but never more than −5 (ages 80–90); the first version gave −6 at 90 |
+| Dodge starts at ½ DEX | `sk_dodge` | p. 83 | confirmed; the entry does not say how to round, so rounded down by the general rule on p. 36 |
+| Language (Own) starts at EDU | `sk_language_own` | pp. 36, 61 | confirmed |
+| Base values of all 47 skills on the sheet | skills | pp. 38, 61 | confirmed |
+| Unarmed damage 1D3 + damage bonus | weapons table | pp. 116–117 | confirmed |
+| *Czasowa* and *Chwilowa niepoczytalność* | `insanity_indefinite`, `insanity_temporary` | p. 172 | confirmed: *chwilowa* is temporary (1D10 hours), *czasowa* is indefinite |
+| Full names of the characteristics | `*.full` labels | p. 41 | confirmed |
+| Appearance and Education cannot exceed 99 | limits of `app`, `edu` | pp. 36, 41 | **added** |
+| Ride (05%) | `sk_ride` | pp. 38, 61 | **added**: a standard skill that the printed sheet leaves out |
+| Major wound: damage from one attack of at least half the maximum hit points, rounded up | `major_wound_threshold` | p. 132 (15 HP → 8 damage) | **added** |
+| Spending level, cash and assets from Credit Rating | `spending`, `cash_amount`, `assets_amount`, `cr_*()` | p. 50 (Table II) | **added** (modern table; the 1920s table is in the code for a future 1920s sheet). For Credit Rating 99+ the book says "over 100 million" for assets; the field starts at 100 000 000 |
+
+**Rolls** (Call of Cthulhu):
+
+| Rule | In Erpegownik | Book | Result |
+|---|---|---|---|
+| A percentile test is 1D100: a tens die and a units die, 00 and 0 together are 100 | `rollPercentile()` | pp. 101–102 | confirmed |
+| Six results: critical success on 01; extreme ≤ ⅕, hard ≤ ½, regular ≤ the value; failure above it | `successLevel()` | p. 101 | confirmed; ½ and ⅕ rounded down (p. 36) |
+| Fumble on 100, or on 96–100 when the value is below 50 | `successLevel()` | p. 101 | confirmed |
+| Bonus die: roll an extra tens die and take the lower; penalty die: the higher; one of each cancel | `dice` of the request, `rollPercentile()` | p. 102 (with the examples 24 and 41, which are in the tests) | confirmed |
+| A success is ticked next to the skill, but not when a bonus die helped | the tick box, the button in the roll list | p. 105 | confirmed |
+| No tick box for Cthulhu Mythos and Credit Rating | `mark` is left off both | p. 106 | confirmed |
+| Development test: one per ticked skill, 1D100; above the skill or above 95: +1D10 (the skill may pass 100%); otherwise nothing; then the ticks are wiped | `rollDevelopment()`, the *Development phase* panel | p. 106 (the examples 55% → 58% and 20% with 08 are in the tests) | confirmed |
+| A skill that gets to 90% or more earns 2D6 Sanity | `rollDevelopment()` | p. 106 (the Sword 85% → 93% example is in the tests) | **assumed**: it is given when the skill gets to 90% from below it; the book does not say whether a skill that was already at 90% or more earns it again. Sanity is added up to the maximum (`san_max`), and only when the current Sanity field is filled in |
+| A failed test of a skill or a characteristic can be pushed: a second and last try, the same skill and difficulty; failing it gives the Keeper a free hand, a success counts as if it were the first | the **Push** button, `pushRoll()` | pp. 95–96 | confirmed |
+| Only skill and characteristic tests can be pushed: not Luck, Sanity, combat, damage or Sanity-loss rolls, and not opposed tests | every roll carries what is tested (`test`: skill, combat, luck, sanity); `canPush()` is true for skills and characteristics only | pp. 96, 101 | confirmed. **Assumed**: Dodge, Brawl and the two Firearms skills are combat rolls wherever they are rolled (the sheet marks them `test: "combat"`), and so are the attack buttons of the weapons table |
+| Pushing needs a justification from the player ("what do you do to justify it?") | the button asks first and shows the question | p. 95 | confirmed |
+| Luck: one point for one point of change in the roll, any number up to what you have, only on your own rolls; spent points are taken off Luck | **Spend Luck**, `luckOptions()`, `spendLuck()`; the sheet's Luck goes down | p. 110 | confirmed. It is an **optional rule** of the book, so it is a setting of the card (*Optional rules*), on by default |
+| Luck cannot be spent on Luck tests, damage, Sanity tests or Sanity-loss rolls | `canSpendLuck()`: not offered on `luck` and `sanity` tests; damage and free dice are not percentile rolls | p. 110 | confirmed. **Assumed**: a combat roll may be bought up with Luck (p. 110 does not list it among the exceptions) |
+| Criticals, fumbles and weapon malfunctions stay as rolled whatever Luck is spent | `canSpendLuck()` is false for a fumble (and a critical is a success anyway); a roll at or above the malfunction number of the weapon (read from the table when it is a number) cannot be bought up | p. 111 | confirmed |
+| A Sanity test is rolled against the current Sanity (success at or below it) | the 🎲 next to **Sanity** | p. 170 | confirmed |
+| A Luck test is rolled against the current Luck | the 🎲 next to **Luck** | p. 100 (speaks of the Luck value and of who rolls a group test), pp. 101–102 (the general rule) | **assumed**: that the roll is a plain percentile test against the value is not written out on the Luck pages I read |
+| No bonus or penalty dice on a Sanity test (the one exception, self-help, is not modelled) | the Sanity button always rolls without them, the server and the browser both | p. 170 (self-help: p. 185) | confirmed |
+| Weapons add half the damage modifier ("1K6 + połowa MO", "1K3 + 1/2 MO", thrown and drawn weapons: the table of weapons, p. 452; p. 119 for bows and slings) | written `1/2 MO`, `½MO`, `MO/2` or `połowa MO` in the damage of a weapon | pp. 119, 452 | the weapons are **confirmed**; how to halve is **assumed**: the book does not say, so a plain modifier (−2, −1) is halved toward zero, and a modifier of dice (+1D4) is rolled and its sum halved, rounded down |
+| Damage is rolled as dice and the damage modifier is added; the unarmed damage is 1D3 + modifier | **Damage** button of a weapon: the text of the column (`1K3 + MO`, `2K6+2`, …) is read as dice, `MO` / `DB` is replaced by the modifier of the card; free dice take the same notation | pp. 116–117 | confirmed. The total is shown as rolled: a negative modifier can bring it below 0 and the book is not consulted on that |
+| After a failure either push or spend Luck; Luck cannot be spent on a pushed roll | the buttons disappear after either | p. 110 | confirmed |
+| Pushing a fumble | offered | pp. 95–96 | **assumed**: the pages do not exclude a fumble (Luck on a fumble is excluded, see above) |
+| A roll bought down with Luck counts as the level that was paid for | `spendLuck()` | p. 110 | **assumed**: bought down to 1 it is an extreme success, not a natural critical |
+| A pushed roll is made at the same difficulty and with the same bonus or penalty dice as the first | `pushRoll()` repeats the request | p. 96 ("zazwyczaj pozostają niezmienione") | **assumed** |
+| One bonus or penalty die; a second one only in very good or bad conditions, at the Keeper's decision | the card's optional rule *Bonus and penalty dice on one roll (at most)*: 1 by default, 2 on request; the server refuses more | p. 102 (and p. 117, which caps a maneuver penalty at two) | **house default** of the table: one die, as the group plays; two is the book's extreme case |
+
+Development phase, left for later (p. 107): recovering Sanity through self-help, checking Credit Rating, lowering the Sanity-loss limits; ticks for the rows of *Additional skills*; development rolls follow the card's setting like any other roll (the **Apply** is not posted to Discord, only the rolls).
+
+Not taken from the book: the English names of skills, sections and labels (the book is Polish), which are the standard English terms. The "+1 / −1" boxes by Movement on the printed sheet are not explained in the character-creation chapter and are not modelled (use the override on `move`).
+
+Found, but left for the wizard (they need choices or dice): generating characteristics, 3D6 × 5 and 2D6+6 × 5 (p. 38); age modifiers and the EDU improvement checks (pp. 36, 38); occupation skill points, EDU × 4 or EDU × 2 plus one or two of DEX, STR, POW, APP × 2 depending on the occupation (pp. 44–46), and interest points, INT × 2 (p. 40); the rare skills marked T on p. 61 (use *Additional skills* meanwhile). Not automated on purpose: the limit for indefinite insanity, "1/5 or more of current Sanity in a day" (p. 172), because the book does not say how to round it.
+
+## Mage: The Ascension: checked against the handbook
+
+Page numbers are those of the Polish handbook *Mag: Wstąpienie* (they equal the PDF page numbers). The sheet is the one printed on p. 296; the creation steps and the tables are summarised on pp. 138–139 and explained on pp. 86–87.
+
+| Rule or fact | In Erpegownik | Book |
+|---|---|---|
+| Attributes rated 1–5, every character starts with 1 dot in each | `strength` … `wits` (`min` 1, `max` 5, `base` 1) | p. 86 |
+| Three attribute groups: Physical, Social, Mental (Strength, Dexterity, Stamina; Charisma, Manipulation, Appearance; Perception, Intelligence, Wits) | the three boxes of the *Attributes* section | pp. 86, 296 |
+| 33 abilities in three columns of 11: Talents, Skills, Knowledges, rated 0–5 | the *Abilities* section | p. 296; creation limit of 3 dots per ability on p. 138 |
+| The skill printed as "Do" is the full name (the Way, the basis of martial arts) and "Znajomość" is the full name of the Knowledge about hidden groups | `s_do`, `k_lore` | pp. 125, 130 |
+| Nine Spheres: Time, Spirit, Entropy, Correspondence, Matter, Prime, Forces, Mind, Life; rated 0–5 | the *Spheres* section | pp. 138, 296 |
+| A Sphere may not be higher than Arete; no Sphere above 3 at the start | `arete_margin` (Arete minus the highest Sphere; negative means a Sphere is too high) | p. 87 |
+| Arete rated 1–10, starts at 1 | `arete` | p. 87 |
+| Willpower rated 1–10, starts at 5; dots are the permanent value, boxes the current points | `willpower`, `willpower_points` (the current points follow the permanent value until you spend some) | pp. 83, 87 |
+| Quintessence starts equal to the Avatar Background, Paradox starts at 0 | `quintessence`, `paradox` | p. 87 |
+| Quintessence and Paradox share one line of 20 boxes: Quintessence from one end, Paradox from the other, and they never take more than the line | the `tug` field of the *Advantages* section; both numbers stay ordinary fields | **assumed**: from the maintainer's description of the printed sheet (the ring), not from a page; the book is not asked what happens when the two meet, so nothing happens in the sheet except that neither can grow |
+| Seven health levels with penalties: Bruised 0, Hurt −1, Injured −1, Wounded −2, Mauled −2, Crippled −5, Incapacitated (unable to act; one more level lost is death) | `hl_1` … `hl_7`, `wound_penalty` (penalty of the lowest level marked) | p. 139 |
+| Every mage starts with one prop (focus) per Sphere | `foci` | p. 87 |
+| Fourteen Backgrounds: Avatar, Library, Chantry, Dream, Mentor, Familiar, Destiny, Sanctum, Allies, Resources, Arcane, Talisman, Node, Influence | `backgrounds` (free name and rating, five rows on the sheet) | p. 139 |
+| Combat table: weapon, "ST", damage | `weapons` | p. 296 |
+
+**Rolls** (Mage):
+
+| Rule | In Erpegownik | Book |
+|---|---|---|
+| One d10 per dot of the traits, usually an Attribute plus an Ability; at most two traits; Sphere dots are never rolled | the pool builder (attribute required, ability optional, no Spheres) | p. 80 |
+| Difficulty 2–10, standard 6; a die at or above it is a success; a 10 always is | `rollPool()` | p. 80 |
+| An extra point added to the total gives one more die | the *Dice +/−* choice | p. 79 |
+| Every 1 cancels one success; more 1s than successes is a botch (*pech*); no 1s and no successes is a plain failure | `rollPool()` | p. 80 |
+| Degrees of success: 1 marginal, 2 moderate, 3 complete, 4 exceptional, 5 phenomenal | text of the result | p. 80 |
+| A specialty needs four dots in the trait; each 10 rolled on that trait is rolled again, the first success stays, until it is not a 10 | the *Specialty* choice | pp. 88, 120 |
+| Every 10 on any die is followed by one more die, again until it is not a 10 ("to the end") | the card setting *Exploding tens* (**Settings** tab, off by default); the server takes it from the card, not from the request; extra dice are marked ↻ in the log | **an optional rule of the table, not looked up**: the handbook gives it to a specialty only (above). A 1 among the extra dice cancels a success like any other; the safety limit is 100 extra dice. With the rule on a specialty adds nothing. Page needed if it is from the book |
+
+Also on the sheet and not from the book: *temporary dots* of an attribute (`temp`: a spell adds dots for a scene, they count as dice, not for the four dots of a specialty, and the limit of 5 is a safety limit; the spell itself is not modelled, page needed), the *usual attribute* of an ability (`defaultAttribute`, a convenience for the dice roller, chosen by the author of the sheet and easy to change in `templates/mage/handbook.json`), Backgrounds rated in dots (0–5) with a description, free-text *Merits* and *Flaws* (a name and a description each, as many as wanted), the *Age* of the character, and a tab of its own, *Sphere abilities*: nine small tabs, one for each Sphere, each with a box for its description (to paste from the handbook) and then a box for every dot the Sphere has (as many boxes as the rating; texts for dots above the rating are kept and come back when the Sphere is raised).
+
+Assumptions: a 1 shown by a specialty re-roll cancels a success like any other 1 (the book does not say); the specialty re-rolls only the dice of the specialized trait (p. 88: "on the specialized trait"); the English names of the degrees are the standard terms; the limit of 30 dice per roll is a safety limit, not a rule. Not done yet: spending Willpower for an automatic success (p. 81), splitting a pool between actions, extended and resisted actions (pp. 81–82).
+
+Not taken from the book: the English names (the book is Polish), the reading of "ST" on the sheet as *Stopień Trudności* (difficulty, the term of p. 83), and the limit of 20 for Quintessence and Paradox, which is the number of boxes counted on the ring printed on the sheet (the text I found does not state it).
+
+Found, left for later: the creation order and the point budgets, 7/5/3 attribute points, 13/9/5 ability points, 7 Background points, 5 Sphere points plus one in the Tradition's Sphere, 15 freebie points (pp. 86–87, 138); the freebie and experience cost tables (p. 139, a skewed scan: read them with the book at hand before the wizard uses them); the nine Traditions with their Spheres, the Essences and the Archetypes (pp. 138–139).
+
+## How the dice were checked
+
+Before the dice code was written, the dice bot of the group (`ganz-graf-dice-roller`) was audited. It takes its numbers from Python's `random` module (a Mersenne Twister seeded by the operating system), never seeds it by hand, and makes every die with `randint`, which discards the draws that would favour small results instead of folding them with a modulo. It was run on a million rolls per test: d2 to d1000, sums of two dice, pairs of consecutive rolls, exploding dice, the wild magic table without repeats. Every chi-square check passed (27 of 27), and twelve fresh starts gave twelve different sequences. The limits on the number of dice and of re-rolls hold too. One thing is not ideal and was not copied: a Mersenne Twister is not a cryptographic generator.
+
+Erpegownik uses the same method on a stronger source: `crypto.getRandomValues` (the operating system's generator, in the browser and on the server), with rejection sampling ([packages/engine/src/dice.ts](../../packages/engine/src/dice.ts)). The tests ([dice.test.ts](../../packages/engine/test/dice.test.ts)) check, on the real generator: the rejection itself with a scripted source; uniformity of d2…d1000; independence of consecutive rolls; the distribution of the percentile roll and the 75% and 25% chances that a bonus or a penalty die gives for a value of 50; the binomial shape of a pool and the mean of specialty re-rolls. A control test shows that the same check does catch a generator that folds a byte with a modulo. Because the tests use real randomness, their threshold is p > 10⁻⁶ (a false alarm about once in a million runs); a bias of even a fraction of a percent is far below it. This is a statistical check, not a certificate.

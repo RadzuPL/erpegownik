@@ -1,4 +1,4 @@
-# Chronomancer: model danych
+# Erpegownik: model danych
 
 SQLite (`node:sqlite`), migracje jako kolejne wpisy w `MIGRATIONS` (`apps/server/src/db.ts`), nigdy edycja starego wpisu. Daty są zapisywane tak, jak je wpisał użytkownik (`YYYY-MM-DD` i `HH:MM`, czas lokalny), bez stref czasowych. Dla ekipy w jednym kraju to wystarcza; ankiety terminów z etapu 2 przyjmą to samo założenie.
 
@@ -6,7 +6,7 @@ Zasada nadrzędna: **uczestnik to konto albo wpis ręczny**. Dzięki temu da si�
 
 ## Tabele etapu 1
 
-- `users`, `sessions` (logowania), `tokens`, `identities`: konta, logowanie, aktywacja, reset hasła, Google. Jak w Charmancerze.
+- `users`, `sessions` (logowania), `tokens`, `identities`: konta, logowanie, aktywacja, reset hasła, Google. Kod kont przeniesiony z Charmancera.
 - `systems`: `id`, `name`, `created_by` (właściciel systemu; każde konto ma własną listę, wspólnej nie ma).
 - `campaigns`: `id`, `owner_id`, `name`, `system_id`, `description`, `status` (`active`, `paused`, `finished`), `visibility`, `created_at`.
 - `campaign_members`: `campaign_id`, `user_id` (NULL dla wpisu ręcznego), `name` (dla wpisu ręcznego), `role` (`player`, `gm`). Właściciel ma zawsze własny wiersz.
@@ -46,6 +46,16 @@ Gość nie ma konta: ma podpis i token edycji (nagłówek `X-Guest-Token`, zapam
 - `friendships`: `requester_id`, `addressee_id`, `status` (`pending`, `accepted`), `created_at`, `accepted_at`. Jeden wiersz na parę, niezależnie od tego, kto prosił (unikalny indeks na parze, mniejszy id pierwszy). Oba klucze obce kaskadowo, więc usunięcie konta usuwa jego znajomości i prośby. Odrzucona albo cofnięta prośba jest po prostu usuwana.
 
 - `invitations` (migracja 8): `campaign_id` albo `session_id` (dokładnie jedno), `inviter_id`, `invitee_id`, `created_at`. Jeden wiersz na cel i osobę (unikalny indeks). Wiersz znika po przyjęciu, odrzuceniu i cofnięciu; wszystkie cztery klucze obce są kaskadowe, a zakończenie znajomości usuwa zaproszenia między tą dwójką.
+
+## Tabele etapu 5 (migracja 9)
+
+- `users.discord_allowed` (0 lub 1): kto może wysyłać rzuty karty na Discorda (administratorów migracja ustawiła na 1 i zawsze mogą).
+- `characters`: karta. `id`, `owner_id` (kaskada), `template_id`, `template_version`, `name` (wyliczane z wartości), `data` (JSON z **samym tym, co wpisał użytkownik**), `settings` (JSON: cel rzutów, zasady opcjonalne i domowe; zapisywane przy wyraźnej zmianie, osobno od wartości), `received_from` (kto przysłał ją jako kopię, inaczej puste), `rev` (liczy zapisane zmiany wartości; zapis ze starszym `rev` jest odrzucany kodem 409), `created_at`, `updated_at`.
+- `character_avatars`: `character_id` (klucz główny, kaskada), `mime`, `data` (BLOB), `updated_at`. Osobna tabela, żeby czytanie karty nigdy nie ciągnęło bajtów obrazka.
+- `character_notes`: `id`, `character_id` (kaskada), `title`, `body`, `created_at`, `updated_at`. Czyta i zapisuje tylko właściciel; administrator i MG dostają „nie znaleziono".
+- `campaign_members.character_id` (SET NULL, gdy karta znika): karta, którą uczestnik wstawił do kampanii. Można wstawić tylko własną kartę; jedna na uczestnika i kampanię.
+
+Kto czyta kartę, rozstrzyga `apps/server/src/access.ts` (`accessTo`): właściciel; administrator (tylko do odczytu); uczestnik kampanii, w której karta jest (MG czyta całą kartę tylko do odczytu, gracz tylko imię postaci, gracza i obrazek). Cała reszta to „nie znaleziono". Szczegóły: [characters.md](characters.md).
 
 ## Dokładane w kolejnych etapach (bez przebudowy)
 

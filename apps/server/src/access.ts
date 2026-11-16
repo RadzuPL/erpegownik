@@ -4,6 +4,9 @@
  * Anyone else gets 404, never 403.
  */
 
+import type { App } from './context';
+import { all, one, type CharacterRow, type UserRow } from './db';
+
 /** `s` is `sessions_log`; three `?`, see `visibleParams`. */
 export const VISIBLE_SESSION = `(s.owner_id = ? OR s.campaign_id IN (SELECT campaign_id FROM campaign_members WHERE user_id = ?) OR s.id IN (SELECT session_id FROM session_participants WHERE user_id = ?))`;
 
@@ -16,3 +19,48 @@ export const roleParams = (userId: string): string[] => [userId, userId];
 
 /** The campaigns the user belongs to (the owner always has a row of their own). `c` is `campaigns`; one `?`. */
 export const MEMBER_CAMPAIGN = `c.id IN (SELECT campaign_id FROM campaign_members WHERE user_id = ?)`;
+
+// ---------- character sheets ----------
+
+/**
+ * Who may see what of a card.
+ *  - owner: everything, and the only one who changes anything;
+ *  - admin: everything, read only;
+ *  - gm: everything, read only, for a card that a member of a campaign of theirs put in;
+ *  - member: a player of such a campaign: the name of the character, the name of the player and the picture, nothing else.
+ */
+export type Access = 'owner' | 'admin' | 'gm' | 'member';
+
+export const AVATAR_AT = '(SELECT updated_at FROM character_avatars a WHERE a.character_id = characters.id) AS avatar_at';
+
+export function accessTo(app: App, user: UserRow, cardId: string): { card: CharacterRow; access: Access } | undefined {
+  const card = one<CharacterRow>(app.db, `SELECT *, ${AVATAR_AT} FROM characters WHERE id = ?`, cardId);
+  if (!card) return undefined;
+  if (card.owner_id === user.id) return { card, access: 'owner' };
+  if (user.role === 'admin') return { card, access: 'admin' };
+  const mine = all<{ role: string }>(
+    app.db,
+    `SELECT me.role FROM campaign_members pin
+     JOIN campaign_members me ON me.campaign_id = pin.campaign_id
+     WHERE pin.character_id = ? AND me.user_id = ?`,
+    cardId,
+    user.id,
+  );
+  if (mine.length === 0) return undefined;
+  return { card, access: mine.some((m) => m.role === 'gm') ? 'gm' : 'member' };
+}
+
+/** The card as a whole (not just its public profile) may be read. */
+export const mayReadCard = (access: Access): boolean => access !== 'member';
+
+/** Two accounts are in one campaign. */
+export function shareCampaign(app: App, a: string, b: string): boolean {
+  return (
+    (one<{ n: number }>(
+      app.db,
+      'SELECT COUNT(*) AS n FROM campaign_members x JOIN campaign_members y ON y.campaign_id = x.campaign_id WHERE x.user_id = ? AND y.user_id = ?',
+      a,
+      b,
+    )?.n ?? 0) > 0
+  );
+}

@@ -1,0 +1,113 @@
+# Reguły sprawdzone z podręcznikami
+
+🇬🇧 [English version](../en/rules.md)
+
+Każda reguła gry, z której korzystają karty i kości, z numerem strony podręcznika, żeby dało się ją sprawdzić z książką w ręku. Reguła, której nie ma w podręczniku, jest oznaczona jako założenie. Kod odsyła tutaj ze swoich komentarzy. (Przeniesione z roadmapy Charmancera przy łączeniu obu aplikacji w Erpegownika.)
+
+## Reguły sprawdzone z Księgą Strażnika
+
+Numery stron to strony drukowane w *Księdze Strażnika* (zgadzają się z numerami stron w PDF-ie).
+
+| Reguła | W Erpegowniku | Księga | Wynik |
+|---|---|---|---|
+| Maks. punkty wytrzymałości: (KON + BC) / 10 w dół | `hp_max` | s. 37, 38 | potwierdzone |
+| Maks. punkty magii: MOC / 5 | `mp_max` | s. 38 (zaokrąglanie: s. 36) | potwierdzone |
+| Poczytalność startowa równa MOC | `san_start` | s. 38 | potwierdzone |
+| Maks. poczytalność: 99 − Mity Cthulhu | `san_max` | s. 171 (przykład: 99 → 96) | potwierdzone |
+| Maks. szczęście: 99 | `luck_max` | s. 111 | potwierdzone; wartość startowa to 3K6 × 5 (s. 36, 38), zadanie dla kreatora |
+| ½ i ⅕ w dół | wszystkie umiejętności i cechy | s. 36 | potwierdzone |
+| Modyfikator obrażeń i Krzepa, razem z „za każde kolejne 80 punktów" | `damage_bonus()`, `build()` | s. 37 (Tabela I), s. 39 | potwierdzone |
+| Ruch 7 / 8 / 9 z S, ZR, BC | `move()` | s. 37–38 | potwierdzone |
+| Kara za wiek do ruchu | `move()` | s. 37–38 | **poprawione**: −1 za dekadę, ale nigdy więcej niż −5 (wiek 80–90); pierwsza wersja dawała −6 dla 90 lat |
+| Unik zaczyna od ½ ZR | `sk_dodge` | s. 83 | potwierdzone; wpis nie mówi, jak zaokrąglać, więc w dół wg ogólnej reguły ze s. 36 |
+| Język Ojczysty zaczyna od WYK | `sk_language_own` | s. 36, 61 | potwierdzone |
+| Wartości bazowe wszystkich 47 umiejętności z karty | umiejętności | s. 38, 61 | potwierdzone |
+| Obrażenia bez broni 1K3 + modyfikator obrażeń | tabela uzbrojenia | s. 116–117 | potwierdzone |
+| *Czasowa* i *Chwilowa niepoczytalność* | `insanity_indefinite`, `insanity_temporary` | s. 172 | potwierdzone: *chwilowa* to temporary (1K10 godzin), *czasowa* to indefinite |
+| Pełne nazwy cech | etykiety `*.full` | s. 41 | potwierdzone |
+| WYG i WYK nie mogą przekroczyć 99 | limity `app`, `edu` | s. 36, 41 | **dodane** |
+| Jeździectwo (05%) | `sk_ride` | s. 38, 61 | **dodane**: standardowa umiejętność, której drukowana karta nie ma |
+| Ciężka rana: obrażenia z jednego ataku równe co najmniej połowie maks. PW, w górę | `major_wound_threshold` | s. 132 (15 PW → 8 obrażeń) | **dodane** |
+| Poziom wydatków, gotówka i dobytek z Majętności | `spending`, `cash_amount`, `assets_amount`, `cr_*()` | s. 50 (Tabela II) | **dodane** (tabela współczesna; tabela z lat 20. jest w kodzie na przyszłą kartę z lat 20.). Dla Majętności 99+ księga podaje dobytek „powyżej 100 mln"; pole startuje od 100 000 000 |
+
+**Rzuty** (Zew Cthulhu):
+
+| Reguła | W Erpegowniku | Księga | Wynik |
+|---|---|---|---|
+| Test procentowy to 1K100: kość dziesiątek i kość jedności, 00 i 0 razem to 100 | `rollPercentile()` | s. 101–102 | potwierdzone |
+| Sześć rezultatów: krytyczny sukces przy 01; ekstremalny ≤ ⅕, trudny ≤ ½, normalny ≤ wartości; porażka powyżej | `successLevel()` | s. 101 | potwierdzone; ½ i ⅕ zaokrąglane w dół (s. 36) |
+| Krytyczna porażka przy 100 albo 96–100, gdy wartość jest niższa niż 50 | `successLevel()` | s. 101 | potwierdzone |
+| Kość premiowa: dodatkowa kość dziesiątek, bierze się niższą; kość karna: wyższą; po jednej z każdej się znoszą | `dice` w żądaniu, `rollPercentile()` | s. 102 (z przykładami 24 i 41, są w testach) | potwierdzone |
+| Sukces zaznacza się przy umiejętności, ale nie wtedy, gdy pomogła kość premiowa | pole wyboru, przycisk na liście rzutów | s. 105 | potwierdzone |
+| Brak pola przy Mitach Cthulhu i Majętności | `mark` pominięte przy obu | s. 106 | potwierdzone |
+| Test rozwoju: jeden na zaznaczoną umiejętność, 1K100; wynik wyższy niż umiejętność albo powyżej 95: +1K10 (umiejętność może przekroczyć 100%); inaczej nic; potem zaznaczenia znikają | `rollDevelopment()`, panel *Faza rozwoju* | s. 106 (przykłady 55% → 58% i 20% z wynikiem 08 są w testach) | potwierdzone |
+| Umiejętność, która osiągnie 90% lub więcej, daje 2K6 Poczytalności | `rollDevelopment()` | s. 106 (przykład Miecza 85% → 93% jest w testach) | **założone**: przyznawane, gdy umiejętność dochodzi do 90% z niższej wartości; podręcznik nie mówi, czy umiejętność, która już miała 90% lub więcej, dostaje to ponownie. Poczytalność rośnie do maksimum (`san_max`) i tylko wtedy, gdy pole bieżącej Poczytalności jest wypełnione |
+| Nieudany test umiejętności lub cechy można forsować: druga i ostatnia próba, ta sama umiejętność i trudność; porażka daje Strażnikowi wolną rękę, sukces liczy się tak, jakby był pierwszy | przycisk **Forsuj**, `pushRoll()` | s. 95–96 | potwierdzone |
+| Forsować można tylko testy umiejętności i cech: nie Szczęścia, Poczytalności, walki, obrażeń ani utraty Poczytalności, i nie testy przeciwstawne | każdy rzut niesie, co jest testowane (`test`: umiejętność, walka, szczęście, poczytalność); `canPush()` jest prawdziwe tylko dla umiejętności i cech | s. 96, 101 | potwierdzone. **Założone**: Unik, Walka Wręcz i obie umiejętności Broni Palnej to rzuty w walce, gdziekolwiek się je rzuca (karta oznacza je `test: "combat"`), tak samo jak przyciski ataku w tabeli broni |
+| Forsowanie wymaga uzasadnienia gracza („jaką akcję podejmujesz, aby to zrobić?”) | przycisk najpierw zadaje to pytanie | s. 95 | potwierdzone |
+| Szczęście: jeden punkt za jeden punkt zmiany wyniku, dowolna liczba do posiadanej, tylko własne rzuty; wydane punkty odejmuje się od Szczęścia | **Obniż Szczęściem**, `luckOptions()`, `spendLuck()`; Szczęście na karcie maleje | s. 110 | potwierdzone. To **zasada opcjonalna** podręcznika, więc jest ustawieniem karty (*Zasady opcjonalne*), domyślnie włączonym |
+| Szczęścia nie wydaje się na testy Szczęścia, rzuty na obrażenia, testy Poczytalności ani rzuty utraty Poczytalności | `canSpendLuck()`: nie jest oferowane przy testach `luck` i `sanity`; obrażenia i wolne kości to nie rzuty procentowe | s. 110 | potwierdzone. **Założone**: rzut w walce można obniżyć Szczęściem (s. 110 nie wymienia go wśród wyjątków) |
+| Krytyczne porażki i sukcesy oraz usterki broni zostają, jakkolwiek wydasz Szczęście | `canSpendLuck()` jest fałszywe przy krytycznej porażce (a krytyczny sukces jest sukcesem i tak); rzutu równego numerowi usterki broni lub wyższego (czytanego z tabeli, gdy jest liczbą) nie obniżysz | s. 111 | potwierdzone |
+| Test Poczytalności rzuca się pod bieżącą Poczytalnością (sukces przy wyniku równym lub niższym) | 🎲 przy **Poczytalności** | s. 170 | potwierdzone |
+| Test Szczęścia rzuca się pod bieżącym Szczęściem | 🎲 przy **Szczęściu** | s. 100 (mówi o wartości Szczęścia i o tym, kto rzuca w teście grupowym), s. 101–102 (reguła ogólna) | **założone**: to, że rzut jest zwykłym testem procentowym pod wartością, nie jest wypisane na przeczytanych stronach o Szczęściu |
+| W teście Poczytalności nie ma kości premiowych ani karnych (jedyny wyjątek, samopomoc, nie jest zamodelowany) | przycisk Poczytalności zawsze rzuca bez nich, zarówno przeglądarka, jak i serwer | s. 170 (samopomoc: s. 185) | potwierdzone |
+| Broń dodaje połowę modyfikatora obrażeń („1K6 + połowa MO”, „1K3 + 1/2 MO”; broń miotana i miotająca: tabela broni, s. 452; s. 119 dla łuków i proc) | w obrażeniach broni wpisane `1/2 MO`, `½MO`, `MO/2` lub `połowa MO` | s. 119, 452 | broń **potwierdzona**; sposób połowienia **założony**: podręcznik go nie podaje, więc zwykły modyfikator (−2, −1) dzieli się na pół w stronę zera, a modyfikator z kości (+1K4) jest rzucany, a jego suma dzielona na pół z zaokrągleniem w dół |
+| Obrażenia rzuca się kośćmi i dodaje modyfikator obrażeń; obrażenia bez broni to 1K3 + modyfikator | przycisk **Obrażenia** broni: tekst kolumny (`1K3 + MO`, `2K6+2`, …) jest czytany jako kości, `MO` / `DB` zastępuje modyfikator karty; wolne kości mają ten sam zapis | s. 116–117 | potwierdzone. Suma jest pokazana tak, jak wypadła: ujemny modyfikator może zejść poniżej 0, a podręcznik nie był w tej sprawie sprawdzany |
+| Po porażce albo forsujesz, albo wydajesz Szczęście; na forsowany rzut Szczęścia nie wydasz | po jednym i drugim przyciski znikają | s. 110 | potwierdzone |
+| Forsowanie krytycznej porażki | jest oferowane | s. 95–96 | **założone**: strony nie wykluczają krytycznej porażki (Szczęście przy krytycznej porażce jest wykluczone, patrz wyżej) |
+| Rzut obniżony Szczęściem liczy się jako poziom, za który zapłacono | `spendLuck()` | s. 110 | **założone**: obniżony do 1 to ekstremalny sukces, a nie naturalny krytyczny |
+| Forsowany rzut ma tę samą trudność i te same kości premiowe lub karne co pierwszy | `pushRoll()` powtarza żądanie | s. 96 („zazwyczaj pozostają niezmienione”) | **założone** |
+| Jedna kość premiowa lub karna; druga tylko w bardzo dobrych lub złych warunkach, z decyzji Strażnika | zasada opcjonalna karty *Kości premiowe i karne w jednym rzucie (najwyżej)*: domyślnie 1, na życzenie 2; serwer odmawia więcej | s. 102 (oraz s. 117, który ogranicza karę w manewrze do dwóch) | **domyślne ustawienie stołu**: jedna kość, tak jak gra grupa; dwie to skrajny przypadek z podręcznika |
+
+Faza rozwoju, zostawione na później (s. 107): odzyskiwanie Poczytalności przez samopomoc, sprawdzenie Majętności, obniżanie limitów utraty Poczytalności; pola przy wierszach *Dodatkowych umiejętności*; rzuty rozwoju idą tam, gdzie ustawiono rzuty karty, jak każdy inny rzut (samo **Zastosuj zmiany** na Discorda nie idzie, tylko rzuty).
+
+Nie pochodzi z księgi: angielskie nazwy umiejętności, sekcji i etykiet (księga jest polska); to standardowe terminy angielskie. Pola „+1 / −1" przy Ruchu na drukowanej karcie nie są wyjaśnione w rozdziale o tworzeniu postaci i nie są zamodelowane (użyj nadpisania pola `move`).
+
+Znalezione, ale zostawione dla kreatora (wymagają wyborów lub kości): generowanie cech, 3K6 × 5 i 2K6+6 × 5 (s. 38); modyfikatory wieku i testy rozwoju WYK (s. 36, 38); punkty umiejętności zawodowych, WYK × 4 albo WYK × 2 plus jedna lub dwie z cech ZR, S, MOC, WYG × 2, zależnie od zawodu (s. 44–46), oraz punkty zainteresowań, INT × 2 (s. 40); rzadkie umiejętności oznaczone T na s. 61 (na razie *Dodatkowe umiejętności*). Celowo nie zautomatyzowane: próg czasowej niepoczytalności, „1/5 lub więcej aktualnej Poczytalności w ciągu dnia" (s. 172), bo księga nie mówi, jak to zaokrąglać.
+
+## Mag: Wstąpienie: sprawdzone z podręcznikiem
+
+Numery stron to strony polskiego podręcznika *Mag: Wstąpienie* (zgadzają się z numerami stron w PDF-ie). Karta jest ta z s. 296, a kroki tworzenia i tabele są streszczone na s. 138–139 i opisane na s. 86–87.
+
+| Reguła lub fakt | W Erpegowniku | Podręcznik |
+|---|---|---|
+| Atrybuty w skali 1–5, każda postać zaczyna z jedną kropką w każdym | `strength` … `wits` (`min` 1, `max` 5, `base` 1) | s. 86 |
+| Trzy grupy atrybutów: Fizyczne, Społeczne, Umysłowe (Siła, Zręczność, Wytrzymałość; Charyzma, Oddziaływanie, Wygląd; Percepcja, Inteligencja, Spryt) | trzy ramki sekcji *Atrybuty* | s. 86, 296 |
+| 33 zdolności w trzech kolumnach po 11: Talenty, Umiejętności, Wiedza, w skali 0–5 | sekcja *Zdolności* | s. 296; limit 3 kropek na zdolność przy tworzeniu na s. 138 |
+| „Do" to pełna nazwa umiejętności (Droga, podstawa sztuk walki), a „Znajomość" to pełna nazwa Wiedzy o ukrytych grupach | `s_do`, `k_lore` | s. 125, 130 |
+| Dziewięć Sfer: Czas, Duch, Entropia, Korespondencja, Materia, Pierwsza, Siły, Umysł, Życie, w skali 0–5 | sekcja *Sfery* | s. 138, 296 |
+| Sfera nie może być wyższa od Arete; na starcie żadna Sfera powyżej 3 | `arete_margin` (Arete minus najwyższa Sfera; ujemny = któraś Sfera za wysoka) | s. 87 |
+| Arete w skali 1–10, zaczyna od 1 | `arete` | s. 87 |
+| Siła Woli w skali 1–10, zaczyna od 5; kropki to wartość stała, kwadraciki to punkty bieżące | `willpower`, `willpower_points` (punkty bieżące podążają za stałą wartością, dopóki jakichś nie wydasz) | s. 83, 87 |
+| Kwintesencja zaczyna się równa Pozycji Avatar, Paradoks od 0 | `quintessence`, `paradox` | s. 87 |
+| Kwintesencja i Paradoks dzielą jedną linię 20 pól: Kwintesencja od jednego końca, Paradoks od drugiego, i nigdy nie zajmują więcej niż linia | pole `tug` w sekcji *Atuty*; obie liczby pozostają zwykłymi polami | **założenie**: z opisu karty (kółka) od opiekuna, nie ze strony podręcznika; nie pytamy podręcznika, co się dzieje, gdy się spotkają, więc na karcie nie dzieje się nic poza tym, że żadna nie może już rosnąć |
+| Siedem stopni zdrowia z karami: Poobijany 0, Zraniony −1, Lekko ranny −1, Ciężko ranny −2, Zmaltretowany −2, Okaleczony −5, Zmasakrowany (niezdolny do działania; utrata kolejnego poziomu to śmierć) | `hl_1` … `hl_7`, `wound_penalty` (kara najniższego zaznaczonego poziomu) | s. 139 |
+| Każdy mag zaczyna z jednym rekwizytem na Sferę | `foci` | s. 87 |
+| Czternaście Pozycji: Avatar, Biblioteka, Fundacja, Marzenia, Mentor, Poufały, Przeznaczenie, Sanktuarium, Sprzymierzeńcy, Mienie, Tajemniczość, Talizman, Węzeł, Wpływy | `backgrounds` (dowolna nazwa i poziom, na karcie pięć wierszy) | s. 139 |
+| Tabela walki: broń, „ST", obrażenia | `weapons` | s. 296 |
+
+**Rzuty** (Mag):
+
+| Reguła lub fakt | W Erpegowniku | Podręcznik |
+|---|---|---|
+| Jedna k10 za każdą kropkę cech, zwykle Atrybut plus Zdolność; najwyżej dwie Cechy; na kropki Sfer nigdy się nie rzuca | kreator puli (atrybut obowiązkowy, zdolność opcjonalna, bez Sfer) | s. 80 |
+| Stopień Trudności 2–10, standardowo 6; kość równa lub wyższa to sukces; każda 10 jest sukcesem | `rollPool()` | s. 80 |
+| Jeden dodany do Sumy daje jeszcze jedną kość | wybór *Kości +/−* | s. 79 |
+| Każda 1 kasuje jeden sukces; więcej jedynek niż sukcesów to pech; bez jedynek i bez sukcesów to zwykła porażka | `rollPool()` | s. 80 |
+| Stopnie sukcesu: 1 marginalny, 2 przeciętny, 3 pełny, 4 wybitny, 5 fenomenalny | tekst wyniku | s. 80 |
+| Specjalizacja wymaga czterech kropek w cesze; każda 10 wyrzucona na tej cesze jest rzucana ponownie, pierwszy sukces zostaje, aż wypadnie coś innego niż 10 | wybór *Specjalizacja* | s. 88, 120 |
+| Każda 10 na dowolnej kości jest następowana jeszcze jedną kością, i znowu, aż wypadnie coś innego niż 10 („do oporu”) | ustawienie karty *Wybuchające dziesiątki* (zakładka **Ustawienia**, domyślnie wyłączone); serwer bierze je z karty, nie z żądania; dodatkowe kości są oznaczone ↻ w logu | **zasada opcjonalna stołu, nie sprawdzona w podręczniku**: podręcznik daje to tylko specjalizacji (wyżej). Jedynka wśród dodatkowych kości kasuje sukces jak każda inna; zabezpieczenie to 100 dodatkowych kości. Przy włączonej zasadzie specjalizacja nic już nie dodaje. Potrzebna strona, jeśli to z podręcznika |
+
+Na karcie jest też, i nie pochodzi z podręcznika: *kropki tymczasowe* atrybutu (`temp`: czar dodaje kropki na scenę, liczą się jako kości, nie do czterech kropek specjalizacji, a limit 5 to zabezpieczenie; sam czar nie jest odwzorowany, potrzebna strona), *zwykły atrybut* zdolności (`defaultAttribute`, wygoda dla turlacza, dobrana przez autora karty i łatwa do zmiany w `templates/mage/handbook.json`), Pozycje oceniane w kropkach (0–5) z opisem, dowolne *Zalety* i *Wady* (nazwa i opis, ile trzeba), *Wiek* postaci oraz osobną zakładkę *Możliwości Sfer*: dziewięć małych zakładek, po jednej na Sferę, a w każdej okienko na opis (do wklejenia z podręcznika) i okienko na każdą kropkę, którą Sfera ma (tyle okienek, ile wynosi poziom; teksty dla kropek powyżej poziomu zostają zapamiętane i wracają po podniesieniu Sfery).
+
+Założenia: jedynka z ponownego rzutu specjalizacji kasuje sukces jak każda inna (podręcznik tego nie rozstrzyga); specjalizacja przerzuca tylko kości wyspecjalizowanej cechy (s. 88: „na swej wyspecjalizowanej Cesze"); angielskie nazwy stopni to standardowe terminy; limit 30 kości w rzucie to zabezpieczenie, nie reguła. Jeszcze nie zrobione: wydawanie Siły Woli na automatyczny sukces (s. 81), dzielenie puli między akcje, akcje złożone i przeciwstawne (s. 81–82).
+
+Nie pochodzi z podręcznika: angielskie nazwy (podręcznik jest polski), odczytanie „ST" z karty jako *Stopień Trudności* (termin ze s. 83) oraz limit 20 dla Kwintesencji i Paradoksu, który jest liczbą kwadracików policzonych na kółku wydrukowanym na karcie (w znalezionym tekście go nie podano).
+
+Znalezione, zostawione na później: kolejność tworzenia i budżety punktów, 7/5/3 punktów atrybutów, 13/9/5 punktów zdolności, 7 punktów Pozycji, 5 punktów Sfer plus jeden w Sferze Tradycji, 15 punktów wolnych (s. 86–87, 138); tabele kosztów punktów wolnych i doświadczenia (s. 139, krzywy skan: sprawdź je z podręcznikiem w ręku, zanim użyje ich kreator); dziewięć Tradycji z ich Sferami, Esencje i Archetypy (s. 138–139).
+
+## Jak sprawdzono kości
+
+Zanim napisano kod kości, przeprowadzono audyt bota kostkowego grupy (`ganz-graf-dice-roller`). Bierze on liczby z modułu `random` Pythona (Mersenne Twister zasiany przez system operacyjny), nigdy nie zasiewa go ręcznie, a każdą kość robi przez `randint`, który odrzuca losowania faworyzujące małe wyniki zamiast składać je modulo. Puszczono go na milionie rzutów na test: k2 do k1000, sumy dwóch kości, pary kolejnych rzutów, kości eksplodujące, tabela dzikiej magii bez powtórzeń. Każdy test chi-kwadrat przeszedł (27 z 27), a dwanaście świeżych startów dało dwanaście różnych ciągów. Limity liczby kości i rerolli też trzymają. Jedna rzecz nie jest idealna i nie została skopiowana: Mersenne Twister nie jest generatorem kryptograficznym.
+
+Erpegownik używa tej samej metody na mocniejszym źródle: `crypto.getRandomValues` (generator systemu operacyjnego, w przeglądarce i na serwerze), z odrzucaniem losowań ([packages/engine/src/dice.ts](../../packages/engine/src/dice.ts)). Testy ([dice.test.ts](../../packages/engine/test/dice.test.ts)) sprawdzają na prawdziwym generatorze: samo odrzucanie na źródle z zapowiedzianymi wartościami; równomierność k2…k1000; niezależność kolejnych rzutów; rozkład rzutu procentowego oraz szanse 75% i 25%, jakie daje kość premiowa lub karna przy wartości 50; dwumianowy kształt puli i średnią ponownych rzutów specjalizacji. Test kontrolny pokazuje, że ta sama kontrola wykrywa generator składający bajt modulo. Ponieważ testy używają prawdziwej losowości, próg to p > 10⁻⁶ (fałszywy alarm raz na milion przebiegów); odchylenie rzędu ułamka procenta jest daleko poniżej. To kontrola statystyczna, nie certyfikat.

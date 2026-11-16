@@ -367,7 +367,7 @@ export function registerSignupRoutes(r: Router, app: App) {
 }
 
 /** Writes the answer of an .ics export: ASCII file name, no caching (the data can change). */
-export function sendIcs(ctx: Ctx, app: App, sessions: SessionRow[], file = `chronomancer-${sessions[0]?.date ?? 'sessions'}.ics`): void {
+export function sendIcs(ctx: Ctx, app: App, sessions: SessionRow[], file = `erpegownik-${sessions[0]?.date ?? 'sessions'}.ics`): void {
   const host = new URL(app.config.baseUrl).host;
   const body = buildCalendar(
     sessions.map((s) => ({

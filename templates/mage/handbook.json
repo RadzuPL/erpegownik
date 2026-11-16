@@ -1,0 +1,800 @@
+{
+  "id": "mage-handbook",
+  "system": "mage",
+  "variant": "handbook",
+  "version": 2,
+  "roll": "pool",
+  "sections": [
+    {
+      "id": "identity",
+      "tab": "character",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        },
+        {
+          "type": "text",
+          "id": "age"
+        },
+        {
+          "type": "text",
+          "id": "saga"
+        },
+        {
+          "type": "text",
+          "id": "nature"
+        },
+        {
+          "type": "text",
+          "id": "essence"
+        },
+        {
+          "type": "text",
+          "id": "demeanor"
+        },
+        {
+          "type": "text",
+          "id": "tradition"
+        },
+        {
+          "type": "text",
+          "id": "mentor"
+        },
+        {
+          "type": "text",
+          "id": "cabal"
+        }
+      ]
+    },
+    {
+      "id": "attributes",
+      "tab": "character",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "strength",
+          "group": "physical",
+          "min": 1,
+          "max": 5,
+          "base": 1,
+          "pool": "attribute",
+          "temp": true
+        },
+        {
+          "type": "dots",
+          "id": "dexterity",
+          "group": "physical",
+          "min": 1,
+          "max": 5,
+          "base": 1,
+          "pool": "attribute",
+          "temp": true
+        },
+        {
+          "type": "dots",
+          "id": "stamina",
+          "group": "physical",
+          "min": 1,
+          "max": 5,
+          "base": 1,
+          "pool": "attribute",
+          "temp": true
+        },
+        {
+          "type": "dots",
+          "id": "charisma",
+          "group": "social",
+          "min": 1,
+          "max": 5,
+          "base": 1,
+          "pool": "attribute",
+          "temp": true
+        },
+        {
+          "type": "dots",
+          "id": "manipulation",
+          "group": "social",
+          "min": 1,
+          "max": 5,
+          "base": 1,
+          "pool": "attribute",
+          "temp": true
+        },
+        {
+          "type": "dots",
+          "id": "appearance",
+          "group": "social",
+          "min": 1,
+          "max": 5,
+          "base": 1,
+          "pool": "attribute",
+          "temp": true
+        },
+        {
+          "type": "dots",
+          "id": "perception",
+          "group": "mental",
+          "min": 1,
+          "max": 5,
+          "base": 1,
+          "pool": "attribute",
+          "temp": true
+        },
+        {
+          "type": "dots",
+          "id": "intelligence",
+          "group": "mental",
+          "min": 1,
+          "max": 5,
+          "base": 1,
+          "pool": "attribute",
+          "temp": true
+        },
+        {
+          "type": "dots",
+          "id": "wits",
+          "group": "mental",
+          "min": 1,
+          "max": 5,
+          "base": 1,
+          "pool": "attribute",
+          "temp": true
+        }
+      ]
+    },
+    {
+      "id": "abilities",
+      "tab": "character",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "t_brawl",
+          "group": "talents",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "dexterity"
+        },
+        {
+          "type": "dots",
+          "id": "t_streetwise",
+          "group": "talents",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "charisma"
+        },
+        {
+          "type": "dots",
+          "id": "t_alertness",
+          "group": "talents",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "perception"
+        },
+        {
+          "type": "dots",
+          "id": "t_expression",
+          "group": "talents",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "charisma"
+        },
+        {
+          "type": "dots",
+          "id": "t_instruction",
+          "group": "talents",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "charisma"
+        },
+        {
+          "type": "dots",
+          "id": "t_intuition",
+          "group": "talents",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "perception"
+        },
+        {
+          "type": "dots",
+          "id": "t_subterfuge",
+          "group": "talents",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "manipulation"
+        },
+        {
+          "type": "dots",
+          "id": "t_awareness",
+          "group": "talents",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "perception"
+        },
+        {
+          "type": "dots",
+          "id": "t_dodge",
+          "group": "talents",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "dexterity"
+        },
+        {
+          "type": "dots",
+          "id": "t_athletics",
+          "group": "talents",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "dexterity"
+        },
+        {
+          "type": "dots",
+          "id": "t_intimidation",
+          "group": "talents",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "manipulation"
+        },
+        {
+          "type": "dots",
+          "id": "s_leadership",
+          "group": "skills",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "charisma"
+        },
+        {
+          "type": "dots",
+          "id": "s_research",
+          "group": "skills",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "dots",
+          "id": "s_firearms",
+          "group": "skills",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "dexterity"
+        },
+        {
+          "type": "dots",
+          "id": "s_do",
+          "group": "skills",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "dexterity"
+        },
+        {
+          "type": "dots",
+          "id": "s_etiquette",
+          "group": "skills",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "manipulation"
+        },
+        {
+          "type": "dots",
+          "id": "s_stealth",
+          "group": "skills",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "dexterity"
+        },
+        {
+          "type": "dots",
+          "id": "s_meditation",
+          "group": "skills",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "wits"
+        },
+        {
+          "type": "dots",
+          "id": "s_drive",
+          "group": "skills",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "dexterity"
+        },
+        {
+          "type": "dots",
+          "id": "s_survival",
+          "group": "skills",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "wits"
+        },
+        {
+          "type": "dots",
+          "id": "s_technology",
+          "group": "skills",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "dots",
+          "id": "s_melee",
+          "group": "skills",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "dexterity"
+        },
+        {
+          "type": "dots",
+          "id": "k_computer",
+          "group": "knowledges",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "dots",
+          "id": "k_cosmology",
+          "group": "knowledges",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "dots",
+          "id": "k_culture",
+          "group": "knowledges",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "dots",
+          "id": "k_linguistics",
+          "group": "knowledges",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "dots",
+          "id": "k_medicine",
+          "group": "knowledges",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "dots",
+          "id": "k_science",
+          "group": "knowledges",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "dots",
+          "id": "k_occult",
+          "group": "knowledges",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "dots",
+          "id": "k_law",
+          "group": "knowledges",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "dots",
+          "id": "k_investigation",
+          "group": "knowledges",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "perception"
+        },
+        {
+          "type": "dots",
+          "id": "k_enigmas",
+          "group": "knowledges",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "dots",
+          "id": "k_lore",
+          "group": "knowledges",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        }
+      ]
+    },
+    {
+      "id": "merits_flaws",
+      "tab": "character",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "table",
+          "id": "merits",
+          "columns": [
+            {
+              "type": "text",
+              "id": "merit_name"
+            },
+            {
+              "type": "textarea",
+              "id": "merit_text"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "id": "flaws",
+          "columns": [
+            {
+              "type": "text",
+              "id": "flaw_name"
+            },
+            {
+              "type": "textarea",
+              "id": "flaw_text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spheres",
+      "tab": "magic",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "sph_time",
+          "max": 5
+        },
+        {
+          "type": "dots",
+          "id": "sph_spirit",
+          "max": 5
+        },
+        {
+          "type": "dots",
+          "id": "sph_entropy",
+          "max": 5
+        },
+        {
+          "type": "dots",
+          "id": "sph_correspondence",
+          "max": 5
+        },
+        {
+          "type": "dots",
+          "id": "sph_matter",
+          "max": 5
+        },
+        {
+          "type": "dots",
+          "id": "sph_prime",
+          "max": 5
+        },
+        {
+          "type": "dots",
+          "id": "sph_forces",
+          "max": 5
+        },
+        {
+          "type": "dots",
+          "id": "sph_mind",
+          "max": 5
+        },
+        {
+          "type": "dots",
+          "id": "sph_life",
+          "max": 5
+        },
+        {
+          "type": "computed",
+          "id": "arete_margin",
+          "formula": "arete - max(coalesce(sph_time, 0), coalesce(sph_spirit, 0), coalesce(sph_entropy, 0), coalesce(sph_correspondence, 0), coalesce(sph_matter, 0), coalesce(sph_prime, 0), coalesce(sph_forces, 0), coalesce(sph_mind, 0), coalesce(sph_life, 0))"
+        }
+      ]
+    },
+    {
+      "id": "advantages",
+      "tab": "magic",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "arete",
+          "group": "power",
+          "min": 1,
+          "max": 10,
+          "base": 1
+        },
+        {
+          "type": "dots",
+          "id": "willpower",
+          "group": "power",
+          "min": 1,
+          "max": 10,
+          "base": 5
+        },
+        {
+          "type": "dots",
+          "id": "willpower_points",
+          "group": "power",
+          "max": 10,
+          "shape": "box",
+          "formula": "willpower"
+        },
+        {
+          "type": "tug",
+          "id": "quintessence",
+          "other": "paradox",
+          "group": "power",
+          "max": 20
+        },
+        {
+          "type": "number",
+          "id": "experience",
+          "group": "power",
+          "min": 0,
+          "max": 99999
+        },
+        {
+          "type": "table",
+          "id": "backgrounds",
+          "columns": [
+            {
+              "type": "text",
+              "id": "bg_name"
+            },
+            {
+              "type": "dots",
+              "id": "bg_rating",
+              "max": 5
+            },
+            {
+              "type": "textarea",
+              "id": "bg_description"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sphere_abilities",
+      "tab": "sphere_abilities",
+      "layout": "tabs",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "spw_time",
+          "group": "spw_time",
+          "rows": 6
+        },
+        {
+          "type": "levels",
+          "id": "spw_time_levels",
+          "of": "sph_time",
+          "group": "spw_time",
+          "max": 5
+        },
+        {
+          "type": "textarea",
+          "id": "spw_spirit",
+          "group": "spw_spirit",
+          "rows": 6
+        },
+        {
+          "type": "levels",
+          "id": "spw_spirit_levels",
+          "of": "sph_spirit",
+          "group": "spw_spirit",
+          "max": 5
+        },
+        {
+          "type": "textarea",
+          "id": "spw_entropy",
+          "group": "spw_entropy",
+          "rows": 6
+        },
+        {
+          "type": "levels",
+          "id": "spw_entropy_levels",
+          "of": "sph_entropy",
+          "group": "spw_entropy",
+          "max": 5
+        },
+        {
+          "type": "textarea",
+          "id": "spw_correspondence",
+          "group": "spw_correspondence",
+          "rows": 6
+        },
+        {
+          "type": "levels",
+          "id": "spw_correspondence_levels",
+          "of": "sph_correspondence",
+          "group": "spw_correspondence",
+          "max": 5
+        },
+        {
+          "type": "textarea",
+          "id": "spw_matter",
+          "group": "spw_matter",
+          "rows": 6
+        },
+        {
+          "type": "levels",
+          "id": "spw_matter_levels",
+          "of": "sph_matter",
+          "group": "spw_matter",
+          "max": 5
+        },
+        {
+          "type": "textarea",
+          "id": "spw_prime",
+          "group": "spw_prime",
+          "rows": 6
+        },
+        {
+          "type": "levels",
+          "id": "spw_prime_levels",
+          "of": "sph_prime",
+          "group": "spw_prime",
+          "max": 5
+        },
+        {
+          "type": "textarea",
+          "id": "spw_forces",
+          "group": "spw_forces",
+          "rows": 6
+        },
+        {
+          "type": "levels",
+          "id": "spw_forces_levels",
+          "of": "sph_forces",
+          "group": "spw_forces",
+          "max": 5
+        },
+        {
+          "type": "textarea",
+          "id": "spw_mind",
+          "group": "spw_mind",
+          "rows": 6
+        },
+        {
+          "type": "levels",
+          "id": "spw_mind_levels",
+          "of": "sph_mind",
+          "group": "spw_mind",
+          "max": 5
+        },
+        {
+          "type": "textarea",
+          "id": "spw_life",
+          "group": "spw_life",
+          "rows": 6
+        },
+        {
+          "type": "levels",
+          "id": "spw_life_levels",
+          "of": "sph_life",
+          "group": "spw_life",
+          "max": 5
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "tab": "state",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "checkbox",
+          "id": "hl_1",
+          "group": "health"
+        },
+        {
+          "type": "checkbox",
+          "id": "hl_2",
+          "group": "health"
+        },
+        {
+          "type": "checkbox",
+          "id": "hl_3",
+          "group": "health"
+        },
+        {
+          "type": "checkbox",
+          "id": "hl_4",
+          "group": "health"
+        },
+        {
+          "type": "checkbox",
+          "id": "hl_5",
+          "group": "health"
+        },
+        {
+          "type": "checkbox",
+          "id": "hl_6",
+          "group": "health"
+        },
+        {
+          "type": "checkbox",
+          "id": "hl_7",
+          "group": "health"
+        },
+        {
+          "type": "computed",
+          "id": "wound_penalty",
+          "group": "health",
+          "formula": "if(hl_6 || hl_7, -5, if(hl_4 || hl_5, -2, if(hl_2 || hl_3, -1, 0)))"
+        }
+      ]
+    },
+    {
+      "id": "weapons",
+      "tab": "state",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "table",
+          "id": "weapons",
+          "columns": [
+            {
+              "type": "text",
+              "id": "weapon"
+            },
+            {
+              "type": "number",
+              "id": "difficulty"
+            },
+            {
+              "type": "text",
+              "id": "damage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "tab": "notes",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "foci",
+          "rows": 4
+        },
+        {
+          "type": "textarea",
+          "id": "specialties",
+          "rows": 4
+        },
+        {
+          "type": "textarea",
+          "id": "notes",
+          "rows": 8
+        }
+      ]
+    }
+  ]
+}

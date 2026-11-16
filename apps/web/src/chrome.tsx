@@ -183,7 +183,7 @@ export function UserMenu() {
   );
 }
 
-/** Chronomancer 0.7.11 · by Radzu: the name goes to the repository, the number to the releases, the author to his page. */
+/** Erpegownik 0.7.11 · by Radzu: the name goes to the repository, the number to the releases, the author to his page. */
 export function SiteFooter({ version }: { version: string }) {
   const { t } = useI18n();
   const shown = version.replace(/^v/, '');
@@ -191,7 +191,7 @@ export function SiteFooter({ version }: { version: string }) {
   return (
     <footer className="foot muted">
       <a href={REPO} {...ext}>
-        Chronomancer
+        Erpegownik
       </a>
       {shown && (
         <>

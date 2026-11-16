@@ -1,3 +1,4 @@
+import type { Labels, Template } from '@chronomancer/engine';
 import type { Locale } from './i18n';
 
 export class ApiError extends Error {
@@ -53,6 +54,8 @@ export interface User {
   hasPassword: boolean;
   /** Whether other signed-in people can find this account by its name. */
   searchable: boolean;
+  /** Whether the rolls of this account's cards may go to Discord. */
+  discordAllowed: boolean;
 }
 
 export interface AppConfig {
@@ -60,7 +63,10 @@ export interface AppConfig {
   registrationEnabled: boolean;
   mailEnabled: boolean;
   googleEnabled: boolean;
+  /** Sign in with Discord is offered. */
   discordEnabled: boolean;
+  /** The dice bot can post the rolls of a card to a channel. */
+  diceBotEnabled: boolean;
 }
 
 export type SessionStatus = 'planned' | 'played' | 'cancelled';
@@ -241,14 +247,29 @@ export interface AdminUser {
   last_login_at: string | null;
   sessions: number;
   campaigns: number;
+  characters: number;
+  discord_allowed: number;
+}
+
+export interface LoadSnapshot {
+  source: 'cgroup2' | 'cgroup1' | 'process';
+  cpu: number | null;
+  cpuAverage: number | null;
+  cpuPeak: number | null;
+  memoryMb: number;
+  cores: number;
+  history: { cpu: number[]; memoryMb: number[] };
 }
 
 export interface AdminSystem {
   version: string;
   uptimeSec: number;
+  bot: { status: 'off' | 'ready' | 'unauthorized' | 'unavailable'; name?: string; inviteUrl: string | null };
+  load: LoadSnapshot;
   users: number;
   campaigns: number;
   sessions: number;
+  cards: number;
 }
 
 export type SignupStatus = 'confirmed' | 'waiting';
@@ -333,4 +354,54 @@ export interface OpenListItem {
   seatsLeft: number | null;
   own: boolean;
   mine: SignupStatus | null;
+}
+
+// ---------- character sheets ----------
+
+export interface NamedId {
+  id: string;
+  name: string;
+}
+
+export interface DiscordStatus {
+  enabled: boolean;
+  allowed: boolean;
+  bot?: string;
+  inviteUrl?: string;
+  error?: string;
+}
+
+/** A game system that has sheet templates (not the list of systems a user keeps for the diary: that one is `SystemInfo`). */
+export interface CatalogSystem {
+  id: string;
+  name: Record<string, string>;
+  variants: Array<{ id: string; name: Record<string, string>; templateId: string; version: number }>;
+}
+
+export interface CharacterSummary {
+  id: string;
+  name: string;
+  templateId: string;
+  templateVersion: number;
+  createdAt: string;
+  updatedAt: string;
+  /** When the picture of the card was set (it goes into the address of the picture); null when there is none. */
+  avatarVersion: string | null;
+  /** Who sent the card as a copy; '' for a card made here. */
+  receivedFrom: string;
+}
+
+export interface LoadedTemplate {
+  template: Template;
+  labels: Record<Locale, Labels>;
+}
+
+/** A member of a campaign with the card they put in, as the members see it. */
+export interface CampaignCardMember {
+  memberId: number;
+  userId: string;
+  role: 'player' | 'gm';
+  you: boolean;
+  playerName: string;
+  character: { id: string; name: string; templateId: string | null; avatarVersion: string | null; canOpen: boolean } | null;
 }

@@ -1,10 +1,10 @@
-# Chronomancer
+# Erpegownik
 
-**PL:** Aplikacja dla graczy i mistrzów gry RPG: dziennik sesji i kampanii, kalendarz, umawianie terminów z ekipą i statystyki roczne (ile sesji, w jakich systemach, ile kampanii, jak długich). Self-hostowana, jeden kontener (Node 22, TypeScript, React, SQLite). Z rodziny aplikacji Charmancer, Datamancer, Melomancer.
+**PL:** Aplikacja dla graczy i mistrzów gry RPG: dziennik sesji i kampanii, kalendarz, umawianie terminów z ekipą, statystyki roczne oraz karty postaci (Zew Cthulhu 7. ed., Mag: Wstąpienie) z rzutami kośćmi, także na Discordzie. Self-hostowana, jeden kontener (Node 22, TypeScript, React, SQLite). Powstała ze złączenia dwóch aplikacji, Chronomancera (dziennik sesji) i Charmancera (karty postaci). Datamancer i Melomancer to osobne aplikacje.
 
-**EN:** An app for RPG players and game masters: a log of sessions and campaigns, a calendar, scheduling dates with the group and yearly statistics (how many sessions, in which systems, how many campaigns, how long). Self-hosted, one container (Node 22, TypeScript, React, SQLite). Part of the family with Charmancer, Datamancer and Melomancer.
+**EN:** An app for RPG players and game masters: a log of sessions and campaigns, a calendar, scheduling dates with the group, yearly statistics, and character sheets (Call of Cthulhu 7th ed., Mage: The Ascension) with dice rolls, also on Discord. Self-hosted, one container (Node 22, TypeScript, React, SQLite). It was made by merging two apps, Chronomancer (the session diary) and Charmancer (character sheets). Datamancer and Melomancer are separate apps.
 
-Status: stages 1 (log, calendar, statistics), 2 (campaigns with a group) and 3 (open sessions, calendar export, Discord) are built; stage 4 is on the roadmap. The repository is private for now.
+Status: stages 1 to 5 are built (stage 5 = the character sheets brought over from Charmancer). The names of the repository, the image, the container and the domain still say `chronomancer`: they are renamed later, on purpose. The repository is private for now.
 
 ## Features / Funkcje
 
@@ -26,6 +26,11 @@ Status: stages 1 (log, calendar, statistics), 2 (campaigns with a group) and 3 (
 | Invitations to a campaign or a session addressed to a friend, answered under Sign-ups / Zaproszenia do kampanii i sesji adresowane do znajomego, z odpowiedzią w Zapisach | 4 |
 | Download all your data as one JSON file / Pobranie wszystkich swoich danych jednym plikiem JSON | 4 |
 | A list of open sessions for visitors without an account / Lista otwartych sesji dla gości bez konta | 4 |
+| Character sheets for Call of Cthulhu 7th ed. and Mage: The Ascension: automatic calculation, tooltips, autosave, picture, session notes / Karty postaci do Zewu Cthulhu 7. ed. i Maga: Wstąpienie: automatyczne liczenie, podpowiedzi, autozapis, obrazek, notatki z sesji | 5 |
+| Dice on the sheet (test, bonus/penalty dice, push, Luck, development, dice pools), a log of rolls; optionally posted to a Discord channel by the dice bot / Kości na karcie (test, kości bonusowe i kary, pchnięcie, Szczęście, rozwój, pule kości), dziennik rzutów; opcjonalnie wysyłane na kanał Discorda przez bota | 5 |
+| A character in a campaign: the GM reads the sheet (read only), the players see the name and the picture / Postać w kampanii: MG czyta kartę (tylko do odczytu), gracze widzą imię i obrazek | 5 |
+| Export and import of a sheet to a file, print / PDF, send a copy to another account / Eksport i import karty do pliku, druk / PDF, wysłanie kopii na inne konto | 5 |
+| Administrator: all sheets (read only), state of the dice bot, load of the container, who may use Discord / Administrator: wszystkie karty (tylko do odczytu), stan bota, obciążenie kontenera, kto może używać Discorda | 5 |
 
 ## Documentation / Dokumentacja
 
@@ -34,6 +39,10 @@ Status: stages 1 (log, calendar, statistics), 2 (campaigns with a group) and 3 (
 | Założenia / Concept | [docs/pl/concept.md](docs/pl/concept.md) | [docs/en/concept.md](docs/en/concept.md) |
 | Etapy / Roadmap | [docs/pl/roadmap.md](docs/pl/roadmap.md) | [docs/en/roadmap.md](docs/en/roadmap.md) |
 | Model danych / Data model | [docs/pl/data-model.md](docs/pl/data-model.md) | [docs/en/data-model.md](docs/en/data-model.md) |
+| Postacie i kampanie / Characters and campaigns | [docs/pl/characters.md](docs/pl/characters.md) | [docs/en/characters.md](docs/en/characters.md) |
+| Szablony systemów / Templates | [docs/pl/templates.md](docs/pl/templates.md) | [docs/en/templates.md](docs/en/templates.md) |
+| Eksport, import i druk karty / Export, import and print | [docs/pl/export.md](docs/pl/export.md) | [docs/en/export.md](docs/en/export.md) |
+| Reguły z podręczników / Rules checked against the books | [docs/pl/rules.md](docs/pl/rules.md) | [docs/en/rules.md](docs/en/rules.md) |
 | Wdrożenie / Deployment | [docs/pl/deployment.md](docs/pl/deployment.md) | [docs/en/deployment.md](docs/en/deployment.md) |
 | Konfiguracja / Configuration | [docs/pl/configuration.md](docs/pl/configuration.md) | [docs/en/configuration.md](docs/en/configuration.md) |
 | Wydania / Releases | [docs/pl/releases.md](docs/pl/releases.md) | [docs/en/releases.md](docs/en/releases.md) |

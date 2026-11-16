@@ -23,7 +23,7 @@ describe('documentation stays in step with the code', () => {
     used.add('PUID');
     used.add('PGID');
     // These are image defaults, not something a user has to set in the template.
-    for (const internal of ['HOST', 'PORT', 'DATA_DIR', 'WEB_DIR', 'APP_VERSION']) used.delete(internal);
+    for (const internal of ['HOST', 'PORT', 'DATA_DIR', 'WEB_DIR', 'TEMPLATES_DIR', 'APP_VERSION']) used.delete(internal);
     const missing = [...used].filter((name) => !xml.includes(`Target="${name}"`));
     assert.deepEqual(missing, [], 'add these to unraid/chronomancer.xml (and to the command in the deployment docs)');
   });

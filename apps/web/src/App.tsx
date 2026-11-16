@@ -4,14 +4,17 @@ import { NavMenu, SiteFooter, ThemeButton, UserMenu } from './chrome';
 import { I18nProvider, LangSwitch, useI18n } from './i18n';
 import { useCssHeight } from './measure';
 import { Account } from './pages/Account';
+import { AdminCards } from './pages/AdminCards';
 import { AdminSettings } from './pages/AdminSettings';
 import { AdminUsers } from './pages/AdminUsers';
 import { Activate, Forgot, Login, Register, Reset } from './pages/auth';
 import { Calendar } from './pages/Calendar';
 import { CampaignPage } from './pages/CampaignPage';
 import { Campaigns } from './pages/Campaigns';
+import { Characters } from './pages/Characters';
 import { Home } from './pages/Home';
 import { Join } from './pages/Join';
+import { NewCharacter } from './pages/NewCharacter';
 import { Notifications } from './pages/Notifications';
 import { OpenList } from './pages/OpenList';
 import { OpenSession } from './pages/OpenSession';
@@ -25,6 +28,8 @@ import { Friends } from './pages/Friends';
 import { Systems } from './pages/Systems';
 import { NotificationBell } from './social';
 import { Link, match, navigate, pathOf, useLocation } from './router';
+import { PrintCard } from './sheet/print';
+import { Sheet } from './sheet/Sheet';
 import { safeBack } from './ui';
 
 const NEXT_KEY = 'chronomancer.next';
@@ -100,6 +105,7 @@ function Shell() {
     const join = match('/join/:token', path);
     const session = match('/sessions/:id', path);
     const campaign = match('/campaigns/:id', path);
+    const sheet = match('/c/:id', path);
     if (path === '/') page = <Home />;
     else if (path === '/sessions') page = <Sessions />;
     else if (path === '/sessions/new') page = <SessionForm key="new" />;
@@ -108,6 +114,9 @@ function Shell() {
     else if (path === '/campaigns/new') page = <CampaignPage key="new" />;
     else if (campaign) page = <CampaignPage key={campaign['id']} id={campaign['id']!} />;
     else if (join) page = <Join key={join['token']} token={join['token']!} />;
+    else if (path === '/cards') page = <Characters />;
+    else if (path === '/cards/new') page = <NewCharacter />;
+    else if (sheet) page = <Sheet key={sheet['id']} id={sheet['id']!} />;
     else if (path === '/polls') page = <Polls />;
     else if (path === '/polls/new') page = <PollNew />;
     else if (path === '/notifications') page = <Notifications />;
@@ -118,15 +127,20 @@ function Shell() {
     else if (path === '/account') page = <Account />;
     else if (path === '/admin' && user.role === 'admin') page = <AdminUsers />;
     else if (path === '/admin/users' && user.role === 'admin') page = <AdminUsers />;
+    else if (path === '/admin/cards' && user.role === 'admin') page = <AdminCards />;
     else if (path === '/admin/settings' && user.role === 'admin') page = <AdminSettings />;
     else page = <div className="center muted">{t('common.notFound')}</div>;
   }
+
+  // The print version has no menu and no footer: only the sheet
+  const printing = user ? match('/c/:id/print', path) : null;
+  if (printing) return <PrintCard key={printing['id']} id={printing['id']!} />;
 
   return (
     <div className="app">
       <header className="top" ref={topRef}>
         <Link to="/" className="brand">
-          Chronomancer
+          Erpegownik
         </Link>
         {user && (
           <nav className="nav">
@@ -150,6 +164,9 @@ function Shell() {
                 { to: '/calendar', label: t('nav.calendar') },
               ]}
             />
+            <Link to="/cards" className={path === '/cards' || path === '/cards/new' || path.startsWith('/c/') ? 'on' : ''}>
+              {t('nav.cards')}
+            </Link>
             <Link to="/stats" className={path === '/stats' ? 'on' : ''}>
               {t('nav.stats')}
             </Link>
@@ -163,7 +180,7 @@ function Shell() {
           <UserMenu />
         </div>
       </header>
-      <main className="main">{page}</main>
+      <main className={`main${match('/c/:id', path) ? ' main-sheet' : ''}`}>{page}</main>
       <SiteFooter version={config.version} />
     </div>
   );

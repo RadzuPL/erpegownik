@@ -1,0 +1,1149 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  canAct,
+  canPush,
+  canSpendLuck,
+  createRng,
+  describeRoll,
+  levelText,
+  luckOptions,
+  parseDiceExpression,
+  performRoll,
+  pushRoll,
+  spendLuck as spendLuckLocal,
+  RollError,
+  usedKey,
+  type CardEvaluator,
+  type CardSettings,
+  type DevelopmentRollResult,
+  type DotsField,
+  type Labels,
+  type Locale,
+  type LuckLevel,
+  type PercentileRequest,
+  type PercentileResult,
+  type PoolRequest,
+  type TestKind,
+  type RollRequest,
+  type RollResult,
+  type SkillField,
+  type Template,
+  type Val,
+  type Values,
+} from '@chronomancer/engine';
+import { api, ApiError, type DiscordStatus, type NamedId } from '../api';
+import { useI18n, type TKey } from '../i18n';
+
+/** Rolls and settings of one card. Local rolls are made here, in the browser; Discord rolls are made by the server. */
+
+const localRng = createRng();
+const LOG_SIZE = 60;
+
+// ---------------------------------------------------------------------------
+// The log: everything that happened at the table, newest first
+// ---------------------------------------------------------------------------
+
+export interface RollEntry {
+  id: number;
+  at: number;
+  /** A roll... */
+  result?: RollResult;
+  /** ...or a note, such as "development applied". */
+  note?: { title: string; lines: string[] };
+  /** What was asked, so that a local push can roll the same test again. */
+  request?: RollRequest;
+  /** The message reached the Discord channel. */
+  sent?: boolean;
+  /** The message waits in Discord's queue (the channel is busy). */
+  queued?: boolean;
+  /** Why it did not reach Discord, when the card is set to Discord. */
+  notSent?: string;
+  /** A skill that this roll succeeded with and that can be ticked for the development phase (Keeper's Book p. 105). */
+  markId?: string;
+  /** The server's id of a failed roll that can still be pushed or bought up. */
+  rollId?: string;
+  /** The damage of the weapon this attack was made with: after a hit it can be rolled from the log. */
+  damage?: { label: string; expr: string };
+  /** A failure that can still be pushed or bought up (pp. 95-96, 110, 111): what exactly depends on the test, see `canPush` and `canSpendLuck`. */
+  actions?: boolean;
+}
+
+/** What a roll may carry besides the request. */
+export interface RollMeta {
+  /** The skill it was made for: a success can be ticked for development. */
+  markId?: string;
+  /** The attack of a weapon: its damage, to be rolled after a hit. */
+  damage?: { label: string; expr: string };
+}
+
+/** What a click on the name of an attribute or an ability puts in the dice roller of a Mage sheet. */
+export interface PoolPick {
+  /** Changes with every click, so that clicking the same name twice still counts. */
+  n: number;
+  attribute?: string;
+  ability?: string;
+}
+
+export interface RollCtl {
+  settings: CardSettings;
+  /** The last click on a name in the sheet that picks something for the dice roller; null before the first. */
+  pick: PoolPick | null;
+  pickPool(p: Omit<PoolPick, 'n'>): void;
+  log: RollEntry[];
+  busy: boolean;
+  error: string | null;
+  /** Bonus (+) or penalty (-) dice for the next percentile roll; back to 0 after every roll. */
+  dice: number;
+  setDice(n: number): void;
+  roll(req: RollRequest, meta?: RollMeta): Promise<RollResult | undefined>;
+  /** The second and last try of a failed roll (pp. 95-96). */
+  push(entryId: number): Promise<void>;
+  /** Pays Luck to lower a failed roll to a level (p. 110). Gives the price, or nothing when it did not work. */
+  spendLuck(entryId: number, level: LuckLevel): Promise<number | undefined>;
+  /** Rolls the damage of the weapon of an attack that hit (once). */
+  rollDamage(entryId: number): Promise<void>;
+  note(title: string, lines: string[]): void;
+  clear(): void;
+}
+
+/** p. 105: tick a skill after a success, but not after a success that a bonus die helped with. */
+function markable(req: RollRequest, result: RollResult, meta?: RollMeta): string | undefined {
+  if (!meta?.markId || req.kind !== 'percentile' || result.kind !== 'percentile') return undefined;
+  const success = result.level !== 'fail' && result.level !== 'fumble';
+  return success && req.dice <= 0 ? meta.markId : undefined;
+}
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** What the browser kept from an earlier visit is only trusted when it has the shape of an entry. */
+function plausible(e: unknown): e is RollEntry {
+  if (typeof e !== 'object' || e === null) return false;
+  const x = e as Record<string, any>;
+  if (!isNum(x['id']) || !isNum(x['at'])) return false;
+  if (x['note'] !== undefined) return typeof x['note']?.title === 'string' && Array.isArray(x['note']?.lines) && x['note'].lines.every((l: unknown) => typeof l === 'string');
+  const r = x['result'];
+  if (typeof r !== 'object' || r === null || typeof r.label !== 'string') return false;
+  if (r.kind === 'percentile') return isNum(r.roll) && isNum(r.target) && isNum(r.dice) && Array.isArray(r.tens) && typeof r.level === 'string';
+  if (r.kind === 'development') return isNum(r.roll) && isNum(r.value) && isNum(r.after) && typeof r.improved === 'boolean';
+  if (r.kind === 'dice') return Array.isArray(r.terms) && isNum(r.total);
+  if (r.kind === 'pool') return Array.isArray(r.dice) && Array.isArray(r.parts) && isNum(r.difficulty) && isNum(r.successes) && typeof r.outcome === 'string';
+  return false;
+}
+
+const logKey = (characterId: string) => `chronomancer:log:${characterId}`;
+
+function loadLog(characterId: string): RollEntry[] {
+  try {
+    const raw = window.localStorage.getItem(logKey(characterId));
+    const v: unknown = raw ? JSON.parse(raw) : [];
+    // Entries from before the kind of test was kept are tests of skills
+    const fix = (e: RollEntry): RollEntry => {
+      const res = e.result;
+      if (res?.kind === 'percentile' && !res.test) e = { ...e, result: { ...res, test: 'skill' } };
+      const req = e.request;
+      if (req?.kind === 'percentile' && !req.test) e = { ...e, request: { ...req, test: 'skill' } };
+      return e;
+    };
+    return Array.isArray(v) ? v.filter(plausible).map(fix).slice(0, LOG_SIZE) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLog(characterId: string, log: RollEntry[]): void {
+  try {
+    window.localStorage.setItem(logKey(characterId), JSON.stringify(log));
+  } catch {
+    /* storage is full or switched off: the log then lives until the page is reloaded */
+  }
+}
+
+export function useRolls(
+  characterId: string,
+  settings: CardSettings,
+  lang: Locale,
+  errText: (code: string) => string,
+): RollCtl {
+  const [log, setLog] = useState<RollEntry[]>(() => loadLog(characterId));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [dice, setDice] = useState(0);
+  const counter = useRef(log.reduce((m, e) => Math.max(m, e.id), 0));
+  const logRef = useRef(log);
+  logRef.current = log;
+
+  useEffect(() => saveLog(characterId, log), [characterId, log]);
+  // The card was set to fewer bonus and penalty dice than are chosen now
+  useEffect(() => {
+    if (Math.abs(dice) > settings.rules.maxDice) setDice(0);
+  }, [dice, settings.rules.maxDice]);
+
+  const add = useCallback((entry: Omit<RollEntry, 'id' | 'at'>) => {
+    setLog((l) => [{ ...entry, id: ++counter.current, at: Date.now() }, ...l].slice(0, LOG_SIZE));
+  }, []);
+  const patch = useCallback((id: number, change: Partial<RollEntry>) => {
+    setLog((l) => l.map((e) => (e.id === id ? { ...e, ...change } : e)));
+  }, []);
+
+  const viaDiscord = settings.roll.mode === 'discord' && Boolean(settings.roll.channelId);
+
+  /** Runs one thing that rolls, with the busy flag and the error line around it. */
+  const guarded = useCallback(
+    async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
+      setBusy(true);
+      setError(null);
+      try {
+        return await fn();
+      } catch (e) {
+        setError(errText(e instanceof ApiError ? e.code : e instanceof RollError ? e.code : 'default'));
+        return undefined;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [errText],
+  );
+
+  type Answer = { result: RollResult; rollId?: string; posted?: boolean; queued?: boolean; error?: string; cost?: number };
+  const fromAnswer = (a: Answer) => ({ sent: a.posted === true, queued: a.queued, notSent: a.error ? errText(a.error) : undefined });
+
+  const roll = useCallback(
+    (req: RollRequest, meta?: RollMeta) =>
+      guarded(async () => {
+        // No bonus or penalty dice on a Sanity test (Keeper's Book p. 170)
+        if (req.kind === 'percentile' && req.test === 'sanity') req = { ...req, dice: 0 };
+        let entry: Omit<RollEntry, 'id' | 'at'>;
+        if (viaDiscord) {
+          const a = await api<Answer>('POST', `/api/characters/${characterId}/roll`, { request: req, lang });
+          entry = { result: a.result, request: req, ...fromAnswer(a), rollId: a.rollId, actions: canAct(a.result) && a.rollId !== undefined, markId: markable(req, a.result, meta), damage: meta?.damage };
+        } else {
+          const result = performRoll(req, localRng);
+          entry = { result, request: req, sent: false, actions: canAct(result), markId: markable(req, result, meta), damage: meta?.damage };
+        }
+        add(entry);
+        if (req.kind === 'percentile' && req.dice !== 0) setDice(0);
+        return entry.result!;
+      }),
+    [guarded, viaDiscord, characterId, lang, add, errText],
+  );
+
+  const push = useCallback(
+    async (entryId: number) => {
+      const e = logRef.current.find((x) => x.id === entryId);
+      if (!e || !e.actions || e.request?.kind !== 'percentile') return;
+      patch(entryId, { actions: false }); // one try only, whatever happens next
+      await guarded(async () => {
+        const meta: RollMeta = { markId: e.markId };
+        if (viaDiscord && e.rollId) {
+          const a = await api<Answer>('POST', `/api/characters/${characterId}/roll/${e.rollId}/push`, { lang });
+          add({ result: a.result, request: e.request, ...fromAnswer(a), markId: markable(e.request!, a.result, meta), damage: e.damage });
+        } else {
+          const result = pushRoll(e.request as PercentileRequest, localRng);
+          add({ result, request: e.request, sent: false, markId: markable(e.request!, result, meta), damage: e.damage });
+        }
+      });
+    },
+    [guarded, viaDiscord, characterId, lang, add, patch, errText],
+  );
+
+  const spendLuck = useCallback(
+    async (entryId: number, level: LuckLevel) => {
+      const e = logRef.current.find((x) => x.id === entryId);
+      if (!e || !e.actions || e.result?.kind !== 'percentile') return undefined;
+      return guarded(async () => {
+        const meta: RollMeta = { markId: e.markId };
+        let result: RollResult;
+        let cost: number;
+        let extra: Partial<RollEntry> = { sent: false };
+        if (viaDiscord && e.rollId) {
+          const a = await api<Answer>('POST', `/api/characters/${characterId}/roll/${e.rollId}/luck`, { level, lang });
+          result = a.result;
+          cost = a.cost ?? 0;
+          extra = fromAnswer(a);
+        } else {
+          const bought = spendLuckLocal(e.result as PercentileResult, level);
+          if (!bought) throw new RollError('empty_pool'); // cannot happen: the buttons only offer reachable levels
+          result = bought;
+          cost = bought.luck!.spent;
+        }
+        patch(entryId, { actions: false });
+        add({ result, request: e.request, ...extra, markId: markable(e.request!, result, meta), damage: e.damage });
+        return cost;
+      });
+    },
+    [guarded, viaDiscord, characterId, lang, add, patch, errText],
+  );
+
+  const rollDamage = useCallback(
+    async (entryId: number) => {
+      const e = logRef.current.find((x) => x.id === entryId);
+      if (!e?.damage) return;
+      const { label, expr } = e.damage;
+      patch(entryId, { damage: undefined }); // once per hit
+      await roll({ kind: 'dice', label, expr, unit: 'damage' });
+    },
+    [patch, roll],
+  );
+
+  const note = useCallback((title: string, lines: string[]) => add({ note: { title, lines } }), [add]);
+  const clear = useCallback(() => setLog([]), []);
+
+  const [pick, setPick] = useState<PoolPick | null>(null);
+  const pickCounter = useRef(0);
+  const pickPool = useCallback((p: Omit<PoolPick, 'n'>) => setPick({ ...p, n: ++pickCounter.current }), []);
+
+  return { settings, pick, pickPool, log, busy, error, dice, setDice, roll, push, spendLuck, rollDamage, note, clear };
+}
+
+// ---------------------------------------------------------------------------
+// The development phase (Call of Cthulhu, Keeper's Book pp. 105-106)
+// ---------------------------------------------------------------------------
+
+/** What the development phase needs from the sheet; the sheet's own API satisfies it. */
+export interface DevSheet {
+  ev: { value(id: string): Val } | null;
+  values: Values;
+  L(key: string): string;
+  set(id: string, value: unknown): void;
+}
+
+export interface DevCtl {
+  /** Skills ticked "used with success". */
+  marked: SkillField[];
+  /** The tests rolled so far, by skill id. A test is dropped when its skill is no longer ticked or its value was changed. */
+  rolled: Record<string, DevelopmentRollResult>;
+  open: boolean;
+  setOpen(open: boolean): void;
+  /** One test, for one skill: a roll like the others (so it goes to Discord when the card is set to). */
+  rollOne(id: string): Promise<void>;
+  /** Puts the rolled results on the sheet, wipes those ticks, and leaves a note in the log. */
+  apply(): void;
+  busy: boolean;
+}
+
+export function useDevelopment(sheet: DevSheet, skills: SkillField[], rolls: RollCtl): DevCtl {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [rolledRaw, setRolled] = useState<Record<string, DevelopmentRollResult>>({});
+
+  const marked = useMemo(() => skills.filter((f) => f.mark && sheet.values[usedKey(f.id)] === true), [skills, sheet.values]);
+  const rolled = useMemo(() => {
+    const out: Record<string, DevelopmentRollResult> = {};
+    for (const f of marked) {
+      const r = rolledRaw[f.id];
+      if (r && sheet.ev?.value(f.id) === r.value) out[f.id] = r;
+    }
+    return out;
+  }, [marked, rolledRaw, sheet.ev]);
+
+  const rollOne = useCallback(
+    async (id: string) => {
+      const value = sheet.ev?.value(id);
+      if (typeof value !== 'number' || rolledRaw[id]) return;
+      const r = await rolls.roll({ kind: 'development', label: sheet.L(id), value }, {});
+      if (r?.kind === 'development') setRolled((prev) => ({ ...prev, [id]: r }));
+    },
+    [sheet, rolls, rolledRaw],
+  );
+
+  const apply = useCallback(() => {
+    const ids = Object.keys(rolled);
+    if (ids.length === 0) return;
+    const lines: string[] = [];
+    let sanity = 0;
+    for (const id of ids) {
+      const r = rolled[id]!;
+      if (r.improved) {
+        sheet.set(id, r.after);
+        lines.push(t('dev.noteSkill', { skill: r.label, from: r.value, to: r.after }));
+      } else {
+        lines.push(t('dev.noteStays', { skill: r.label, value: r.value }));
+      }
+      sheet.set(usedKey(id), undefined); // p. 106: wipe the ticks of the tests that were made
+      sanity += r.sanity ?? 0;
+    }
+    if (sanity > 0) {
+      const san = sheet.ev?.value('san');
+      const max = sheet.ev?.value('san_max');
+      if (typeof san === 'number') {
+        const to = Math.min(typeof max === 'number' ? max : 99, san + sanity);
+        sheet.set('san', to);
+        lines.push(t('dev.noteSanity', { n: sanity, from: san, to }));
+      } else {
+        lines.push(t('dev.noteSanityManual', { n: sanity }));
+      }
+    }
+    rolls.note(t('dev.applied'), lines);
+    setRolled((prev) => {
+      const next = { ...prev };
+      for (const id of ids) delete next[id];
+      return next;
+    });
+  }, [rolled, sheet, rolls, t]);
+
+  return { marked, rolled, open, setOpen, rollOne, apply, busy: rolls.busy };
+}
+
+// ---------------------------------------------------------------------------
+// The log on the right
+// ---------------------------------------------------------------------------
+
+interface BarProps {
+  template: Template;
+  ev: CardEvaluator;
+  labels: Labels;
+  lang: Locale;
+  rolls: RollCtl;
+  openSettings(): void;
+  /** The ticks "used with success", and how to set one. */
+  values: Values;
+  onMark(skillId: string): void;
+  /** Luck the character has now (null when the field is empty), and how to pay some of it. */
+  luck: number | null;
+  onSpendLuck(cost: number): void;
+  dev: DevCtl | null;
+  /** The picture of the card (address), shown small next to every roll. */
+  avatar?: string | null;
+}
+
+const DICE_CHOICES: Array<[number, string, TKey]> = [
+  [-2, '−2', 'roll.penalty2'],
+  [-1, '−1', 'roll.penalty1'],
+  [0, '0', 'roll.none'],
+  [1, '+1', 'roll.bonus1'],
+  [2, '+2', 'roll.bonus2'],
+];
+
+export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, avatar }: BarProps) {
+  const { t } = useI18n();
+  const target = rolls.settings.roll;
+  const where =
+    target.mode === 'discord' && target.channelId
+      ? t('roll.discord', { server: target.guildName ?? '?', channel: target.channelName ?? '?' })
+      : t('roll.local');
+  // Which entry has its Push or Luck question open
+  const [asking, setAsking] = useState<{ id: number; kind: 'push' | 'luck' } | null>(null);
+  const waiting = dev ? Object.keys(dev.rolled).length : 0;
+
+  async function doPush(id: number) {
+    setAsking(null);
+    await rolls.push(id);
+  }
+  async function doLuck(id: number, level: LuckLevel) {
+    setAsking(null);
+    const cost = await rolls.spendLuck(id, level);
+    if (cost !== undefined) onSpendLuck(cost);
+  }
+
+  return (
+    <section className="rollbar" aria-label={t('roll.title')}>
+      <div className="rollbar-head">
+        <strong>{t('roll.title')}</strong>
+        <button type="button" className="chip" onClick={openSettings} title={t('roll.change')}>
+          {where}
+        </button>
+        {rolls.log.length > 0 && (
+          <button type="button" className="linkish small" onClick={rolls.clear}>
+            {t('roll.clearLog')}
+          </button>
+        )}
+      </div>
+      {template.roll === 'percentile' && (
+        <div className="seg dice-seg" role="group" aria-label={t('roll.dice')}>
+          {DICE_CHOICES.filter(([n]) => Math.abs(n) <= rolls.settings.rules.maxDice).map(([n, text, title]) => (
+            <button key={n} type="button" className={rolls.dice === n ? 'on' : ''} aria-pressed={rolls.dice === n} title={t(title)} onClick={() => rolls.setDice(n)}>
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+      {template.roll === 'percentile' && <DiceRoller rolls={rolls} />}
+      {template.roll === 'pool' && <PoolBuilder template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} />}
+      {rolls.error && (
+        <p className="msg error" role="alert">
+          {rolls.error}
+        </p>
+      )}
+      {rolls.log.length === 0 && waiting === 0 && template.roll === 'percentile' && <p className="muted small">{t('roll.hint')}</p>}
+      <ol className="rolllog" aria-label={t('roll.latest')} aria-live="polite">
+        {waiting > 0 && dev && (
+          <li className="roll pending" data-pending="development">
+            <b className="roll-head">{t('roll.pendingDev', { n: waiting })}</b>
+            <button type="button" className="btn primary sm" onClick={dev.apply}>
+              {t('dev.apply')}
+            </button>
+          </li>
+        )}
+        {rolls.log.map((e, i) => {
+          if (e.note) {
+            return (
+              <li key={e.id} className="roll note">
+                <b className="roll-head">{e.note.title}</b>
+                {e.note.lines.map((l, k) => (
+                  <small key={k} className="roll-detail">
+                    {l}
+                  </small>
+                ))}
+              </li>
+            );
+          }
+          const result = e.result!;
+          const text = describeRoll(result, lang);
+          const isAsking = asking?.id === e.id ? asking.kind : null;
+          const options = result.kind === 'percentile' ? luckOptions(result) : [];
+          return (
+            <li key={e.id} className={`roll tone-${text.tone}${i === 0 && waiting === 0 ? ' latest' : ''}${avatar ? ' has-avatar' : ''}`}>
+              {avatar && <img className="roll-avatar" src={avatar} alt="" />}
+              <span className="roll-label">{result.label}</span>
+              <b className="roll-head">{text.headline}</b>
+              {text.detail && <small className="roll-detail">{text.detail}</small>}
+              {e.sent && <small className="roll-sent">{t('roll.sent')}</small>}
+              {e.queued && <small className="roll-notsent">{t('roll.queued')}</small>}
+              {e.notSent && <small className="roll-notsent">{t('roll.notSent', { why: e.notSent })}</small>}
+              <span className="roll-actions">
+                {e.markId &&
+                  (values[usedKey(e.markId)] === true ? (
+                    <small className="roll-sent">{t('roll.markedUsed')}</small>
+                  ) : (
+                    <button type="button" className="btn sm" onClick={() => onMark(e.markId!)}>
+                      {t('roll.markUsed')}
+                    </button>
+                  ))}
+                {e.damage && result.kind === 'percentile' && result.level !== 'fail' && result.level !== 'fumble' && (
+                  <button type="button" className="btn primary sm" data-damage disabled={rolls.busy} onClick={() => void rolls.rollDamage(e.id)}>
+                    {t('roll.dealDamage')}
+                  </button>
+                )}
+                {e.actions && (
+                  <>
+                    {canPush(result) && (
+                      <button type="button" className="btn sm" disabled={rolls.busy} aria-expanded={isAsking === 'push'} onClick={() => setAsking(isAsking === 'push' ? null : { id: e.id, kind: 'push' })}>
+                        {t('roll.push')}
+                      </button>
+                    )}
+                    {rolls.settings.rules.spendLuck && canSpendLuck(result) && (
+                      <button type="button" className="btn sm" disabled={rolls.busy} aria-expanded={isAsking === 'luck'} onClick={() => setAsking(isAsking === 'luck' ? null : { id: e.id, kind: 'luck' })}>
+                        {t('roll.luck')}
+                      </button>
+                    )}
+                  </>
+                )}
+              </span>
+              {isAsking === 'push' && (
+                <div className="roll-ask" role="group" aria-label={t('roll.pushTitle')}>
+                  <p className="small">
+                    <b>{t('roll.pushTitle')}.</b> {t('roll.pushText')}
+                  </p>
+                  <span className="roll-actions">
+                    <button type="button" className="btn primary sm" disabled={rolls.busy} onClick={() => void doPush(e.id)}>
+                      {t('roll.pushGo')}
+                    </button>
+                    <button type="button" className="btn ghost sm" onClick={() => setAsking(null)}>
+                      {t('common.cancel')}
+                    </button>
+                  </span>
+                </div>
+              )}
+              {isAsking === 'luck' && (
+                <div className="roll-ask" role="group" aria-label={t('roll.luck')}>
+                  <p className="small">{luck === null ? t('roll.luckNoValue') : t('roll.luckText', { luck })}</p>
+                  <span className="roll-actions">
+                    {options.map((o) => (
+                      <button key={o.level} type="button" className="btn sm" data-luck={o.level} disabled={rolls.busy || luck === null || o.cost > luck} onClick={() => void doLuck(e.id, o.level)}>
+                        {t('roll.luckOption', { level: levelText(o.level, lang), to: o.threshold, cost: o.cost })}
+                      </button>
+                    ))}
+                    <button type="button" className="btn ghost sm" onClick={() => setAsking(null)}>
+                      {t('common.cancel')}
+                    </button>
+                  </span>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+
+type PoolField = DotsField & { pool: 'attribute' | 'ability' };
+
+function PoolBuilder({ template, ev, labels, lang, rolls }: Pick<BarProps, 'template' | 'ev' | 'labels' | 'lang' | 'rolls'>) {
+  const { t } = useI18n();
+  const L = (id: string) => labels[id] ?? id;
+
+  const fields = useMemo(
+    () =>
+      template.sections
+        .flatMap((s) => s.fields)
+        .filter((f): f is PoolField => f.type === 'dots' && f.pool !== undefined),
+    [template],
+  );
+  const attributes = fields.filter((f) => f.pool === 'attribute');
+  const abilities = useMemo(
+    () => fields.filter((f) => f.pool === 'ability').sort((a, b) => (labels[a.id] ?? a.id).localeCompare(labels[b.id] ?? b.id, lang)),
+    [fields, labels, lang],
+  );
+
+  const [attr, setAttr] = useState(attributes[0]?.id ?? '');
+  const [ability, setAbility] = useState('');
+  const [difficulty, setDifficulty] = useState(6);
+  const [modifier, setModifier] = useState(0);
+  const [specialty, setSpecialty] = useState<'' | 'attribute' | 'ability'>('');
+  const form = useRef<HTMLFormElement>(null);
+
+  // A click on the name of an attribute or an ability in the sheet picks it here (an ability brings its usual attribute)
+  useEffect(() => {
+    const p = rolls.pick;
+    if (!p) return;
+    if (p.attribute && attributes.some((f) => f.id === p.attribute)) setAttr(p.attribute);
+    if (p.ability && abilities.some((f) => f.id === p.ability)) setAbility(p.ability);
+    form.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // only a new click counts, not a change of the lists
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rolls.pick?.n]);
+
+  /** The rating of a trait: what the specialty rule looks at. */
+  const dots = (id: string): number => {
+    const v = ev.value(id);
+    return typeof v === 'number' ? v : 0;
+  };
+  /** What counts as dice: the rating and the temporary dots a spell added for the scene. */
+  const dice = (id: string): number => ev.effectiveDots(id);
+  const temp = (id: string): number => ev.tempDots(id);
+  const shown = (id: string): string => (temp(id) > 0 ? `${dots(id)}+${temp(id)}` : String(dots(id)));
+  const attrDice = attr ? dice(attr) : 0;
+  const abilityDice = ability ? dice(ability) : 0;
+  // A specialty needs four dots in the trait (Mage handbook pp. 88, 120); if the trait dropped below, forget the choice.
+  // Temporary dots are left out of that count: the handbook is not asked about them.
+  const attrDots = attr ? dots(attr) : 0;
+  const abilityDots = ability ? dots(ability) : 0;
+  const spec = (specialty === 'attribute' && attrDots >= 4) || (specialty === 'ability' && abilityDots >= 4) ? specialty : '';
+  const size = attrDice + abilityDice + modifier;
+
+  function submit() {
+    if (!attr) return;
+    const named = (id: string) => (temp(id) > 0 ? `${L(id)} (+${temp(id)})` : L(id));
+    const parts: PoolRequest['parts'] = [{ label: named(attr), dots: attrDice, specialty: spec === 'attribute' ? true : undefined }];
+    if (ability) parts.push({ label: L(ability), dots: abilityDice, specialty: spec === 'ability' ? true : undefined });
+    void rolls.roll({
+      kind: 'pool',
+      label: parts.map((p) => p.label).join(' + '),
+      parts,
+      modifier,
+      difficulty,
+      ...(rolls.settings.rules.explodeTens ? { explode: true } : {}),
+    });
+  }
+
+  return (
+    <form
+      className="pool"
+      ref={form}
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <label>
+        <span>{t('roll.attribute')}</span>
+        <select name="pool-attribute" value={attr} onChange={(e) => setAttr(e.target.value)}>
+          {attributes.map((f) => (
+            <option key={f.id} value={f.id}>
+              {L(f.id)} ({shown(f.id)})
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>{t('roll.ability')}</span>
+        <select name="pool-ability" value={ability} onChange={(e) => setAbility(e.target.value)}>
+          <option value="">—</option>
+          {abilities.map((f) => (
+            <option key={f.id} value={f.id}>
+              {L(f.id)} ({dots(f.id)})
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>{t('roll.difficulty')}</span>
+        <select name="pool-difficulty" value={difficulty} onChange={(e) => setDifficulty(Number(e.target.value))}>
+          {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>{t('roll.modifier')}</span>
+        <select name="pool-modifier" value={modifier} onChange={(e) => setModifier(Number(e.target.value))}>
+          {Array.from({ length: 11 }, (_, i) => i - 5).map((n) => (
+            <option key={n} value={n}>
+              {n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0'}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>{t('roll.specialty')}</span>
+        <select name="pool-specialty" value={spec} onChange={(e) => setSpecialty(e.target.value as '' | 'attribute' | 'ability')}>
+          <option value="">{t('roll.specialty.none')}</option>
+          <option value="attribute" disabled={attrDots < 4}>
+            {attr ? L(attr) : t('roll.attribute')}
+            {attrDots < 4 ? ` (${t('roll.specialty.need4')})` : ''}
+          </option>
+          {ability && (
+            <option value="ability" disabled={abilityDots < 4}>
+              {L(ability)}
+              {abilityDots < 4 ? ` (${t('roll.specialty.need4')})` : ''}
+            </option>
+          )}
+        </select>
+      </label>
+      <button type="submit" className="btn primary" disabled={rolls.busy || size < 1}>
+        {t('roll.roll')} ({Math.max(size, 0)})
+      </button>
+    </form>
+  );
+}
+
+/** The small die next to a characteristic or a skill. */
+
+/** The small die next to a characteristic, a skill, Luck, Sanity or the attack of a weapon. */
+export function RollButton({
+  label,
+  target,
+  rolls,
+  markId,
+  test = 'skill',
+  malfunction,
+  damage,
+}: {
+  label: string;
+  target: unknown;
+  rolls: RollCtl;
+  markId?: string;
+  test?: TestKind;
+  malfunction?: number;
+  damage?: { label: string; expr: string };
+}) {
+  const { t } = useI18n();
+  const ok = typeof target === 'number' && Number.isFinite(target);
+  const title = ok ? t('roll.rollFor', { name: label, target: String(target) }) : label;
+  return (
+    <button
+      type="button"
+      className="rollbtn"
+      title={title}
+      aria-label={title}
+      disabled={!ok || rolls.busy}
+      onClick={() =>
+        ok &&
+        void rolls.roll(
+          { kind: 'percentile', label, target: target as number, dice: test === 'sanity' ? 0 : rolls.dice, test, ...(malfunction !== undefined ? { malfunction } : {}) },
+          { markId, damage },
+        )
+      }
+    >
+      🎲
+    </button>
+  );
+}
+
+/** Rolls the dice written in a text, e.g. the damage of a weapon. Disabled (with the reason) when the text is not dice. */
+export function DiceButton({ label, expr, rolls, why, unit }: { label: string; expr: string | undefined; rolls: RollCtl; why: string; unit?: 'damage' }) {
+  const { t } = useI18n();
+  let valid = false;
+  if (expr) {
+    try {
+      parseDiceExpression(expr);
+      valid = true;
+    } catch {
+      valid = false;
+    }
+  }
+  const title = valid ? t('roll.rollDice', { name: label, expr: expr! }) : why;
+  return (
+    <button type="button" className="rollbtn" title={title} aria-label={title} disabled={!valid || rolls.busy} onClick={() => valid && void rolls.roll({ kind: 'dice', label, expr: expr!, ...(unit ? { unit } : {}) })}>
+      🎲
+    </button>
+  );
+}
+
+/** Free dice at the top of the log: any expression, and the usual dice at one click. */
+function DiceRoller({ rolls }: { rolls: RollCtl }) {
+  const { t } = useI18n();
+  const [expr, setExpr] = useState('');
+  const letter = t('roll.diceLetter');
+  const go = (text: string) => {
+    if (text.trim()) void rolls.roll({ kind: 'dice', label: text.trim().toUpperCase(), expr: text });
+  };
+  return (
+    <details className="diceroller">
+      <summary>{t('roll.freeDice')}</summary>
+      <form
+        className="diceroller-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          go(expr);
+        }}
+      >
+        <input type="text" name="dice-expression" value={expr} maxLength={120} placeholder={`1${letter}6+2`} aria-label={t('roll.freeDice')} onChange={(e) => setExpr(e.target.value)} />
+        <button type="submit" className="btn sm" disabled={rolls.busy || expr.trim() === ''}>
+          {t('roll.rollIt')}
+        </button>
+      </form>
+      <span className="diceroller-quick">
+        {[3, 4, 6, 8, 10, 20, 100].map((n) => (
+          <button key={n} type="button" className="die-quick" disabled={rolls.busy} onClick={() => go(`1${letter}${n}`)}>
+            {letter}
+            {n}
+          </button>
+        ))}
+      </span>
+    </details>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The development phase panel (above the skills)
+// ---------------------------------------------------------------------------
+
+export function DevelopmentPanel({ dev, sheet, lang }: { dev: DevCtl; sheet: DevSheet; lang: Locale }) {
+  const { t } = useI18n();
+  const rolled = Object.keys(dev.rolled).length;
+  return (
+    <section className="dev" aria-labelledby="dev-title">
+      <div className="dev-head">
+        <button type="button" id="dev-title" className="btn primary sm" aria-expanded={dev.open} onClick={() => dev.setOpen(!dev.open)}>
+          {t('dev.title')}
+        </button>
+        <span className="muted small">{t('dev.marked', { n: dev.marked.length })}</span>
+      </div>
+      {dev.open && (
+        <div className="dev-body">
+          {dev.marked.length === 0 ? (
+            <p className="muted small">{t('dev.none')}</p>
+          ) : (
+            <>
+              <p className="muted small">{t('dev.hint')}</p>
+              <table className="dev-table">
+                <thead>
+                  <tr>
+                    <th>{t('dev.skill')}</th>
+                    <th className="num">{t('dev.value')}</th>
+                    <th>{t('dev.result')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dev.marked.map((f) => {
+                    const r = dev.rolled[f.id];
+                    const value = sheet.ev?.value(f.id);
+                    const text = r ? describeRoll(r, lang) : null;
+                    return (
+                      <tr key={f.id} data-dev={f.id} className={r?.improved ? 'grows' : ''}>
+                        <td>{sheet.L(f.id)}</td>
+                        <td className="num">{typeof value === 'number' ? value : '–'}</td>
+                        <td>
+                          {text ? (
+                            <>
+                              {text.headline}
+                              {text.detail && <small className="roll-detail"> {text.detail}</small>}
+                            </>
+                          ) : (
+                            <button type="button" className="btn sm" disabled={dev.busy || typeof value !== 'number'} onClick={() => void dev.rollOne(f.id)}>
+                              {t('dev.rollOne')}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <div className="dev-actions">
+                <button type="button" className="btn primary sm" disabled={rolled === 0} onClick={dev.apply}>
+                  {t('dev.applyN', { n: rolled })}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+
+// ---------------------------------------------------------------------------
+// Settings of the card
+// ---------------------------------------------------------------------------
+
+export function CardSettingsPanel({
+  characterId,
+  settings,
+  onSaved,
+  luckRule,
+  poolRules = false,
+}: {
+  characterId: string;
+  settings: CardSettings;
+  onSaved(s: CardSettings): void;
+  /** The sheet has Luck and percentile tests: the optional rule about spending Luck is offered. */
+  luckRule: boolean;
+  /** The sheet rolls pools of d10: the optional rule about exploding tens is offered. */
+  poolRules?: boolean;
+}) {
+  const { t, err, lang } = useI18n();
+  const [status, setStatus] = useState<DiscordStatus | null>(null);
+  const [mode, setMode] = useState(settings.roll.mode);
+  const [guild, setGuild] = useState(settings.roll.guildId ?? '');
+  const [channel, setChannel] = useState(settings.roll.channelId ?? '');
+  const [guilds, setGuilds] = useState<NamedId[] | null>(null);
+  const [channels, setChannels] = useState<NamedId[] | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const fail = (e: unknown) => setMessage({ ok: false, text: err(e instanceof ApiError ? e.code : 'default') });
+  const usable = status?.enabled && status.allowed && !status.error;
+
+  useEffect(() => {
+    let alive = true;
+    api<DiscordStatus>('GET', '/api/discord').then(
+      (s) => alive && setStatus(s),
+      (e) => alive && fail(e),
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const loadGuilds = useCallback(async (refresh = false) => {
+    try {
+      const r = await api<{ guilds: NamedId[] }>('GET', `/api/discord/guilds${refresh ? '?refresh=1' : ''}`);
+      setGuilds(r.guilds);
+    } catch (e) {
+      setGuilds([]);
+      fail(e);
+    }
+  }, []);
+
+  const loadChannels = useCallback(async (guildId: string, refresh = false) => {
+    try {
+      const r = await api<{ channels: NamedId[] }>('GET', `/api/discord/guilds/${guildId}/channels${refresh ? '?refresh=1' : ''}`);
+      setChannels(r.channels);
+    } catch (e) {
+      setChannels([]);
+      fail(e);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (mode === 'discord' && usable && guilds === null) void loadGuilds();
+  }, [mode, usable, guilds, loadGuilds]);
+
+  useEffect(() => {
+    if (mode === 'discord' && usable && guild) void loadChannels(guild);
+    else setChannels(null);
+  }, [mode, usable, guild, loadChannels]);
+
+  async function save(next: { mode: 'local' | 'discord'; guild: string; channel: string }) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const roll = next.guild && next.channel ? { mode: next.mode, guildId: next.guild, channelId: next.channel } : { mode: next.mode };
+      const r = await api<{ settings: CardSettings }>('PUT', `/api/characters/${characterId}/settings`, { settings: { roll, rules: settings.rules } });
+      onSaved(r.settings);
+      setMessage({ ok: true, text: t('settings.saved') });
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveRules(rules: CardSettings['rules']) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const r = await api<{ settings: CardSettings }>('PUT', `/api/characters/${characterId}/settings`, { settings: { roll: settings.roll, rules } });
+      onSaved(r.settings);
+      setMessage({ ok: true, text: t('settings.saved') });
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function chooseMode(m: 'local' | 'discord') {
+    setMode(m);
+    // Discord needs a target; until one is chosen nothing is saved and the card keeps rolling locally.
+    if (m === 'local' || (guild && channel)) void save({ mode: m, guild, channel });
+  }
+
+  async function sendTest() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await api('POST', `/api/characters/${characterId}/discord-test`, { lang });
+      setMessage({ ok: true, text: t('settings.testSent') });
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const saved = settings.roll.mode === 'discord' && settings.roll.channelId === channel && mode === 'discord';
+
+  return (
+    <section className="sec sec-settings" aria-labelledby="settings-title">
+      <h2 id="settings-title">{t('settings.title')}</h2>
+      <fieldset className="settings-group">
+        <legend>{t('settings.rolls')}</legend>
+        <label className="radio">
+          <input type="radio" name="roll-mode" checked={mode === 'local'} onChange={() => chooseMode('local')} />
+          <span>{t('settings.mode.local')}</span>
+        </label>
+        <label className="radio">
+          <input type="radio" name="roll-mode" checked={mode === 'discord'} onChange={() => chooseMode('discord')} />
+          <span>{t('settings.mode.discord')}</span>
+        </label>
+
+        {mode === 'discord' && status && !status.enabled && <p className="msg warn">{t('settings.noBot')}</p>}
+        {mode === 'discord' && status?.enabled && !status.allowed && <p className="msg warn">{t('settings.notAllowed')}</p>}
+        {mode === 'discord' && status?.error && <p className="msg error">{err(status.error)}</p>}
+
+        {mode === 'discord' && usable && (
+          <div className="target">
+            <label>
+              <span>{t('settings.server')}</span>
+              <select
+                name="discord-guild"
+                value={guilds?.some((g) => g.id === guild) ? guild : ''}
+                disabled={busy || guilds === null}
+                onChange={(e) => {
+                  setGuild(e.target.value);
+                  setChannel('');
+                }}
+              >
+                <option value="">{t('settings.pick')}</option>
+                {(guilds ?? []).map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>{t('settings.channel')}</span>
+              <select
+                name="discord-channel"
+                value={channels?.some((c) => c.id === channel) ? channel : ''}
+                disabled={busy || !guild || channels === null}
+                onChange={(e) => {
+                  setChannel(e.target.value);
+                  if (e.target.value) void save({ mode: 'discord', guild, channel: e.target.value });
+                }}
+              >
+                <option value="">{t('settings.pick')}</option>
+                {(channels ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    #{c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="btn sm"
+              disabled={busy}
+              onClick={() => {
+                void loadGuilds(true);
+                if (guild) void loadChannels(guild, true);
+              }}
+            >
+              {t('settings.refresh')}
+            </button>
+            <button type="button" className="btn sm" disabled={busy || !saved} onClick={() => void sendTest()}>
+              {t('settings.test')}
+            </button>
+          </div>
+        )}
+        {mode === 'discord' && usable && guilds && guilds.length === 0 && <p className="muted small">{t('settings.noServers')}</p>}
+        {mode === 'discord' && usable && guild && channels && channels.length === 0 && <p className="muted small">{t('settings.noChannels')}</p>}
+        {mode === 'discord' && usable && status?.inviteUrl && (
+          <p className="small">
+            <a href={status.inviteUrl} target="_blank" rel="noopener noreferrer">
+              {t('settings.invite')}
+            </a>
+            <span className="muted"> · {t('settings.inviteHint')}</span>
+          </p>
+        )}
+        {message && (
+          <p className={`msg ${message.ok ? 'ok' : 'error'}`} role={message.ok ? 'status' : 'alert'}>
+            {message.text}
+          </p>
+        )}
+      </fieldset>
+
+      {luckRule && (
+        <fieldset className="settings-group">
+          <legend>{t('settings.rules')}</legend>
+          <label className="radio">
+            <input
+              type="checkbox"
+              name="rule-spend-luck"
+              checked={settings.rules.spendLuck}
+              disabled={busy}
+              onChange={(e) => void saveRules({ ...settings.rules, spendLuck: e.target.checked })}
+            />
+            <span>
+              {t('settings.rule.luck')}
+              <small className="muted block">{t('settings.rule.luckHint')}</small>
+            </span>
+          </label>
+          <label className="select-row">
+            <span>
+              {t('settings.rule.maxDice')}
+              <small className="muted block">{t('settings.rule.maxDiceHint')}</small>
+            </span>
+            <select
+              name="rule-max-dice"
+              value={settings.rules.maxDice}
+              disabled={busy}
+              onChange={(e) => void saveRules({ ...settings.rules, maxDice: e.target.value === '2' ? 2 : 1 })}
+            >
+              <option value="1">1</option>
+              <option value="2">2</option>
+            </select>
+          </label>
+        </fieldset>
+      )}
+      {poolRules && (
+        <fieldset className="settings-group">
+          <legend>{t('settings.rules')}</legend>
+          <label className="radio">
+            <input
+              type="checkbox"
+              name="rule-explode-tens"
+              checked={settings.rules.explodeTens}
+              disabled={busy}
+              onChange={(e) => void saveRules({ ...settings.rules, explodeTens: e.target.checked })}
+            />
+            <span>
+              {t('settings.rule.explode')}
+              <small className="muted block">{t('settings.rule.explodeHint')}</small>
+            </span>
+          </label>
+        </fieldset>
+      )}
+      <p className="muted small">{t('avatar.hint')}</p>
+    </section>
+  );
+}

@@ -1,0 +1,125 @@
+# Systemy i szablony kart
+
+🇬🇧 [English version](../en/templates.md)
+
+System gry to **dane**, nie kod: folder w [templates/](../../templates) ze strukturą w JSON i osobnym plikiem etykiet na każdy język. Serwer wczytuje i waliduje wszystko przy starcie i odmawia uruchomienia z uszkodzonym szablonem. Te same pliki używa przeglądarka, więc karta liczy się tak samo w edytorze i na serwerze.
+
+```
+templates/
+  coc7/                     <- jeden folder na system, nazwany jak id systemu
+    system.json             <- nazwa systemu i jego wersje kart
+    modern.json             <- struktura jednej karty (pola, formuły)
+    modern.pl.json          <- etykiety po polsku
+    modern.en.json          <- etykiety po angielsku
+```
+
+## system.json
+
+```json
+{
+  "id": "coc7",
+  "name": { "pl": "Zew Cthulhu 7. edycja", "en": "Call of Cthulhu 7th Edition" },
+  "variants": [
+    { "id": "modern", "file": "modern", "name": { "pl": "Karta badacza – współczesna", "en": "Investigator sheet – modern" } }
+  ]
+}
+```
+
+Ekran *Nowa postać* pokazuje systemy, a po wyborze systemu jego `variants` (wersje karty). `file` to nazwa pliku bez `.json`.
+
+## Struktura karty (modern.json)
+
+Najwyższy poziom: `id` (unikalne, np. `coc7-modern`), `system`, `variant`, `version` (liczba całkowita, patrz *Wersje*), `rules` (opcjonalny moduł reguł, patrz niżej) i `sections`.
+
+**Sekcja** ma `id`, `layout` (`grid` domyślnie, `stack` dla długich pól tekstowych, `skills` dla dwukolumnowej listy umiejętności posortowanej alfabetycznie w bieżącym języku), `fields` i opcjonalny `tab`. Karta pokazuje jedną zakładkę naraz: sekcje o tym samym `tab` są razem na jednej zakładce (każda zachowuje swój nagłówek), a sekcja bez `tab` jest osobną zakładką. Zakładki idą w kolejności pierwszej sekcji. Otwarta zakładka jest w adresie (`#<id zakładki>`), więc po odświeżeniu strony karta wraca do niej.
+
+Typy pól (każde pole ma `id` w `lower_snake_case`, unikalne w karcie, i może mieć `group`: kolejne pola z tą samą grupą rysowane są w jednej ramce):
+
+| `type` | Co dostaje użytkownik | Dodatkowe właściwości |
+|---|---|---|
+| `text` | jednowierszowe pole | |
+| `textarea` | pole wielowierszowe | `rows` |
+| `checkbox` | pole wyboru | |
+| `number` | pole liczbowe | `min`, `max`, `base`, `formula`, `thresholds`, `roll`, `test` |
+| `skill` | wiersz: nazwa, baza, wartość, ½, ⅕ | `base` (liczba) lub `formula`, `roll`, `test`, `mark`, `named` |
+| `dots` | klikalne kropki (lub kwadraciki) | `max` (domyślnie 5), `min` (domyślnie 0), `base`, `formula`, `shape` (`dot` albo `box`), `pool`, `defaultAttribute`, `temp` |
+| `tug` | jedna linia pól dzielona przez dwie liczby | `other` (id drugiej liczby), `max` (domyślnie 20) |
+| `levels` | okienko tekstowe na każdą kropkę innego pola `dots` | `of` (to pole), `max` |
+| `computed` | wyliczona wartość tylko do odczytu | `formula` (wymagana), `format` (`dice` pokazuje D jako K po polsku), `thresholds`, `roll`, `test` |
+| `table` | edytowalne wiersze | `columns`, `fixedRows`, `rolls` |
+
+Pola `number` i `skill` podlegają jednej regule: **wartość wpisana przez użytkownika, a gdy jej nie ma `formula`, a gdy jej nie ma `base`, a gdy i tego nie ma puste.** Wartość wyliczona jest widoczna jako podpowiedź w kolorze akcentu; wpisanie własnej liczby to nadpisanie, a przycisk **↺** wraca do wartości wyliczonej. Zapisywane jest tylko to, co wpisał użytkownik, nigdy wartość pochodna, więc zmiana formuły naprawia wszystkie istniejące karty.
+
+`thresholds: true` pokazuje ½ i ⅕ wartości (zaokrąglone w dół). Umiejętności pokazują je zawsze.
+
+Pole `dots` podlega tej samej regule co `number` (wartość wpisana, a gdy jej nie ma formuła, a gdy jej nie ma baza): wartość domyślna jest rysowana kolorem akcentu, kliknięcie ostatniej zapełnionej kropki cofa o jedną, a `min` to najniższa wartość, jaką da się kliknąć (atrybuty w Magu nie schodzą poniżej 1).
+
+**Pomoce puli w `dots`.** `defaultAttribute` przy zdolności (`pool: "ability"`) wskazuje atrybut, który zwykle do niej pasuje: kliknięcie nazwy zdolności na karcie ustawia w turlaczu oba (gracz może tam zmienić atrybut). To wygoda karty, nie reguła podręcznika, a test sprawdza, że wskazuje atrybut puli. `temp: true` przy atrybucie pozwala dodać kropki tymczasowe na scenę (czar dający dodatkowe kropki): są zapisane pod `<id>_temp` (0–5, więc żadne inne pole nie może mieć takiego id), liczą się jako kości w puli (turlacz pokazuje *Inteligencja (3+2)*), nie liczą się do czterech kropek potrzebnych specjalizacji, a przycisk *Koniec sceny* je zeruje.
+
+**Dwie liczby na jednej linii (`tug`).** Pole `tug` rysuje `max` pól: liczba z jego własnego `id` wypełnia je od lewej, liczba z `other` od prawej (Mag: Kwintesencja i Paradoks), a razem nigdy nie zajmują więcej niż linia. Obie są zapisane jako zwykłe liczby pod własnymi id i dla formuł są zwykłymi polami; obie potrzebują etykiety `.desc`. Zapis, który dałby im więcej niż linia, obcina drugą do tego, co zostało, zamiast zostać odrzucony.
+
+**Tekst dla każdej kropki (`levels`) i małe zakładki (`layout: "tabs"`).** Pole `levels` pokazuje tyle okienek tekstowych, ile kropek ma teraz śledzone pole `dots` (`of`) (Mag: co daje każda kropka Sfery), a nad nimi sam poziom do zmiany; teksty są zapisane jako lista pod własnym `id`, a tekst dla kropki powyżej bieżącego poziomu jest zachowany, tylko niepokazywany. Sekcja z `"layout": "tabs"` robi z każdej `group` małą zakładkę (każde jej pole musi ją mieć; zakładka nazywa się etykietą `group.<id>` i pokazuje poziom, gdy ma pole `levels`): dziewięć Sfer to jedna taka sekcja, a każda grupa to okienko opisu i pole `levels`. Wydruk pomija grupę, która nie ma ani kropki, ani tekstu.
+
+**Umiejętności z nazwą.** `skill` z `"named": true` dostaje obok nazwy małe pole tekstowe na to, czego dotyczy (*Język Obcy*: jaki język). Tekst jest zapisany w wartościach pod `<id umiejętności>_name` (więc żadne inne pole nie może mieć takiego id), ma najwyżej 60 znaków i wchodzi do nazwy rzutu (*Język Obcy (angielski)*). Na karcie Zewu Cthulhu: oba języki, Nauka, Sztuka/Rzemiosło, Pilotowanie i Sztuka Przetrwania.
+
+**Zaznaczenia do rozwoju.** `skill` z `"mark": true` dostaje pole wyboru („użyta z sukcesem", do fazy rozwoju). Zaznaczenie zapisuje się w wartościach pod `<id umiejętności>_used` (zapisywane jest tylko ustawione), więc żadne inne pole nie może mieć takiego id. W Zewie Cthulhu mają je wszystkie umiejętności poza Mitami Cthulhu i Majętnością (Księga Strażnika, s. 106). Karta z zaznaczeniami dostaje panel *Faza rozwoju* nad listą umiejętności.
+
+**Rzuty.** Na najwyższym poziomie szablon może mieć `"roll": "percentile"` albo `"roll": "pool"`. Przy `percentile` (Zew Cthulhu) każde pole `number` lub `skill` z `"roll": true` dostaje przycisk 🎲, który rzuca 1K100 przeciw wartości pola. Przy `pool` (Mag) pola `dots` z `"pool": "attribute"` lub `"pool": "ability"` oferuje kreator puli nad kartą. `test` mówi, czym jest rzut, bo podręcznik pozwala na co innego po porażce: `skill` (domyślnie: umiejętność lub cecha, można forsować i obniżać Szczęściem), `combat` (atak albo unik: tylko Szczęście), `luck` i `sanity` (ani jedno, ani drugie; test Poczytalności nie ma też kości premiowych ani karnych). Pola `computed` też mogą mieć `roll` (Unik). **Tabela** z `"rolls": { "name": "weapon", "attack": "normal", "damage": "damage", "malfunction": "malfunction" }` dostaje w każdym wierszu przycisk ataku przy kolumnie liczbowej i przycisk obrażeń przy kolumnie tekstowej: tekst jest czytany jako kości (`1K3 + MO`, `2K6+2`; D lub K; plus i minus), `MO` albo `DB` zastępuje pole `damage_bonus` karty, a numer usterki jest brany z jego kolumny, gdy jest liczbą. Test zawodzi, gdy flagi nie zgadzają się z `roll` szablonu albo kolumny wskazane w `rolls` mają zły typ. Każda karta ma też ostatnią zakładkę **Ustawienia**, która nie należy do szablonu: trzyma ustawienia tej jednej karty (dokąd idą jej rzuty, później zasady opcjonalne i domowe). Zapisują się w osobnej kolumnie, obok wartości, nigdy w nich.
+
+Kolejne pola z tą samą `group` są rysowane w jednej ramce; jeśli plik etykiet ma wpis `group.<id grupy>`, staje się on tytułem ramki („Fizyczne", „Talenty"...).
+
+**Tabela** ma `columns` typu `text`, `number`, `select`, `choice`, `dots` (oceniane w kropkach, `max` domyślnie 5), `textarea` (dłuższy tekst, który stoi pod swoim wierszem, na całą szerokość tabeli) lub `computed` (z `formula`). Kolumna `choice` wybiera jeden z kilku rodzajów, `options`, których etykiety to `<tabela>.<kolumna>.<opcja>`; tabela z `"rowIds": true` daje każdemu wierszowi własny id (zapisany jako `_id`), a tabela z `"skills": {"prefix", "name", "base", "value", "combat"}` to tabela dodatkowych umiejętności: każdy wiersz ma 🎲, nazywa się *Rodzaj (Nazwa)* (*Walka Wręcz (Bicz)*), a wiersze rodzajów z listy `combat` i te bez rodzaju można wskazać jako umiejętność broni kolumną `select` z `"plus": "<ta tabela>"` (zapisane jako `<tabela>:<id wiersza>`; usunięta umiejętność nie daje wartości). Kolumna `select` ma `options`, listę id pól `number` lub `skill`; wiersz zapisuje wybrane id, a wybory są pokazane z etykietami tych pól. Kolumna `number` z `"from": "<kolumna select>"` bierze wartość z pola wybranego w tej kolumnie tego samego wiersza, chyba że wpiszesz liczbę (tabela broni: umiejętność wybrana w *Umiejętność* daje *Norm.*, a z nią *Wym.* i *Ekstr.*). W formule kolumny sama nazwa odnosi się najpierw do innej kolumny tego samego wiersza, potem do pola karty. `fixedRows` to wiersze, które ma każda karta i których nikt nie edytuje, np. „Nieuzbrojony": `{ "id": "unarmed", "cells": { "weapon": { "textKey": "weapon_unarmed" }, "normal": { "formula": "sk_brawl" } } }`. `textKey` to klucz etykiety, więc tekst podąża za językiem.
+
+## Formuły
+
+Mały, bezpieczny język (bez JavaScriptu, nic nie da się wykonać):
+
+- liczby, `+ - * / %`, nawiasy, porównania `< <= > >= == !=`, `&&`, `||`, `!`;
+- nazwy pól (a w tabeli także kolumn);
+- funkcje `floor`, `ceil`, `round`, `abs`, `min`, `max`, `coalesce(a, b, ...)` (pierwsza niepusta wartość) i `if(warunek, wtedy, inaczej)`;
+- **puste pole daje pusty wynik**, więc wartości pochodne są puste, dopóki nie uzupełnisz danych; tam, gdzie „puste" ma liczyć się jak zero, użyj `coalesce(x, 0)`. Dzielenie przez zero też daje pusty wynik.
+
+Przykłady z karty Zewu Cthulhu:
+
+```
+floor((con + siz) / 10)          punkty wytrzymałości
+99 - coalesce(sk_mythos, 0)      maksymalna poczytalność
+floor(dex / 2)                   unik
+floor(coalesce(value, base) / 2) połowa własnej umiejętności
+```
+
+## Moduły reguł
+
+To, co nie mieści się w jednowierszowej formule, trafia do kodu. `"rules": "coc7"` udostępnia te funkcje (źródło: [packages/engine/src/rules/coc7.ts](../../packages/engine/src/rules/coc7.ts)):
+
+| Funkcja | Wynik |
+|---|---|
+| `build(x)` | Krzepa dla S+BC |
+| `damage_bonus(x)` | Modyfikator obrażeń dla S+BC, np. `+1D4` |
+| `move(str, dex, siz, age)` | Ruch z karą za wiek (nigdy poniżej −5 z księgi) |
+| `cr_spending(cr, era)`, `cr_cash(cr, era)`, `cr_assets(cr, era)` | Poziom wydatków, gotówka i dobytek dla Majętności, z Tabeli II (`era` to `"modern"` albo `"classic"`) |
+
+Nowy system z własnymi tabelami dodaje moduł obok i rejestruje go w `rules/index.ts`.
+
+## Etykiety
+
+`modern.pl.json` i `modern.en.json` to płaskie słowniki: `"<id pola>": "tekst"`, `"section.<id sekcji>": "tytuł"`, `"tab.<id zakładki>": "nazwa zakładki"` (wymagane dla każdego użytego `tab`; sekcja bez `tab` bierze tytuł z `section.`), `"<id tabeli>.<id kolumny>": "nagłówek"`, każdy `textKey` użyty w stałym wierszu oraz opcjonalnie `"<id pola>.full": "Siła"` (pełna nazwa skróconej cechy: karta i log pokazują *Siła (S)*, a samą pełną nazwę, gdy to to samo słowo). Do dymków: `"<id pola>.desc"` mówi jednym zdaniem, czym jest pole, a `"<id pola>.how"` mówi, jak liczona jest wartość automatyczna (podaj stronę, gdy ma ją podręcznik); bez `.how` pole z formułą pokazuje formułę z nazwami pól, a umiejętność z `base` pokazuje wartość bazową. Dymek dodaje liczby, które karta ma teraz (*KON 60 · BC 65 → 12*). Pisz to własnymi słowami: repozytorium nie kopiuje niczego z podręczników. Test zawodzi, gdy brakuje etykiety w którymś języku, gdy pole `number`, `skill`, `dots` lub `computed` nie ma `.desc` albo gdy pole automatyczne nie ma `.how`.
+
+## Sprawdzenia, które robią się same
+
+Przy starcie serwera i w `npm test`: id są unikalne, każda formuła się parsuje, każda nazwa i funkcja użyta w formule istnieje, żadne pola nie odwołują się do siebie w kółko, a każda etykieta istnieje po polsku i po angielsku. Błąd zatrzymuje start z komunikatem wskazującym winowajcę.
+
+## Dodawanie systemu
+
+1. Utwórz `templates/<id systemu>/system.json`, `<karta>.json`, `<karta>.pl.json`, `<karta>.en.json`.
+2. Uruchom `npm test` i popraw to, co zgłosi.
+3. Jeśli system potrzebuje tabeli lub reguły, której formuła nie wyrazi, dodaj moduł reguł.
+4. Zbuduj obraz od nowa. Istniejące karty innych systemów pozostają nietknięte.
+
+## Wersje
+
+Każda karta pamięta `version` szablonu, z którym była ostatnio zapisana. Gdy zmieniasz szablon tak, że **zmieniasz nazwę lub usuwasz** id pola, podnieś `version` i zaplanuj, jak mają przejść stare dane; dodanie pól, zmiana etykiet i zmiana formuł nie wymagają niczego.
+
+## Źródło karty Zewu Cthulhu
+
+Lista pól wzoruje się na społecznościowej *Karcie Badacza – współczesnej* autorstwa Krzysztofa „graywulfa" Stępnia. Nazwy umiejętności i wartości bazowe są takie, jak na niej wydrukowano (sprawdzone z Księgą Strażnika); Jeździectwo dodano, bo księga podaje je jako umiejętność standardową, a drukowana karta je pomija. To, co sprawdzono z Księgą Strażnika, razem z numerami stron, jest w [regułach](rules.md) w części *Reguły sprawdzone z Księgą Strażnika*.

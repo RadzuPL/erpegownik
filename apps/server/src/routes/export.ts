@@ -17,7 +17,7 @@ export function registerExportRoutes(r: Router, app: App) {
     limit(app, `export-data:${user.id}`, 10, HOUR);
     const body = JSON.stringify(buildUserExport(app, user), null, 2);
     ctx.bytes(200, Buffer.from(body, 'utf8'), 'application/json; charset=utf-8', {
-      'Content-Disposition': `attachment; filename="chronomancer-data-${new Date().toISOString().slice(0, 10)}.json"`,
+      'Content-Disposition': `attachment; filename="erpegownik-data-${new Date().toISOString().slice(0, 10)}.json"`,
       'Cache-Control': 'no-store',
     });
   });
@@ -45,6 +45,6 @@ export function registerExportRoutes(r: Router, app: App) {
       from,
       ...(to ? [to] : []),
     );
-    sendIcs(ctx, app, rows, 'chronomancer-plan.ics');
+    sendIcs(ctx, app, rows, 'erpegownik-plan.ics');
   });
 }

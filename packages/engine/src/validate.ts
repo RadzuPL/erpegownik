@@ -1,0 +1,157 @@
+import { CardEvaluator } from './compute';
+import { builtins, collectNames, ExprError, parseExpr } from './expr';
+import { getRuleFunctions, hasRules } from './rules';
+import type { Template } from './schema';
+
+/** Static checks of a template. Returns a list of problems (empty = OK). */
+export function validateTemplate(t: Template): string[] {
+  const errors: string[] = [];
+  const fieldIds = new Set<string>();
+  const columnIds = new Set<string>();
+
+  if (t.rules && !hasRules(t.rules)) errors.push(`Unknown rules module "${t.rules}"`);
+
+  for (const s of t.sections) {
+    for (const f of s.fields) {
+      if (fieldIds.has(f.id)) errors.push(`Duplicate field id "${f.id}"`);
+      fieldIds.add(f.id);
+      if (f.type === 'tug') {
+        if (f.other === f.id || fieldIds.has(f.other)) errors.push(`Duplicate field id "${f.other}"`);
+        fieldIds.add(f.other);
+      }
+    }
+  }
+  for (const s of t.sections) {
+    for (const f of s.fields) {
+      if (f.type !== 'table') continue;
+      for (const c of f.columns) {
+        if (fieldIds.has(c.id)) errors.push(`Column "${f.id}.${c.id}" collides with a field id`);
+        if (columnIds.has(c.id)) errors.push(`Duplicate column id "${c.id}"`);
+        columnIds.add(c.id);
+      }
+    }
+  }
+
+  const flat0 = t.sections.flatMap((s) => s.fields);
+  for (const s of t.sections) {
+    if (s.layout === 'tabs' && s.fields.some((f) => !f.group)) errors.push(`Section "${s.id}": every field of a tabs layout needs a group`);
+  }
+  for (const f of flat0) {
+    if (f.type === 'skill' && f.mark && fieldIds.has(`${f.id}_used`)) errors.push(`Field "${f.id}_used" collides with the tick of "${f.id}"`);
+    if (f.type === 'skill' && f.named && fieldIds.has(`${f.id}_name`)) errors.push(`Field "${f.id}_name" collides with the name of "${f.id}"`);
+    if (f.type === 'dots' && f.temp && fieldIds.has(`${f.id}_temp`)) errors.push(`Field "${f.id}_temp" collides with the temporary dots of "${f.id}"`);
+    if (f.type === 'dots' && f.defaultAttribute) {
+      const target = flat0.find((x) => x.id === f.defaultAttribute);
+      if (!f.pool) errors.push(`Field "${f.id}": defaultAttribute needs pool`);
+      else if (target?.type !== 'dots' || target.pool !== 'attribute') errors.push(`Field "${f.id}": defaultAttribute "${f.defaultAttribute}" is not an attribute of the pool`);
+    }
+    if (f.type === 'dots' && f.temp && f.pool !== 'attribute') errors.push(`Field "${f.id}": temp is only for attributes of the pool`);
+    if (f.type === 'levels') {
+      const target = flat0.find((x) => x.id === f.of);
+      if (target?.type !== 'dots') errors.push(`Field "${f.id}": of "${f.of}" is not a dots field`);
+      else if (f.max < (target.max ?? 5)) errors.push(`Field "${f.id}": max ${f.max} is lower than the ${target.max ?? 5} dots of "${f.of}"`);
+    }
+    if (f.type === 'table') {
+      if (f.skills) {
+        const col = (id: string) => f.columns.find((c) => c.id === id);
+        const prefix = col(f.skills.prefix);
+        if (prefix?.type !== 'choice') errors.push(`Table "${f.id}": skills.prefix must be a choice column`);
+        if (col(f.skills.name)?.type !== 'text') errors.push(`Table "${f.id}": skills.name must be a text column`);
+        if (col(f.skills.base)?.type !== 'number') errors.push(`Table "${f.id}": skills.base must be a number column`);
+        if (col(f.skills.value)?.type !== 'number') errors.push(`Table "${f.id}": skills.value must be a number column`);
+        for (const k of f.skills.combat) if (prefix?.type === 'choice' && !prefix.options.includes(k)) errors.push(`Table "${f.id}": skills.combat "${k}" is not an option of the prefix`);
+        if (!f.rowIds) errors.push(`Table "${f.id}": a table with skills needs rowIds`);
+      }
+      for (const c of f.columns) {
+        if (c.type === 'select' && c.plus) {
+          const t = flat0.find((x) => x.id === c.plus);
+          if (!t || t.type !== 'table' || !t.skills) errors.push(`Column "${f.id}.${c.id}": plus "${c.plus}" is not a table with skills`);
+        }
+        if (c.type === 'select') {
+          for (const o of c.options) {
+            const target = flat0.find((x) => x.id === o);
+            if (!target || !(target.type === 'number' || target.type === 'skill')) errors.push(`Column "${f.id}.${c.id}": "${o}" is not a number or skill field`);
+          }
+        }
+        if (c.type === 'number' && c.from && f.columns.find((x) => x.id === c.from)?.type !== 'select') errors.push(`Column "${f.id}.${c.id}": from "${c.from}" is not a select column`);
+      }
+    }
+  }
+
+  const flat = t.sections.flatMap((s) => s.fields);
+  const rollable = flat.filter((f) => (f.type === 'number' || f.type === 'skill' || f.type === 'computed') && f.roll);
+  for (const f of flat) {
+    if (f.type !== 'table' || !f.rolls) continue;
+    const col = (id: string) => f.columns.find((c) => c.id === id);
+    if (col(f.rolls.name)?.type !== 'text') errors.push(`Table "${f.id}": rolls.name must be a text column`);
+    if (col(f.rolls.attack)?.type !== 'number') errors.push(`Table "${f.id}": rolls.attack must be a number column`);
+    if (col(f.rolls.damage)?.type !== 'text') errors.push(`Table "${f.id}": rolls.damage must be a text column`);
+    if (f.rolls.malfunction && col(f.rolls.malfunction)?.type !== 'text') errors.push(`Table "${f.id}": rolls.malfunction must be a text column`);
+  }
+  const pools = flat.filter((f) => f.type === 'dots' && f.pool);
+  if (t.roll === 'percentile' && rollable.length === 0) errors.push('roll "percentile" but no field has roll: true');
+  if (t.roll !== 'percentile' && rollable.length > 0) errors.push('Fields have roll: true but the template roll is not "percentile"');
+  if (t.roll === 'pool') {
+    for (const kind of ['attribute', 'ability'] as const) {
+      if (!pools.some((f) => f.type === 'dots' && f.pool === kind)) errors.push(`roll "pool" but no dots field has pool: "${kind}"`);
+    }
+  }
+  if (t.roll !== 'pool' && pools.length > 0) errors.push('Fields have pool set but the template roll is not "pool"');
+
+  const known = new Set<string>(Object.keys(builtins));
+  known.add('if');
+  if (t.rules && hasRules(t.rules)) Object.keys(getRuleFunctions(t.rules)).forEach((n) => known.add(n));
+
+  const check = (src: string, scope: Set<string>, where: string) => {
+    try {
+      const { ids, fns } = collectNames(parseExpr(src));
+      for (const id of ids) if (!scope.has(id)) errors.push(`${where}: unknown identifier "${id}"`);
+      for (const fn of fns) if (!known.has(fn)) errors.push(`${where}: unknown function "${fn}"`);
+    } catch (e) {
+      errors.push(`${where}: ${(e as Error).message}`);
+    }
+  };
+
+  for (const s of t.sections) {
+    for (const f of s.fields) {
+      if (f.type === 'number' || f.type === 'skill' || f.type === 'dots' || f.type === 'computed') {
+        if (f.formula) check(f.formula, fieldIds, `Field "${f.id}"`);
+      }
+      if (f.type === 'table') {
+        const rowScope = new Set([...fieldIds, ...f.columns.map((c) => c.id)]);
+        for (const c of f.columns) {
+          if ((c.type === 'computed' || c.type === 'number') && c.formula) {
+            check(c.formula, rowScope, `Column "${f.id}.${c.id}"`);
+          }
+        }
+        for (const r of f.fixedRows ?? []) {
+          for (const [col, cell] of Object.entries(r.cells)) {
+            if (!f.columns.some((c) => c.id === col)) errors.push(`Fixed row "${f.id}.${r.id}": unknown column "${col}"`);
+            if (cell.formula) check(cell.formula, rowScope, `Fixed row "${f.id}.${r.id}.${col}"`);
+          }
+        }
+      }
+    }
+  }
+
+  if (errors.length === 0) {
+    try {
+      const ev = new CardEvaluator(t, {});
+      for (const id of fieldIds) {
+        ev.value(id);
+        ev.defaultValue(id);
+      }
+      for (const s of t.sections) {
+        for (const f of s.fields) {
+          if (f.type !== 'table') continue;
+          ev.row(f.id, {});
+          for (const r of f.fixedRows ?? []) ev.row(f.id, { fixedId: r.id });
+        }
+      }
+    } catch (e) {
+      errors.push(e instanceof ExprError ? e.message : `Evaluation failed: ${(e as Error).message}`);
+    }
+  }
+
+  return errors;
+}

@@ -1,0 +1,125 @@
+# Systems and sheet templates
+
+🇵🇱 [Wersja polska](../pl/templates.md)
+
+A game system is **data**, not code: a folder in [templates/](../../templates) with a JSON structure and one label file per language. The server loads and validates everything at start and refuses to run with a broken template. The same files are used by the browser, so a card is calculated identically in the editor and on the server.
+
+```
+templates/
+  coc7/                     <- one folder per system, named like the system id
+    system.json             <- name of the system and its sheet versions
+    modern.json             <- structure of one sheet (fields, formulas)
+    modern.pl.json          <- Polish labels
+    modern.en.json          <- English labels
+```
+
+## system.json
+
+```json
+{
+  "id": "coc7",
+  "name": { "pl": "Zew Cthulhu 7. edycja", "en": "Call of Cthulhu 7th Edition" },
+  "variants": [
+    { "id": "modern", "file": "modern", "name": { "pl": "Karta badacza – współczesna", "en": "Investigator sheet – modern" } }
+  ]
+}
+```
+
+The *New character* screen offers the systems and, after one is chosen, its `variants` (sheet versions). `file` is the file name without `.json`.
+
+## Sheet structure (modern.json)
+
+Top level: `id` (unique, e.g. `coc7-modern`), `system`, `variant`, `version` (whole number, see *Versions*), `rules` (optional rule module, see below) and `sections`.
+
+A **section** has an `id`, a `layout` (`grid` is the default, `stack` for long text boxes, `skills` for the two-column skill list sorted alphabetically in the current language), `fields` and an optional `tab`. The sheet shows one tab at a time: sections that share a `tab` id are shown together on that tab (each keeps its own heading), and a section without `tab` is a tab of its own. Tabs appear in the order of their first section. The open tab is kept in the address (`#<tab id>`), so a reload returns to it.
+
+Field types (every field has an `id` in `lower_snake_case`, unique in the sheet, and may have a `group`: consecutive fields with the same group are drawn in one box):
+
+| `type` | What the user gets | Extra properties |
+|---|---|---|
+| `text` | one-line input | |
+| `textarea` | multi-line input | `rows` |
+| `checkbox` | tick box | |
+| `number` | number input | `min`, `max`, `base`, `formula`, `thresholds`, `roll`, `test` |
+| `skill` | row: name, base, value, ½, ⅕ | `base` (number) or `formula`, `roll`, `test`, `mark`, `named` |
+| `dots` | clickable dots (or boxes) | `max` (default 5), `min` (default 0), `base`, `formula`, `shape` (`dot` or `box`), `pool`, `defaultAttribute`, `temp` |
+| `tug` | one line of boxes shared by two numbers | `other` (the id of the second number), `max` (default 20) |
+| `levels` | a text box for every dot of another `dots` field | `of` (that field), `max` |
+| `computed` | read-only calculated value | `formula` (required), `format` (`dice` shows D as K in Polish), `thresholds`, `roll`, `test` |
+| `table` | editable rows | `columns`, `fixedRows`, `rolls` |
+
+`number` and `skill` fields follow one rule: **the value the user typed, otherwise the `formula`, otherwise the `base`, otherwise empty.** The calculated value is shown as the placeholder in the accent colour; typing over it is an override and a **↺** button returns to the calculated value. Only what the user typed is stored, never a derived value, so changing a formula fixes every existing sheet.
+
+`thresholds: true` shows ½ and ⅕ of the value (rounded down). Skills always show them.
+
+A `dots` field follows the same rule as `number` (typed value, else formula, else base): the default is drawn in the accent colour, a click on the last filled dot takes one back, and `min` is the lowest value a click can reach (attributes in Mage never go below 1).
+
+**Pool helpers on `dots`.** `defaultAttribute` on an ability (`pool: "ability"`) names the attribute that usually goes with it: a click on the name of the ability, on the sheet, picks both in the dice roller (the player can change the attribute there). It is a convenience of the sheet, not a rule of the book, and the test checks that it names an attribute of the pool. `temp: true` on an attribute lets the player add temporary dots for a scene (a spell that gives extra dots): they are stored under `<id>_temp` (0–5, so no other field may have that id), count as dice in the pool (the roller shows *Intelligence (3+2)*), are not counted for the four dots a specialty needs, and a button *End of the scene* clears them.
+
+**Two numbers on one line (`tug`).** A `tug` field draws `max` boxes: the number of its own `id` fills them from the left, the number of `other` from the right (Mage: Quintessence and Paradox), and together they never take more than the line. Both are stored as ordinary numbers under their own ids and are ordinary fields as far as formulas are concerned; both need a `.desc` label. A save that would give them more than the line cuts the second to what is left, rather than being refused.
+
+**Text for every dot (`levels`) and small tabs (`layout: "tabs"`).** A `levels` field shows as many text boxes as the `dots` field it follows (`of`) has dots now (Mage: what each dot of a Sphere allows), with the rating itself to change above them; the texts are stored as a list under its own `id`, and a text above the current rating is kept, only not shown. A section with `"layout": "tabs"` makes a small tab of every `group` (every field of it needs one; the tab is called by the label `group.<id>` and shows the rating when it has a `levels` field): the nine Spheres are one such section, each group a description box and a `levels` field. The print leaves out a group that has no dot and no text.
+
+**Named skills.** A `skill` with `"named": true` gets a small text box next to its name for what it is about (*Language (Other)*: which language). The text is stored in the values under `<skill id>_name` (so no other field may have that id), at most 60 characters, and goes into the name of the roll (*Language (Other) (English)*). On the Call of Cthulhu sheet: both languages, Science, Art/Craft, Pilot and Survival.
+
+**Development ticks.** A `skill` with `"mark": true` gets a tick box ("used with success", for the development phase). The tick is stored in the values under `<skill id>_used` (only a set tick is stored), so no other field may have that id. In Call of Cthulhu every skill has it except Cthulhu Mythos and Credit Rating (Keeper's Book p. 106). A sheet with ticks gets the *Development phase* panel above its skill list.
+
+**Rolls.** The top level of a template may have `"roll": "percentile"` or `"roll": "pool"`. With `percentile` (Call of Cthulhu), every `number` or `skill` field with `"roll": true` gets a 🎲 button that rolls 1D100 against the field's value. With `pool` (Mage), `dots` fields with `"pool": "attribute"` or `"pool": "ability"` are offered by the pool builder above the sheet. `test` says what the roll is, because the book allows different things after a failure: `skill` (the default: a skill or a characteristic, can be pushed and bought up with Luck), `combat` (an attack or a dodge: Luck only), `luck` and `sanity` (neither; a Sanity test also takes no bonus or penalty dice). `computed` fields can have `roll` too (Dodge). A **table** with `"rolls": { "name": "weapon", "attack": "normal", "damage": "damage", "malfunction": "malfunction" }` gets, in every row, an attack button next to the number column and a damage button next to the text column: the text is read as dice (`1K3 + MO`, `2K6+2`; D or K; plus and minus), `MO` or `DB` is replaced by the `damage_bonus` field of the sheet, and the malfunction number is taken from its column when it is a number. A test fails when the flags and the template's `roll` do not match, or the columns named in `rolls` are of the wrong type. Every sheet also gets a last tab, **Settings**, which is not part of the template: it holds the settings of that one card (where its rolls go, later optional rules and house rules). They are stored in their own column, next to the values and never inside them.
+
+Fields with the same `group` that follow each other are drawn in one box; if the label file has a `group.<group id>` entry it becomes the title of that box ("Physical", "Talents"...).
+
+A **table** has `columns` of type `text`, `number`, `select`, `choice`, `dots` (rated in dots, `max` default 5), `textarea` (a longer text that sits under its row, as wide as the table) or `computed` (with a `formula`). A `choice` column picks one of a few kinds, `options`, whose labels are `<table>.<column>.<option>`; a table with `"rowIds": true` gives every row an id of its own (stored as `_id`), and one with `"skills": {"prefix", "name", "base", "value", "combat"}` is a table of extra skills: every row gets a 🎲, is called *Kind (Name)* (*Fighting (Whip)*), and the rows of the kinds listed in `combat`, and those with no kind, can be picked as the skill of a weapon by a `select` column with `"plus": "<that table>"` (stored as `<table>:<row id>`; a skill that was deleted gives no value). A `select` column has `options`, a list of ids of `number` or `skill` fields; the row stores the id that was picked, and the choices are shown with the labels of those fields. A `number` column with `"from": "<select column>"` takes its value from the field picked in that column of the same row, unless a number is typed over it (the weapons table: the skill picked in *Skill* gives *Regular*, and with it *Hard* and *Extreme*). Inside a column formula a bare name refers first to another column of the same row, then to a field of the sheet. `fixedRows` are rows every sheet has and nobody can edit, for example "Unarmed": `{ "id": "unarmed", "cells": { "weapon": { "textKey": "weapon_unarmed" }, "normal": { "formula": "sk_brawl" } } }`. A `textKey` is a label key, so the text follows the language.
+
+## Formulas
+
+A small safe language (no JavaScript, nothing can be executed):
+
+- numbers, `+ - * / %`, brackets, comparisons `< <= > >= == !=`, `&&`, `||`, `!`;
+- names of fields (and of columns inside a table);
+- functions `floor`, `ceil`, `round`, `abs`, `min`, `max`, `coalesce(a, b, ...)` (first non-empty value) and `if(condition, then, else)`;
+- **an empty field makes the result empty**, so derived values stay blank until their inputs are filled in; use `coalesce(x, 0)` where "empty" should count as zero. Dividing by zero also gives empty.
+
+Examples from the Call of Cthulhu sheet:
+
+```
+floor((con + siz) / 10)          hit points
+99 - coalesce(sk_mythos, 0)      maximum sanity
+floor(dex / 2)                   dodge
+floor(coalesce(value, base) / 2) half of a custom skill
+```
+
+## Rule modules
+
+What does not fit in a one-line formula goes to code. `"rules": "coc7"` makes these functions available (source: [packages/engine/src/rules/coc7.ts](../../packages/engine/src/rules/coc7.ts)):
+
+| Function | Result |
+|---|---|
+| `build(x)` | Build for STR+SIZ |
+| `damage_bonus(x)` | Damage bonus for STR+SIZ, e.g. `+1D4` |
+| `move(str, dex, siz, age)` | Movement rate including the age penalty (never below the book's −5) |
+| `cr_spending(cr, era)`, `cr_cash(cr, era)`, `cr_assets(cr, era)` | Spending level, cash and assets for a Credit Rating, from Table II (`era` is `"modern"` or `"classic"`) |
+
+A new system with its own tables adds a module next to it and registers it in `rules/index.ts`.
+
+## Labels
+
+`modern.pl.json` and `modern.en.json` are flat dictionaries: `"<field id>": "text"`, `"section.<section id>": "title"`, `"tab.<tab id>": "tab name"` (needed for every `tab` used; a section without `tab` uses its `section.` title), `"<table id>.<column id>": "heading"`, any `textKey` used by a fixed row, and optionally `"<field id>.full": "Strength"` (the full name of an abbreviated characteristic: the sheet and the log show *Strength (STR)*, or just the full name when it is the same word). For the tooltips: `"<field id>.desc"` says in a sentence what the field is, and `"<field id>.how"` says how an automatic value is worked out (give the page when the rules book has it); without a `.how`, a field with a formula shows the formula with the names of the fields, and a skill with a `base` shows its base value. The tooltip adds the numbers the card has now (*CON 60 · SIZ 65 → 12*). Write these in your own words: the repository copies nothing from the rulebooks. A test fails when a label is missing in either language, when a `number`, `skill`, `dots` or `computed` field has no `.desc`, or when an automatic field has no `.how`.
+
+## Checks that run for you
+
+At server start and in `npm test`: ids are unique, every formula parses, every name and function used in a formula exists, no field refers to itself in a circle, and every label exists in Polish and English. A mistake stops the start with a message that names the culprit.
+
+## Adding a system
+
+1. Create `templates/<system id>/system.json`, `<sheet>.json`, `<sheet>.pl.json`, `<sheet>.en.json`.
+2. Run `npm test` and fix what it reports.
+3. If the system needs a table or a rule that a formula cannot express, add a rule module.
+4. Rebuild the image. Existing sheets of other systems are not touched.
+
+## Versions
+
+Each sheet remembers the `version` of the template it was last saved with. When you change a template in a way that **renames or removes** a field id, raise `version` and plan how old data should move; adding fields, changing labels and changing formulas needs nothing.
+
+## Source of the CoC sheet
+
+The field list follows the community sheet *Karta Badacza – współczesna* by Krzysztof „graywulf" Stępień. Skill names and base values are those printed on it (checked against the Keeper's Book); Ride is added because the book lists it as a standard skill and the printed sheet leaves it out. What was checked against the Keeper's Book, with page numbers, is in the [rules](rules.md) under *Rules checked against the Keeper's Book*.

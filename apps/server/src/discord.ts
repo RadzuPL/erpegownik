@@ -67,7 +67,7 @@ export function createDiscord(
   fetchImpl: Fetch = fetch,
   endpoints: { auth: string; token: string; revoke: string; user: string } = { auth: AUTH_URL, token: TOKEN_URL, revoke: REVOKE_URL, user: USER_URL },
 ): DiscordApi {
-  const headers = { Accept: 'application/json', 'User-Agent': 'Chronomancer (self-hosted RPG diary)' };
+  const headers = { Accept: 'application/json', 'User-Agent': 'Erpegownik (self-hosted RPG diary)' };
   return {
     authUrl(req) {
       const u = new URL(endpoints.auth);

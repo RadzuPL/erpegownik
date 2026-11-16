@@ -1,0 +1,308 @@
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+import { createDiceBot, DiceBotError, type DiceBotApi, type DiscordEmbed, type NamedId } from '../src/dicebot';
+import { startApp, type Client, type TestApp } from './helpers';
+
+const GUILD = '111111111111111111';
+const OTHER_GUILD = '333333333333333333';
+const CHANNEL = '222222222222222222';
+
+class FakeDiscord implements DiceBotApi {
+  sent: Array<{ channelId: string; embed: DiscordEmbed }> = [];
+  fail: DiceBotError | null = null;
+  async me(): Promise<NamedId> {
+    return { id: '999999999999999999', name: 'Erpegownik Dice' };
+  }
+  async guilds(): Promise<NamedId[]> {
+    return [{ id: GUILD, name: 'Ekipa' }];
+  }
+  async channels(guildId: string): Promise<NamedId[]> {
+    return guildId === GUILD ? [{ id: CHANNEL, name: 'kostki' }] : [];
+  }
+  async send(channelId: string, embed: DiscordEmbed): Promise<void> {
+    if (this.fail) throw this.fail;
+    this.sent.push({ channelId, embed });
+  }
+}
+
+const target = { mode: 'discord', guildId: GUILD, channelId: CHANNEL };
+const spotHidden = { kind: 'percentile', label: 'Nasłuchiwanie', target: 55 };
+
+async function newCard(c: Client, templateId = 'coc7-modern', name = 'Harvey Walters') {
+  const id = (await c.post('/api/characters', { templateId })).json.character.id as string;
+  await c.put(`/api/characters/${id}`, { values: { name } });
+  return id;
+}
+
+describe('without a bot token', () => {
+  let app: TestApp;
+  before(async () => (app = await startApp()));
+  after(() => app.close());
+
+  it('says so, and rolls stay local', async () => {
+    const u = await app.user('nobot@example.com');
+    assert.deepEqual((await u.get('/api/discord')).json, { enabled: false, allowed: false });
+    const id = await newCard(u);
+    assert.equal((await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } })).json.error, 'discord_disabled');
+    // the server can still roll for a card in local mode (the browser normally rolls itself)
+    const r = await u.post(`/api/characters/${id}/roll`, { request: spotHidden });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.posted, false);
+    assert.ok(r.json.result.roll >= 1 && r.json.result.roll <= 100);
+  });
+
+  it('gives a new card local settings', async () => {
+    const u = await app.user('defaults@example.com');
+    const id = await newCard(u);
+    assert.deepEqual((await u.get(`/api/characters/${id}`)).json.character.settings, { roll: { mode: 'local' }, rules: { spendLuck: true, maxDice: 1, explodeTens: false } });
+  });
+});
+
+describe('with the bot', () => {
+  let app: TestApp;
+  let bot: FakeDiscord;
+  let admin: Client; // one login: logging in is rate-limited per account
+  before(async () => {
+    bot = new FakeDiscord();
+    app = await startApp({ dicebot: bot });
+    admin = await app.admin();
+  });
+  after(() => app.close());
+
+  async function allow(email: string, allowed: boolean) {
+    const user = (await admin.get('/api/admin/users')).json.users.find((x: any) => x.email === email);
+    const r = await admin.post(`/api/admin/users/${user.id}/discord`, { allowed });
+    assert.equal(r.status, 200);
+    return r.json.user;
+  }
+
+  it('is for users an admin switched on; admins always may', async () => {
+    const u = await app.user('player@example.com');
+    assert.deepEqual((await u.get('/api/discord')).json, { enabled: true, allowed: false });
+    assert.equal((await u.get('/api/discord/guilds')).json.error, 'discord_not_allowed');
+    const id = await newCard(u);
+    assert.equal((await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } })).status, 403);
+
+    assert.equal((await allow('player@example.com', true)).discord_allowed, 1);
+    const status = (await u.get('/api/discord')).json;
+    assert.equal(status.allowed, true);
+    assert.equal(status.bot, 'Erpegownik Dice');
+    assert.match(status.inviteUrl, /^https:\/\/discord\.com\/oauth2\/authorize\?client_id=999999999999999999&scope=bot&permissions=52224$/);
+
+    assert.equal((await admin.get('/api/discord')).json.allowed, true);
+    assert.equal((await admin.post(`/api/admin/users/x/discord`, { allowed: true })).status, 404);
+    assert.equal((await admin.post(`/api/admin/users/${(await admin.get('/api/admin/users')).json.users[0].id}/discord`, { allowed: 'yes' })).status, 400);
+    // a normal user cannot switch it on for themselves
+    const me = (await admin.get('/api/admin/users')).json.users.find((x: any) => x.email === 'player@example.com');
+    assert.equal((await u.post(`/api/admin/users/${me.id}/discord`, { allowed: true })).status, 403);
+  });
+
+  it('lists servers and channels, but only of servers the bot is in', async () => {
+    const u = await app.user('lists@example.com');
+    await allow('lists@example.com', true);
+    assert.deepEqual((await u.get('/api/discord/guilds')).json.guilds, [{ id: GUILD, name: 'Ekipa' }]);
+    assert.deepEqual((await u.get(`/api/discord/guilds/${GUILD}/channels`)).json.channels, [{ id: CHANNEL, name: 'kostki' }]);
+    assert.equal((await u.get(`/api/discord/guilds/${OTHER_GUILD}/channels`)).status, 404);
+    assert.equal((await u.get('/api/discord/guilds/abc/channels')).json.error, 'invalid_target');
+  });
+
+  it('saves the target with the card, takes the names from Discord, and keeps it when switching back to local', async () => {
+    const u = await app.user('chooser@example.com');
+    await allow('chooser@example.com', true);
+    const id = await newCard(u);
+    const saved = await u.put(`/api/characters/${id}/settings`, {
+      settings: { roll: { ...target, guildName: 'Podrobiona nazwa', channelName: '<b>x</b>' } },
+    });
+    assert.equal(saved.status, 200);
+    assert.deepEqual(saved.json.settings.roll, { mode: 'discord', guildId: GUILD, guildName: 'Ekipa', channelId: CHANNEL, channelName: 'kostki' });
+    assert.deepEqual((await u.get(`/api/characters/${id}`)).json.character.settings.roll, saved.json.settings.roll);
+
+    const local = await u.put(`/api/characters/${id}/settings`, { settings: { roll: { ...target, mode: 'local' } } });
+    assert.equal(local.json.settings.roll.mode, 'local');
+    assert.equal(local.json.settings.roll.channelId, CHANNEL);
+  });
+
+  it('refuses channels the bot does not know, and nonsense', async () => {
+    const u = await app.user('picky@example.com');
+    await allow('picky@example.com', true);
+    const id = await newCard(u);
+    const put = (roll: unknown) => u.put(`/api/characters/${id}/settings`, { settings: { roll } });
+    assert.equal((await put({ mode: 'discord', guildId: GUILD, channelId: '444444444444444444' })).json.error, 'invalid_target');
+    assert.equal((await put({ mode: 'discord', guildId: OTHER_GUILD, channelId: CHANNEL })).json.error, 'invalid_target');
+    assert.equal((await put({ mode: 'discord' })).json.error, 'no_target');
+    assert.equal((await put({ mode: 'discord', guildId: 'abc', channelId: CHANNEL })).json.error, 'invalid_settings');
+    assert.equal((await u.put(`/api/characters/${id}/settings`, { settings: 'x' })).json.error, 'invalid_settings');
+    assert.equal((await put({ mode: 'carrier-pigeon' })).json.error, 'invalid_settings');
+  });
+
+  it('posts a roll to the chosen channel, as an embed with the same text the sheet shows', async () => {
+    const u = await app.user('roller@example.com');
+    await allow('roller@example.com', true);
+    const id = await newCard(u, 'coc7-modern', 'Harvey Walters');
+    await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });
+    bot.sent.length = 0;
+
+    const r = await u.post(`/api/characters/${id}/roll`, { request: spotHidden, lang: 'pl' });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.posted, true);
+    assert.equal(bot.sent.length, 1);
+    const { channelId, embed } = bot.sent[0]!;
+    assert.equal(channelId, CHANNEL);
+    assert.equal(embed.title, 'Harvey Walters · Nasłuchiwanie');
+    assert.ok(embed.description.startsWith(`**${r.json.result.roll}/55 – `), embed.description);
+    assert.ok(!/1k100|≤/.test(embed.description), 'no technical line on a plain roll');
+    assert.equal(embed.footer.text, 'Erpegownik');
+
+    // English on request, a Mage pool, bonus and penalty dice
+    bot.sent.length = 0;
+    await u.post(`/api/characters/${id}/roll`, { request: { ...spotHidden, dice: -1 }, lang: 'en' });
+    assert.match(bot.sent[0]!.embed.description, /Penalty die/);
+  });
+
+  it('rolls a Mage pool on the server', async () => {
+    const u = await app.user('mage@example.com');
+    await allow('mage@example.com', true);
+    const id = await newCard(u, 'mage-handbook', 'Rayan');
+    await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });
+    bot.sent.length = 0;
+    const r = await u.post(`/api/characters/${id}/roll`, {
+      request: { kind: 'pool', label: 'Percepcja + Czujność', parts: [{ label: 'Percepcja', dots: 3 }, { label: 'Czujność', dots: 2 }], difficulty: 6 },
+    });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.result.dice.length, 5);
+    assert.ok(r.json.result.dice.every((d: any) => d.value >= 1 && d.value <= 10));
+    assert.equal(bot.sent.length, 1);
+    assert.equal(bot.sent[0]!.embed.title, 'Rayan · Percepcja + Czujność');
+  });
+
+  it('keeps the roll when the message does not get through, and says why', async () => {
+    const u = await app.user('unlucky@example.com');
+    await allow('unlucky@example.com', true);
+    const id = await newCard(u);
+    await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });
+    for (const code of ['discord_forbidden', 'discord_rate_limited', 'discord_unavailable'] as const) {
+      bot.fail = new DiceBotError(code, 2);
+      const r = await u.post(`/api/characters/${id}/roll`, { request: spotHidden });
+      assert.equal(r.status, 200, code);
+      assert.equal(r.json.posted, false);
+      assert.equal(r.json.error, code);
+      assert.ok(r.json.result.roll >= 1);
+    }
+    bot.fail = null;
+    // a user who lost the right in the meantime keeps the target but cannot post
+    await allow('unlucky@example.com', false);
+    const r = await u.post(`/api/characters/${id}/roll`, { request: spotHidden });
+    assert.equal(r.json.error, 'discord_not_allowed');
+    assert.equal(r.json.posted, false);
+  });
+
+  it('checks the request before rolling', async () => {
+    const u = await app.user('badrequest@example.com');
+    const id = await newCard(u);
+    const roll = (request: unknown) => u.post(`/api/characters/${id}/roll`, { request });
+    assert.equal((await roll({ kind: 'percentile', label: 'x', target: 5000 })).json.error, 'invalid_roll');
+    assert.equal((await roll({ kind: 'percentile', label: 'x', target: 50, dice: 3 })).json.error, 'invalid_roll');
+    assert.equal((await roll({ kind: 'nope' })).json.error, 'invalid_roll');
+    assert.equal((await roll(undefined)).json.error, 'invalid_roll');
+    assert.equal((await roll({ kind: 'pool', label: 'x', parts: [{ label: 'a', dots: 3, specialty: true }] })).json.error, 'specialty_needs_4');
+    assert.equal((await roll({ kind: 'pool', label: 'x', parts: [{ label: 'a', dots: 1 }], modifier: -1 })).json.error, 'empty_pool');
+  });
+
+  it("nobody rolls for, tests, or configures another user's card", async () => {
+    const owner = await app.user('owner@example.com');
+    const other = await app.user('other@example.com');
+    await allow('other@example.com', true);
+    const id = await newCard(owner);
+    assert.equal((await other.post(`/api/characters/${id}/roll`, { request: spotHidden })).status, 404);
+    assert.equal((await other.put(`/api/characters/${id}/settings`, { settings: { roll: { mode: 'local' } } })).status, 404);
+    assert.equal((await other.post(`/api/characters/${id}/discord-test`, {})).status, 404);
+    assert.equal((await app.client().post(`/api/characters/${id}/roll`, { request: spotHidden })).status, 401);
+  });
+
+  it('sends a test message to the chosen channel, and wants a channel first', async () => {
+    const u = await app.user('tester@example.com');
+    await allow('tester@example.com', true);
+    const id = await newCard(u);
+    assert.equal((await u.post(`/api/characters/${id}/discord-test`, {})).json.error, 'no_target');
+    await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });
+    bot.sent.length = 0;
+    assert.equal((await u.post(`/api/characters/${id}/discord-test`, { lang: 'en' })).status, 200);
+    assert.equal(bot.sent.length, 1);
+    bot.fail = new DiceBotError('discord_forbidden');
+    const denied = await u.post(`/api/characters/${id}/discord-test`, {});
+    assert.equal(denied.status, 502);
+    assert.equal(denied.json.error, 'discord_forbidden');
+    bot.fail = null;
+  });
+
+  it('limits rolls per user', async () => {
+    const u = await app.user('spammer@example.com');
+    const id = await newCard(u);
+    for (let i = 0; i < 30; i++) assert.equal((await u.post(`/api/characters/${id}/roll`, { request: spotHidden })).status, 200);
+    assert.equal((await u.post(`/api/characters/${id}/roll`, { request: spotHidden })).status, 429);
+  });
+});
+
+describe('the Discord client', () => {
+  const TOKEN = 'MTIzNDU2.secret-token-value';
+  const reply = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+  it('sends the token as a bot, never pings anyone, and caches the lists', async () => {
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const d = createDiceBot(TOKEN, (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      if (url.endsWith('/users/@me/guilds?limit=200')) return reply(200, [{ id: '2', name: 'B' }, { id: '1', name: 'A' }]);
+      if (url.includes('/guilds/1/channels')) {
+        return reply(200, [
+          { id: '12', name: 'voice', type: 2, position: 0 },
+          { id: '11', name: 'b', type: 0, position: 2 },
+          { id: '10', name: 'a', type: 0, position: 1 },
+          { id: '13', name: 'news', type: 5, position: 3 },
+        ]);
+      }
+      return reply(200, {});
+    }) as unknown as typeof fetch, 'https://discord.test/api');
+
+    assert.deepEqual(await d.guilds(), [{ id: '1', name: 'A' }, { id: '2', name: 'B' }]);
+    await d.guilds();
+    assert.equal(calls.length, 1, 'the second call is served from the cache');
+    assert.deepEqual((await d.channels('1')).map((c) => c.name), ['a', 'b', 'news']);
+
+    await d.send('222', { title: 't', description: 'd', color: 1, footer: { text: 'f' } });
+    const post = calls.at(-1)!;
+    assert.equal(post.url, 'https://discord.test/api/channels/222/messages');
+    assert.equal(post.init.method, 'POST');
+    assert.equal((post.init.headers as Record<string, string>)['Authorization'], `Bot ${TOKEN}`);
+    const body = JSON.parse(post.init.body as string);
+    assert.deepEqual(body.allowed_mentions, { parse: [] });
+    assert.equal(body.embeds.length, 1);
+  });
+
+  it('turns every kind of failure into a code, and the token appears in none of them', async () => {
+    const cases: Array<[Response | Error, string]> = [
+      [reply(401), 'discord_unauthorized'],
+      [reply(403), 'discord_forbidden'],
+      [reply(404), 'discord_not_found'],
+      [reply(429, { retry_after: 1.2 }), 'discord_rate_limited'],
+      [reply(500), 'discord_unavailable'],
+      [new Error(`connect ECONNREFUSED while sending ${TOKEN}`), 'discord_unavailable'],
+    ];
+    for (const [answer, code] of cases) {
+      const d = createDiceBot(TOKEN, (async () => {
+        if (answer instanceof Error) throw answer;
+        return answer.clone();
+      }) as unknown as typeof fetch);
+      await assert.rejects(
+        d.send('1', { title: 't', description: 'd', color: 1, footer: { text: 'f' } }),
+        (e: unknown) => {
+          assert.ok(e instanceof DiceBotError);
+          assert.equal(e.code, code);
+          assert.ok(!JSON.stringify(e).includes(TOKEN) && !String(e.stack).includes(TOKEN) && !e.message.includes(TOKEN));
+          return true;
+        },
+      );
+    }
+    const limited = createDiceBot(TOKEN, (async () => reply(429, { retry_after: 1.2 })) as unknown as typeof fetch);
+    await assert.rejects(limited.send('1', { title: 't', description: 'd', color: 1, footer: { text: 'f' } }), (e: unknown) => e instanceof DiceBotError && e.retryAfterSec === 2);
+  });
+});

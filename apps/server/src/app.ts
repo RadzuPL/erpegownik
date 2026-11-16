@@ -1,7 +1,10 @@
 import { createServer, type Server } from 'node:http';
+import { createRng, type Rng } from '@chronomancer/engine';
+import type { Catalog } from './catalog';
 import type { Config } from './config';
 import type { App } from './context';
 import type { DB } from './db';
+import type { DiceBotApi } from './dicebot';
 import type { DiscordApi } from './discord';
 import type { GoogleApi } from './google';
 import { OAuthStates } from './oauth-state';
@@ -11,6 +14,9 @@ import { registerAdminRoutes } from './routes/admin';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCalendarRoutes } from './routes/calendar';
 import { registerDiaryRoutes } from './routes/diary';
+import { registerCampaignCardRoutes } from './routes/campaign-cards';
+import { registerCharacterRoutes } from './routes/characters';
+import { registerDiceBotRoutes } from './routes/dicebot';
 import { registerDiscordRoutes } from './routes/discord';
 import { registerExportRoutes } from './routes/export';
 import { registerGoogleRoutes } from './routes/google';
@@ -22,15 +28,26 @@ import { registerNotificationRoutes } from './routes/notifications';
 import { registerPollRoutes } from './routes/polls';
 import { registerSignupRoutes } from './routes/signups';
 import { registerStatsRoutes } from './routes/stats';
+import { RollBook } from './rollbook';
 import { RateLimiter } from './security';
+import { LoadMonitor } from './sysload';
+
+/** An exported card with all its notes and its picture can be bigger than the 1 MB that every other request may be. */
+const IMPORT_BODY_LIMIT = 16_000_000;
 
 export interface AppDeps {
   config: Config;
   db: DB;
+  catalog: Catalog;
   mailer: Mailer;
   limiter?: RateLimiter;
   google?: GoogleApi | null;
   discord?: DiscordApi | null;
+  dicebot?: DiceBotApi | null;
+  load?: Pick<LoadMonitor, 'snapshot'>;
+  rolls?: RollBook;
+  rng?: Rng;
+  deliveryWaitMs?: number;
 }
 
 export interface RunningApp {
@@ -43,10 +60,16 @@ export function createApp(deps: AppDeps): RunningApp {
   const app: App = {
     config: deps.config,
     db: deps.db,
+    catalog: deps.catalog,
     mailer: deps.mailer,
     limiter: deps.limiter ?? new RateLimiter(),
     google: deps.google ?? null,
     discord: deps.discord ?? null,
+    dicebot: deps.dicebot ?? null,
+    load: deps.load ?? new LoadMonitor(),
+    rolls: deps.rolls ?? new RollBook(),
+    rng: deps.rng ?? createRng(),
+    deliveryWaitMs: deps.deliveryWaitMs ?? 6000,
     oauth: new OAuthStates(),
   };
 
@@ -55,8 +78,11 @@ export function createApp(deps: AppDeps): RunningApp {
   registerAuthRoutes(router, app);
   registerGoogleRoutes(router, app);
   registerDiscordRoutes(router, app);
+  registerDiceBotRoutes(router, app);
+  registerCharacterRoutes(router, app);
   registerDiaryRoutes(router, app);
   registerGroupRoutes(router, app);
+  registerCampaignCardRoutes(router, app);
   registerPollRoutes(router, app);
   registerSignupRoutes(router, app);
   registerExportRoutes(router, app);
@@ -91,7 +117,7 @@ export function createApp(deps: AppDeps): RunningApp {
       ctx.params = match.params;
       if (method !== 'GET' && method !== 'HEAD') {
         checkOrigin(req, app.config.baseUrl, app.config.trustProxy);
-        if (method !== 'DELETE') ctx.body = await readJsonBody(req);
+        if (method !== 'DELETE') ctx.body = await readJsonBody(req, method === 'POST' && pathname === '/api/characters/import' ? IMPORT_BODY_LIMIT : undefined);
       }
       await match.handler(ctx);
       if (!res.writableEnded) ctx.empty();

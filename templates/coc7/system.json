@@ -1,0 +1,17 @@
+{
+  "id": "coc7",
+  "name": {
+    "pl": "Zew Cthulhu 7. edycja",
+    "en": "Call of Cthulhu 7th Edition"
+  },
+  "variants": [
+    {
+      "id": "modern",
+      "file": "modern",
+      "name": {
+        "pl": "Karta badacza – współczesna",
+        "en": "Investigator sheet – modern"
+      }
+    }
+  ]
+}

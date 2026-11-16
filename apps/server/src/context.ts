@@ -1,20 +1,37 @@
+import type { Rng } from '@chronomancer/engine';
+import type { Catalog } from './catalog';
 import type { Config } from './config';
 import type { DB } from './db';
+import type { DiceBotApi } from './dicebot';
 import type { DiscordApi } from './discord';
 import type { GoogleApi } from './google';
 import { HttpError, type Ctx } from './http';
 import type { Mailer } from './mailer';
+import type { RollBook } from './rollbook';
 import type { RateLimiter } from './security';
+import type { LoadMonitor } from './sysload';
 
 export interface App {
   config: Config;
   db: DB;
+  /** The sheet templates of every game system (read once at the start). */
+  catalog: Catalog;
   mailer: Mailer;
   limiter: RateLimiter;
   /** Sign in with Google, or null when GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not set. */
   google: GoogleApi | null;
   /** Sign in with Discord, or null when DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET are not set. */
   discord: DiscordApi | null;
+  /** The dice bot, or null when DISCORD_BOT_TOKEN is not set. It is the same Discord application as the sign-in above, but another credential. */
+  dicebot: DiceBotApi | null;
+  /** CPU and memory samples for the admin page. */
+  load: Pick<LoadMonitor, 'snapshot'>;
+  /** Failed rolls that can still be pushed or bought up. */
+  rolls: RollBook;
+  /** The source of every die the server rolls (tests put a scripted one here). */
+  rng: Rng;
+  /** How long a roll waits for Discord before the answer says "queued". */
+  deliveryWaitMs: number;
   /** Sign-ins that are on their way to Google and back (see routes/google.ts). */
   oauth: import('./oauth-state').OAuthStates;
 }

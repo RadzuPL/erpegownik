@@ -1,4 +1,4 @@
-// HTTP checks of a running Chronomancer, used by scripts/smoke_test.sh against the built image
+// HTTP checks of a running Erpegownik, used by scripts/smoke_test.sh against the built image
 // and runnable by hand against any instance whose e-mail is off:
 //
 //   node scripts/smoke_test.mjs <base url> <admin e-mail> <admin password> [expected version]

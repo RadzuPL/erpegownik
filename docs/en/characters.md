@@ -1,0 +1,46 @@
+# Character sheets, campaigns and who sees what
+
+🇵🇱 [Wersja polska](../pl/characters.md)
+
+Character sheets came into Erpegownik from the former Charmancer, a separate app that was merged into this one. A sheet belongs to **one account**; a campaign is the one from the session diary (see [concept](concept.md)). The two meet in one place: a member of a campaign **puts one of their own sheets into it**.
+
+## Who sees what
+
+| | Own sheet | Sheet of someone else | Picture, name of the character and of the player of someone else |
+|---|---|---|---|
+| **Owner** | all, and the only one who changes it | – | – |
+| **Administrator** | all | all, **read only**, every sheet there is (**Administrator settings** → **All sheets**) | all |
+| **GM** of a campaign | all | the whole sheet of every character that a member of that campaign put in, **read only** | yes |
+| **Player** of a campaign | all | nothing (the sheet answers "not found") | yes, for the characters put into the same campaign |
+| Anyone else | – | nothing ("not found") | nothing |
+
+Read only means it: the sheet opens with everything disabled, no **Settings** tab, no roll column, nothing is saved. Where the rolls of a sheet go is the owner's business and is not shown to others. The **notes** of a sheet (the *Session notes* tab) are the one thing that an administrator and a GM never see: they are the owner's alone, and a copy of a sheet sent to someone does not carry them.
+
+An administrator reading every sheet is a rule brought over from Erpegownik. It is **only** about sheets: the diary (sessions, polls, busy times) of other people stays closed to an administrator ("not found"), as it was.
+
+## Campaigns
+
+- A campaign is made, edited and deleted in the diary part (**Sessions** → **My campaigns**), by its organiser. Members come in through an invitation link, an invitation addressed to a friend, or by being listed by name and taking over that entry when they join. See [concept](concept.md).
+- **GM** is the role of a member in the campaign: the organiser who picked *GM* as their own role, or a person who joined as an entry that the organiser listed as a GM. Everybody else is a **player**. A campaign can have more than one GM.
+- **A member chooses the character** that goes into the campaign, on the campaign page (section **Characters in this campaign**, field **Your character in this campaign**), from their own sheets: one per campaign, changed or taken back at any time. Nobody puts somebody else's sheet in. The same sheet can be in several campaigns.
+- The section lists every member with the card they put in. A GM, and the owner of the sheet, open it (read only for the GM); a player sees the others' character name, player name and picture, and the name is not a link.
+- Leaving a campaign, being removed from it, or deleting the sheet takes the sheet out. A person who is not a member sees nothing of the section ("not found").
+- E-mail addresses are never shown to players or GMs, only to an administrator.
+
+The name of the player in the list is what is typed in the **Player** field of the sheet; when that is empty, the display name of the account.
+
+## The name of an account
+
+Every account has a **display name** (your name at the right of the top bar → **Change name**). It is what the others see in a campaign instead of the e-mail address, and it fills the **Player** field of the sheets by itself: the field shows it until something is typed there, and what is typed wins (like the other calculated fields, only what the user typed is stored). A person without a display name shows as "(no name)".
+
+## Sending a copy of a sheet
+
+On **My sheets**, **Send a copy** on a sheet, then the **e-mail address of the recipient's account**. The recipient gets a **copy of their own** in their list, marked "From: *name*": the values and the picture, none of the settings of the sender (where the rolls go, the optional rules), and the **Player** field left empty, so it shows the recipient's name. The original does not change, and the copy is entirely the recipient's (changing it changes nothing in the original). This is how a GM hands a finished character to a player.
+
+- Any account can send its own sheets, to any active account (10 a minute at most). The API also takes the id of a person who is in a campaign with the sender; the screen asks for the e-mail address.
+- An unknown address answers "there is no active account with that address": whoever is logged in can find out whether an address has an account here. That is the price of saying plainly why nothing was sent.
+- A recipient who already has 200 sheets does not get another.
+
+## Where it is in the code
+
+`apps/server/src/access.ts` (`accessTo`, `mayReadCard`, `shareCampaign`) decides who may read a sheet, in one place; everything that writes goes through the owner check in `apps/server/src/routes/characters.ts`. The cards of a campaign are `apps/server/src/routes/campaign-cards.ts`, the column `campaign_members.character_id` (migration 9) holds the choice. See also [data-model](data-model.md).

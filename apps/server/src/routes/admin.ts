@@ -1,16 +1,19 @@
 import type { App } from '../context';
 import { all, nowIso, one, run, type UserRow } from '../db';
+import { DiceBotError } from '../dicebot';
 import { HttpError, type Ctx, type Router } from '../http';
 import { requireAdmin } from '../session';
 import { HOUR, limit } from '../context';
 import { randomUUID } from 'node:crypto';
 import { hashPassword } from '../security';
 import { asLocale, issueToken, readEmail, readPassword, resetLink, sendActivation } from './auth';
+import { inviteFor } from './dicebot';
 
 const LIST_SQL = `
-  SELECT u.id, u.email, u.display_name, u.role, u.status, u.locale, u.created_at, u.activated_at, u.last_login_at,
+  SELECT u.id, u.email, u.display_name, u.role, u.status, u.locale, u.created_at, u.activated_at, u.last_login_at, u.discord_allowed,
          (SELECT COUNT(*) FROM sessions_log s WHERE s.owner_id = u.id) AS sessions,
-         (SELECT COUNT(*) FROM campaigns c WHERE c.owner_id = u.id) AS campaigns
+         (SELECT COUNT(*) FROM campaigns c WHERE c.owner_id = u.id) AS campaigns,
+         (SELECT COUNT(*) FROM characters c WHERE c.owner_id = u.id) AS characters
   FROM users u`;
 
 export function registerAdminRoutes(r: Router, app: App) {
@@ -34,16 +37,41 @@ export function registerAdminRoutes(r: Router, app: App) {
     if (admin.id === t.id) throw new HttpError(409, 'cannot_modify_self');
   };
 
-  /** What the admin Settings page shows: the version, the uptime and a few numbers. */
-  r.add('GET', '/api/admin/system', (ctx) => {
+  /** Every card there is, with its owner: an administrator sees all of them (read only; the owner alone changes a card). */
+  r.add('GET', '/api/admin/characters', (ctx) => {
+    requireAdmin(app, ctx);
+    const rows = all<{ id: string; name: string; template_id: string; updated_at: string; owner_id: string; email: string; display_name: string; avatar_at: string | null }>(
+      app.db,
+      `SELECT c.id, c.name, c.template_id, c.updated_at, c.owner_id, u.email, u.display_name,
+              (SELECT updated_at FROM character_avatars a WHERE a.character_id = c.id) AS avatar_at
+       FROM characters c JOIN users u ON u.id = c.owner_id ORDER BY c.updated_at DESC LIMIT 2000`,
+    );
+    ctx.json(200, {
+      characters: rows.map((c) => ({ id: c.id, name: c.name, templateId: c.template_id, updatedAt: c.updated_at, ownerId: c.owner_id, ownerEmail: c.email, ownerName: c.display_name, avatarVersion: c.avatar_at })),
+    });
+  });
+
+  /** What the admin Settings page shows: the version, the uptime, the dice bot, the load of the container and a few numbers. */
+  r.add('GET', '/api/admin/system', async (ctx) => {
     requireAdmin(app, ctx);
     const count = (table: string) => one<{ n: number }>(app.db, `SELECT COUNT(*) AS n FROM ${table}`)?.n ?? 0;
+    let bot: { status: 'off' | 'ready' | 'unauthorized' | 'unavailable'; name?: string } = { status: 'off' };
+    if (app.dicebot) {
+      try {
+        bot = { status: 'ready', name: (await app.dicebot.me()).name };
+      } catch (e) {
+        bot = { status: e instanceof DiceBotError && e.code === 'discord_unauthorized' ? 'unauthorized' : 'unavailable' };
+      }
+    }
     ctx.json(200, {
       version: app.config.version,
       uptimeSec: Math.round(process.uptime()),
+      bot: { ...bot, inviteUrl: await inviteFor(app) },
+      load: app.load.snapshot(),
       users: count('users'),
       campaigns: count('campaigns'),
       sessions: count('sessions_log'),
+      cards: count('characters'),
     });
   });
 
@@ -55,12 +83,13 @@ export function registerAdminRoutes(r: Router, app: App) {
     const password = readPassword(ctx);
     const body = ctx.object();
     const role = body['role'] === 'admin' ? 'admin' : 'user';
+    const discordAllowed = body['discordAllowed'] === true ? 1 : 0;
     if (one(app.db, 'SELECT 1 AS x FROM users WHERE email = ?', email)) throw new HttpError(409, 'email_taken');
     const id = randomUUID();
     const now = nowIso();
     run(
       app.db,
-      "INSERT INTO users (id, email, password_hash, role, status, locale, created_at, activated_at) VALUES (?, ?, ?, ?, 'active', ?, ?, ?)",
+      "INSERT INTO users (id, email, password_hash, role, status, locale, created_at, activated_at, discord_allowed) VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?)",
       id,
       email,
       await hashPassword(password),
@@ -68,6 +97,7 @@ export function registerAdminRoutes(r: Router, app: App) {
       asLocale(body['locale']),
       now,
       now,
+      discordAllowed,
     );
     ctx.json(201, { user: view(id) });
   });
@@ -112,6 +142,16 @@ export function registerAdminRoutes(r: Router, app: App) {
     if (role !== 'user' && role !== 'admin') throw new HttpError(400, 'invalid_role');
     if (role === 'user' && t.role === 'admin' && !otherAdminExists(t.id)) throw new HttpError(409, 'last_admin');
     run(app.db, 'UPDATE users SET role = ? WHERE id = ?', role, t.id);
+    ctx.json(200, { user: view(t.id) });
+  });
+
+  /** Lets an account send the rolls of its cards to Discord (administrators always may). */
+  r.add('POST', '/api/admin/users/:id/discord', (ctx) => {
+    requireAdmin(app, ctx);
+    const t = target(ctx);
+    const allowed = ctx.object()['allowed'];
+    if (typeof allowed !== 'boolean') throw new HttpError(400, 'invalid_value');
+    run(app.db, 'UPDATE users SET discord_allowed = ? WHERE id = ?', allowed ? 1 : 0, t.id);
     ctx.json(200, { user: view(t.id) });
   });
 

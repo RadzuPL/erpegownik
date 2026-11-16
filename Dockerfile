@@ -6,6 +6,7 @@ WORKDIR /app
 
 # Manifests first so the dependency layer is cached until they change.
 COPY package.json ./
+COPY packages/engine/package.json packages/engine/package.json
 COPY apps/server/package.json apps/server/package.json
 COPY apps/web/package.json apps/web/package.json
 # The weekly rebuild changes this number so that the dependency layers are installed again instead of taken from the cache.
@@ -19,8 +20,8 @@ RUN node scripts/build.mjs
 FROM node:22-bookworm-slim AS runtime
 
 ARG APP_VERSION=dev
-LABEL org.opencontainers.image.title="Chronomancer" \
-      org.opencontainers.image.description="Self-hosted RPG session log, calendar and yearly statistics" \
+LABEL org.opencontainers.image.title="Erpegownik" \
+      org.opencontainers.image.description="Self-hosted tabletop RPG manager: sessions, campaigns, a calendar, statistics and character sheets" \
       org.opencontainers.image.source="https://github.com/RadzuPL/chronomancer" \
       org.opencontainers.image.version="${APP_VERSION}"
 
@@ -29,6 +30,7 @@ ENV NODE_ENV=production \
     PORT=3000 \
     DATA_DIR=/data \
     WEB_DIR=/app/dist/web \
+    TEMPLATES_DIR=/app/templates \
     NODE_OPTIONS=--disable-warning=ExperimentalWarning
 
 ARG DEPS_CACHE_BUST=0
@@ -39,6 +41,7 @@ RUN echo "dependencies: ${DEPS_CACHE_BUST}" \
  && npm cache clean --force
 
 COPY --from=build /app/dist ./dist
+COPY --from=build /app/templates ./templates
 
 # Starts as root only to hand /data over to PUID:PGID (default 99:100, Unraid's nobody:users), then drops privileges.
 VOLUME ["/data"]

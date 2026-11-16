@@ -67,8 +67,8 @@ with sync_playwright() as pw:
     with hania.expect_download() as dl: hania.click('#export a')
     import json
     path=dl.value.path(); text=open(path).read(); data=json.loads(text)
-    assert dl.value.suggested_filename.startswith('chronomancer-data-') and dl.value.suggested_filename.endswith('.json')
-    assert data['format']=='chronomancer-export' and data['account']['displayName']=='Hania Znajoma' and 'igor@example.test' not in text
+    assert dl.value.suggested_filename.startswith('erpegownik-data-') and dl.value.suggested_filename.endswith('.json')
+    assert data['format']=='erpegownik-export' and data['account']['displayName']=='Hania Znajoma' and 'igor@example.test' not in text
     hania.screenshot(path=SHOTS+'/64-account-export.png', full_page=True)
     print('friends ok; errors:', errs)
     if errs: sys.exit(1)

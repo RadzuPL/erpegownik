@@ -1,4 +1,4 @@
-# Chronomancer: data model
+# Erpegownik: data model
 
 SQLite (`node:sqlite`), migrations as consecutive entries of `MIGRATIONS` (`apps/server/src/db.ts`), never an edit of an old entry. Dates are stored as the user typed them (`YYYY-MM-DD` and `HH:MM`, local time), with no time zones. For a group in one country that is enough; the date polls of stage 2 take the same assumption.
 
@@ -6,7 +6,7 @@ The overriding rule: **a participant is an account or a manual entry**. That mak
 
 ## Tables of stage 1
 
-- `users`, `sessions` (logins), `tokens`, `identities`: accounts, sign-in, activation, password reset, Google. As in Charmancer.
+- `users`, `sessions` (logins), `tokens`, `identities`: accounts, sign-in, activation, password reset, Google. The account code was brought over from Charmancer.
 - `systems`: `id`, `name`, `created_by` (the owner of the system; every account has its own list, there is no shared one).
 - `campaigns`: `id`, `owner_id`, `name`, `system_id`, `description`, `status` (`active`, `paused`, `finished`), `visibility`, `created_at`.
 - `campaign_members`: `campaign_id`, `user_id` (NULL for a manual entry), `name` (for a manual entry), `role` (`player`, `gm`). The owner always has a row of their own.
@@ -46,6 +46,16 @@ A guest has no account: a signature and an edit token (sent as the `X-Guest-Toke
 - `friendships`: `requester_id`, `addressee_id`, `status` (`pending`, `accepted`), `created_at`, `accepted_at`. One row for a pair, whichever way it was asked (a unique index on the pair, smaller id first). Both foreign keys cascade, so deleting an account removes its friendships and requests. A declined or taken-back request is simply deleted.
 
 - `invitations` (migration 8): `campaign_id` or `session_id` (exactly one), `inviter_id`, `invitee_id`, `created_at`. One row per target and person (unique index). A row is deleted when it is accepted, declined or taken back; all four foreign keys cascade, and ending a friendship deletes the invitations between the two.
+
+## Tables of stage 5 (migration 9)
+
+- `users.discord_allowed` (0 or 1): who may send the rolls of a sheet to Discord (administrators were set to 1 by the migration and always may).
+- `characters`: a sheet. `id`, `owner_id` (cascade), `template_id`, `template_version`, `name` (worked out from the values), `data` (JSON of **only what the user typed**), `settings` (JSON: rolls target, optional and house rules; saved on an explicit change, separate from the values), `received_from` (who sent it as a copy, else empty), `rev` (counts the saved changes of the values; a save with an older `rev` is refused with 409), `created_at`, `updated_at`.
+- `character_avatars`: `character_id` (primary key, cascade), `mime`, `data` (BLOB), `updated_at`. A table of its own so that reading a sheet never drags the bytes along.
+- `character_notes`: `id`, `character_id` (cascade), `title`, `body`, `created_at`, `updated_at`. Read and written by the owner only; an administrator and a GM get "not found".
+- `campaign_members.character_id` (SET NULL when the sheet goes): the sheet a member put into the campaign. Only the member's own sheet can be put in; one per member and campaign.
+
+Who reads a sheet is decided in `apps/server/src/access.ts` (`accessTo`): the owner; an administrator (read only); a member of a campaign the sheet is in (a GM reads the whole sheet read only, a player only the name, the player and the picture). Everything else is "not found". Details: [characters.md](characters.md).
 
 ## Added in later stages (without a rebuild)
 

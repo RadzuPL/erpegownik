@@ -21,6 +21,27 @@ export interface UserRow {
   display_name: string;
   /** 1 when other signed-in people may find the account by its name (migration 7). */
   searchable: 0 | 1;
+  /** 1 when the user may send rolls of their cards to Discord (admins always may); migration 9. */
+  discord_allowed: number;
+}
+
+export interface CharacterRow {
+  id: string;
+  owner_id: string;
+  template_id: string;
+  template_version: number;
+  name: string;
+  data: string;
+  /** JSON, see CardSettings in the engine. */
+  settings: string;
+  created_at: string;
+  updated_at: string;
+  /** When the picture was set (a subselect of the queries that read cards); null when there is none. */
+  avatar_at?: string | null;
+  /** Who sent this card as a copy ('' for a card made here). */
+  received_from: string;
+  /** How many times the values were saved; a save that names an older number is refused (see PUT /api/characters/:id). */
+  rev: number;
 }
 
 /** Only what migration 2 inserted. Since migration 4 there is no shared list: every account keeps its own systems. */
@@ -297,6 +318,44 @@ export const MIGRATIONS: string[] = [
   CREATE UNIQUE INDEX invitations_campaign ON invitations(campaign_id, invitee_id) WHERE campaign_id IS NOT NULL;
   CREATE UNIQUE INDEX invitations_session ON invitations(session_id, invitee_id) WHERE session_id IS NOT NULL;
   CREATE INDEX invitations_invitee ON invitations(invitee_id);
+  `,
+  // 9: character sheets, brought over from Charmancer: the cards, their pictures (a table of their own, so that reading a card never
+  // drags the bytes along), the notes of a card (the owner only), and the card a member put into a campaign. A card's `rev` counts
+  // the saved changes of its values, so that a save from an out-of-date window can be refused. `discord_allowed`: who may send rolls to Discord.
+  `
+  ALTER TABLE users ADD COLUMN discord_allowed INTEGER NOT NULL DEFAULT 0;
+  UPDATE users SET discord_allowed = 1 WHERE role = 'admin';
+  CREATE TABLE characters (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    template_id TEXT NOT NULL,
+    template_version INTEGER NOT NULL,
+    name TEXT NOT NULL DEFAULT '',
+    data TEXT NOT NULL DEFAULT '{}',
+    settings TEXT NOT NULL DEFAULT '{}',
+    received_from TEXT NOT NULL DEFAULT '',
+    rev INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX characters_owner ON characters(owner_id, updated_at DESC);
+  CREATE TABLE character_avatars (
+    character_id TEXT PRIMARY KEY REFERENCES characters(id) ON DELETE CASCADE,
+    mime TEXT NOT NULL,
+    data BLOB NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE character_notes (
+    id TEXT PRIMARY KEY,
+    character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    title TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX character_notes_card ON character_notes(character_id, created_at DESC);
+  ALTER TABLE campaign_members ADD COLUMN character_id TEXT REFERENCES characters(id) ON DELETE SET NULL;
+  CREATE INDEX campaign_members_character ON campaign_members(character_id);
   `,
 ];
 

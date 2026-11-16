@@ -1,0 +1,866 @@
+{
+  "id": "coc7-modern",
+  "system": "coc7",
+  "variant": "modern",
+  "version": 2,
+  "rules": "coc7",
+  "roll": "percentile",
+  "sections": [
+    {
+      "id": "identity",
+      "tab": "character",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        },
+        {
+          "type": "text",
+          "id": "occupation"
+        },
+        {
+          "type": "number",
+          "id": "age",
+          "min": 0,
+          "max": 150
+        },
+        {
+          "type": "text",
+          "id": "gender"
+        },
+        {
+          "type": "text",
+          "id": "residence"
+        },
+        {
+          "type": "text",
+          "id": "birthplace"
+        }
+      ]
+    },
+    {
+      "id": "characteristics",
+      "tab": "character",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "number",
+          "id": "str",
+          "min": 0,
+          "max": 999,
+          "thresholds": true,
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "dex",
+          "min": 0,
+          "max": 999,
+          "thresholds": true,
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "pow",
+          "min": 0,
+          "max": 999,
+          "thresholds": true,
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "con",
+          "min": 0,
+          "max": 999,
+          "thresholds": true,
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "app",
+          "min": 0,
+          "max": 99,
+          "thresholds": true,
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "edu",
+          "min": 0,
+          "max": 99,
+          "thresholds": true,
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "siz",
+          "min": 0,
+          "max": 999,
+          "thresholds": true,
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "int",
+          "min": 0,
+          "max": 999,
+          "thresholds": true,
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "move",
+          "min": 0,
+          "max": 99,
+          "formula": "move(str, dex, siz, age)"
+        }
+      ]
+    },
+    {
+      "id": "vitals",
+      "tab": "character",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "number",
+          "id": "hp",
+          "group": "hp",
+          "min": 0
+        },
+        {
+          "type": "number",
+          "id": "hp_max",
+          "group": "hp",
+          "min": 0,
+          "formula": "floor((con + siz) / 10)"
+        },
+        {
+          "type": "computed",
+          "id": "major_wound_threshold",
+          "formula": "ceil(hp_max / 2)",
+          "group": "hp"
+        },
+        {
+          "type": "checkbox",
+          "id": "major_wound",
+          "group": "hp"
+        },
+        {
+          "type": "number",
+          "id": "san",
+          "group": "san",
+          "min": 0,
+          "max": 99,
+          "roll": true,
+          "test": "sanity"
+        },
+        {
+          "type": "number",
+          "id": "san_start",
+          "group": "san",
+          "min": 0,
+          "max": 99,
+          "formula": "pow"
+        },
+        {
+          "type": "number",
+          "id": "san_max",
+          "group": "san",
+          "min": 0,
+          "max": 99,
+          "formula": "99 - coalesce(sk_mythos, 0)"
+        },
+        {
+          "type": "checkbox",
+          "id": "insanity_indefinite",
+          "group": "san"
+        },
+        {
+          "type": "checkbox",
+          "id": "insanity_temporary",
+          "group": "san"
+        },
+        {
+          "type": "number",
+          "id": "luck",
+          "group": "luck",
+          "min": 0,
+          "max": 99,
+          "roll": true,
+          "test": "luck"
+        },
+        {
+          "type": "number",
+          "id": "luck_max",
+          "group": "luck",
+          "min": 0,
+          "max": 99,
+          "base": 99
+        },
+        {
+          "type": "number",
+          "id": "mp",
+          "group": "mp",
+          "min": 0
+        },
+        {
+          "type": "number",
+          "id": "mp_max",
+          "group": "mp",
+          "min": 0,
+          "formula": "floor(pow / 5)"
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "tab": "skills",
+      "layout": "skills",
+      "fields": [
+        {
+          "type": "skill",
+          "id": "sk_anthropology",
+          "base": 1,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_archaeology",
+          "base": 1,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_firearms_rifle",
+          "base": 25,
+          "roll": true,
+          "mark": true,
+          "test": "combat"
+        },
+        {
+          "type": "skill",
+          "id": "sk_firearms_handgun",
+          "base": 20,
+          "roll": true,
+          "mark": true,
+          "test": "combat"
+        },
+        {
+          "type": "skill",
+          "id": "sk_disguise",
+          "base": 5,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_electronics",
+          "base": 1,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_electrical_repair",
+          "base": 10,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_fast_talk",
+          "base": 5,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_history",
+          "base": 5,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_ride",
+          "base": 5,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_language_other",
+          "base": 1,
+          "roll": true,
+          "mark": true,
+          "named": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_language_own",
+          "formula": "edu",
+          "roll": true,
+          "mark": true,
+          "named": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_library_use",
+          "base": 20,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_computer_use",
+          "base": 5,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_accounting",
+          "base": 5,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_mechanical_repair",
+          "base": 10,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_credit_rating",
+          "base": 0,
+          "roll": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_medicine",
+          "base": 1,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_mythos",
+          "base": 0,
+          "roll": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_listen",
+          "base": 20,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_science",
+          "base": 1,
+          "roll": true,
+          "mark": true,
+          "named": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_navigate",
+          "base": 10,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_heavy_machinery",
+          "base": 1,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_occult",
+          "base": 5,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_persuade",
+          "base": 10,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_first_aid",
+          "base": 30,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_pilot",
+          "base": 1,
+          "roll": true,
+          "mark": true,
+          "named": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_swim",
+          "base": 20,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_law",
+          "base": 5,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_drive_auto",
+          "base": 20,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_psychoanalysis",
+          "base": 1,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_psychology",
+          "base": 10,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_throw",
+          "base": 20,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_jump",
+          "base": 20,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_spot_hidden",
+          "base": 25,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_art_craft",
+          "base": 5,
+          "roll": true,
+          "mark": true,
+          "named": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_survival",
+          "base": 10,
+          "roll": true,
+          "mark": true,
+          "named": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_locksmith",
+          "base": 1,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_track",
+          "base": 10,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_stealth",
+          "base": 20,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_dodge",
+          "formula": "floor(dex / 2)",
+          "roll": true,
+          "mark": true,
+          "test": "combat"
+        },
+        {
+          "type": "skill",
+          "id": "sk_charm",
+          "base": 15,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_brawl",
+          "base": 25,
+          "roll": true,
+          "mark": true,
+          "test": "combat"
+        },
+        {
+          "type": "skill",
+          "id": "sk_natural_world",
+          "base": 10,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_climb",
+          "base": 20,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_appraise",
+          "base": 5,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_intimidate",
+          "base": 15,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "skill",
+          "id": "sk_sleight_of_hand",
+          "base": 10,
+          "roll": true,
+          "mark": true
+        },
+        {
+          "type": "table",
+          "id": "custom_skills",
+          "columns": [
+            {
+              "type": "choice",
+              "id": "prefix",
+              "options": [
+                "fighting",
+                "firearms",
+                "science",
+                "art_craft",
+                "language",
+                "pilot",
+                "survival"
+              ]
+            },
+            {
+              "type": "text",
+              "id": "skill_name"
+            },
+            {
+              "type": "number",
+              "id": "base"
+            },
+            {
+              "type": "number",
+              "id": "value"
+            },
+            {
+              "type": "computed",
+              "id": "half",
+              "formula": "floor(coalesce(value, base) / 2)"
+            },
+            {
+              "type": "computed",
+              "id": "fifth",
+              "formula": "floor(coalesce(value, base) / 5)"
+            }
+          ],
+          "rowIds": true,
+          "skills": {
+            "prefix": "prefix",
+            "name": "skill_name",
+            "base": "base",
+            "value": "value",
+            "combat": [
+              "fighting",
+              "firearms"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "combat",
+      "tab": "combat",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "computed",
+          "id": "damage_bonus",
+          "formula": "damage_bonus(str + siz)",
+          "format": "dice"
+        },
+        {
+          "type": "computed",
+          "id": "build",
+          "formula": "build(str + siz)"
+        },
+        {
+          "type": "computed",
+          "id": "dodge",
+          "formula": "sk_dodge",
+          "thresholds": true,
+          "roll": true,
+          "test": "combat"
+        }
+      ]
+    },
+    {
+      "id": "weapons",
+      "tab": "combat",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "table",
+          "id": "weapons",
+          "columns": [
+            {
+              "type": "text",
+              "id": "weapon"
+            },
+            {
+              "type": "select",
+              "id": "skill",
+              "options": [
+                "sk_brawl",
+                "sk_firearms_handgun",
+                "sk_firearms_rifle",
+                "sk_throw"
+              ],
+              "plus": "custom_skills"
+            },
+            {
+              "type": "number",
+              "id": "normal",
+              "from": "skill"
+            },
+            {
+              "type": "computed",
+              "id": "hard",
+              "formula": "floor(normal / 2)"
+            },
+            {
+              "type": "computed",
+              "id": "extreme",
+              "formula": "floor(normal / 5)"
+            },
+            {
+              "type": "text",
+              "id": "damage"
+            },
+            {
+              "type": "text",
+              "id": "range"
+            },
+            {
+              "type": "text",
+              "id": "attacks"
+            },
+            {
+              "type": "text",
+              "id": "ammo"
+            },
+            {
+              "type": "text",
+              "id": "malfunction"
+            }
+          ],
+          "fixedRows": [
+            {
+              "id": "unarmed",
+              "cells": {
+                "weapon": {
+                  "textKey": "weapon_unarmed"
+                },
+                "normal": {
+                  "formula": "sk_brawl"
+                },
+                "damage": {
+                  "textKey": "unarmed_damage"
+                },
+                "skill": {
+                  "textKey": "sk_brawl"
+                }
+              }
+            }
+          ],
+          "rolls": {
+            "name": "weapon",
+            "attack": "normal",
+            "damage": "damage",
+            "malfunction": "malfunction"
+          }
+        }
+      ]
+    },
+    {
+      "id": "backstory",
+      "tab": "story",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "description",
+          "rows": 4
+        },
+        {
+          "type": "textarea",
+          "id": "ideology",
+          "rows": 4
+        },
+        {
+          "type": "textarea",
+          "id": "significant_people",
+          "rows": 4
+        },
+        {
+          "type": "textarea",
+          "id": "meaningful_locations",
+          "rows": 4
+        },
+        {
+          "type": "textarea",
+          "id": "treasured_possessions",
+          "rows": 4
+        },
+        {
+          "type": "textarea",
+          "id": "traits",
+          "rows": 4
+        },
+        {
+          "type": "textarea",
+          "id": "injuries",
+          "rows": 4
+        },
+        {
+          "type": "textarea",
+          "id": "phobias",
+          "rows": 4
+        },
+        {
+          "type": "textarea",
+          "id": "tomes",
+          "rows": 4
+        },
+        {
+          "type": "textarea",
+          "id": "encounters",
+          "rows": 4
+        }
+      ]
+    },
+    {
+      "id": "fellows",
+      "tab": "story",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "table",
+          "id": "fellows",
+          "columns": [
+            {
+              "type": "text",
+              "id": "investigator"
+            },
+            {
+              "type": "text",
+              "id": "fellow_player"
+            },
+            {
+              "type": "text",
+              "id": "relation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gear",
+      "tab": "gear",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "equipment",
+          "rows": 10
+        }
+      ]
+    },
+    {
+      "id": "wealth",
+      "tab": "gear",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "number",
+          "id": "spending",
+          "min": 0,
+          "max": 1000000000,
+          "formula": "cr_spending(sk_credit_rating, \"modern\")"
+        },
+        {
+          "type": "number",
+          "id": "cash_amount",
+          "min": 0,
+          "max": 1000000000,
+          "formula": "cr_cash(sk_credit_rating, \"modern\")"
+        },
+        {
+          "type": "number",
+          "id": "assets_amount",
+          "min": 0,
+          "max": 1000000000,
+          "formula": "cr_assets(sk_credit_rating, \"modern\")"
+        },
+        {
+          "type": "textarea",
+          "id": "assets",
+          "rows": 6
+        }
+      ]
+    }
+  ]
+}

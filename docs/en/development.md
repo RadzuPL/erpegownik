@@ -19,7 +19,9 @@ Layout:
 
 | Path | What |
 |---|---|
-| `apps/server` | HTTP API and static files on plain `node:http`, SQLite via the built-in `node:sqlite`, sessions, e-mail, Google sign-in. Routes in `src/routes/` (`auth`, `google`, `diary`, `calendar`, `stats`, `admin`, `meta`), the database and its migrations in `src/db.ts`, input checks in `src/validate.ts`. |
+| `apps/server` | HTTP API and static files on plain `node:http`, SQLite via the built-in `node:sqlite`, sessions, e-mail, Google sign-in. Routes in `src/routes/` (`auth`, `google`, `discord`, `diary`, `calendar`, `stats`, `admin`, `meta`, `characters`, `campaign-cards`, `dicebot`), the database and its migrations in `src/db.ts`, input checks in `src/validate.ts`. |
+| `packages/engine` | The calculation engine of the character sheets, shared by the server and the browser (`@chronomancer/engine`): dice, the expression language, templates, card file, rule modules. Details: [templates.md](templates.md). |
+| `templates/` | The game systems as data: JSON structure and one label file per language ([templates.md](templates.md)). |
 | `apps/web` | React single-page app (no router or UI library): `src/pages/`, the shared pieces in `src/ui.tsx`, texts in `src/i18n.tsx`, styles in `src/styles.css`. |
 | `scripts/build.mjs` | esbuild build of web + server into `dist/`. |
 | `scripts/e2e/` | Browser suites, see [testing.md](testing.md). |
@@ -29,4 +31,6 @@ Every push to `main` is a release: tests, an image that is started and checked, 
 
 ## Credits and licence
 
-Chronomancer is a sibling of Charmancer, Datamancer and Melomancer: separate applications with the same naming, look and way of deployment. The server, the account code and the look of the header and the footer follow Charmancer. The list of RPG systems offered at the start contains only names of published games. A licence has not been chosen yet.
+Erpegownik is the result of merging two apps, the session diary Chronomancer and the character-sheet manager Charmancer, and a sibling of Datamancer and Melomancer: separate applications with the same look and way of deployment. The list of RPG systems offered at the start contains only names of published games.
+
+The field list of the Call of Cthulhu sheet follows the community sheet *Karta Badacza – współczesna* by Krzysztof „graywulf" Stępień; the field list of the Mage sheet follows the sheet printed on p. 296 of the Polish handbook *Mag: Wstąpienie*. Erpegownik ships none of their artwork and no rulebook text, only field names, trait names, base values and formulas. Check the licensing of those names before making the repository public. A licence for Erpegownik has not been chosen yet.

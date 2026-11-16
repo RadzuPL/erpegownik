@@ -24,9 +24,11 @@ Open the address, log in with the admin account, done. Without `SMTP_*` variable
 | `TRUST_PROXY` | `false` (`true` in the Unraid template) | Take the visitor IP from `CF-Connecting-IP` / `X-Forwarded-For`. Needed behind Cloudflare or any proxy; otherwise all visitors share one rate limit. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | – | E-mail. Empty `SMTP_HOST` = e-mail off. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | – | Optional: the OAuth client of Google. Both together add the **Sign in with Google** button (one alone is ignored with a warning). Setup: [deployment.md](deployment.md#sign-in-with-google). |
-| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | – | Optional: the OAuth2 settings of a Discord application. Both together add the **Sign in with Discord** button (one alone is ignored with a warning). Setup: [deployment.md](deployment.md#sign-in-with-discord). |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | – | Optional: the OAuth2 settings of a Discord application. Both together add the **Sign in with Discord** button (one alone is ignored with a warning). Setup: [deployment.md](deployment.md#sign-in-with-discord). The same Discord application also holds the dice bot (next row); `DISCORD_CLIENT_ID` is then shared, and the Settings page uses it to show the link that adds the bot to a server. |
+| `DISCORD_BOT_TOKEN` | – | Optional: the token of the **bot** of the same Discord application (not the OAuth2 client secret). With it the rolls of a character sheet can be posted to a Discord channel; empty = rolls stay in the browser. Setup: [deployment.md](deployment.md#dice-bot-on-discord). |
 | `PORT`, `HOST` | `3000`, `0.0.0.0` | Listening address. |
 | `WEB_DIR` | `/app/dist/web` in the image | The built web app. Not meant to be changed. |
+| `TEMPLATES_DIR` | `/app/templates` in the image | Folder with the game systems and their sheets ([templates.md](templates.md)). Mount your own to add a system without rebuilding. |
 | `APP_VERSION` | set by the build | Shown in the page footer and in `/api/health`. |
 | `DATA_DIR` | `/data` in the image | Folder with the SQLite database. |
 | `SESSION_DAYS` | `30` | Login lifetime. |

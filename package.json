@@ -5,6 +5,7 @@
   "description": "Self-hosted RPG session log, calendar and yearly statistics",
   "type": "module",
   "workspaces": [
+    "packages/*",
     "apps/*"
   ],
   "engines": {
@@ -15,7 +16,7 @@
     "start": "node dist/server.mjs",
     "dev": "node scripts/build.mjs && node --env-file-if-exists=.env dist/server.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "tsx --test \"apps/*/test/*.test.ts\""
+    "test": "tsx --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\""
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

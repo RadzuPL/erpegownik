@@ -19,12 +19,18 @@ export interface Config {
   trustProxy: boolean;
   registrationEnabled: boolean;
   webDir: string;
+  /** Where the sheet templates of the game systems are (TEMPLATES_DIR). */
+  templatesDir: string;
   version: string;
   smtp: SmtpConfig | null;
   /** Sign in with Google (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, both); null = the button is not offered. */
   google: { clientId: string; clientSecret: string } | null;
   /** Sign in with Discord (DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET, both); null = the button is not offered. */
   discord: { clientId: string; clientSecret: string } | null;
+  /** Token of the dice bot (DISCORD_BOT_TOKEN); without it rolls stay in the browser. */
+  discordToken?: string;
+  /** Application ID (DISCORD_CLIENT_ID): the same number serves the sign-in and the dice bot, and lets the invite link be shown before the token works. */
+  discordClientId?: string;
   adminEmail?: string;
   adminPassword?: string;
   sessionDays: number;
@@ -48,27 +54,41 @@ function googleClient(env: Record<string, string | undefined>): Config['google']
   const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim();
   if (!clientId && !clientSecret) return null;
   if (!clientId || !clientSecret) {
-    console.warn('[chronomancer] GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must both be set; sign-in with Google is off.');
+    console.warn('[erpegownik] GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must both be set; sign-in with Google is off.');
     return null;
   }
   if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
-    console.warn('[chronomancer] GOOGLE_CLIENT_ID does not look like a client ID (it ends with .apps.googleusercontent.com); sign-in with Google is off.');
+    console.warn('[erpegownik] GOOGLE_CLIENT_ID does not look like a client ID (it ends with .apps.googleusercontent.com); sign-in with Google is off.');
     return null;
   }
   return { clientId, clientSecret };
 }
 
-/** A Discord application needs both values; the client ID is a snowflake (17 to 20 digits). One alone is a mistake and is ignored with a warning. */
+/** The Application ID is a number (a Discord "snowflake"); anything else is a mistake and is ignored with a warning. */
+function clientId(raw: string | undefined): string | undefined {
+  const v = raw?.trim();
+  if (!v) return undefined;
+  if (!/^\d{15,22}$/.test(v)) {
+    console.warn('[erpegownik] DISCORD_CLIENT_ID is not a number (the Application ID); it is ignored.');
+    return undefined;
+  }
+  return v;
+}
+
+/**
+ * Sign in with Discord needs the client ID and the client secret. The ID alone is fine (the dice bot uses it for its invite link),
+ * so only a secret with no ID is a mistake worth a warning.
+ */
 function discordClient(env: Record<string, string | undefined>): Config['discord'] {
   const clientId = env.DISCORD_CLIENT_ID?.trim();
   const clientSecret = env.DISCORD_CLIENT_SECRET?.trim();
-  if (!clientId && !clientSecret) return null;
-  if (!clientId || !clientSecret) {
-    console.warn('[chronomancer] DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET must both be set; sign-in with Discord is off.');
+  if (!clientSecret) return null;
+  if (!clientId) {
+    console.warn('[erpegownik] DISCORD_CLIENT_SECRET is set without DISCORD_CLIENT_ID; sign-in with Discord is off.');
     return null;
   }
   if (!/^\d{17,20}$/.test(clientId)) {
-    console.warn('[chronomancer] DISCORD_CLIENT_ID does not look like an application ID (17 to 20 digits); sign-in with Discord is off.');
+    console.warn('[erpegownik] DISCORD_CLIENT_ID does not look like an application ID (17 to 20 digits); sign-in with Discord is off.');
     return null;
   }
   return { clientId, clientSecret };
@@ -109,10 +129,13 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     trustProxy: bool(env.TRUST_PROXY, false),
     registrationEnabled: bool(env.REGISTRATION_ENABLED, true),
     webDir: resolve(env.WEB_DIR || './dist/web'),
+    templatesDir: resolve(env.TEMPLATES_DIR || './templates'),
     version: env.APP_VERSION || 'dev',
     smtp,
     google: googleClient(env),
     discord: discordClient(env),
+    discordToken: env.DISCORD_BOT_TOKEN?.trim() || undefined,
+    discordClientId: clientId(env.DISCORD_CLIENT_ID),
     adminEmail: env.ADMIN_EMAIL?.trim().toLowerCase() || undefined,
     adminPassword: env.ADMIN_PASSWORD || undefined,
     sessionDays: int(env.SESSION_DAYS, 30),

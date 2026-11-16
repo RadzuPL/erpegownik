@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, type Announcement, type CampaignItem, type Invite, type Member, type CampaignStatus, type Person, type PersonRole, type SessionItem } from '../api';
 import { useI18n, type TKey } from '../i18n';
 import { Link, navigate } from '../router';
+import { CampaignCards } from '../campaign-cards';
 import { InviteFriends } from '../invitations';
 import { Announcements, CampaignPolls, InvitePanel, MembersList } from '../social';
 import { DangerButton, PeopleEditor, SessionRow, SystemSelect, useCurrentPath, useFetch } from '../ui';
@@ -148,6 +149,8 @@ export function CampaignPage({ id }: { id?: string }) {
             <MembersList members={members} onRemove={removeMember} />
           </section>
 
+          <CampaignCards campaignId={id} />
+
           <InviteFriends kind="campaign" id={id} />
 
           <InvitePanel campaignId={id} invite={detail.data?.invite ?? null} onChange={detail.reload} />
@@ -231,6 +234,7 @@ function CampaignView(props: { campaign: CampaignItem; sessions: SessionItem[]; 
           </ul>
         )}
       </section>
+      <CampaignCards campaignId={c.id} />
       <Announcements items={props.announcements} onChange={() => undefined} onDeleted={() => undefined} />
       <CampaignPolls campaignId={c.id} canCreate={false} />
       <section className="panel-box" aria-labelledby="h-cv-sessions">

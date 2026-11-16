@@ -2,7 +2,7 @@
 
 🇵🇱 [Wersja polska](../pl/deployment.md)
 
-Chronomancer is one container with one folder of data (a SQLite database). The image is built automatically by GitHub Actions and published to GitHub Container Registry:
+Erpegownik is one container with one folder of data (a SQLite database). The image is built automatically by GitHub Actions and published to GitHub Container Registry:
 
 https://github.com/RadzuPL/chronomancer/pkgs/container/chronomancer
 
@@ -29,7 +29,7 @@ mkdir -p /boot/config/plugins/dockerMan/templates-user && cat > /boot/config/plu
   <Privileged>false</Privileged>
   <Support>https://github.com/RadzuPL/chronomancer/issues</Support>
   <Project>https://github.com/RadzuPL/chronomancer</Project>
-  <Overview>Chronomancer – self-hosted tabletop RPG session log: a personal diary of sessions and campaigns, an internal calendar with busy times, and yearly statistics (sessions, hours, systems, campaigns). Accounts with e-mail confirmation, Google or Discord sign-in, PL/EN switch. / Self-hostowany dziennik sesji RPG: osobisty terminarz sesji i kampanii, wewnętrzny kalendarz z zajętymi terminami oraz statystyki roczne (sesje, godziny, systemy, kampanie). Konta z potwierdzeniem e-mail lub logowaniem przez Google albo Discorda, przełącznik PL/EN.</Overview>
+  <Overview>Erpegownik – self-hosted toolkit for tabletop RPG groups: a diary of sessions and campaigns, an internal calendar with busy times, date polls, open sign-ups, yearly statistics, and character sheets (Call of Cthulhu 7th ed., Mage: The Ascension) with a dice roller that can post rolls to Discord. Accounts with e-mail confirmation, Google or Discord sign-in, PL/EN switch. / Self-hostowany zestaw narzędzi dla grup RPG: dziennik sesji i kampanii, wewnętrzny kalendarz z zajętymi terminami, ankiety terminów, otwarte zapisy, statystyki roczne oraz karty postaci (Zew Cthulhu 7. edycja, Mag: Wstąpienie) z rzutami kośćmi, które potrafią trafiać na Discorda. Konta z potwierdzeniem e-mail lub logowaniem przez Google albo Discorda, przełącznik PL/EN.</Overview>
   <Category>Tools:</Category>
   <WebUI>http://[IP]:[PORT:3000]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/RadzuPL/chronomancer/main/unraid/chronomancer.xml</TemplateURL>
@@ -53,11 +53,12 @@ mkdir -p /boot/config/plugins/dockerMan/templates-user && cat > /boot/config/plu
   <Config Name="SMTP TLS from start" Target="SMTP_SECURE" Default="" Mode="" Description="true for port 465. Empty = automatic (true only for 465)." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="SMTP user" Target="SMTP_USER" Default="" Mode="" Description="" Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="SMTP password" Target="SMTP_PASS" Default="" Mode="" Description="" Type="Variable" Display="advanced" Required="false" Mask="true"/>
-  <Config Name="SMTP sender" Target="SMTP_FROM" Default="" Mode="" Description='Sender shown in e-mails, e.g. Chronomancer &lt;no-reply@example.com&gt;. Empty = SMTP user.' Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="SMTP sender" Target="SMTP_FROM" Default="" Mode="" Description='Sender shown in e-mails, e.g. Erpegownik &lt;no-reply@example.com&gt;. Empty = SMTP user.' Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Google client ID" Target="GOOGLE_CLIENT_ID" Default="" Mode="" Description="Optional. Client ID of the Google OAuth client (it ends with .apps.googleusercontent.com). Together with the secret it adds the Sign in with Google button. Setup: docs/en/deployment.md, section Sign in with Google." Type="Variable" Display="always" Required="false" Mask="false"/>
   <Config Name="Google client secret" Target="GOOGLE_CLIENT_SECRET" Default="" Mode="" Description="Optional. Client secret of the same Google OAuth client. Both fields must be filled in, otherwise the button stays off." Type="Variable" Display="always" Required="false" Mask="true"/>
   <Config Name="Discord client ID" Target="DISCORD_CLIENT_ID" Default="" Mode="" Description="Optional. Application ID of the Discord application (Developer Portal, OAuth2, Client ID). Together with the secret it adds the Sign in with Discord button. Setup: docs/en/deployment.md, section Sign in with Discord." Type="Variable" Display="always" Required="false" Mask="false"/>
   <Config Name="Discord client secret" Target="DISCORD_CLIENT_SECRET" Default="" Mode="" Description="Optional. Client secret of the same Discord application. Both fields must be filled in, otherwise the button stays off." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Discord bot token" Target="DISCORD_BOT_TOKEN" Default="" Mode="" Description="Optional. Token of the bot of the same Discord application (Developer Portal, Bot, Reset Token): it posts the rolls of a character sheet to a Discord channel. NOT the OAuth2 client secret. Without it the rolls stay in the browser. Setup: docs/en/deployment.md, section Dice bot on Discord." Type="Variable" Display="always" Required="false" Mask="true"/>
   <Config Name="Session length (days)" Target="SESSION_DAYS" Default="30" Mode="" Description="How long a login stays valid." Type="Variable" Display="advanced" Required="false" Mask="false">30</Config>
   <Config Name="User ID (PUID)" Target="PUID" Default="99" Mode="" Description="Owner of the files in /data (99 = nobody on Unraid)." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
   <Config Name="Group ID (PGID)" Target="PGID" Default="100" Mode="" Description="Group of the files in /data (100 = users on Unraid)." Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
@@ -84,14 +85,14 @@ EOF
 Click the container icon → **WebUI**, or open the **Public URL**. Log in with the admin e-mail and password. The log (container icon → **Logs**) should contain a line like:
 
 ```
-[chronomancer] v0.1.0 listening on 0.0.0.0:3000 (https://chronomancer.example.com), mail off (accounts are activated by an admin), registration open, Google sign-in off, Discord sign-in off
+[erpegownik] v0.1.0 listening on 0.0.0.0:3000 (https://chronomancer.example.com), mail off (accounts are activated by an admin), registration open, Google sign-in off, Discord sign-in off
 ```
 
 The admin password is only read when the account does not exist yet. After the first start you can open the container's settings (**Edit**) and empty the **Admin password** field.
 
 ### 4. Updates
 
-Every push to the repository is a release: it publishes a new `latest` image together with a numbered one (`:X.Y.Z`, see [releases](releases.md)), and the version is shown in the footer of the app. In the **Docker** tab click **Check for Updates**, then **apply update** next to Chronomancer. The data folder is kept, the database is migrated automatically on start.
+Every push to the repository is a release: it publishes a new `latest` image together with a numbered one (`:X.Y.Z`, see [releases](releases.md)), and the version is shown in the footer of the app. In the **Docker** tab click **Check for Updates**, then **apply update** next to Erpegownik. The data folder is kept, the database is migrated automatically on start.
 
 ## Any other Docker host
 
@@ -101,7 +102,7 @@ docker run -d --name chronomancer --restart unless-stopped -p 3000:3000 -v /mnt/
 
 ## Behind Cloudflare (tunnel and subdomain)
 
-The way Chronomancer is meant to be published: the container is reached only through a Cloudflare Tunnel, under its own subdomain, with no port opened on the router. The names below are those of Cloudflare's English dashboard as of writing; Cloudflare renames things from time to time, so look for the closest one. Cloudflare's own description: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
+The way Erpegownik is meant to be published: the container is reached only through a Cloudflare Tunnel, under its own subdomain, with no port opened on the router. The names below are those of Cloudflare's English dashboard as of writing; Cloudflare renames things from time to time, so look for the closest one. Cloudflare's own description: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
 
 If a tunnel to your Unraid server already runs (for another app), you need only steps 3 and 4.
 
@@ -111,7 +112,7 @@ If a tunnel to your Unraid server already runs (for another app), you need only 
    - **Subdomain**: `chronomancer`
    - **Domain**: choose your domain from the list (it has to be on Cloudflare)
    - **Type**: `HTTP`
-   - **URL**: `<address of the Unraid server>:3000`, for example `192.168.1.10:3000`. If `cloudflared` and Chronomancer share one Docker network, the container name works too: `chronomancer:3000`.
+   - **URL**: `<address of the Unraid server>:3000`, for example `192.168.1.10:3000`. If `cloudflared` and Erpegownik share one Docker network, the container name works too: `chronomancer:3000`.
    - **Save hostname**. Cloudflare makes the DNS record (a CNAME to the tunnel) itself.
 4. Put the same address into **Public URL** of the container (`BASE_URL`): `https://chronomancer.<your domain>`, with `https://` and without a trailing slash. Cookies get the `Secure` flag from it, e-mail links and the Google redirect address use it. Apply, and open that address.
 
@@ -134,19 +135,19 @@ With SMTP (**advanced** fields of the template, or `-e` variables):
 | `SMTP_PORT` | `587` (STARTTLS) or `465` (TLS) |
 | `SMTP_SECURE` | empty (automatic) or `true` for 465 |
 | `SMTP_USER`, `SMTP_PASS` | credentials of the mailbox |
-| `SMTP_FROM` | `Chronomancer <no-reply@example.com>` |
+| `SMTP_FROM` | `Erpegownik <no-reply@example.com>` |
 
-Test it by registering a second account: the activation mail (valid 24 hours) must arrive. If it does not, the reason is in the container log (`[mail] sending failed: ...`). The mail code is the same as in Charmancer, where it was checked against a real server (Gmail, see below); in Chronomancer it has not been run against a real SMTP server yet.
+Test it by registering a second account: the activation mail (valid 24 hours) must arrive. If it does not, the reason is in the container log (`[mail] sending failed: ...`). The mail code was checked against a real server (Gmail, see below) in the former Charmancer, which had the same code; in Erpegownik itself it has not been run against a real SMTP server yet.
 
 ### Sending through a Gmail account
 
-Checked on 2026-11-03 in Charmancer, whose mail code Chronomancer shares, against a real Gmail account: the password-recovery mail arrived. Not yet repeated with Chronomancer itself.
+Checked on 2026-11-03 in the former Charmancer, whose mail code Erpegownik inherited, against a real Gmail account: the password-recovery mail arrived. Not yet repeated with Erpegownik itself.
 
 Google does not accept the normal password of an account for SMTP. You need an **app password**: a 16-character password that Google makes for one application, which can be taken away at any time without touching the real password. Google's own description: https://support.google.com/accounts/answer/185833
 
 1. Sign in to the Google account that will send the mail and make sure **2-Step Verification** is on: https://myaccount.google.com/security → section **How you sign in to Google** → **2-Step Verification**. Without it Google does not offer app passwords at all.
 2. Open the app passwords page: https://myaccount.google.com/apppasswords
-3. In the field for the name type `Chronomancer` and press **Create**.
+3. In the field for the name type `Erpegownik` and press **Create**.
 4. Google shows the password once, as four groups of four letters. Copy it now (it cannot be shown again) and remove the spaces: that is the value of `SMTP_PASS`.
 
 Then put the settings in the container:
@@ -158,16 +159,16 @@ Then put the settings in the container:
 | `SMTP_SECURE` | **SMTP TLS from start** | `true` |
 | `SMTP_USER` | **SMTP user** | the whole address, e.g. `you@gmail.com` |
 | `SMTP_PASS` | **SMTP password** | the app password from step 4, without spaces |
-| `SMTP_FROM` | **SMTP sender** | `Chronomancer <you@gmail.com>` |
+| `SMTP_FROM` | **SMTP sender** | `Erpegownik <you@gmail.com>` |
 
 Port `465` with `SMTP_SECURE=true` encrypts the connection from the first byte. Port `587` with `SMTP_SECURE` left empty also works: the connection is then upgraded to TLS, which Gmail offers.
 
-On Unraid: **Docker** tab → click the Chronomancer icon → **Edit** → **Show more settings...** → fill in the fields above → **Apply**.
+On Unraid: **Docker** tab → click the Erpegownik icon → **Edit** → **Show more settings...** → fill in the fields above → **Apply**.
 
 On any other Docker host, this is the full command of the quick start with the six variables added (replace `you@gmail.com` and the password):
 
 ```bash
-docker run -d --name chronomancer --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/chronomancer:/data -e BASE_URL=https://chronomancer.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e SMTP_HOST=smtp.gmail.com -e SMTP_PORT=465 -e SMTP_SECURE=true -e SMTP_USER=you@gmail.com -e SMTP_PASS=abcdefghijklmnop -e SMTP_FROM='Chronomancer <you@gmail.com>' ghcr.io/radzupl/chronomancer:latest
+docker run -d --name chronomancer --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/chronomancer:/data -e BASE_URL=https://chronomancer.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e SMTP_HOST=smtp.gmail.com -e SMTP_PORT=465 -e SMTP_SECURE=true -e SMTP_USER=you@gmail.com -e SMTP_PASS=abcdefghijklmnop -e SMTP_FROM='Erpegownik <you@gmail.com>' ghcr.io/radzupl/chronomancer:latest
 ```
 
 Test as above: register a second account and wait for the activation mail. Gmail sends as the account itself (it replaces another sender address unless that address is a verified alias of the account), so keep `SMTP_FROM` the same as `SMTP_USER`.
@@ -178,49 +179,49 @@ If it does not work, read the container log:
 - `535-5.7.8 Username and Password not accepted`: a typo, a space left in the password, or `SMTP_USER` is not the account the app password was made for.
 - The app passwords page says the setting is not available: 2-Step Verification is off, or it is set up with security keys only, or the account is in Google's Advanced Protection programme, or (a company Google Workspace account) the administrator has switched app passwords off.
 
-To stop Chronomancer sending mail, delete its entry on https://myaccount.google.com/apppasswords. The app password is a secret like any other: keep it only in the container settings, not in the repository.
+To stop Erpegownik sending mail, delete its entry on https://myaccount.google.com/apppasswords. The app password is a secret like any other: keep it only in the container settings, not in the repository.
 
 ## Sign in with Google
 
-> **Status:** the Google sign-in code is shared with Charmancer, where it was checked on 2026-11-03 against a real Google account. In Chronomancer the maintainer confirmed on 2026-11-13 that signing in works on the real server. The case of an unconfirmed account (registered with a password, never confirmed) has only run against a fake Google, in tests.
+> **Status:** the Google sign-in code was checked on 2026-11-03 against a real Google account in the former Charmancer (which had the same code), and the maintainer confirmed on 2026-11-13 that signing in works on the real server of the former Chronomancer. The case of an unconfirmed account (registered with a password, never confirmed) has only run against a fake Google, in tests.
 
 With a Google OAuth client set up, the login and sign-up pages get a **Sign in with Google** button. Whoever uses it needs no password and no confirmation e-mail: Google has already confirmed the address. Passwords keep working next to it.
 
 How the accounts are matched:
 
-- The key is Google's own id of the person, not the e-mail address (an address can change hands, the id cannot). Chronomancer stores that id and the address; it asks Google for nothing else than the person's name, address and a verified-address flag (the scopes `openid`, `email`, `profile`) and keeps no Google token.
-- An address that already has an account in Chronomancer: the first Google sign-in with the same address **is linked to that account**, but only when Google says it has verified the address. The password, if there is one, keeps working.
+- The key is Google's own id of the person, not the e-mail address (an address can change hands, the id cannot). Erpegownik stores that id and the address; it asks Google for nothing else than the person's name, address and a verified-address flag (the scopes `openid`, `email`, `profile`) and keeps no Google token.
+- An address that already has an account in Erpegownik: the first Google sign-in with the same address **is linked to that account**, but only when Google says it has verified the address. The password, if there is one, keeps working.
 - An address that registered with a password and never confirmed it (the account is *Inactive*) becomes active, and the password typed at sign-up is **deleted**: nobody proved that address was theirs, and whoever typed it must not keep a way in. Google has just proved it for the person signing in.
 - An address with no account gets a new, active one, unless `REGISTRATION_ENABLED` is `false` (then the login page says registration is closed).
 - An account that is already linked to one Google account is not handed to another one that has taken over the same address later; the login page says so. An administrator can delete the account to start over.
 - A blocked account stays blocked.
 - An account made through Google has no password. **I forgot my password** on the login page (needs SMTP) or **Password reset link** on the Users page gives it one; the Google button keeps working.
 
-It needs a public address that Google accepts as a redirect: `https://` and a domain name (Google refuses a raw IP address and plain `http://`, except for `localhost`). `BASE_URL` has to be that address; Chronomancer builds the redirect address from it.
+It needs a public address that Google accepts as a redirect: `https://` and a domain name (Google refuses a raw IP address and plain `http://`, except for `localhost`). `BASE_URL` has to be that address; Erpegownik builds the redirect address from it.
 
 ### Setting it up in Google
 
 Once, about ten minutes, with any Google account (it owns the project; it is not the one the players sign in with). Google's pages and buttons are in the language of that account; the names below are the English ones. The steps follow Google's help pages: https://support.google.com/cloud/answer/15544987 (the app), https://support.google.com/cloud/answer/15549257 (the client) and https://support.google.com/cloud/answer/15549945 (the audience). Google changes this console from time to time; if a name differs, look for the one that is closest.
 
-1. Open https://console.cloud.google.com/ and sign in. At the top, in the project selector, choose **New project**, name it `Chronomancer` and press **Create**. Then select it in the selector. No paid service is used.
+1. Open https://console.cloud.google.com/ and sign in. At the top, in the project selector, choose **New project**, name it `Erpegownik` and press **Create**. Then select it in the selector. No paid service is used.
 2. Open https://console.cloud.google.com/auth/overview (menu: **Google Auth Platform**) and press **Get started**:
-   - **App Information**: **App name** `Chronomancer`, **User support email** your address. **Next**.
+   - **App Information**: **App name** `Erpegownik`, **User support email** your address. **Next**.
    - **Audience**: **External**. **Next**.
    - **Contact Information**: your address. **Next**.
    - **Finish**: tick the agreement with the user data policy, press **Continue**, then **Create**.
 3. Open https://console.cloud.google.com/auth/clients (menu: **Google Auth Platform**, **Clients**) and press **Create client**:
    - **Application type**: **Web application**.
-   - **Name**: `Chronomancer`.
+   - **Name**: `Erpegownik`.
    - **Authorized JavaScript origins**: leave empty (the whole exchange happens on the server).
    - **Authorized redirect URIs**: **Add URI** and enter your `BASE_URL` followed by `/api/auth/google/callback`, for example `https://chronomancer.example.com/api/auth/google/callback`. It has to match to the last character: `https`, no slash at the end, the path as written. Google says a change here may take from a few minutes to a few hours to start working.
    - Press **Create**.
 4. A window shows **Client ID** (ends with `.apps.googleusercontent.com`) and **Client secret**. Copy both now: Google shows the secret only at creation. (If you lose it, open the client on the **Clients** page and make a new secret there.)
-5. Open https://console.cloud.google.com/auth/audience (menu: **Audience**). **Publishing status** says **Testing**. Press **Publish app** and confirm, so that it says **In production**. In *Testing* Google lets in only the people listed under **Test users**, up to 100. Chronomancer asks only for the three basic sign-in scopes (`openid`, `email`, `profile`). Google's help treats them as an exception to the Testing limits, and none of them is a sensitive or restricted scope, which is what Google's verification is for. What you may notice: Google shows the app's name on the consent screen only after verification. That is cosmetic.
+5. Open https://console.cloud.google.com/auth/audience (menu: **Audience**). **Publishing status** says **Testing**. Press **Publish app** and confirm, so that it says **In production**. In *Testing* Google lets in only the people listed under **Test users**, up to 100. Erpegownik asks only for the three basic sign-in scopes (`openid`, `email`, `profile`). Google's help treats them as an exception to the Testing limits, and none of them is a sensitive or restricted scope, which is what Google's verification is for. What you may notice: Google shows the app's name on the consent screen only after verification. That is cosmetic.
 6. **Data Access** needs no changes.
 
-Then give the two values to Chronomancer.
+Then give the two values to Erpegownik.
 
-On Unraid: **Docker** tab → click the Chronomancer icon → **Edit** → fill in **Google client ID** and **Google client secret** (both are among the fields visible at once) → **Apply**.
+On Unraid: **Docker** tab → click the Erpegownik icon → **Edit** → fill in **Google client ID** and **Google client secret** (both are among the fields visible at once) → **Apply**.
 
 On any other Docker host, this is the full command of the quick start with the two variables added (replace the values):
 
@@ -236,7 +237,7 @@ If it does not work:
 
 | What you see | Reason |
 |---|---|
-| Google's own error page with `redirect_uri_mismatch` | The address in step 3 is not the one Chronomancer sends: compare it with `BASE_URL` + `/api/auth/google/callback` character by character (Google's error page usually lists the request details, among them the `redirect_uri` it received). Or the change has not reached Google yet: wait. |
+| Google's own error page with `redirect_uri_mismatch` | The address in step 3 is not the one Erpegownik sends: compare it with `BASE_URL` + `/api/auth/google/callback` character by character (Google's error page usually lists the request details, among them the `redirect_uri` it received). Or the change has not reached Google yet: wait. |
 | Google says the app is blocked, or that access is only for test users | The audience is still *Testing* (step 5), and the account is not among the test users. |
 | Back on the login page with *Signing in with Google failed*, and in the log `[google] sign-in failed: invalid_client` | The client ID or the secret in the container is wrong (a space, a letter, the secret of another client). |
 | The same, with `invalid_grant` or `redirect_uri_mismatch` in the log | The address is different from the registered one (as above), or the page was reloaded after the sign-in had already finished. |
@@ -246,7 +247,7 @@ If it does not work:
 
 The log never contains the secret, the authorization code or a token; a failed sign-in logs only a short reason.
 
-A player who no longer wants to use it can remove Chronomancer from https://myaccount.google.com/connections. To stop accepting Google altogether, empty the two fields (or remove the variables) and restart the container: the button disappears; accounts made through Google stay and can get a password as described above.
+A player who no longer wants to use it can remove Erpegownik from https://myaccount.google.com/connections. To stop accepting Google altogether, empty the two fields (or remove the variables) and restart the container: the button disappears; accounts made through Google stay and can get a password as described above.
 
 ## Sign in with Discord
 
@@ -256,26 +257,26 @@ With a Discord application set up, the login and sign-up pages get a **Sign in w
 
 How the accounts are matched is the same as for Google (see above):
 
-- The key is Discord's own numeric id of the person, not the e-mail address. Chronomancer stores that id and the address; it asks Discord only for the scopes `identify` and `email`, uses them once to read the profile, and keeps no Discord token (it also asks Discord to revoke the token right away).
-- An address that already has an account in Chronomancer is **linked** on the first Discord sign-in, but only when Discord says the address is verified. An address that was never confirmed (the account is *Inactive*) becomes active and its password is deleted. A blocked account stays blocked. An account linked to one Discord account is not handed to another.
+- The key is Discord's own numeric id of the person, not the e-mail address. Erpegownik stores that id and the address; it asks Discord only for the scopes `identify` and `email`, uses them once to read the profile, and keeps no Discord token (it also asks Discord to revoke the token right away).
+- An address that already has an account in Erpegownik is **linked** on the first Discord sign-in, but only when Discord says the address is verified. An address that was never confirmed (the account is *Inactive*) becomes active and its password is deleted. A blocked account stays blocked. An account linked to one Discord account is not handed to another.
 - An address with no account gets a new, active one, unless `REGISTRATION_ENABLED` is `false`.
 - A Discord account without a verified e-mail address cannot sign in (the login page says so).
 - An account made through Discord has no password; **I forgot my password** (needs SMTP) or **Password reset link** on the Users page gives it one.
 
-It needs a public `https://` address as `BASE_URL`; Chronomancer builds the redirect address from it.
+It needs a public `https://` address as `BASE_URL`; Erpegownik builds the redirect address from it.
 
 ### Setting it up in Discord
 
 Once, about five minutes, with any Discord account (it owns the application; it is not the one the players sign in with).
 
-1. Open https://discord.com/developers/applications and press **New Application**. Name it `Chronomancer`, accept the terms and press **Create**.
+1. Open https://discord.com/developers/applications and press **New Application**. Name it `Erpegownik`, accept the terms and press **Create**.
 2. In the left menu open **OAuth2**. Under **Client information** copy the **Client ID**. Press **Reset Secret** (or **Copy**, if the secret is shown) and copy the **Client Secret** now: Discord shows it only once.
 3. In the same **OAuth2** page, under **Redirects**, press **Add Redirect** and enter your `BASE_URL` followed by `/api/auth/discord/callback`, for example `https://chronomancer.example.com/api/auth/discord/callback`. It has to match to the last character. Press **Save Changes**.
-4. Nothing else is needed: no bot, no *Installation* settings, no *Public Bot*. Chronomancer builds the authorisation address itself, with the scopes `identify email`.
+4. Nothing else is needed for the sign-in itself: no *Installation* settings, no *Public Bot*. Erpegownik builds the authorisation address itself, with the scopes `identify email`. (The dice bot of the same application is set up in the next section.)
 
-Then give the two values to Chronomancer.
+Then give the two values to Erpegownik.
 
-On Unraid: **Docker** tab → click the Chronomancer icon → **Edit** → fill in **Discord client ID** and **Discord client secret** → **Apply**.
+On Unraid: **Docker** tab → click the Erpegownik icon → **Edit** → fill in **Discord client ID** and **Discord client secret** → **Apply**.
 
 On any other Docker host, add `-e DISCORD_CLIENT_ID=...` and `-e DISCORD_CLIENT_SECRET='...'` to the command of the quick start (the full command with both providers is in the Google section above).
 
@@ -287,14 +288,49 @@ If it does not work:
 
 | What you see | Reason |
 |---|---|
-| Discord's page says *Invalid OAuth2 redirect_uri* | The address in step 3 is not the one Chronomancer sends: compare it with `BASE_URL` + `/api/auth/discord/callback` character by character. |
+| Discord's page says *Invalid OAuth2 redirect_uri* | The address in step 3 is not the one Erpegownik sends: compare it with `BASE_URL` + `/api/auth/discord/callback` character by character. |
 | Back on the login page with *Signing in with Discord failed*, and in the log `[discord] sign-in failed: invalid_client (HTTP 401)` | The client ID or the secret in the container is wrong. Typical mistakes: the **Token** from the **Bot** page pasted instead of the **Client Secret** from **OAuth2**, a space copied with it, a secret that was reset and not copied again. This error comes from Discord's answer to the container, so neither the tunnel nor Cloudflare is involved. |
 | The same, with `invalid_grant` in the log | The page was reloaded after the sign-in had already finished, or the redirect address differs from the registered one. |
 | *The Discord sign-in expired or was interrupted* | It took more than ten minutes, the container was restarted in the middle, or the cookie was blocked. Try again. |
 | *Discord has not verified this e-mail address* | Confirm the address in Discord's own settings first. |
 | *This account is already connected to a different Discord account* | See the rules above. |
 
-The log never contains the secret, the authorisation code or a token; a failed sign-in logs only a short reason. A player who no longer wants it can remove Chronomancer under **Settings → Authorized Apps** in Discord. To stop accepting Discord, empty the two fields and restart the container.
+The log never contains the secret, the authorisation code or a token; a failed sign-in logs only a short reason. A player who no longer wants it can remove Erpegownik under **Settings → Authorized Apps** in Discord. To stop accepting Discord, empty the two fields and restart the container.
+
+## Dice bot on Discord
+
+Erpegownik has a dice bot. It only sends messages (a roll made on a character sheet is posted in a channel), so it needs no gateway connection and no permissions beyond writing in that channel. Without a token everything still works: rolls are made in the browser and nobody else sees them.
+
+It lives in **the same Discord application** as *Sign in with Discord* (see above): one application, one name, one Client ID. The login uses its **OAuth2** part (`DISCORD_CLIENT_ID` + `DISCORD_CLIENT_SECRET`), the dice bot its **Bot** part (`DISCORD_BOT_TOKEN`). They are three different values; the most common mistake is pasting the bot token where the Client Secret belongs (the log then says `invalid_client (HTTP 401)`).
+
+1. Open https://discord.com/developers/applications and pick the application (or press **New Application** and give it a name; it is the name the bot shows in the channel and on the login consent screen).
+2. In the left menu open **Bot**, press **Reset Token**, then **Copy**. Paste the token only into the next step. If it ever leaks, press **Reset Token** again, which invalidates the old one.
+3. Put the token in the **Discord bot token** field of the container (`DISCORD_BOT_TOKEN`) and restart the container. The log then shows `dice bot: <name>`. `DISCORD_CLIENT_ID` is the one from the sign-in setup; with it the **Settings** page shows the link that adds the bot to a server even when the token does not work yet. For a container that already exists on Unraid: **Docker** tab → click the container → **Edit** → **+ Add another Path, Port, Variable, Label or Device** → *Config Type* **Variable**, *Name* `Discord bot token`, *Key* `DISCORD_BOT_TOKEN`, *Value* the token → **Apply**.
+4. On the **Users** page (**Administrator settings**) press **Allow Discord** for every player who should roll on Discord (administrators always may). The **Discord** column shows who has it. A player without it can still roll locally.
+5. In **Administrator settings** → **Settings** you see tiles with the state of the bot, the CPU and the memory of the container, and the link **Add the bot to a server**. Press the link, pick the server in Discord and confirm. The bot asks for *View Channel*, *Send Messages*, *Embed Links* and *Attach Files*, nothing else (*Attach Files* is for the picture of a character, which goes with a roll as its thumbnail; a bot that was added with a link without it keeps working, only without the pictures). Then open a character sheet, go to its last tab **Settings**, choose **Through the Discord bot**, press **Refresh the list**, and choose the **Server** and the **Channel**. The choice is saved with the sheet (each sheet has its own), and **Send a test message** checks that the bot may write there.
+
+The names of the buttons in Discord's portal are those of its English interface.
+
+What to know:
+
+- The result of a Discord roll is made by the server, from the operating system's random source (the same code and method as in the browser, see [rules.md](rules.md#how-the-dice-were-checked) for how it was checked), so a browser cannot post a result it made up.
+- Discord allows only a few messages a second in a channel. Messages wait their turn in a queue per channel and arrive in order; the rate limit is waited out and tried again. If the channel stays busy for more than a few seconds, the roll says "waiting in Discord's queue" and the message still goes out.
+- A roll that the bot could not post (no access to the channel, an invalid token) is still shown on the sheet, with the reason.
+- Pushing a roll and spending Luck are checked by the server against the failed roll it made, so a browser cannot post a made-up result. The server remembers such a roll for two hours (and until it restarts).
+- The bot never pings anyone, whatever a character is called. Each user can make 30 rolls a minute.
+- The server only offers servers the bot is in, and a sheet can only be pointed at a text channel of one of them.
+- The token lives only in the environment of the container. It is never written to the database or the log.
+- The picture of a character is shrunk by the browser to 256 × 256 pixels (JPEG, usually 20–40 KB) and kept in the database, in a table of its own. Only the owner of the sheet, an administrator and the members of a campaign the sheet is in can fetch it; only PNG, JPEG and WebP are accepted, never SVG, at most 300 KB; it goes away with the sheet. When a sheet rolls through the bot, the picture is attached to each message as its thumbnail.
+- Checked so far only against a fake Discord API (the requests and the error handling are tested). The bot of the former Charmancer was already on real servers, so the first real roll through Erpegownik is the first real test of this code.
+
+## Moving over from Charmancer
+
+For the maintainer's own move; there were no other users. The names of the container, the domain, the repository and the image are **not** changed by the merge (they are changed later, on their own).
+
+1. In the old Charmancer, for every sheet worth keeping: **My sheets** → **Export** (tick **Include session notes** if you want them). Each makes a `*.charmancer.json` file.
+2. In Erpegownik: **My sheets** → **Import from file**, one file at a time. Files written by Charmancer (`charmancer-card`) are read; every import makes a **new** sheet.
+3. The Discord application of Charmancer becomes the one of Erpegownik: rename it in the Developer Portal if you like, then set `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` (OAuth2 → Client Secret, **not** the bot token) and `DISCORD_BOT_TOKEN` in the container, and add the redirect address from *Sign in with Discord* step 3 under **OAuth2** → **Redirects**. The bot stays on the servers it is already on.
+4. Stop the old Charmancer container when the sheets are across. Its database is not read by Erpegownik, on purpose.
 
 ## Admin tasks (Users page)
 
@@ -325,5 +361,5 @@ To restore, stop the container, put the files back into the data folder and star
 - Limits: registration 10/hour per address and 3/hour per e-mail, login 40 per 15 minutes per address and 10 per 15 minutes per account, password reset requests 10/hour per address and 3/hour per e-mail. They live in memory and reset when the container restarts.
 - Someone else's sessions, campaigns and busy times always answer "not found", also for administrators.
 - Sign-up and "forgot password" answer identically whether or not the address exists.
-- Sign in with Google: the state of each sign-in is kept in the memory of the container and in a cookie that only the return address receives, so a sign-in that someone else started cannot be finished in your browser. The answer from Google is accepted only when Chronomancer fetched it itself from Google's token endpoint, with the secret and a one-time PKCE verifier, and its issuer, audience, expiry and nonce are checked. The limits: 30 presses of the button and 30 returns per 15 minutes per address, 10 new accounts per hour per address (like the other limits, in memory).
+- Sign in with Google: the state of each sign-in is kept in the memory of the container and in a cookie that only the return address receives, so a sign-in that someone else started cannot be finished in your browser. The answer from Google is accepted only when Erpegownik fetched it itself from Google's token endpoint, with the secret and a one-time PKCE verifier, and its issuer, audience, expiry and nonce are checked. The limits: 30 presses of the button and 30 returns per 15 minutes per address, 10 new accounts per hour per address (like the other limits, in memory).
 - The sign-in with Google is the one request that changes something and is not JSON: it is the page Google sends the browser back to. The cookie above (`SameSite=Lax`) and the state in it are what protect it.

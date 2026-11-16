@@ -30,8 +30,8 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
 
-      - name: Typecheck the server
-        run: npm run typecheck -w @chronomancer/server
+      - name: Typecheck engine and server
+        run: npm run typecheck -w @chronomancer/engine -w @chronomancer/server
 
       - name: Tests
         shell: bash

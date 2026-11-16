@@ -19,7 +19,9 @@ Układ:
 
 | Ścieżka | Co |
 |---|---|
-| `apps/server` | API HTTP i pliki statyczne na gołym `node:http`, SQLite przez wbudowane `node:sqlite`, sesje, poczta, logowanie przez Google. Trasy w `src/routes/` (`auth`, `google`, `diary`, `calendar`, `stats`, `admin`, `meta`), baza i jej migracje w `src/db.ts`, sprawdzanie wejścia w `src/validate.ts`. |
+| `apps/server` | API HTTP i pliki statyczne na gołym `node:http`, SQLite przez wbudowane `node:sqlite`, sesje, poczta, logowanie przez Google. Trasy w `src/routes/` (`auth`, `google`, `discord`, `diary`, `calendar`, `stats`, `admin`, `meta`, `characters`, `campaign-cards`, `dicebot`), baza i jej migracje w `src/db.ts`, sprawdzanie wejścia w `src/validate.ts`. |
+| `packages/engine` | Silnik obliczeń kart postaci, wspólny dla serwera i przeglądarki (`@chronomancer/engine`): kości, język wyrażeń, szablony, plik karty, moduły reguł. Szczegóły: [templates.md](templates.md). |
+| `templates/` | Systemy gier jako dane: struktura w JSON i jeden plik etykiet na język ([templates.md](templates.md)). |
 | `apps/web` | Aplikacja jednostronicowa w Reakcie (bez routera i biblioteki UI): `src/pages/`, wspólne elementy w `src/ui.tsx`, teksty w `src/i18n.tsx`, style w `src/styles.css`. |
 | `scripts/build.mjs` | Build esbuildem: web + serwer do `dist/`. |
 | `scripts/e2e/` | Zestawy przeglądarkowe, zobacz [testing.md](testing.md). |
@@ -29,4 +31,6 @@ Każdy push do `main` to wydanie: testy, obraz, który jest uruchamiany i sprawd
 
 ## Podziękowania i licencja
 
-Chronomancer to rodzeństwo Charmancera, Datamancera i Melomancera: osobne aplikacje o tym samym nazewnictwie, wyglądzie i sposobie wdrożenia. Serwer, kod kont oraz wygląd nagłówka i stopki wzorują się na Charmancerze. Lista systemów RPG oferowana na starcie zawiera wyłącznie nazwy wydanych gier. Licencji jeszcze nie wybrano.
+Erpegownik powstał ze złączenia dwóch aplikacji, dziennika sesji Chronomancer i menedżera kart postaci Charmancer, i jest rodzeństwem Datamancera i Melomancera: osobnych aplikacji o tym samym wyglądzie i sposobie wdrożenia. Lista systemów RPG oferowana na starcie zawiera wyłącznie nazwy wydanych gier.
+
+Lista pól karty Zewu Cthulhu wzoruje się na społecznościowej *Karcie Badacza – współczesnej* autorstwa Krzysztofa „graywulfa" Stępnia; lista pól karty Maga na karcie wydrukowanej na s. 296 polskiego podręcznika *Mag: Wstąpienie*. Erpegownik nie zawiera ich grafik ani tekstów z podręczników, tylko nazwy pól, nazwy cech, wartości bazowe i wzory. Przed upublicznieniem repozytorium sprawdź licencję tych nazw. Licencja Erpegownika nie została jeszcze wybrana.

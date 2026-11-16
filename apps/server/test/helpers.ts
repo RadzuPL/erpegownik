@@ -2,14 +2,21 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createApp, type RunningApp } from '../src/app';
 import { ensureAdmin } from '../src/bootstrap';
+import { loadCatalog } from '../src/catalog';
 import { loadConfig } from '../src/config';
 import { openDb } from '../src/db';
+import type { DiceBotApi } from '../src/dicebot';
 import type { DiscordApi } from '../src/discord';
 import type { GoogleApi } from '../src/google';
 import type { MailMessage, Mailer } from '../src/mailer';
 import { RateLimiter } from '../src/security';
+import type { LoadMonitor } from '../src/sysload';
+import type { Rng } from '@chronomancer/engine';
+
+export const TEMPLATES_DIR = join(fileURLToPath(new URL('.', import.meta.url)), '../../../templates');
 
 export class CaptureMailer implements Mailer {
   sent: MailMessage[] = [];
@@ -86,11 +93,11 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
-export async function startApp(opts: { mail?: boolean; env?: Record<string, string>; google?: GoogleApi; discord?: DiscordApi } = {}): Promise<TestApp> {
+export async function startApp(opts: { mail?: boolean; env?: Record<string, string>; google?: GoogleApi; discord?: DiscordApi; dicebot?: DiceBotApi; load?: Pick<LoadMonitor, 'snapshot'>; rng?: Rng; deliveryWaitMs?: number } = {}): Promise<TestApp> {
   const dir = mkdtempSync(join(tmpdir(), 'chronomancer-test-'));
   const webDir = join(dir, 'web');
   mkdirSync(join(webDir, 'assets'), { recursive: true });
-  writeFileSync(join(webDir, 'index.html'), '<!doctype html><title>Chronomancer</title><div id="root"></div>');
+  writeFileSync(join(webDir, 'index.html'), '<!doctype html><title>Erpegownik</title><div id="root"></div>');
   writeFileSync(join(webDir, 'assets', 'app.js'), 'console.log("app")');
   writeFileSync(join(dir, 'secret.txt'), 'top secret');
 
@@ -99,13 +106,26 @@ export async function startApp(opts: { mail?: boolean; env?: Record<string, stri
     WEB_DIR: webDir,
     BASE_URL: 'http://chronomancer.test',
     TRUST_PROXY: 'true',
+    TEMPLATES_DIR,
     ...opts.env,
   });
   mkdirSync(config.dataDir, { recursive: true });
   const db = openDb(config.dbFile);
   const mailer = new CaptureMailer(opts.mail ?? true);
   await ensureAdmin(db, 'admin@example.com', 'admin-password-123');
-  const running = createApp({ config, db, mailer, limiter: new RateLimiter(), google: opts.google, discord: opts.discord });
+  const running = createApp({
+    config,
+    db,
+    catalog: loadCatalog(TEMPLATES_DIR),
+    mailer,
+    limiter: new RateLimiter(),
+    google: opts.google,
+    discord: opts.discord,
+    dicebot: opts.dicebot,
+    load: opts.load,
+    rng: opts.rng,
+    deliveryWaitMs: opts.deliveryWaitMs,
+  });
   await new Promise<void>((resolve) => running.server.listen(0, '127.0.0.1', resolve));
   const url = `http://127.0.0.1:${(running.server.address() as AddressInfo).port}`;
 

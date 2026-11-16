@@ -2,7 +2,7 @@
 
 🇬🇧 [English version](../en/releases.md)
 
-Numeracja i wydania działają dokładnie tak jak w Charmancerze i Melomancerze, więc jeden nawyk obejmuje wszystkie projekty.
+Numeracja i wydania działają dokładnie tak jak w Erpegowniku i Melomancerze, więc jeden nawyk obejmuje wszystkie projekty.
 
 ## Co dzieje się przy każdym pushu do `main`
 

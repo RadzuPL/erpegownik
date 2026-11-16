@@ -66,15 +66,15 @@ export function activationMail(locale: Locale, to: string, link: string): MailMe
   return locale === 'en'
     ? compose(
         to,
-        'Chronomancer – confirm your e-mail address',
-        'Open this link to activate your Chronomancer account (valid for 24 hours):',
+        'Erpegownik – confirm your e-mail address',
+        'Open this link to activate your Erpegownik account (valid for 24 hours):',
         link,
         'If you did not create an account, just ignore this message.',
       )
     : compose(
         to,
-        'Chronomancer – potwierdź adres e-mail',
-        'Otwórz ten link, aby aktywować konto w Chronomancerze (ważny 24 godziny):',
+        'Erpegownik – potwierdź adres e-mail',
+        'Otwórz ten link, aby aktywować konto w Erpegowniku (ważny 24 godziny):',
         link,
         'Jeśli to nie Ty zakładałeś konto, zignoruj tę wiadomość.',
       );
@@ -84,14 +84,14 @@ export function resetMail(locale: Locale, to: string, link: string): MailMessage
   return locale === 'en'
     ? compose(
         to,
-        'Chronomancer – password reset',
+        'Erpegownik – password reset',
         'Open this link to set a new password (valid for 1 hour):',
         link,
         'If you did not ask for a reset, just ignore this message. Your password stays unchanged.',
       )
     : compose(
         to,
-        'Chronomancer – reset hasła',
+        'Erpegownik – reset hasła',
         'Otwórz ten link, aby ustawić nowe hasło (ważny 1 godzinę):',
         link,
         'Jeśli nie prosiłeś o reset, zignoruj tę wiadomość. Twoje hasło pozostaje bez zmian.',

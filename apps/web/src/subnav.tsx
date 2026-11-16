@@ -44,6 +44,7 @@ export function AdminTabs() {
       title={t('menu.admin')}
       tabs={[
         { to: '/admin/users', label: t('admin.title') },
+        { to: '/admin/cards', label: t('adminCards.title') },
         { to: '/admin/settings', label: t('adminSettings.title') },
       ]}
     />

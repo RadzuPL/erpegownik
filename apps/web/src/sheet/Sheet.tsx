@@ -1,0 +1,1207 @@
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  CardEvaluator,
+  fifthOf,
+  formatValue,
+  halfOf,
+  MAX_TEMP_DOTS,
+  parseSettings,
+  nameKey,
+  tempKey,
+  usedKey,
+  withDamageBonus,
+  type CardSettings,
+  type DotsField,
+  type Field,
+  type Labels,
+  type Locale,
+  type LevelsField,
+  type NumberField,
+  type Section,
+  type SkillField,
+  type TableField,
+  type Template,
+  type TugField,
+  type Val,
+  type Values,
+} from '@chronomancer/engine';
+import { api, ApiError, type LoadedTemplate } from '../api';
+import { useAuth } from '../auth';
+import { useI18n, type TKey } from '../i18n';
+import { useCssHeight } from '../measure';
+import { Link, navigate } from '../router';
+import { AvatarPicker, avatarUrl } from './avatar';
+import { NotesPanel } from './notes';
+import { nameOf, tip, TipLayer } from './tips';
+import { CardSettingsPanel, DevelopmentPanel, DiceButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type RollCtl } from './rolls';
+
+type Row = Record<string, unknown>;
+type SaveStatus = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
+
+interface SheetApi {
+  ev: CardEvaluator;
+  values: Values;
+  labels: Labels;
+  lang: Locale;
+  t(key: TKey, params?: Record<string, string | number>): string;
+  L(key: string): string;
+  /** The full name with the abbreviation: "Siła (S)"; just the label when there is no full name. */
+  name(id: string): string;
+  set(id: string, value: unknown): void;
+  /** The card is somebody else's (an administrator or a GM looks at it): nothing can be changed. */
+  readOnly: boolean;
+  /** The name of the owner's account: what the "Player" field shows until something is typed in it. */
+  ownerName: string;
+  /** Null when the sheet has no rolls. */
+  rolls: RollCtl | null;
+  /** The development phase; null when no skill of the sheet has a tick box. */
+  dev: DevCtl | null;
+}
+
+const SheetCtx = createContext<SheetApi | null>(null);
+
+function useSheet(): SheetApi {
+  const v = useContext(SheetCtx);
+  if (!v) throw new Error('SheetCtx missing');
+  return v;
+}
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/** An id for a table row: 10 characters from the browser's own randomness. */
+function newRowId(): string {
+  const b = new Uint8Array(8);
+  crypto.getRandomValues(b);
+  return Array.from(b, (x) => x.toString(36).padStart(2, '0')).join('').slice(0, 10);
+}
+
+export function Sheet(props: { id: string }) {
+  const { id } = props;
+  const { t, err, lang } = useI18n();
+  const { catalog: systems } = useAuth();
+
+  const [loaded, setLoaded] = useState<LoadedTemplate | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [templateId, setTemplateId] = useState('');
+  const [values, setValues] = useState<Values>({});
+  const [status, setStatus] = useState<SaveStatus>('saved');
+  const [settings, setSettings] = useState<CardSettings>(() => parseSettings(undefined));
+  const [avatarVersion, setAvatarVersion] = useState<string | null>(null);
+  const [access, setAccess] = useState<'owner' | 'admin' | 'gm'>('owner');
+  const [owner, setOwner] = useState<{ displayName: string; email?: string }>({ displayName: '' });
+  const readOnly = access !== 'owner';
+  const readOnlyRef = useRef(false);
+  readOnlyRef.current = readOnly;
+  const barRef = useCssHeight('--bar-h');
+
+  const valuesRef = useRef<Values>({});
+  const dirty = useRef(false);
+  const saving = useRef(false);
+  const timer = useRef<number | undefined>(undefined);
+  /** The number of the last save of this card that this window knows of; the server refuses a save that names an older one. */
+  const revRef = useRef<number | undefined>(undefined);
+  /** True while the server holds a newer version than this window: autosave stops until the player chooses. */
+  const conflict = useRef(false);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const c = await api<{ character: { templateId: string; values: Values; rev?: number; settings?: unknown; avatarVersion?: string | null; access?: 'owner' | 'admin' | 'gm'; owner?: { displayName: string; email?: string } } }>('GET', `/api/characters/${id}`);
+        const tpl = await api<LoadedTemplate>('GET', `/api/templates/${c.character.templateId}`);
+        if (!alive) return;
+        revRef.current = c.character.rev;
+        valuesRef.current = c.character.values ?? {};
+        setValues(valuesRef.current);
+        setSettings(parseSettings(c.character.settings));
+        setAvatarVersion(c.character.avatarVersion ?? null);
+        setAccess(c.character.access ?? 'owner');
+        setOwner(c.character.owner ?? { displayName: '' });
+        readOnlyRef.current = (c.character.access ?? 'owner') !== 'owner';
+        setTemplateId(c.character.templateId);
+        setLoaded(tpl);
+      } catch (e) {
+        if (!alive) return;
+        if (e instanceof ApiError && e.status === 404) setMissing(true);
+        else setLoadError(err(e instanceof ApiError ? e.code : 'default'));
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  const flush = useCallback(async (): Promise<void> => {
+    window.clearTimeout(timer.current);
+    if (!dirty.current || saving.current || conflict.current) return;
+    saving.current = true;
+    dirty.current = false;
+    setStatus('saving');
+    try {
+      const saved = await api<{ rev?: number }>('PUT', `/api/characters/${id}`, { values: valuesRef.current, rev: revRef.current });
+      revRef.current = saved?.rev ?? revRef.current;
+      setStatus(dirty.current ? 'dirty' : 'saved');
+    } catch (e) {
+      dirty.current = true;
+      if (e instanceof ApiError && e.status === 409 && e.code === 'card_changed') {
+        // saved from another window or device since this one loaded: nothing was written, the player decides
+        conflict.current = true;
+        window.clearTimeout(timer.current);
+        setStatus('conflict');
+        saving.current = false;
+        return;
+      }
+      setStatus('error');
+      const retryable = !(e instanceof ApiError) || e.status === 0 || e.status >= 500;
+      if (retryable) timer.current = window.setTimeout(() => void flushRef.current(), 5000);
+      saving.current = false;
+      return;
+    }
+    saving.current = false;
+    if (dirty.current) timer.current = window.setTimeout(() => void flushRef.current(), 300);
+  }, [id]);
+
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
+
+  /** Ends a conflict: take the saved version (this window's changes are dropped) or save this window's version over it. */
+  const resolveConflict = useCallback(
+    async (keepMine: boolean): Promise<void> => {
+      try {
+        const c = await api<{ character: { values: Values; rev?: number } }>('GET', `/api/characters/${id}`);
+        revRef.current = c.character.rev;
+        conflict.current = false;
+        window.clearTimeout(timer.current);
+        if (keepMine) {
+          dirty.current = true;
+          setStatus('dirty');
+          void flushRef.current();
+        } else {
+          valuesRef.current = c.character.values ?? {};
+          setValues(valuesRef.current);
+          dirty.current = false;
+          setStatus('saved');
+        }
+      } catch {
+        // the answer did not come: the conflict stays, the buttons stay
+      }
+    },
+    [id],
+  );
+
+  useEffect(() => {
+    const onHide = () => {
+      if (!dirty.current || conflict.current) return;
+      // While a save is on its way the number is about to change, so a last save made as the page closes goes without it
+      // (the last one wins) rather than being refused and lost.
+      const rev = saving.current ? undefined : revRef.current;
+      void api('PUT', `/api/characters/${id}`, { values: valuesRef.current, rev }, true).catch(() => undefined);
+    };
+    window.addEventListener('pagehide', onHide);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      void flushRef.current();
+    };
+  }, [id]);
+
+  const update = useCallback((next: Values) => {
+    valuesRef.current = next;
+    setValues(next);
+    dirty.current = true;
+    setStatus('dirty');
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => void flushRef.current(), 800);
+  }, []);
+
+  const set = useCallback(
+    (fid: string, value: unknown) => {
+      if (readOnlyRef.current) return; // somebody else's card: nothing is changed, nothing is saved
+      const next: Values = { ...valuesRef.current };
+      const empty =
+        value === undefined || value === '' || value === false || (Array.isArray(value) && value.length === 0);
+      if (empty) delete next[fid];
+      else next[fid] = value;
+      update(next);
+    },
+    [update],
+  );
+
+  const template: Template | null = loaded?.template ?? null;
+  const ev = useMemo(() => (template ? new CardEvaluator(template, values) : null), [template, values]);
+  const labels: Labels = loaded?.labels[lang] ?? {};
+
+  const rolls = useRolls(id, settings, lang, err);
+  const devSkills = useMemo(
+    () => (template ? template.sections.flatMap((s) => s.fields).filter((f): f is SkillField & { type: 'skill' } => f.type === 'skill' && f.mark === true) : []),
+    [template],
+  );
+  const dev = useDevelopment({ ev, values, L: (key: string) => labels[key] ?? key, set }, devSkills, rolls);
+
+  const api_: SheetApi | null = useMemo(
+    () =>
+      ev
+        ? { ev, values, labels, lang, t, L: (key: string) => labels[key] ?? key, name: (id: string) => nameOf(labels, id), set, readOnly, ownerName: owner.displayName, rolls: template?.roll && !readOnly ? rolls : null, dev: devSkills.length > 0 && !readOnly ? dev : null }
+        : null,
+    [ev, values, labels, lang, t, set, rolls, template, dev, devSkills, readOnly, owner.displayName],
+  );
+
+  const name = str(values['name']).trim();
+  useEffect(() => {
+    document.title = `${name || t('sheet.untitled')} – Erpegownik`;
+    return () => {
+      document.title = 'Erpegownik';
+    };
+  }, [name, t]);
+
+  if (missing) return <div className="center muted">{t('common.notFound')}</div>;
+  if (loadError) return <p className="msg error">{loadError}</p>;
+  if (!loaded || !template || !api_) return <div className="center muted">{t('common.loading')}</div>;
+
+  let variantLabel = templateId;
+  for (const s of systems) {
+    const v = s.variants.find((x) => x.templateId === templateId);
+    if (v) variantLabel = `${s.name[lang] ?? s.id} · ${v.name[lang] ?? v.id}`;
+  }
+
+  const statusText: Record<SaveStatus, TKey> = {
+    saved: 'sheet.saved',
+    dirty: 'sheet.dirty',
+    saving: 'sheet.saving',
+    error: 'sheet.error',
+    conflict: 'sheet.statusConflict',
+  };
+
+  return (
+    <SheetCtx.Provider value={api_}>
+      <div className="sheet">
+        <div className="sheet-bar" ref={barRef}>
+          <Link
+            to="/cards"
+            className="btn ghost sm"
+            title={t('common.back')}
+          >
+            ← {t('common.back')}
+          </Link>
+          {readOnly ? (
+            avatarUrl(id, avatarVersion) && <img className="avatar-static" src={avatarUrl(id, avatarVersion)!} alt="" />
+          ) : (
+            <AvatarPicker cardId={id} version={avatarVersion} onChange={setAvatarVersion} />
+          )}
+          <div className="sheet-title">
+            <strong>{name || t('sheet.untitled')}</strong>
+            <span className="muted small">{variantLabel}</span>
+          </div>
+          <div className="spacer" />
+          <a className="btn ghost sm" href={`/c/${encodeURIComponent(id)}/print`} target="_blank" rel="noopener">
+            {t('sheet.print')}
+          </a>
+          <span className={`save ${status}`} role="status" aria-live="polite">
+            {t(statusText[status])}
+          </span>
+        </div>
+        {status === 'conflict' && (
+          <div className="msg warn conflict-note" role="alert">
+            <p>{t('sheet.conflict')}</p>
+            <div className="btn-row">
+              <button type="button" className="btn sm" onClick={() => void resolveConflict(false)}>
+                {t('sheet.conflictLoad')}
+              </button>
+              <button type="button" className="btn primary sm" onClick={() => void resolveConflict(true)}>
+                {t('sheet.conflictKeep')}
+              </button>
+            </div>
+          </div>
+        )}
+        {readOnly && (
+          <p className="readonly-note" role="note">
+            {t(access === 'admin' ? 'sheet.readonlyAdmin' : 'sheet.readonlyGm', { player: owner.displayName || t('campaign.noName'), email: owner.email ?? '' })}
+          </p>
+        )}
+        <SheetTabs template={template} characterId={id} settings={settings} onSettings={setSettings} avatar={avatarUrl(id, avatarVersion)} readOnly={readOnly} />
+      </div>
+    </SheetCtx.Provider>
+  );
+}
+
+interface TabDef {
+  id: string;
+  sections: Section[];
+}
+
+/** Sections that share a `tab` form one tab; a section without `tab` is a tab of its own. */
+function tabsOf(sections: Section[]): TabDef[] {
+  const out: TabDef[] = [];
+  for (const sec of sections) {
+    const id = sec.tab ?? sec.id;
+    const tab = out.find((x) => x.id === id);
+    if (tab) tab.sections.push(sec);
+    else out.push({ id, sections: [sec] });
+  }
+  return out;
+}
+
+const hashTab = () => {
+  try {
+    return decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    return '';
+  }
+};
+
+/** One tab visible at a time. The open tab is kept in the URL hash, so a reload (or a shared link) returns to it. */
+const SETTINGS_TAB = 'settings';
+const NOTES_TAB = 'session_notes';
+
+function SheetTabs(props: {
+  template: Template;
+  characterId: string;
+  settings: CardSettings;
+  onSettings(s: CardSettings): void;
+  avatar: string | null;
+  readOnly: boolean;
+}) {
+  const { template, characterId, settings, onSettings, avatar, readOnly } = props;
+  const s = useSheet();
+  // Every card has a last tab with its own settings; it is not part of the template.
+  const tabs = useMemo(() => [...tabsOf(template.sections), ...(readOnly ? [] : [{ id: NOTES_TAB, sections: [] as Section[] }, { id: SETTINGS_TAB, sections: [] as Section[] }])], [template, readOnly]);
+  const [wanted, setWanted] = useState(hashTab);
+  const navRef = useRef<HTMLElement | null>(null);
+  const measureNav = useCssHeight('--nav-h');
+  const setNav = (el: HTMLElement | null) => {
+    navRef.current = el;
+    measureNav(el);
+  };
+  const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+  const active = tabs.find((x) => x.id === wanted) ?? tabs[0]!;
+
+  // Editing the hash by hand (or following a link to another tab of the same card) switches the tab too.
+  useEffect(() => {
+    const onHash = () => setWanted(hashTab());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const select = (id: string, focus = false) => {
+    setWanted(id);
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${encodeURIComponent(id)}`);
+    if (focus) buttons.current[tabs.findIndex((x) => x.id === id)]?.focus();
+    // The tab bar stays in view while the page scrolls; a new tab starts at its top, just under the bar.
+    window.requestAnimationFrame(() => {
+      const nav = navRef.current;
+      const panel = document.getElementById('sheet-panel');
+      if (!nav || !panel) return;
+      const gap = panel.getBoundingClientRect().top - nav.getBoundingClientRect().bottom;
+      if (gap < 0) window.scrollBy({ top: gap - 6 });
+    });
+  };
+
+  const onKey = (e: KeyboardEvent) => {
+    const i = tabs.indexOf(active);
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabs.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    select(tabs[next]!.id, true);
+  };
+
+  // Luck exists on the Call of Cthulhu sheet only; asking for a field that is not there is an error
+  const hasLuck = template.sections.some((sec) => sec.fields.some((f) => f.id === 'luck'));
+  const luckNow = hasLuck ? s.ev.value('luck') : null;
+  const label = (id: string) => (id === SETTINGS_TAB ? s.t('sheet.settings') : id === NOTES_TAB ? s.t('sheet.notes') : (s.labels[`tab.${id}`] ?? s.L(`section.${id}`)));
+
+  return (
+    <>
+      <nav className="sec-nav" ref={setNav} role="tablist" aria-label={s.t('sheet.sections')} onKeyDown={onKey}>
+        {tabs.map((tab, i) => (
+          <button
+            key={tab.id}
+            ref={(el: HTMLButtonElement | null) => {
+              buttons.current[i] = el;
+            }}
+            type="button"
+            role="tab"
+            id={`tab-${tab.id}`}
+            aria-selected={tab === active}
+            aria-controls="sheet-panel"
+            tabIndex={tab === active ? 0 : -1}
+            onClick={() => select(tab.id)}
+          >
+            {label(tab.id)}
+          </button>
+        ))}
+      </nav>
+      <div className={`sheet-body${s.rolls ? ' with-rolls' : ''}`}>
+        <fieldset id="sheet-panel" className="sheet-panel sheet-fieldset" disabled={readOnly} role="tabpanel" aria-labelledby={`tab-${active.id}`} key={active.id}>
+          {active.id === NOTES_TAB ? (
+            <NotesPanel cardId={characterId} />
+          ) : active.id === SETTINGS_TAB ? (
+            <CardSettingsPanel characterId={characterId} settings={settings} onSaved={onSettings} luckRule={template.roll === 'percentile'} poolRules={template.roll === 'pool'} />
+          ) : (
+            active.sections.map((sec) => <SectionView key={sec.id} sec={sec} showTitle={active.sections.length > 1} />)
+          )}
+        </fieldset>
+        {s.rolls && (
+          <RollBar
+            template={template}
+            ev={s.ev}
+            labels={s.labels}
+            lang={s.lang}
+            rolls={s.rolls}
+            openSettings={() => select(SETTINGS_TAB)}
+            values={s.values}
+            onMark={(id) => s.set(usedKey(id), true)}
+            luck={typeof luckNow === 'number' ? luckNow : null}
+            onSpendLuck={(cost) => typeof luckNow === 'number' && s.set('luck', Math.max(0, luckNow - cost))}
+            dev={s.dev}
+            avatar={avatar}
+          />
+        )}
+      </div>
+      <TipLayer ev={s.ev} labels={s.labels} lang={s.lang} />
+    </>
+  );
+}
+
+/** Consecutive fields that share a `group` are drawn in one box; the rest stand alone. */
+function groupFields(fields: Field[]): Array<{ group?: string; fields: Field[] }> {
+  const out: Array<{ group?: string; fields: Field[] }> = [];
+  for (const f of fields) {
+    const g = f.group;
+    const last = out[out.length - 1];
+    if (g && last && last.group === g) last.fields.push(f);
+    else out.push({ group: g, fields: [f] });
+  }
+  return out;
+}
+
+function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
+  const s = useSheet();
+  const title = s.L(`section.${sec.id}`);
+  let body;
+  if (sec.layout === 'skills') {
+    const skills = sec.fields
+      .filter((f): f is SkillField & { type: 'skill' } => f.type === 'skill')
+      .sort((a, b) => s.L(a.id).localeCompare(s.L(b.id), s.lang));
+    const rest = sec.fields.filter((f) => f.type !== 'skill');
+    body = (
+      <>
+        {s.dev && <DevelopmentPanel dev={s.dev} sheet={s} lang={s.lang} />}
+        <div className="skills">
+          {skills.map((f) => (
+            <SkillRow key={f.id} f={f} />
+          ))}
+        </div>
+        {rest.map((f) => (
+          <FieldView key={f.id} f={f} sectionSize={sec.fields.length} />
+        ))}
+      </>
+    );
+  } else if (sec.layout === 'tabs') {
+    body = <TabbedGroups sec={sec} />;
+  } else {
+    body = (
+      <div className={`layout-${sec.layout}`}>
+        {groupFields(sec.fields).map((g) =>
+          g.group ? (
+            <div
+              key={g.fields[0]!.id}
+              className={`group${g.fields.every((f) => f.type === 'dots') ? ' dots-group' : ''}`}
+              data-group={g.group}
+            >
+              {s.labels[`group.${g.group}`] && <h3 className="group-title">{s.labels[`group.${g.group}`]}</h3>}
+              {g.fields.map((f) => (
+                <FieldView key={f.id} f={f} sectionSize={sec.fields.length} />
+              ))}
+            </div>
+          ) : (
+            <FieldView key={g.fields[0]!.id} f={g.fields[0]!} sectionSize={sec.fields.length} />
+          ),
+        )}
+      </div>
+    );
+  }
+  // The end of a scene: the temporary dots go (a button only while there are some)
+  const withTemp = sec.fields.filter((f): f is DotsField & { type: 'dots' } => f.type === 'dots' && f.temp === true);
+  const anyTemp = withTemp.some((f) => s.ev.tempDots(f.id) > 0);
+  return (
+    <section id={`sec-${sec.id}`} className={`sec sec-${sec.id}`}>
+      {showTitle && <h2>{title}</h2>}
+      {body}
+      {anyTemp && (
+        <p className="temp-clear">
+          <button type="button" className="btn sm" onClick={() => withTemp.forEach((f) => s.set(tempKey(f.id), undefined))}>
+            {s.t('sheet.tempClear')}
+          </button>
+        </p>
+      )}
+    </section>
+  );
+}
+
+function FieldView({ f, sectionSize }: { f: Field; sectionSize: number }) {
+  const s = useSheet();
+  switch (f.type) {
+    case 'text':
+      return (
+        <label className="fld">
+          <span>{s.L(f.id)}</span>
+          <input
+            type="text"
+            name={f.id}
+            maxLength={500}
+            value={str(s.values[f.id])}
+            placeholder={f.defaultFrom === 'account_name' ? s.ownerName : undefined}
+            onChange={(e) => s.set(f.id, e.target.value)}
+          />
+        </label>
+      );
+    case 'textarea':
+      return (
+        <label className="fld area">
+          <span>{s.L(f.id)}</span>
+          <textarea
+            name={f.id}
+            rows={f.rows ?? 4}
+            maxLength={20000}
+            value={str(s.values[f.id])}
+            onChange={(e) => s.set(f.id, e.target.value)}
+          />
+        </label>
+      );
+    case 'checkbox':
+      return (
+        <label className="chk">
+          <input type="checkbox" name={f.id} checked={s.values[f.id] === true} onChange={(e) => s.set(f.id, e.target.checked)} />
+          <span>{s.L(f.id)}</span>
+        </label>
+      );
+    case 'number':
+      return <NumberFld f={f} />;
+    case 'skill':
+      return <SkillRow f={f} />;
+    case 'dots':
+      return <DotsFld f={f} />;
+    case 'computed':
+      return (
+        <div className="fld calc" {...tip(f.id)}>
+          <span className="lab-row">
+            <span>{s.L(f.id)}</span>
+            {f.roll && s.rolls && <RollButton label={s.L(f.id)} target={s.ev.value(f.id)} rolls={s.rolls} test={f.test} />}
+          </span>
+          <output name={f.id}>{formatValue(s.ev.value(f.id), s.lang, f.format)}</output>
+          {f.thresholds && <Thresholds v={s.ev.value(f.id)} />}
+        </div>
+      );
+    case 'tug':
+      return <TugFld f={f} />;
+    case 'levels':
+      return <LevelsFld f={f} />;
+    case 'table':
+      return <TableFld f={f} showLabel={sectionSize > 1} />;
+  }
+}
+
+function NumberInput(props: {
+  id: string;
+  value: number | '';
+  placeholder: Val;
+  min?: number;
+  max?: number;
+  label?: string;
+  onChange(v: number | undefined): void;
+}) {
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      name={props.id}
+      min={props.min}
+      max={props.max}
+      value={props.value}
+      aria-label={props.label}
+      placeholder={props.placeholder === null || props.placeholder === undefined ? '' : String(props.placeholder)}
+      onChange={(e) => {
+        const raw = e.target.value;
+        if (raw === '') return props.onChange(undefined);
+        const n = Number(raw);
+        if (Number.isFinite(n)) props.onChange(Math.round(n));
+      }}
+    />
+  );
+}
+
+function Thresholds({ v }: { v: Val }) {
+  const { t } = useSheet();
+  return (
+    <span className="thr">
+      <span title={t('sheet.half')}>
+        ½ <b>{halfOf(v) ?? '—'}</b>
+      </span>
+      <span title={t('sheet.fifth')}>
+        ⅕ <b>{fifthOf(v) ?? '—'}</b>
+      </span>
+    </span>
+  );
+}
+
+function ResetButton({ id }: { id: string }) {
+  const s = useSheet();
+  if (!s.ev.isOverridden(id)) return null;
+  return (
+    <button type="button" className="reset" title={s.t('sheet.resetValue')} aria-label={s.t('sheet.resetValue')} onClick={() => s.set(id, undefined)}>
+      ↺
+    </button>
+  );
+}
+
+function NumberFld({ f }: { f: NumberField & { type: 'number' } }) {
+  const s = useSheet();
+  const raw = s.values[f.id];
+  return (
+    <div className={`fld num${f.thresholds ? ' chr' : ''}`} {...tip(f.id)}>
+      <span className="lab-row">
+        <span className="lab-text">{s.name(f.id)}</span>
+        {f.roll && s.rolls && <RollButton label={s.name(f.id)} target={s.ev.value(f.id)} rolls={s.rolls} test={f.test} />}
+      </span>
+      <span className="num-line">
+        <NumberInput
+          id={f.id}
+          min={f.min}
+          max={f.max}
+          label={s.name(f.id)}
+          value={typeof raw === 'number' ? raw : ''}
+          placeholder={s.ev.defaultValue(f.id)}
+          onChange={(v) => s.set(f.id, v)}
+        />
+        <ResetButton id={f.id} />
+        {f.thresholds && <Thresholds v={s.ev.value(f.id)} />}
+      </span>
+    </div>
+  );
+}
+
+function SkillRow({ f }: { f: SkillField & { type: 'skill' } }) {
+  const s = useSheet();
+  const raw = s.values[f.id];
+  const value = s.ev.value(f.id);
+  // "Język Obcy (angielski)": what was written next to the name goes into the roll as well
+  const spec = f.named ? str(s.values[nameKey(f.id)]).trim() : '';
+  const rollName = spec ? `${s.L(f.id)} (${spec})` : s.L(f.id);
+  return (
+    <div className="skill" data-skill={f.id} {...tip(f.id)}>
+      <span className="skill-used">
+        {f.mark && (
+          <input
+            type="checkbox"
+            name={usedKey(f.id)}
+            checked={s.values[usedKey(f.id)] === true}
+            title={s.t('skill.used')}
+            aria-label={`${s.L(f.id)}: ${s.t('skill.used')}`}
+            onChange={(e) => s.set(usedKey(f.id), e.target.checked)}
+          />
+        )}
+      </span>
+      <span className="skill-name">
+        <span className="skill-text">{s.L(f.id)}</span>
+        {f.named && (
+          <input
+            type="text"
+            className="skill-spec"
+            name={nameKey(f.id)}
+            maxLength={60}
+            value={str(s.values[nameKey(f.id)])}
+            placeholder={s.t('skill.nameHint')}
+            aria-label={`${s.L(f.id)}: ${s.t('skill.nameHint')}`}
+            onChange={(e) => s.set(nameKey(f.id), e.target.value)}
+          />
+        )}
+        {f.roll && s.rolls && <RollButton label={rollName} target={value} rolls={s.rolls} markId={f.mark ? f.id : undefined} test={f.test} />}
+      </span>
+      <span className="skill-base" title={s.t('sheet.base')}>
+        {f.base !== undefined ? `${String(f.base).padStart(2, '0')}%` : s.t('sheet.auto')}
+      </span>
+      <span className="skill-val">
+        <NumberInput
+          id={f.id}
+          min={0}
+          max={999}
+          label={s.L(f.id)}
+          value={typeof raw === 'number' ? raw : ''}
+          placeholder={s.ev.defaultValue(f.id)}
+          onChange={(v) => s.set(f.id, v)}
+        />
+        <ResetButton id={f.id} />
+      </span>
+      <span className="box" title={s.t('sheet.half')}>
+        {halfOf(value) ?? '—'}
+      </span>
+      <span className="box" title={s.t('sheet.fifth')}>
+        {fifthOf(value) ?? '—'}
+      </span>
+    </div>
+  );
+}
+
+/** Dots of a rating: clicking the last filled one takes it back by one. */
+function DotRow({ value, max, shape, auto, label, onPick }: { value: number; max: number; shape?: 'dot' | 'box'; auto?: boolean; label: string; onPick(n: number): void }) {
+  return (
+    <span className="dots" role="group" aria-label={label}>
+      {Array.from({ length: max }, (_, i) => i + 1).map((k) => (
+        <button
+          key={k}
+          type="button"
+          className={`dot${shape === 'box' ? ' box' : ''}${k <= value ? ' on' : ''}${auto && k <= value ? ' auto' : ''}`}
+          aria-pressed={k <= value}
+          aria-label={`${label}: ${k}`}
+          onClick={() => onPick(k)}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** A trait rated in dots or boxes. Clicking the last filled one takes it back by one. */
+function DotsFld({ f }: { f: DotsField }) {
+  const s = useSheet();
+  const max = f.max ?? 5;
+  const min = f.min ?? 0;
+  const raw = s.values[f.id];
+  const typed = typeof raw === 'number';
+  const shown = s.ev.value(f.id);
+  const value = typeof shown === 'number' ? shown : 0;
+  const click = (k: number) => {
+    const next = k === value && k > min ? k - 1 : k;
+    if (next >= min) s.set(f.id, next);
+  };
+  // Dots a spell added for the scene: stored next to the trait, shown after its own dots
+  const temp = s.ev.tempDots(f.id);
+  const setTemp = (n: number) => s.set(tempKey(f.id), n > 0 ? Math.min(MAX_TEMP_DOTS, n) : undefined);
+  const name = s.L(f.id);
+  // A name in the roll builder's reach picks itself in the roller when clicked (an ability brings its usual attribute)
+  const pick = f.pool && s.rolls ? s.rolls : null;
+  return (
+    <div className="fld dots-fld" data-dots={f.id} {...tip(f.id)}>
+      {pick ? (
+        <button
+          type="button"
+          className="dots-label pick"
+          title={s.t('sheet.pickRoll', { name })}
+          onClick={() => pick.pickPool(f.pool === 'attribute' ? { attribute: f.id } : { ability: f.id, ...(f.defaultAttribute ? { attribute: f.defaultAttribute } : {}) })}
+        >
+          {name}
+        </button>
+      ) : (
+        <span className="dots-label">{name}</span>
+      )}
+      <span className="dots-wrap">
+        <DotRow value={value} max={max} shape={f.shape} auto={!typed} label={name} onPick={click} />
+        {f.temp && (
+          <span className="dots temp-dots" role="group" aria-label={`${name}: ${s.t('sheet.tempLabel')}`}>
+            {Array.from({ length: temp }, (_, i) => i + 1).map((k) => (
+              <button
+                key={k}
+                type="button"
+                className="dot on temp"
+                title={s.t('sheet.tempRemove')}
+                aria-label={`${name}: ${s.t('sheet.tempLabel')} ${k}`}
+                onClick={() => setTemp(k === temp ? k - 1 : k)}
+              />
+            ))}
+            <button type="button" className="temp-add" title={s.t('sheet.tempAdd')} aria-label={`${name}: ${s.t('sheet.tempAdd')}`} disabled={temp >= MAX_TEMP_DOTS} onClick={() => setTemp(temp + 1)}>
+              +
+            </button>
+          </span>
+        )}
+      </span>
+      {/* the slot is always there, so that the dots do not jump sideways when the button appears */}
+      <span className="reset-slot">
+        <ResetButton id={f.id} />
+      </span>
+    </div>
+  );
+}
+
+/** Two values on one line: the first fills it from the left, the second from the right, and they never overlap. */
+function TugFld({ f }: { f: TugField }) {
+  const s = useSheet();
+  const whole = (id: string): number => {
+    const v = s.ev.value(id);
+    return typeof v === 'number' ? Math.max(0, Math.min(f.max, Math.round(v))) : 0;
+  };
+  const a = whole(f.id);
+  const b = whole(f.other);
+  const full = a + b >= f.max;
+  const setA = (n: number) => s.set(f.id, Math.max(0, Math.min(n, f.max - b)) || undefined);
+  const setB = (n: number) => s.set(f.other, Math.max(0, Math.min(n, f.max - a)) || undefined);
+  const nameA = s.L(f.id);
+  const nameB = s.L(f.other);
+  /** A click on a box: one that is filled takes the value back to it (or one lower), an empty one goes to the nearer end. */
+  const click = (i: number) => {
+    if (i <= a) return setA(i === a ? i - 1 : i);
+    if (i > f.max - b) {
+      const k = f.max - i + 1;
+      return setB(k === b ? k - 1 : k);
+    }
+    return i - a <= f.max - b - i + 1 ? setA(i) : setB(f.max - i + 1);
+  };
+  const stepper = (name: string, value: number, set: (n: number) => void, room: boolean) => (
+    <span className="tug-step">
+      <button type="button" aria-label={s.t('sheet.tugLess', { name })} disabled={value <= 0} onClick={() => set(value - 1)}>
+        −
+      </button>
+      <b>{value}</b>
+      <button type="button" aria-label={s.t('sheet.tugMore', { name })} disabled={!room} onClick={() => set(value + 1)}>
+        +
+      </button>
+    </span>
+  );
+  return (
+    <div className="fld tug-fld" data-tug={f.id}>
+      <div className="tug-head">
+        <span className="tug-name q" {...tip(f.id)}>
+          {nameA}
+          {stepper(nameA, a, setA, !full)}
+        </span>
+        <span className="tug-name p" {...tip(f.other)}>
+          {stepper(nameB, b, setB, !full)}
+          {nameB}
+        </span>
+      </div>
+      <div className="tug-line" role="group" aria-label={`${nameA} / ${nameB}`}>
+        {Array.from({ length: f.max }, (_, i) => i + 1).map((i) => (
+          <button key={i} type="button" className={`tug-box${i <= a ? ' q' : i > f.max - b ? ' p' : ''}`} aria-label={`${i}`} onClick={() => click(i)} />
+        ))}
+      </div>
+      {full && <small className="muted tug-full">{s.t('sheet.tugFull')}</small>}
+    </div>
+  );
+}
+
+/** Every group of a section is a small tab of its own: the nine Spheres of a mage, each with its texts. */
+function TabbedGroups({ sec }: { sec: Section }) {
+  const s = useSheet();
+  const groups = groupFields(sec.fields).filter((g): g is { group: string; fields: Field[] } => g.group !== undefined);
+  const key = `chronomancer.sub.${sec.id}`;
+  const [wanted, setWanted] = useState<string>(() => {
+    try {
+      return window.sessionStorage.getItem(key) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const active = groups.find((g) => g.group === wanted) ?? groups[0];
+  if (!active) return null;
+  const pick = (g: string) => {
+    setWanted(g);
+    try {
+      window.sessionStorage.setItem(key, g);
+    } catch {
+      /* the choice is only a convenience */
+    }
+  };
+  /** The rating of the trait that a group of texts belongs to, to show in its tab. */
+  const rating = (g: { fields: Field[] }): number | null => {
+    const lv = g.fields.find((f): f is LevelsField & { type: 'levels' } => f.type === 'levels');
+    if (!lv) return null;
+    const v = s.ev.value(lv.of);
+    return typeof v === 'number' ? v : 0;
+  };
+  const onKey = (e: KeyboardEvent) => {
+    const i = groups.indexOf(active);
+    const next = e.key === 'ArrowRight' ? (i + 1) % groups.length : e.key === 'ArrowLeft' ? (i - 1 + groups.length) % groups.length : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    pick(groups[next]!.group);
+    (e.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('button')[next]?.focus();
+  };
+  return (
+    <div className="subtabs-wrap">
+      <div className="subtabs" role="tablist" aria-label={s.L(`section.${sec.id}`)} onKeyDown={onKey}>
+        {groups.map((g) => {
+          const r = rating(g);
+          return (
+            <button key={g.group} type="button" role="tab" aria-selected={g === active} tabIndex={g === active ? 0 : -1} onClick={() => pick(g.group)}>
+              {s.labels[`group.${g.group}`] ?? g.group}
+              {r !== null && r > 0 && <span className="badge">{r}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div className="subpanel" role="tabpanel">
+        {active.fields.map((f) => (
+          <FieldView key={f.id} f={f} sectionSize={sec.fields.length} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A text box for every dot that another trait has now (what each dot of a Sphere allows). */
+function LevelsFld({ f }: { f: LevelsField & { type: 'levels' } }) {
+  const s = useSheet();
+  const target = s.ev.field(f.of);
+  const ofMax = target && target.type === 'dots' ? (target.max ?? 5) : 5;
+  const v = s.ev.value(f.of);
+  const rating = Math.max(0, Math.min(f.max, typeof v === 'number' ? Math.round(v) : 0));
+  const raw = s.values[f.id];
+  const texts: string[] = Array.isArray(raw) ? raw.map((x) => (typeof x === 'string' ? x : '')) : [];
+  const setText = (i: number, text: string) => {
+    const next = [...texts];
+    while (next.length <= i) next.push('');
+    next[i] = text;
+    while (next.length > 0 && next[next.length - 1] === '') next.pop();
+    s.set(f.id, next);
+  };
+  // texts written for dots above the rating are kept, only not shown
+  const above = texts.map((t, i) => (i >= rating && t.trim() !== '' ? i + 1 : 0)).filter((n) => n > 0);
+  return (
+    <div className="levels" data-levels={f.id}>
+      <div className="levels-head">
+        <span className="dots-label">{s.t('sheet.sphereRating', { name: s.L(f.of) })}</span>
+        <DotRow value={rating} max={ofMax} label={s.L(f.of)} onPick={(k) => s.set(f.of, k === rating ? k - 1 : k)} />
+      </div>
+      {rating === 0 && <p className="muted small">{s.t('sheet.levelsNone')}</p>}
+      {Array.from({ length: rating }, (_, i) => i + 1).map((n) => (
+        <label key={n} className="fld area level">
+          <span className="level-title">
+            {s.t('sheet.levelN', { n })} <span className="level-dots">{'●'.repeat(n)}</span>
+          </span>
+          <textarea name={`${f.id}_${n}`} rows={3} maxLength={5000} placeholder={s.t('sheet.levelPlaceholder')} value={texts[n - 1] ?? ''} onChange={(e) => setText(n - 1, e.target.value)} />
+        </label>
+      ))}
+      {above.length > 0 && <small className="muted">{s.t('sheet.levelsHidden', { levels: above.join(', ') })}</small>}
+    </div>
+  );
+}
+
+function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLabel: boolean }) {
+  const s = useSheet();
+  const rr = f.rolls;
+  /** The buttons of a weapon: attack (a combat roll) next to its skill value, damage next to the dice. */
+  const weaponButtons = (col: string, name: string, cells: Record<string, Val>, row: Row | undefined, damageText: string) => {
+    if (!rr || !s.rolls) return null;
+    if (col === rr.attack) {
+      const malfunction = rr.malfunction ? Number(str(row?.[rr.malfunction]).trim()) : NaN;
+      const bonus = s.ev.value('damage_bonus');
+      const expr = damageText.trim() ? withDamageBonus(damageText, typeof bonus === 'string' ? bonus : null) : undefined;
+      return (
+        <RollButton
+          label={s.t('roll.attack', { name })}
+          target={cells[col]}
+          rolls={s.rolls}
+          test="combat"
+          damage={expr ? { label: s.t('roll.damage', { name }), expr } : undefined}
+          malfunction={Number.isInteger(malfunction) && malfunction >= 1 && malfunction <= 100 ? malfunction : undefined}
+        />
+      );
+    }
+    if (col === rr.damage) {
+      const bonus = s.ev.value('damage_bonus');
+      const expr = damageText.trim() ? withDamageBonus(damageText, typeof bonus === 'string' ? bonus : null) : undefined;
+      const missingBonus = damageText.trim() !== '' && expr === undefined;
+      return <DiceButton label={s.t('roll.damage', { name })} expr={expr} rolls={s.rolls} unit="damage" why={missingBonus ? s.t('roll.damageNoBonus') : s.t('roll.damageWhy')} />;
+    }
+    return null;
+  };
+  const stored = s.values[f.id];
+  const rows: Row[] = Array.isArray(stored) ? (stored as Row[]) : [];
+  const colLabel = (cid: string) => s.L(`${f.id}.${cid}`);
+  // A longer text of a row goes on a line of its own under the row, as wide as the table
+  const cols = f.columns.filter((c) => c.type !== 'textarea');
+  const longCols = f.columns.filter((c) => c.type === 'textarea');
+  const sk = f.skills;
+  /** "Walka Wręcz (Bicz)": the kind and the name of an extra skill, as it is called in the log and in the weapons list. */
+  const skillName = (r: Row): string => {
+    const kind = sk ? str(r[sk.prefix]) : '';
+    const name = sk ? str(r[sk.name]).trim() : '';
+    const kindText = kind ? s.L(`${f.id}.${sk!.prefix}.${kind}`) : '';
+    return kindText && name ? `${kindText} (${name})` : kindText || name || s.t('sheet.skillUnnamed');
+  };
+
+  /** The extra skills a weapon can use (combat kinds, and those with no kind), by the name they are called. */
+  const extras = (tableId: string) => {
+    const table = s.ev.field(tableId);
+    if (!table || table.type !== 'table' || !table.skills) return [];
+    const list = s.ev.extraSkills(tableId).filter((x) => x.combat);
+    const stored = Array.isArray(s.values[tableId]) ? (s.values[tableId] as Row[]) : [];
+    const cfg = table.skills;
+    return list.map((x) => {
+      const r = stored.find((row) => `${tableId}:${str(row['_id'])}` === x.ref) ?? {};
+      const kindText = x.prefix ? s.L(`${tableId}.${cfg.prefix}.${x.prefix}`) : '';
+      return { ref: x.ref, title: kindText && x.name ? `${kindText} (${x.name})` : kindText || x.name || str(r[cfg.name]) || s.t('sheet.skillUnnamed') };
+    });
+  };
+
+  // Rows that were added before they had an id of their own get one (other fields point at a row by it)
+  useEffect(() => {
+    if (f.rowIds && rows.some((r) => typeof r['_id'] !== 'string')) s.set(f.id, rows.map((r) => (typeof r['_id'] === 'string' ? r : { ...r, _id: newRowId() })));
+  }, [f.rowIds, f.id, rows, s]);
+
+  const setRows = (next: Row[]) => s.set(f.id, next);
+  const setCell = (index: number, col: string, value: unknown) => {
+    const next = rows.map((r, i) => {
+      if (i !== index) return r;
+      const copy: Row = { ...r };
+      if (value === undefined || value === '') delete copy[col];
+      else copy[col] = value;
+      return copy;
+    });
+    s.set(f.id, next);
+  };
+
+  return (
+    <div className="tbl">
+      {showLabel && <h3>{s.L(f.id)}</h3>}
+      <div className="table-wrap">
+        <table className={`grid-table t-${f.id}`}>
+          <thead>
+            <tr>
+              {cols.map((c) => (
+                <th key={c.id} className={c.type === 'text' || c.type === 'select' || c.type === 'choice' ? '' : 'num'}>
+                  {colLabel(c.id)}
+                </th>
+              ))}
+              <th aria-hidden="true" />
+            </tr>
+          </thead>
+          <tbody>
+            {(f.fixedRows ?? []).map((fr) => {
+              const cells = s.ev.row(f.id, { fixedId: fr.id });
+              return (
+                <tr key={fr.id} className="fixed">
+                  {cols.map((c) => {
+                    const spec = fr.cells[c.id];
+                    const v = cells[c.id] ?? null;
+                    const text = spec?.textKey ? s.L(spec.textKey) : v === null ? '' : String(v);
+                    const nameSpec = rr ? fr.cells[rr.name] : undefined;
+                    const name = nameSpec?.textKey ? s.L(nameSpec.textKey) : s.t('sheet.weaponUnnamed');
+                    const damageSpec = rr ? fr.cells[rr.damage] : undefined;
+                    const damageText = damageSpec?.textKey ? s.L(damageSpec.textKey) : '';
+                    return (
+                      <td key={c.id} className={c.type === 'text' || c.type === 'select' || c.type === 'choice' ? '' : 'num'}>
+                        {text}
+                        {weaponButtons(c.id, name, cells, undefined, damageText)}
+                      </td>
+                    );
+                  })}
+                  <td />
+                </tr>
+              );
+            })}
+            {rows.map((row, i) => {
+              const cells = s.ev.row(f.id, { values: row });
+              const weaponName = rr ? str(row[rr.name]).trim() || s.t('sheet.weaponUnnamed') : '';
+              const damageText = rr ? str(row[rr.damage]) : '';
+              return (
+                <Fragment key={i}>
+                <tr>
+                  {cols.map((c) => (
+                    <td key={c.id} className={`${c.type === 'text' || c.type === 'select' || c.type === 'choice' ? '' : 'num'}${(rr && (c.id === rr.attack || c.id === rr.damage)) || (sk && c.id === sk.value) ? ' has-roll' : ''}`}>
+                      {sk && c.id === sk.value && s.rolls && (
+                        <RollButton
+                          label={skillName(row)}
+                          target={typeof row[sk.value] === 'number' ? row[sk.value] : row[sk.base]}
+                          rolls={s.rolls}
+                          test={sk.combat.includes(str(row[sk.prefix])) ? 'combat' : 'skill'}
+                        />
+                      )}
+                      {rr && (c.id === rr.attack || c.id === rr.damage) && weaponButtons(c.id, weaponName, cells, row, damageText)}
+                      {c.type === 'computed' ? (
+                        <span className="calc-cell">{formatValue(cells[c.id] ?? null, s.lang)}</span>
+                      ) : c.type === 'choice' ? (
+                        <select name={`${f.id}_${i}_${c.id}`} aria-label={colLabel(c.id)} value={str(row[c.id])} onChange={(e) => setCell(i, c.id, e.target.value)}>
+                          <option value="">—</option>
+                          {c.options.map((o) => (
+                            <option key={o} value={o}>
+                              {s.L(`${f.id}.${c.id}.${o}`)}
+                            </option>
+                          ))}
+                        </select>
+                      ) : c.type === 'select' ? (
+                        <select name={`${f.id}_${i}_${c.id}`} aria-label={colLabel(c.id)} value={str(row[c.id])} onChange={(e) => setCell(i, c.id, e.target.value)}>
+                          <option value="">—</option>
+                          {c.options.map((o) => (
+                            <option key={o} value={o}>
+                              {s.L(o)}
+                            </option>
+                          ))}
+                          {c.plus && extras(c.plus).length > 0 && (
+                            <optgroup label={s.L(c.plus)}>
+                              {extras(c.plus).map((x) => (
+                                <option key={x.ref} value={x.ref}>
+                                  {x.title}
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
+                        </select>
+                      ) : c.type === 'text' ? (
+                        <input
+                          type="text"
+                          maxLength={500}
+                          aria-label={colLabel(c.id)}
+                          value={str(row[c.id])}
+                          onChange={(e) => setCell(i, c.id, e.target.value)}
+                        />
+                      ) : c.type === 'dots' ? (
+                        <DotRow
+                          value={typeof row[c.id] === 'number' ? (row[c.id] as number) : 0}
+                          max={c.max ?? 5}
+                          label={colLabel(c.id)}
+                          onPick={(k) => setCell(i, c.id, k === row[c.id] ? k - 1 : k)}
+                        />
+                      ) : c.type === 'textarea' ? null : (
+                        <NumberInput
+                          id={`${f.id}_${i}_${c.id}`}
+                          min={0}
+                          max={9999}
+                          label={colLabel(c.id)}
+                          value={typeof row[c.id] === 'number' ? (row[c.id] as number) : ''}
+                          placeholder={c.from ? (cells[c.id] ?? null) : null}
+                          onChange={(v) => setCell(i, c.id, v)}
+                        />
+                      )}
+                    </td>
+                  ))}
+                  <td className="rm">
+                    <button
+                      type="button"
+                      className="icon"
+                      title={s.t('sheet.removeRow')}
+                      aria-label={s.t('sheet.removeRow')}
+                      onClick={() => setRows(rows.filter((_, j) => j !== i))}
+                    >
+                      ×
+                    </button>
+                  </td>
+                </tr>
+                {longCols.map((c) => (
+                  <tr key={c.id} className="row-extra">
+                    <td colSpan={cols.length + 1}>
+                      <textarea
+                        rows={2}
+                        maxLength={5000}
+                        aria-label={colLabel(c.id)}
+                        placeholder={colLabel(c.id)}
+                        value={str(row[c.id])}
+                        onChange={(e) => setCell(i, c.id, e.target.value)}
+                      />
+                    </td>
+                  </tr>
+                ))}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <button type="button" className="btn sm" onClick={() => s.set(f.id, [...rows, f.rowIds ? { _id: newRowId() } : {}])}>
+        + {s.t('sheet.addRow')}
+      </button>
+    </div>
+  );
+}

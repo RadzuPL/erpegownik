@@ -67,4 +67,37 @@ describe('migrations', () => {
     assert.equal(q(`SELECT system_id FROM sessions_log WHERE id = 's3'`)[0]!['system_id'], 'own-a', 'own systems are left alone');
     assert.equal(q(`SELECT system_id FROM sessions_log WHERE id = 's4'`)[0]!['system_id'], null);
   });
+
+  it('add the character sheets (migration 9) to a database that already has diaries, and keep them as they were', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chronomancer-mig9-'));
+    try {
+      const file = join(dir, 'old.sqlite');
+      const old = new DatabaseSync(file);
+      old.exec('PRAGMA foreign_keys = ON');
+      for (const m of MIGRATIONS.slice(0, 8)) old.exec(m);
+      old.exec('PRAGMA user_version = 8');
+      const now = new Date().toISOString();
+      old.exec(`INSERT INTO users (id, email, password_hash, role, status, created_at) VALUES ('u1', 'a@x.pl', 'h', 'admin', 'active', '${now}'), ('u2', 'b@x.pl', 'h', 'user', 'active', '${now}')`);
+      old.exec(`INSERT INTO campaigns (id, owner_id, name, created_at) VALUES ('c1', 'u2', 'Druga', '${now}')`);
+      old.exec(`INSERT INTO campaign_members (campaign_id, user_id, name, role) VALUES ('c1', 'u2', '', 'gm')`);
+      old.close();
+
+      const db = openDb(file);
+      db.exec('PRAGMA foreign_keys = ON');
+      const users = db.prepare('SELECT id, discord_allowed FROM users ORDER BY id').all() as { id: string; discord_allowed: number }[];
+      assert.deepEqual(users.map((u) => ({ ...u })), [{ id: 'u1', discord_allowed: 1 }, { id: 'u2', discord_allowed: 0 }], 'administrators may use the dice bot, others only when allowed');
+      assert.equal((db.prepare("SELECT character_id FROM campaign_members WHERE campaign_id = 'c1'").get() as { character_id: string | null }).character_id, null);
+      // a card can be pinned, and dies with its owner while the member row stays
+      db.exec(`INSERT INTO characters (id, owner_id, template_id, template_version, created_at, updated_at) VALUES ('k1', 'u2', 'coc7-modern', 1, '${now}', '${now}')`);
+      db.exec(`INSERT INTO character_notes (id, character_id, created_at, updated_at) VALUES ('n1', 'k1', '${now}', '${now}')`);
+      db.exec("UPDATE campaign_members SET character_id = 'k1' WHERE campaign_id = 'c1'");
+      db.exec("DELETE FROM characters WHERE id = 'k1'");
+      assert.equal((db.prepare("SELECT character_id FROM campaign_members WHERE campaign_id = 'c1'").get() as { character_id: string | null }).character_id, null);
+      assert.equal((db.prepare('SELECT COUNT(*) AS n FROM character_notes').get() as { n: number }).n, 0);
+      assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, MIGRATIONS.length);
+      db.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

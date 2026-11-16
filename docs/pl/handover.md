@@ -4,7 +4,7 @@
 
 ## Czym jest
 
-Chronomancer to self-hostowany dziennik sesji RPG: użytkownik prowadzi swoje sesje i kampanie, wewnętrzny kalendarz z zajętymi terminami i dostaje statystyki roczne (sesje, godziny, systemy, kampanie, średnie). To rodzeństwo Charmancera (ten sam stos, wygląd i wdrożenie). Pomysł, etapy i model danych są w [concept.md](concept.md), [roadmap.md](roadmap.md) i [data-model.md](data-model.md).
+Erpegownik to self-hostowany zestaw narzędzi dla grup RPG: dziennik sesji i kampanii z wewnętrznym kalendarzem, ankietami terminów, otwartymi zapisami i statystykami rocznymi **oraz** karty postaci (Zew Cthulhu 7. ed., Mag: Wstąpienie) z kośćmi, które potrafią pisać na Discordzie. To dwie dawne aplikacje w jednej: dziennik sesji *Chronomancer* (podstawa tego kodu) i menedżer kart *Charmancer* (przeniesiony jako `packages/engine`, `templates/` oraz części `characters`, `dicebot` i `campaign-cards`). Nazwy, które nadal mówią `chronomancer` (repozytorium, obraz, kontener, domena, plik bazy `chronomancer.sqlite`, ciasteczka `chr_session` i `chr_oauth`, zakres pakietów `@chronomancer/*`), zostały przy złączeniu **celowo**: opiekun zmieni je sam, później. Tylko to, co widzi człowiek, mówi Erpegownik. Pomysł, etapy i model danych są w [concept.md](concept.md), [roadmap.md](roadmap.md) i [data-model.md](data-model.md).
 
 ## Gdzie co jest
 
@@ -24,6 +24,11 @@ Chronomancer to self-hostowany dziennik sesji RPG: użytkownik prowadzi swoje se
 | Zaproszenia do znajomego | `apps/server/src/routes/invitations.ts`, `apps/web/src/invitations.tsx` (panel właściciela), `apps/web/src/pages/OpenList.tsx` (odpowiedź) |
 | Eksport danych użytkownika | `apps/server/src/user-export.ts` (co w nim jest i czego nigdy nie ma), trasa w `routes/export.ts`, przycisk w `pages/Account.tsx` |
 | Pasek u góry: rozwijane grupy, menu konta, zakładki obu obszarów ustawień | `apps/web/src/chrome.tsx` (`NavMenu`, `UserMenu`, wspólny `useDropdown`), `apps/web/src/subnav.tsx` (`AccountTabs`, `AdminTabs`), trasy w `App.tsx` |
+| Karty postaci: trasy, dostęp, obrazek, notatki, eksport/import | `apps/server/src/routes/characters.ts`, `avatar.ts`, `access.ts` (`accessTo`), `packages/engine/src/cardfile.ts`; karta w `apps/web/src/sheet/` (`Sheet.tsx`, `rolls.tsx`, `tips.tsx`, `print.tsx`, `notes.tsx`, `avatar.tsx`), listy w `pages/Characters.tsx`, `NewCharacter.tsx`, `AdminCards.tsx` |
+| Karty w kampanii | `apps/server/src/routes/campaign-cards.ts`, `apps/web/src/campaign-cards.tsx` (panel na stronie kampanii, i dla organizatora, i dla uczestnika) |
+| Silnik i systemy gier | `packages/engine/src/` (kości, język wyrażeń, szablony, moduły reguł), `templates/<system>/`; zobacz [templates.md](templates.md) |
+| Bot do rzutów (tylko REST, bez gateway) | `apps/server/src/dicebot.ts` (`DiceBotApi`), `routes/dicebot.ts`, `rollbook.ts`; **nie** `discord.ts`, który jest logowaniem |
+| Administrator: stan bota, obciążenie kontenera | `apps/server/src/routes/admin.ts`, `sysload.ts`, `apps/web/src/pages/AdminSettings.tsx` |
 | Teksty (PL i EN, zgodność pilnuje TypeScript) | `apps/web/src/i18n.tsx` |
 | Kolory (zmienne w zestawie ciemnym i jasnym) | `apps/web/src/styles.css` |
 
@@ -34,7 +39,7 @@ Chronomancer to self-hostowany dziennik sesji RPG: użytkownik prowadzi swoje se
 - Statystyki liczą się na żądanie z odbytych sesji użytkownika; nic nie jest przechowywane.
 - Cudze dane zawsze odpowiadają 404, nigdy 403. Wszystko, co zapisuje, przechodzi przez sprawdzanie właściciela w `diary.ts`.
 - Usunięcie konta kasuje własne dane użytkownika, a we współdzielonych zamienia go na `deleted user`.
-- **Każde konto ma własną listę systemów** (`systems.created_by`); wspólnej listy nie ma. Nowe konto zaczyna bez systemów i dodaje je przy tworzeniu kampanii lub sesji albo na `/systems`, gdzie też je przemianowuje i usuwa (`POST`/`PUT`/`DELETE /api/systems`); system w użyciu nie da się usunąć. Nazwy są unikalne w obrębie jednej listy, bez rozróżniania wielkości liter; dwie osoby mogą mieć „D&D 5e”. Migracja 4 usunęła listę startową: kto używał któregoś z jej systemów, dostał własną kopię. Klucz kanoniczny do powiązania systemu z szablonem Charmancera można dodać później jako kolumnę, która może być pusta, bez zmian w istniejących danych.
+- **Każde konto ma własną listę systemów** (`systems.created_by`); wspólnej listy nie ma. Nowe konto zaczyna bez systemów i dodaje je przy tworzeniu kampanii lub sesji albo na `/systems`, gdzie też je przemianowuje i usuwa (`POST`/`PUT`/`DELETE /api/systems`); system w użyciu nie da się usunąć. Nazwy są unikalne w obrębie jednej listy, bez rozróżniania wielkości liter; dwie osoby mogą mieć „D&D 5e”. Migracja 4 usunęła listę startową: kto używał któregoś z jej systemów, dostał własną kopię. Klucz kanoniczny do powiązania systemu z szablonem Erpegownika można dodać później jako kolumnę, która może być pusta, bez zmian w istniejących danych.
 - **Sesja kampanii, która ma system, zawsze ma ten system.** System efektywny to `COALESCE(campaign.system_id, session.system_id)` (lista, filtry, statystyki); serwer wymusza go przy tworzeniu i zmianie, zmiana systemu kampanii kopiuje go do jej sesji, a migracja 3 naprawiła wiersze sprzed zmiany. Własny system wybiera tylko sesja jednorazowa albo sesja kampanii bez systemu, a formularz pokazuje system kampanii tylko do odczytu.
 - Godziny wybiera się co 5 minut (`step=300` w każdym polu godziny); serwer nadal przyjmuje dowolne `HH:MM`.
 - Sesja nazywa się wszędzie **„Kampania: Sesja”** (`sessionName` w `ui.tsx`: listy, komórki kalendarza); bez tytułu jest tylko kampania, jednorazówka ma tylko tytuł, a bez niego *Jednorazówka*. Linia pod nazwą to system, czas trwania i liczba osób.
@@ -47,16 +52,19 @@ Chronomancer to self-hostowany dziennik sesji RPG: użytkownik prowadzi swoje se
 - Powiadomienia to wiersze w `notifications` (`channel` = `app`); `notify()` to jedyne miejsce, które je zapisuje. Dzwonek pyta `/api/notifications/count` co minutę i po przeczytaniu listy.
 - Akcent to przygaszony żółty: `--accent` i `--accent-text` w obu zestawach kolorów. Kolor wchodzi jako zmienna, nigdy jako hex w regule.
 - Bez skryptów i stylów inline (CSP to `script-src 'self'`); motyw to `public/theme.js`.
+- **Karty postaci** (przeniesione z Charmancera, zobacz [characters.md](characters.md), [rules.md](rules.md), [templates.md](templates.md), [export.md](export.md)). Reguły, które przeszły bez zmian: zapisuje się tylko to, co wpisał użytkownik, a wartości pochodne się przelicza; kartę zmienia tylko właściciel (`owned()` w `routes/characters.ts`), a czyta się ją tak, jak mówi `access.ts` (właściciel, administrator i MG tylko do odczytu, gracz tylko imię i obrazek, ktokolwiek inny 404, nigdy 403); zapis wartości pilnuje `rev` (409 `card_changed`, brak `rev` = zapis bezwarunkowy); kości pochodzą wyłącznie z `packages/engine/src/dice.ts` (`crypto.getRandomValues` z odrzucaniem, nigdy `Math.random`); reguły w nim mają numery stron w [rules.md](rules.md), a reguła, której nie ma w podręczniku, jest oznaczonym założeniem; **reguł RPG się nie zgaduje**: poproś opiekuna o stronę podręcznika (*Księga Strażnika*, *Mag: Wstąpienie*) i podawaj numery stron w dokumentacji.
+- **Dwie rzeczy z Discorda, jedna aplikacja.** `discord.ts` + `routes/discord.ts` to *logowanie* (`DISCORD_CLIENT_ID` + `DISCORD_CLIENT_SECRET`); `dicebot.ts` + `routes/dicebot.ts` to *bot do rzutów* (`DISCORD_BOT_TOKEN`, wiadomości przez REST, kolejka na kanał respektująca nagłówki limitów, `allowed_mentions: {parse: []}`, token nigdy nie trafia do logu, błędu, bazy ani odpowiedzi). `GET /api/config` mówi `discordEnabled` (logowanie) i `diceBotEnabled` (bot). Żeby rzucać na Discordzie, użytkownik potrzebuje `users.discord_allowed` (administratorzy zawsze mogą). Typowa pomyłka: token bota wklejony tam, gdzie ma być klucz tajny OAuth2.
+- **Stan klienta**: `useAuth().systems` to własna lista systemów dziennika użytkownika; `useAuth().catalog` to systemy gier mające szablony kart (`/api/catalog/systems`). Nie mylić.
 
 ## Co jest zrobione
 
-Etapy 1 do 3 i dotychczasowy etap 4 (znajomi, profile do znalezienia po nazwie, zaproszenia adresowane do znajomych, eksport danych użytkownika) z [roadmapy](roadmap.md): konta (e-mail, Google, Discord), sesje otwarte z zapisami i listą oczekujących, eksport .ics i link do Kalendarza Google, dziennik, kalendarz z zajętymi terminami, statystyki, usuwanie konta, strony administratora, zaproszenia do kampanii, członkowie z widokiem tylko do odczytu, ankiety terminów z głosowaniem gości, zapowiedzi, powiadomienia w aplikacji, PL/EN, jasny i ciemny motyw, obraz, szablon Unraida, dokumentacja.
+Etapy 1 do 3, dotychczasowy etap 4 (znajomi, profile do znalezienia po nazwie, zaproszenia adresowane do znajomych, eksport danych użytkownika) z [roadmapy](roadmap.md): konta (e-mail, Google, Discord), sesje otwarte z zapisami i listą oczekujących, eksport .ics i link do Kalendarza Google, dziennik, kalendarz z zajętymi terminami, statystyki, usuwanie konta, strony administratora, zaproszenia do kampanii, członkowie z widokiem tylko do odczytu, ankiety terminów z głosowaniem gości, zapowiedzi, powiadomienia w aplikacji, PL/EN, jasny i ciemny motyw, obraz, szablon Unraida, dokumentacja; oraz etap 5, karty postaci z kośćmi, bot do rzutów, karty w kampaniach, eksport/import/druk karty.
 
 Znane ograniczenia etapu 2: statystyki członka liczą całą historię kampanii, także sprzed jego dołączenia; osoby wpisane w sesji obok członków to same imiona; sesja członka używa systemu kampanii; jeden link zaproszenia na kampanię; brak powiadomień e-mailem; konto bez nazwy wyświetlanej widnieje w ankiecie jako *(bez nazwy)* (dołączenie do kampanii pyta o imię, głosowanie nie).
 
 ## Niesprawdzone z piaskownicy
 
-Prawdziwy host Dockera, prawdziwy Unraid, prawdziwy serwer SMTP, prawdziwy Google i prawdziwy tunel Cloudflare są poza zasięgiem piaskownicy, w której powstaje kod. Kod poczty i Google jest wspólny z Charmancerem, gdzie oba sprawdzono 2026-11-03. W samym Chronomancerze opiekun potwierdził logowanie przez Google na prawdziwym serwerze 2026-11-13 (przypadek niepotwierdzonego konta działał tylko na atrapie); poczta nadal nie jest tam sprawdzona, a logowanie przez Discorda opiekun potwierdził na prawdziwym serwerze 2026-11-15. Te rzeczy testuje opiekun i zgłasza wyniki.
+Prawdziwy host Dockera, prawdziwy Unraid, prawdziwy serwer SMTP, prawdziwy Google i prawdziwy tunel Cloudflare są poza zasięgiem piaskownicy, w której powstaje kod. Kod poczty i Google sprawdzono 2026-11-03 w dawnym Charmancerze (ten sam kod); opiekun potwierdził logowanie przez Google na prawdziwym serwerze dawnego Chronomancera 2026-11-13 (przypadek niepotwierdzonego konta działał tylko na atrapie), a logowanie przez Discorda 2026-11-15; poczta nadal nie jest tam sprawdzona. **Nigdy nie uruchomione naprawdę:** bot do rzutów w tym kodzie (w dawnym Charmancerze działał naprawdę na kilku serwerach), migracja 9 na prawdziwej bazie opiekuna, złączona aplikacja na prawdziwym Unraidzie. Te rzeczy testuje opiekun i zgłasza wyniki.
 
 ## Sprawdzanie zmiany
 
@@ -65,7 +73,7 @@ npm test
 ```
 
 ```
-npm run typecheck -w @chronomancer/server
+npm run typecheck -w @chronomancer/engine -w @chronomancer/server
 ```
 
 ```
@@ -80,4 +88,4 @@ Każdy push do `main` to wydanie; łącz powiązane prace w jeden push. Szczegó
 
 ## Dalej
 
-Etap 4 z [roadmapy](roadmap.md) jest zrobiony; co dalej, zdecyduje właściciel. Jeszcze nie sprawdzone naprawdę: migracje 7 i 8 na bazie właściciela, prośba o znajomość i zaproszenie między dwoma prawdziwymi kontami, pobranie pliku z danymi oraz poczta.
+Etapy 4 i 5 z [roadmapy](roadmap.md) są zrobione; co dalej, zdecyduje właściciel. Następny krok jest jego i leży poza kodem: zmiana nazw domeny, repozytorium, obrazu, kontenera i adresów przekierowania OAuth (lista w [deployment.md](deployment.md#przenosiny-z-charmancera)) oraz przeniesienie jego 5–6 kart z Charmancera. Jeszcze nie sprawdzone naprawdę: migracje 7, 8 i 9 na bazie właściciela, prośba o znajomość i zaproszenie między dwoma prawdziwymi kontami, pobranie pliku z danymi, rzut przez bota oraz poczta.

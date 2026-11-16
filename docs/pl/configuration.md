@@ -24,9 +24,11 @@ Otwórz adres, zaloguj się kontem admina i gotowe. Bez zmiennych `SMTP_*` poczt
 | `TRUST_PROXY` | `false` (`true` w szablonie Unraid) | Adres IP gościa z `CF-Connecting-IP` / `X-Forwarded-For`. Potrzebne za Cloudflare lub innym proxy; inaczej wszyscy goście dzielą jeden limit zapytań. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | – | Poczta. Pusty `SMTP_HOST` = poczta wyłączona. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | – | Opcjonalnie: klient OAuth Google. Oba razem dodają przycisk **Zaloguj się przez Google** (sama jedna jest ignorowana z ostrzeżeniem). Ustawienie: [deployment.md](deployment.md#logowanie-przez-google). |
-| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | – | Opcjonalnie: ustawienia OAuth2 aplikacji Discorda. Oba razem dodają przycisk **Zaloguj się przez Discorda** (sam jeden jest ignorowany z ostrzeżeniem). Ustawienie: [deployment.md](deployment.md#logowanie-przez-discorda). |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | – | Opcjonalnie: ustawienia OAuth2 aplikacji Discorda. Oba razem dodają przycisk **Zaloguj się przez Discorda** (sam jeden jest ignorowany z ostrzeżeniem). Ustawienie: [deployment.md](deployment.md#logowanie-przez-discorda). W tej samej aplikacji Discorda działa też bot do rzutów (następny wiersz); `DISCORD_CLIENT_ID` jest wtedy wspólne, a strona Ustawienia pokazuje na jego podstawie link dodający bota do serwera. |
+| `DISCORD_BOT_TOKEN` | – | Opcjonalnie: token **bota** tej samej aplikacji Discorda (nie klucz tajny OAuth2). Z nim rzuty karty postaci mogą trafiać na kanał Discorda; puste = rzuty zostają w przeglądarce. Ustawienie: [deployment.md](deployment.md#bot-do-rzutów-na-discordzie). |
 | `PORT`, `HOST` | `3000`, `0.0.0.0` | Adres nasłuchu. |
 | `WEB_DIR` | `/app/dist/web` w obrazie | Zbudowana aplikacja webowa. Nie do zmiany. |
+| `TEMPLATES_DIR` | `/app/templates` w obrazie | Folder z systemami gier i ich kartami ([templates.md](templates.md)). Podmontuj własny, żeby dodać system bez przebudowy obrazu. |
 | `APP_VERSION` | ustawia build | Widoczna w stopce strony i w `/api/health`. |
 | `DATA_DIR` | `/data` w obrazie | Folder z bazą SQLite. |
 | `SESSION_DAYS` | `30` | Ważność logowania. |

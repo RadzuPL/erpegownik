@@ -46,6 +46,10 @@ describe('the export of an account’s data', () => {
     const options = (await gm.get(`/api/polls/link/${pollToken}`)).json.poll.options as { id: string }[];
     await player.req('PUT', `/api/polls/link/${pollToken}/vote`, { answers: { [options[0]!.id]: 'yes', [options[1]!.id]: 'no' } });
     await new Client(app.url).req('PUT', `/api/polls/link/${pollToken}/vote`, { answers: { [options[0]!.id]: 'maybe', [options[1]!.id]: 'yes' }, name: 'Gość Zosia' });
+    // a character sheet with a note, for the list of cards
+    const card = (await gm.post('/api/characters', { templateId: 'coc7-modern' })).json.character.id as string;
+    await gm.put(`/api/characters/${card}`, { values: { name: 'Harvey Eksportu', str: 55 } });
+    await gm.post(`/api/characters/${card}/notes`, { title: 'Pierwsza sesja', body: 'Notatka właściciela' });
     // a friendship, for the list of friends
     await friend.req('PATCH', '/api/auth/me', { searchable: true });
     await gm.post('/api/friends/requests', { userId: await idOf(friend) });
@@ -57,11 +61,11 @@ describe('the export of an account’s data', () => {
     const r = await gm.get('/api/account/export');
     assert.equal(r.status, 200);
     assert.match(r.headers.get('content-type') ?? '', /application\/json/);
-    assert.match(r.headers.get('content-disposition') ?? '', /^attachment; filename="chronomancer-data-\d{4}-\d{2}-\d{2}\.json"$/);
+    assert.match(r.headers.get('content-disposition') ?? '', /^attachment; filename="erpegownik-data-\d{4}-\d{2}-\d{2}\.json"$/);
     assert.equal(r.headers.get('cache-control'), 'no-store');
     const d = JSON.parse(r.text);
-    assert.equal(d.format, 'chronomancer-export');
-    assert.equal(d.version, 1);
+    assert.equal(d.format, 'erpegownik-export');
+    assert.equal(d.version, 2);
     assert.ok(!Number.isNaN(Date.parse(d.exportedAt)));
   });
 
@@ -88,6 +92,17 @@ describe('the export of an account’s data', () => {
     assert.deepEqual(p.options, [{ date: '2031-07-10', time: '18:00' }, { date: '2031-07-11', time: null }]);
     const votes = Object.fromEntries(p.votes.map((v: { name: string; answers: { answer: string }[] }) => [v.name, v.answers.map((a) => a.answer)]));
     assert.deepEqual(votes, { 'Gracz Eksportu': ['yes', 'no'], 'Gość Zosia': ['maybe', 'yes'] });
+  });
+
+  it('holds the owner’s character sheets in the format of a card file, with their notes, and nobody else’s', async () => {
+    const d = (await gm.get('/api/account/export')).json;
+    assert.equal(d.cards.length, 1);
+    assert.equal(d.cards[0].format, 'erpegownik-card');
+    assert.equal(d.cards[0].name, 'Harvey Eksportu');
+    assert.equal(d.cards[0].values.str, 55);
+    assert.equal(d.cards[0].notes[0].body, 'Notatka właściciela');
+    assert.deepEqual((await player.get('/api/account/export')).json.cards, []);
+    assert.ok(!(await player.get('/api/account/export')).text.includes('Harvey Eksportu'), 'a card is not shared by being in the same campaign');
   });
 
   it('holds what a player took part in without owning it', async () => {

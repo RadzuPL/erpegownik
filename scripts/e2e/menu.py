@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     page.screenshot(path=SHOTS+'/52-account-settings.png')
     page.click('nav.subnav a:has-text("Moje systemy")'); page.wait_for_url('**/systems'); expect(page.locator('nav.subnav')).to_contain_text('Ustawienia konta')
     page.click('.usermenu button.hdr-user'); page.click('.usermenu .menu a:has-text("Ustawienia administratora")'); page.wait_for_url('**/admin/users')
-    expect(page.locator('nav.subnav a')).to_have_text(['Użytkownicy','Ustawienia'])
+    expect(page.locator('nav.subnav a')).to_have_text(['Użytkownicy','Wszystkie karty','Ustawienia'])
     page.screenshot(path=SHOTS+'/53-admin-settings.png')
     page.click('nav.subnav a:has-text("Ustawienia")'); page.wait_for_url('**/admin/settings')
     page.goto(BASE+'/admin'); page.wait_for_selector('nav.subnav'); expect(page.locator('nav.subnav')).to_contain_text('Ustawienia administratora')

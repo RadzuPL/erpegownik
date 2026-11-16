@@ -1,0 +1,612 @@
+import { z } from 'zod';
+
+/**
+ * Dice for the browser and the server: one implementation, one source of randomness.
+ *
+ * The source is the Web Crypto API (`crypto.getRandomValues`, the operating system's CSPRNG; present in browsers
+ * and in Node 22). A number in a range is made by rejection sampling: draws that fall into the incomplete last
+ * block of the 32-bit range are thrown away, so there is no modulo bias. This is the pattern audited in
+ * RadzuPL/ganz-graf-dice-roller (Python's `randint` does the same with `getrandbits`), on a stronger generator.
+ */
+
+export interface Rng {
+  /** A uniformly distributed integer from `min` to `max`, both included. */
+  int(min: number, max: number): number;
+}
+
+export interface RandomSource {
+  getRandomValues(array: Uint32Array): Uint32Array;
+}
+
+const half = (n: number): number => Math.floor(n / 2);
+const fifth = (n: number): number => Math.floor(n / 5);
+
+const TWO_32 = 4294967296;
+const BUFFER_WORDS = 128;
+
+export function createRng(source?: RandomSource): Rng {
+  const src = source ?? (globalThis.crypto as RandomSource | undefined);
+  if (!src) throw new Error('No Web Crypto API available');
+  const buffer = new Uint32Array(BUFFER_WORDS);
+  let next = BUFFER_WORDS;
+  const word = (): number => {
+    if (next >= BUFFER_WORDS) {
+      src.getRandomValues(buffer);
+      next = 0;
+    }
+    return buffer[next++]!;
+  };
+  return {
+    int(min, max) {
+      if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min > max) {
+        throw new RangeError(`Invalid range ${min}..${max}`);
+      }
+      const range = max - min + 1;
+      if (range > TWO_32) throw new RangeError('Range too large');
+      if (range === 1) return min;
+      // Largest multiple of `range` that fits in 32 bits; anything above it would favour small results.
+      const limit = TWO_32 - (TWO_32 % range);
+      for (;;) {
+        const x = word();
+        if (x < limit) return min + (x % range);
+      }
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Requests (what the sheet asks for) and results (what came out)
+// ---------------------------------------------------------------------------
+
+const label = z.string().trim().min(1).max(80);
+
+/**
+ * What the test is, because the book lets different things be done after a failure (pp. 96, 110, 111):
+ * `skill` is a test of a skill or a characteristic, `combat` an attack or a dodge, `luck` a Luck test, `sanity` a Sanity test.
+ */
+export const TEST_KINDS = ['skill', 'combat', 'luck', 'sanity'] as const;
+export type TestKind = (typeof TEST_KINDS)[number];
+
+/** Percentile test: roll 1d100 and compare with a value. Bonus/penalty dice: -2..2 (Keeper's Book p. 102). */
+const percentileRequest = z.object({
+  kind: z.literal('percentile'),
+  label,
+  target: z.number().int().min(0).max(999),
+  dice: z.number().int().min(-2).max(2).default(0),
+  test: z.enum(TEST_KINDS).default('skill'),
+  /** A weapon's malfunction number: a roll at or above it cannot be bought up with Luck (p. 111). */
+  malfunction: z.number().int().min(1).max(100).optional(),
+});
+
+const poolPart = z.object({
+  label,
+  dots: z.number().int().min(0).max(10),
+  /** The specialty of this trait applies to the action (Mage handbook pp. 88, 120). */
+  specialty: z.boolean().optional(),
+});
+
+/** Dice pool of d10: difficulty 2..10 (Mage handbook p. 80), one or two traits (p. 80), modifier in dice (p. 79). */
+const poolRequest = z.object({
+  kind: z.literal('pool'),
+  label,
+  parts: z.array(poolPart).min(1).max(2),
+  modifier: z.number().int().min(-10).max(10).default(0),
+  difficulty: z.number().int().min(2).max(10).default(6),
+  /**
+   * Every 10 is followed by one more die, again and again until a die is not a 10. An optional rule of the card (the
+   * browser fills it in from the card; the server takes it from the card's settings, never from the request).
+   */
+  explode: z.boolean().optional(),
+});
+
+/** One test of the development phase (Keeper's Book p. 106) for a skill that has this value now. */
+const developmentRequest = z.object({
+  kind: z.literal('development'),
+  label,
+  value: z.number().int().min(0).max(999),
+});
+
+/** A free roll of dice, e.g. damage: `1D6+2`, `2K6 - 1`. Parsed by `parseDiceExpression`; the sheet puts its damage modifier in before it asks. */
+const diceRequest = z.object({
+  kind: z.literal('dice'),
+  label,
+  expr: z.string().trim().min(1).max(120),
+  /** What the total is, for the words next to it: damage of a weapon. */
+  unit: z.enum(['damage']).optional(),
+});
+
+export const rollRequestSchema = z.discriminatedUnion('kind', [percentileRequest, poolRequest, developmentRequest, diceRequest]);
+export type RollRequest = z.output<typeof rollRequestSchema>;
+export type PercentileRequest = z.output<typeof percentileRequest>;
+/** What a caller may leave out (`dice`, `test`): the rolling functions fill it in. */
+export type PercentileInput = z.input<typeof percentileRequest>;
+export type PoolRequest = z.output<typeof poolRequest>;
+export type DevelopmentRequest = z.output<typeof developmentRequest>;
+export type DiceRequest = z.output<typeof diceRequest>;
+
+export type SuccessLevel = 'critical' | 'extreme' | 'hard' | 'regular' | 'fail' | 'fumble';
+
+export interface PercentileResult {
+  kind: 'percentile';
+  label: string;
+  target: number;
+  dice: number;
+  test: TestKind;
+  malfunction?: number;
+  /** The tens dice as rolled, 0..9 each (the first one is the ordinary one). */
+  tens: number[];
+  units: number;
+  /** The result that counts: 1..100. */
+  roll: number;
+  level: SuccessLevel;
+  /** This was the second and last try of a pushed roll (Keeper's Book pp. 95-96). */
+  pushed?: boolean;
+  /** Luck points were spent to lower the roll (optional rule, p. 110): how many, and what was rolled. */
+  luck?: { spent: number; from: number };
+}
+
+export interface PoolDie {
+  value: number;
+  /** Rolled after a 10: because of a specialty, or of the card's exploding tens. */
+  reroll: boolean;
+  /** Index of the trait in `parts`, or -1 for dice from the modifier. */
+  part: number;
+}
+
+export type PoolOutcome = 'success' | 'failure' | 'botch';
+
+export interface PoolResult {
+  kind: 'pool';
+  label: string;
+  parts: Array<{ label: string; dots: number; specialty: boolean }>;
+  modifier: number;
+  difficulty: number;
+  dice: PoolDie[];
+  /** Dice that met the difficulty. */
+  hits: number;
+  /** Dice that show 1. */
+  ones: number;
+  /** Every 10 was followed by one more die (the optional rule of the card). */
+  exploding?: boolean;
+  /** Successes left after the ones took theirs away (0 when none). */
+  successes: number;
+  outcome: PoolOutcome;
+}
+
+export interface DevelopmentRollResult extends DevelopmentResult {
+  kind: 'development';
+  label: string;
+}
+
+/** One term of a dice expression: dice (`count`d`sides`, with what they showed) or a fixed number. */
+export type DiceTerm =
+  | { sign: 1 | -1; count: number; sides: number; rolls: number[]; /** the sum of the dice is halved, rounded down */ half?: true }
+  | { sign: 1 | -1; value: number };
+
+export interface DiceResult {
+  kind: 'dice';
+  label: string;
+  terms: DiceTerm[];
+  total: number;
+  unit?: 'damage';
+}
+
+export type RollResult = PercentileResult | PoolResult | DevelopmentRollResult | DiceResult;
+
+export class RollError extends Error {
+  constructor(readonly code: 'empty_pool' | 'specialty_needs_4' | 'bad_expression' | 'too_many_dice') {
+    super(code);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Call of Cthulhu, 7th edition: percentile test (Keeper's Book pp. 101-102)
+// ---------------------------------------------------------------------------
+
+/** pp. 101: 01 is a critical success; fumble on 100, or on 96-100 when the value is below 50. */
+export function successLevel(roll: number, target: number): SuccessLevel {
+  if (roll === 100 || (roll >= 96 && target < 50)) return 'fumble';
+  if (roll === 1) return 'critical';
+  if (roll > target) return 'fail';
+  if (roll <= fifth(target)) return 'extreme';
+  if (roll <= half(target)) return 'hard';
+  return 'regular';
+}
+
+/** Order of the draws: the tens dice first (one, plus one per bonus or penalty die), then the units die. */
+export function rollPercentile(input: PercentileInput, rng: Rng): PercentileResult {
+  const req = percentileRequest.parse(input);
+  const extra = Math.abs(req.dice);
+  const tens = Array.from({ length: 1 + extra }, () => rng.int(0, 9));
+  const units = rng.int(0, 9);
+  // 00 and 0 together are 100 (p. 101: "przy wyniku 100").
+  const values = tens.map((t) => t * 10 + units || 100);
+  const roll = req.dice > 0 ? Math.min(...values) : req.dice < 0 ? Math.max(...values) : values[0]!;
+  return {
+    kind: 'percentile',
+    label: req.label,
+    target: req.target,
+    dice: req.dice,
+    test: req.test,
+    ...(req.malfunction !== undefined ? { malfunction: req.malfunction } : {}),
+    tens,
+    units,
+    roll,
+    level: successLevel(roll, req.target),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Mage: The Ascension: d10 pool (Mage handbook pp. 79-81, 88, 120)
+// ---------------------------------------------------------------------------
+
+/** Safety limits, not rules: the handbook says a pool above 10 is practically impossible (p. 80). */
+export const MAX_POOL = 30;
+const MAX_REROLLS = 100;
+/** Safety limit, not a rule: the dice that tens can add to one roll. Something has gone wrong long before this many. */
+export const MAX_EXTRA_DICE = 100;
+
+export function rollPool(req: PoolRequest, rng: Rng): PoolResult {
+  for (const p of req.parts) if (p.specialty && p.dots < 4) throw new RollError('specialty_needs_4');
+  const size = req.parts.reduce((n, p) => n + p.dots, 0) + req.modifier;
+  if (size < 1) throw new RollError('empty_pool');
+  const total = Math.min(size, MAX_POOL);
+
+  const dice: PoolDie[] = [];
+  // Dice are assigned to the traits in order; whatever is left over comes from the modifier.
+  let left = total;
+  const owners: number[] = [];
+  req.parts.forEach((p, i) => {
+    const n = Math.min(p.dots, left);
+    for (let k = 0; k < n; k++) owners.push(i);
+    left -= n;
+  });
+  while (left-- > 0) owners.push(-1);
+
+  let extra = 0;
+  for (const part of owners) {
+    let value = rng.int(1, 10);
+    dice.push({ value, reroll: false, part });
+    // p. 120: a specialty lets a die that shows 10 be rolled again, the first success stays, and so on until it is not a 10.
+    // The same for every die when the card plays with exploding tens (an optional rule, not the handbook's).
+    if (req.explode === true || (part >= 0 && req.parts[part]!.specialty)) {
+      let again = 0;
+      while (value === 10 && again++ < MAX_REROLLS && extra < MAX_EXTRA_DICE) {
+        value = rng.int(1, 10);
+        extra++;
+        dice.push({ value, reroll: true, part });
+      }
+    }
+  }
+
+  // p. 80: a success is a die at or above the difficulty (a 10 always is), every 1 cancels one success.
+  const hits = dice.filter((d) => d.value >= req.difficulty || d.value === 10).length;
+  const ones = dice.filter((d) => d.value === 1).length;
+  const successes = Math.max(0, hits - ones);
+  const outcome: PoolOutcome = successes > 0 ? 'success' : ones > hits ? 'botch' : 'failure';
+  return {
+    kind: 'pool',
+    label: req.label,
+    parts: req.parts.map((p) => ({ label: p.label, dots: p.dots, specialty: p.specialty === true })),
+    modifier: req.modifier,
+    difficulty: req.difficulty,
+    dice,
+    hits,
+    ones,
+    ...(req.explode === true ? { exploding: true } : {}),
+    successes,
+    outcome,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Call of Cthulhu: the investigator development phase (Keeper's Book pp. 105-106)
+// ---------------------------------------------------------------------------
+
+export interface DevelopmentResult {
+  /** The skill before the test. */
+  value: number;
+  roll: number;
+  /** The roll was above the skill or above 95: the skill grows. */
+  improved: boolean;
+  /** 1D10 when it grew, else 0. */
+  gain: number;
+  after: number;
+  /** 2D6 Sanity for reaching 90% or more (p. 106); absent when not earned. */
+  sanity?: number;
+}
+
+/**
+ * One development test: 1D100 above the skill, or above 95, and the skill grows by 1D10 (it may pass 100%).
+ * The 2D6 Sanity of p. 106 is given when the skill gets to 90% or more from below it; the book does not say whether a
+ * skill that was already at 90% or more earns it again, and this takes the narrower reading.
+ */
+export function rollDevelopment(value: number, rng: Rng): DevelopmentResult {
+  const roll = rng.int(1, 100);
+  const improved = roll > value || roll > 95;
+  const gain = improved ? rng.int(1, 10) : 0;
+  const after = value + gain;
+  const sanity = improved && value < 90 && after >= 90 ? rng.int(1, 6) + rng.int(1, 6) : undefined;
+  return { value, roll, improved, gain, after, ...(sanity !== undefined ? { sanity } : {}) };
+}
+
+// ---------------------------------------------------------------------------
+// Free dice: damage and the like
+// ---------------------------------------------------------------------------
+
+/** Safety limits, not rules. */
+export const MAX_DICE_TERMS = 20;
+export const MAX_DICE_TOTAL = 100;
+export const MAX_DICE_SIDES = 1000;
+const MAX_CONSTANT = 9999;
+
+export type DiceShape = { sign: 1 | -1; count: number; sides: number; half?: true } | { sign: 1 | -1; value: number };
+
+/**
+ * `1D6`, `2K6+3`, `1k3 - 1`, `4`, `-1D4 + 2`: dice (D or K, the Polish letter), whole numbers, plus and minus.
+ * Anything else is refused. Throws a RollError.
+ */
+export function parseDiceExpression(text: string): DiceShape[] {
+  const s = text.replace(/[\s\u00a0]+/g, '').replace(/[\u2212\u2013\u2014]/g, '-');
+  if (!s || !/^[+-]?\d+([dDkK]\d+(\/2)?)?([+-]\d+([dDkK]\d+(\/2)?)?)*$/.test(s)) throw new RollError('bad_expression');
+  const shapes: DiceShape[] = [];
+  let dice = 0;
+  for (const m of s.matchAll(/([+-]?)(\d+)(?:[dDkK](\d+)(\/2)?)?/g)) {
+    const sign = m[1] === '-' ? -1 : 1;
+    const a = Number(m[2]);
+    if (m[3] === undefined) {
+      if (a > MAX_CONSTANT) throw new RollError('bad_expression');
+      shapes.push({ sign, value: a });
+    } else {
+      const sides = Number(m[3]);
+      if (a < 1 || sides < 2 || sides > MAX_DICE_SIDES) throw new RollError('bad_expression');
+      dice += a;
+      shapes.push({ sign, count: a, sides, ...(m[4] ? { half: true as const } : {}) });
+    }
+  }
+  if (shapes.length > MAX_DICE_TERMS || dice > MAX_DICE_TOTAL) throw new RollError('too_many_dice');
+  return shapes;
+}
+
+/**
+ * Puts the card's damage modifier (`+1D4`, `-2`, `0`, as `damageBonusFor` gives it) in place of `MO` / `DB` in the
+ * damage of a weapon, e.g. `1K3 + MO` -> `1K3+1D4`. "Half the modifier" (`połowa MO`, `1/2 MO`, `½MO`, `MO/2`, as in the
+ * weapon tables, Keeper's Book p. 452) puts in half of it: a plain number is halved toward zero, dice are rolled and the
+ * sum is halved, rounded down (`+1D4/2`). Undefined when the text asks for the modifier and the card has none yet.
+ */
+export function withDamageBonus(text: string, bonus: string | null): string | undefined {
+  let missing = false;
+  const re = /\s*([+\-\u2212])?\s*(?<![A-Za-z0-9_])((?:(?:1\s*\/\s*2|\u00bd|0[.,]5|po\u0142owa|po\u0142ow\u0119|po\u0142owy|half(?:\s+of)?)\s*)?)(?:MO|DB)(?![A-Za-z0-9_])(\s*\/\s*2)?/gi;
+  const out = text.replace(re, (_m, sign: string | undefined, halfBefore: string, halfAfter: string | undefined) => {
+    let b = (bonus ?? '').replace(/\s+/g, '').replace(/^\u2212/, '-');
+    if (!b) {
+      missing = true;
+      return '';
+    }
+    if (halfBefore.trim() !== '' || halfAfter) {
+      const dice = /^([+-]?)(\d+)D(\d+)$/i.exec(b);
+      if (dice) b = `${dice[1] || '+'}${dice[2]}D${dice[3]}/2`;
+      else {
+        const n = Math.trunc(Number(b) / 2);
+        b = n === 0 ? '0' : n > 0 ? `+${n}` : String(n);
+      }
+    }
+    if (b === '0') return '';
+    const flip = sign === '-' || sign === '\u2212';
+    const lead = b.startsWith('-') ? '-' : '+';
+    const rest = b.replace(/^[+-]/, '');
+    return `${flip ? (lead === '-' ? '+' : '-') : lead}${rest}`;
+  });
+  return missing ? undefined : out.trim().replace(/^\+/, '');
+}
+
+export function rollDice(req: DiceRequest, rng: Rng): DiceResult {
+  const terms: DiceTerm[] = parseDiceExpression(req.expr).map((t) =>
+    'value' in t ? t : { ...t, rolls: Array.from({ length: t.count }, () => rng.int(1, t.sides)) },
+  );
+  const sum = (t: DiceTerm): number => {
+    if ('value' in t) return t.value;
+    const all = t.rolls.reduce((a, b) => a + b, 0);
+    return t.half ? Math.floor(all / 2) : all;
+  };
+  const total = terms.reduce((n, t) => n + t.sign * sum(t), 0);
+  return { kind: 'dice', label: req.label, terms, total, ...(req.unit ? { unit: req.unit } : {}) };
+}
+
+export function performRoll(req: RollRequest, rng: Rng): RollResult {
+  if (req.kind === 'percentile') return rollPercentile(req, rng);
+  if (req.kind === 'pool') return rollPool(req, rng);
+  if (req.kind === 'dice') return rollDice(req, rng);
+  return { kind: 'development', label: req.label, ...rollDevelopment(req.value, rng) };
+}
+
+// ---------------------------------------------------------------------------
+// Call of Cthulhu: after a failure (Keeper's Book pp. 95-96, 110)
+// ---------------------------------------------------------------------------
+
+const failed = (r: PercentileResult): boolean => (r.level === 'fail' || r.level === 'fumble') && !r.pushed && !r.luck;
+
+/**
+ * A failed roll can be pushed once, and only a test of a skill or a characteristic: not Luck, Sanity, combat, damage
+ * or Sanity-loss rolls (p. 96). One of pushing and Luck, never both (p. 110).
+ */
+export function canPush(r: RollResult): r is PercentileResult {
+  return r.kind === 'percentile' && r.test === 'skill' && failed(r);
+}
+
+/**
+ * Luck can be spent (an optional rule) on any roll but Luck tests, damage, Sanity tests and Sanity loss (p. 110);
+ * criticals, fumbles and weapon malfunctions stay as rolled (p. 111).
+ */
+export function canSpendLuck(r: RollResult): r is PercentileResult {
+  return (
+    r.kind === 'percentile' &&
+    (r.test === 'skill' || r.test === 'combat') &&
+    r.level === 'fail' &&
+    !r.pushed &&
+    !r.luck &&
+    !(r.malfunction !== undefined && r.roll >= r.malfunction)
+  );
+}
+
+/** Anything at all can still be done about this roll. */
+export const canAct = (r: RollResult): r is PercentileResult => canPush(r) || canSpendLuck(r);
+
+/** The second and last try: the same skill and difficulty, rolled again (pp. 95-96). */
+export function pushRoll(req: PercentileInput, rng: Rng): PercentileResult {
+  return { ...rollPercentile(req, rng), pushed: true };
+}
+
+export type LuckLevel = 'regular' | 'hard' | 'extreme';
+
+export interface LuckOption {
+  level: LuckLevel;
+  /** The highest result that gets there. */
+  threshold: number;
+  /** Luck points: one for every point the roll is lowered (p. 110: "jeden do jednego"). */
+  cost: number;
+}
+
+/** The success levels a failed roll can be lowered to, with their price in Luck. */
+export function luckOptions(r: PercentileResult): LuckOption[] {
+  if (!canSpendLuck(r)) return [];
+  const levels: Array<[LuckLevel, number]> = [
+    ['regular', r.target],
+    ['hard', half(r.target)],
+    ['extreme', fifth(r.target)],
+  ];
+  return levels.filter(([, t]) => t >= 1 && t < r.roll).map(([level, threshold]) => ({ level, threshold, cost: r.roll - threshold }));
+}
+
+/** The roll as it stands after paying `cost` Luck to bring it down to the level. Undefined when that is not possible. */
+export function spendLuck(r: PercentileResult, level: LuckLevel): PercentileResult | undefined {
+  if (!canSpendLuck(r)) return undefined;
+  const option = luckOptions(r).find((o) => o.level === level);
+  if (!option) return undefined;
+  // The level is the one that was paid for (a roll bought down to 1 is an extreme success, not a natural critical)
+  return { ...r, roll: option.threshold, level, luck: { spent: option.cost, from: r.roll } };
+}
+
+// ---------------------------------------------------------------------------
+// Text of a result (the same in the sheet and in the Discord message)
+// ---------------------------------------------------------------------------
+
+export type Tone = 'critical' | 'good' | 'bad' | 'fumble' | 'neutral';
+
+export interface RollText {
+  /** The result in one short line, e.g. "28/25 – Porażka" or "16/70 – Trudny sukces (1/2)". */
+  headline: string;
+  /** What else is worth saying (bonus dice, a pushed roll, Luck spent); empty for a plain roll. */
+  detail: string;
+  tone: Tone;
+}
+
+type Lang = 'pl' | 'en';
+
+const LEVEL_TEXT: Record<Lang, Record<SuccessLevel, string>> = {
+  pl: {
+    critical: 'Krytyczny sukces',
+    extreme: 'Ekstremalny sukces (1/5)',
+    hard: 'Trudny sukces (1/2)',
+    regular: 'Normalny sukces',
+    fail: 'Porażka',
+    fumble: 'Krytyczna porażka',
+  },
+  en: {
+    critical: 'Critical success',
+    extreme: 'Extreme success (1/5)',
+    hard: 'Hard success (1/2)',
+    regular: 'Regular success',
+    fail: 'Failure',
+    fumble: 'Fumble',
+  },
+};
+
+/** Degrees of success, Mage handbook p. 80. The English names are the standard terms (the book is Polish). */
+const DEGREE_TEXT: Record<Lang, string[]> = {
+  pl: ['Marginalny', 'Przeciętny', 'Pełny', 'Wybitny', 'Fenomenalny'],
+  en: ['Marginal', 'Moderate', 'Complete', 'Exceptional', 'Phenomenal'],
+};
+
+const LEVEL_TONE: Record<SuccessLevel, Tone> = {
+  critical: 'critical',
+  extreme: 'good',
+  hard: 'good',
+  regular: 'good',
+  fail: 'bad',
+  fumble: 'fumble',
+};
+
+export const levelText = (level: SuccessLevel, lang: Lang): string => LEVEL_TEXT[lang][level];
+
+export function describeRoll(r: RollResult, lang: Lang): RollText {
+  const pl = lang === 'pl';
+  if (r.kind === 'percentile') {
+    const extras: string[] = [];
+    if (r.pushed) extras.push(pl ? 'Forsowany rzut' : 'Pushed roll');
+    if (r.luck) extras.push(pl ? `Szczęście −${r.luck.spent} (wyrzucono ${r.luck.from})` : `Luck −${r.luck.spent} (rolled ${r.luck.from})`);
+    // The tens dice only matter when a bonus or a penalty die made a choice between them (p. 102).
+    if (r.dice !== 0 && !r.luck) {
+      const tens = r.tens.map((t) => String(t * 10).padStart(2, '0')).join(', ');
+      const n = Math.abs(r.dice);
+      const name =
+        r.dice > 0
+          ? pl ? (n === 1 ? 'Kość premiowa' : '2 kości premiowe') : n === 1 ? 'Bonus die' : '2 bonus dice'
+          : pl ? (n === 1 ? 'Kość karna' : '2 kości karne') : n === 1 ? 'Penalty die' : '2 penalty dice';
+      extras.push(`${name} (${pl ? 'dziesiątki' : 'tens'} ${tens} → ${String(Math.floor(r.roll / 10) * 10 % 100).padStart(2, '0')})`);
+    }
+    return {
+      headline: `${r.roll}/${r.target} – ${LEVEL_TEXT[lang][r.level]}`,
+      detail: extras.join(' · '),
+      tone: LEVEL_TONE[r.level],
+    };
+  }
+
+  if (r.kind === 'dice') {
+    const letter = pl ? 'K' : 'D';
+    const shown = r.terms
+      .map((t, i) => {
+        const body = 'value' in t ? String(t.value) : `${t.count}${letter}${t.sides} [${t.rolls.join(', ')}]${t.half ? ' ÷ 2' : ''}`;
+        return i === 0 ? (t.sign < 0 ? `−${body}` : body) : `${t.sign < 0 ? '−' : '+'} ${body}`;
+      })
+      .join(' ');
+    const headline = r.unit === 'damage' ? (pl ? `${r.total} pkt obrażeń` : `${r.total} damage`) : `${pl ? 'Suma' : 'Total'}: ${r.total}`;
+    return { headline, detail: shown, tone: 'neutral' };
+  }
+
+  if (r.kind === 'development') {
+    const head = r.improved
+      ? pl ? `Rozwój +${r.gain} → ${r.after}%` : `Improves +${r.gain} → ${r.after}%`
+      : pl ? 'Bez rozwoju' : 'No improvement';
+    return {
+      headline: `${r.roll}/${r.value} – ${head}`,
+      detail: r.sanity !== undefined ? (pl ? `Poczytalność +${r.sanity} (2K6): umiejętność doszła do 90%` : `Sanity +${r.sanity} (2D6): the skill reached 90%`) : '',
+      tone: r.improved ? 'good' : 'neutral',
+    };
+  }
+
+  const shown = r.dice.map((d) => (d.reroll ? `↻${d.value}` : String(d.value))).join(', ');
+  const extras: string[] = [`${pl ? 'ST' : 'diff.'} ${r.difficulty}`];
+  if (r.modifier !== 0) extras.push(`${pl ? 'kości' : 'dice'} ${r.modifier > 0 ? '+' : '−'}${Math.abs(r.modifier)}`);
+  const spec = r.parts.filter((p) => p.specialty).map((p) => p.label);
+  if (spec.length) extras.push(`${pl ? 'specjalizacja' : 'specialty'}: ${spec.join(', ')}`);
+  if (r.exploding) extras.push(pl ? 'dziesiątki wybuchają' : 'tens explode');
+  let headline: string;
+  let tone: Tone;
+  if (r.outcome === 'success') {
+    const name = DEGREE_TEXT[lang][Math.min(r.successes, 5) - 1]!;
+    const n = r.successes;
+    const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+    headline = pl
+      ? `${n} ${n === 1 ? 'sukces' : few ? 'sukcesy' : 'sukcesów'} – ${name}`
+      : `${n} ${n === 1 ? 'success' : 'successes'} – ${name}`;
+    tone = r.successes >= 5 ? 'critical' : 'good';
+  } else if (r.outcome === 'botch') {
+    headline = pl ? 'Pech' : 'Botch';
+    tone = 'fumble';
+  } else {
+    headline = pl ? 'Porażka' : 'Failure';
+    tone = 'bad';
+  }
+  return { headline, detail: `${extras.join(' · ')} · [${shown}]`, tone };
+}

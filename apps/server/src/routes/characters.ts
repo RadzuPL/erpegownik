@@ -1,0 +1,557 @@
+import { randomUUID } from 'node:crypto';
+import {
+  canAct,
+  canPush,
+  cardSettingsSchema,
+  characterName,
+  makeCardFile,
+  parseCardFile,
+  parseSettings,
+  performRoll,
+  pushRoll,
+  rollRequestSchema,
+  RollError,
+  sanitizeValues,
+  spendLuck,
+  type CardSettings,
+} from '@chronomancer/engine';
+import { accessTo, AVATAR_AT, mayReadCard, shareCampaign } from '../access';
+import { avatarFileName, decodeBase64, MAX_AVATAR_BYTES, sniffImage, type AvatarMime } from '../avatar';
+import { limit, MIN, type App } from '../context';
+import { all, nowIso, one, run, tx, type CharacterRow, type UserRow } from '../db';
+import { DiceBotError, rollEmbed, testEmbed } from '../dicebot';
+import { HttpError, type Ctx, type Router } from '../http';
+import { canUseDiscord, requireUser } from '../session';
+import { diceBotFor, viaDiceBot } from './dicebot';
+
+const MAX_CHARACTERS_PER_USER = 200;
+
+const storedSettings = (c: Pick<CharacterRow, 'settings'>): CardSettings => {
+  try {
+    return parseSettings(JSON.parse(c.settings) as unknown);
+  } catch {
+    return parseSettings(undefined);
+  }
+};
+
+const summary = (c: Omit<CharacterRow, 'data'>) => ({
+  id: c.id,
+  name: c.name,
+  templateId: c.template_id,
+  templateVersion: c.template_version,
+  createdAt: c.created_at,
+  updatedAt: c.updated_at,
+  /** When the picture was set (the browser asks for the picture with this in the address, so a new one is not hidden by the cache), or null. */
+  avatarVersion: c.avatar_at ?? null,
+  receivedFrom: c.received_from,
+});
+
+
+export function registerCharacterRoutes(r: Router, app: App) {
+  const owned = (ctx: Ctx): CharacterRow => {
+    const user = requireUser(app, ctx);
+    const c = one<CharacterRow>(
+      app.db,
+      `SELECT *, ${AVATAR_AT} FROM characters WHERE id = ? AND owner_id = ?`,
+      ctx.params['id'] ?? '',
+      user.id,
+    );
+    // Someone else's card looks exactly like a missing one.
+    if (!c) throw new HttpError(404, 'not_found');
+    return c;
+  };
+
+  r.add('GET', '/api/characters', (ctx) => {
+    const user = requireUser(app, ctx);
+    const rows = all<Omit<CharacterRow, 'data'>>(
+      app.db,
+      `SELECT id, owner_id, template_id, template_version, name, created_at, updated_at, received_from, ${AVATAR_AT} FROM characters WHERE owner_id = ? ORDER BY updated_at DESC`,
+      user.id,
+    );
+    ctx.json(200, { characters: rows.map(summary) });
+  });
+
+  r.add('POST', '/api/characters', (ctx) => {
+    const user = requireUser(app, ctx);
+    const templateId = ctx.object()['templateId'];
+    const loaded = typeof templateId === 'string' ? app.catalog.templates.get(templateId) : undefined;
+    if (!loaded) throw new HttpError(400, 'unknown_template');
+    const count = one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM characters WHERE owner_id = ?', user.id)?.n ?? 0;
+    if (count >= MAX_CHARACTERS_PER_USER) throw new HttpError(409, 'character_limit');
+    const id = randomUUID();
+    const now = nowIso();
+    run(
+      app.db,
+      "INSERT INTO characters (id, owner_id, template_id, template_version, name, data, created_at, updated_at) VALUES (?, ?, ?, ?, '', '{}', ?, ?)",
+      id,
+      user.id,
+      loaded.template.id,
+      loaded.template.version,
+      now,
+      now,
+    );
+    ctx.json(201, { character: { ...summary(one<CharacterRow>(app.db, 'SELECT * FROM characters WHERE id = ?', id)!), values: {}, settings: parseSettings(undefined) } });
+  });
+
+  /** A card as its owner, an administrator or a GM sees it: the same card, but only the owner may change it. */
+  r.add('GET', '/api/characters/:id', (ctx) => {
+    const user = requireUser(app, ctx);
+    const found = accessTo(app, user, ctx.params['id'] ?? '');
+    // A card of someone else that this user has no business with looks exactly like a missing one.
+    if (!found || !mayReadCard(found.access)) throw new HttpError(404, 'not_found');
+    const { card: c, access } = found;
+    const owner = one<UserRow>(app.db, 'SELECT * FROM users WHERE id = ?', c.owner_id);
+    ctx.json(200, {
+      character: {
+        ...summary(c),
+        values: JSON.parse(c.data) as unknown,
+        rev: c.rev,
+        // where the rolls of a card go is its owner's business
+        settings: access === 'owner' ? storedSettings(c) : parseSettings(undefined),
+        access,
+        owner: { displayName: owner?.display_name ?? '', ...(access === 'admin' ? { email: owner?.email ?? '' } : {}) },
+      },
+    });
+  });
+
+  /**
+   * Saves the values of a card. The body may carry `rev`, the number the sender last saw (from GET or from its own last
+   * save): when the card has been saved since, from another window or device, nothing is written and the answer is
+   * 409 `card_changed`, so that an out-of-date window cannot silently overwrite newer values. Without `rev` the save is
+   * unconditional (the last one wins), which keeps older clients and scripts working.
+   */
+  r.add('PUT', '/api/characters/:id', (ctx) => {
+    const c = owned(ctx);
+    const loaded = app.catalog.templates.get(c.template_id);
+    if (!loaded) throw new HttpError(409, 'template_missing');
+    const body = ctx.object();
+    const base = body['rev'];
+    if (base !== undefined && (typeof base !== 'number' || !Number.isSafeInteger(base) || base < 0)) {
+      throw new HttpError(400, 'invalid_revision');
+    }
+    const { values, errors } = sanitizeValues(loaded.template, body['values']);
+    if (errors.length) throw new HttpError(400, 'invalid_values', { details: errors });
+    const name = characterName(values);
+    const updatedAt = nowIso();
+    // The check and the write are one statement, so two saves cannot both pass it.
+    const { changes } = run(
+      app.db,
+      'UPDATE characters SET data = ?, name = ?, template_version = ?, updated_at = ?, rev = rev + 1 WHERE id = ? AND (? IS NULL OR rev = ?)',
+      JSON.stringify(values),
+      name,
+      loaded.template.version,
+      updatedAt,
+      c.id,
+      base ?? null,
+      base ?? null,
+    );
+    if (changes === 0) throw new HttpError(409, 'card_changed');
+    const rev = one<{ rev: number }>(app.db, 'SELECT rev FROM characters WHERE id = ?', c.id)?.rev ?? 0;
+    ctx.json(200, { name, updatedAt, rev });
+  });
+
+  /** Settings of the card: where its rolls go (and, later, house rules). Separate from the values, which autosave. */
+  r.add('PUT', '/api/characters/:id/settings', async (ctx) => {
+    const c = owned(ctx);
+    const user = requireUser(app, ctx);
+    const parsed = cardSettingsSchema.safeParse(ctx.object()['settings']);
+    if (!parsed.success) throw new HttpError(400, 'invalid_settings');
+    const settings = parsed.data;
+    if (settings.roll.mode === 'discord') {
+      const discord = diceBotFor(app, user);
+      const { guildId, channelId } = settings.roll;
+      if (!guildId || !channelId) throw new HttpError(400, 'no_target');
+      // The target must be a text channel of a server the bot is in; the names come from Discord, not from the browser.
+      const guild = (await viaDiceBot(() => discord.guilds())).find((g) => g.id === guildId);
+      const channel = guild ? (await viaDiceBot(() => discord.channels(guildId))).find((ch) => ch.id === channelId) : undefined;
+      if (!guild || !channel) throw new HttpError(400, 'invalid_target');
+      settings.roll = { mode: 'discord', guildId, guildName: guild.name, channelId, channelName: channel.name };
+    }
+    run(app.db, 'UPDATE characters SET settings = ? WHERE id = ?', JSON.stringify(settings), c.id);
+    ctx.json(200, { settings });
+  });
+
+  /**
+   * Sends one result to the card's channel. The message waits its turn in the channel's queue (Discord allows a few a
+   * second); if it is still waiting after a few seconds the answer says "queued" and the queue carries on in the
+   * background. The roll itself counts either way.
+   */
+  async function deliver(
+    user: UserRow,
+    card: CharacterRow,
+    result: Parameters<typeof rollEmbed>[0],
+    lang: 'pl' | 'en',
+  ): Promise<{ posted: boolean; queued?: boolean; error?: string }> {
+    const target = storedSettings(card).roll;
+    if (target.mode !== 'discord') return { posted: false };
+    if (!app.dicebot) return { posted: false, error: 'discord_disabled' };
+    if (!canUseDiscord(user)) return { posted: false, error: 'discord_not_allowed' };
+    if (!target.channelId) return { posted: false, error: 'no_target' };
+    const pic = one<{ mime: AvatarMime; data: Uint8Array }>(app.db, 'SELECT mime, data FROM character_avatars WHERE character_id = ?', card.id);
+    const file = pic ? { name: avatarFileName(pic.mime), mime: pic.mime, data: pic.data } : undefined;
+    const sending = app.dicebot.send(target.channelId, rollEmbed(result, lang, card.name, file?.name), file);
+    let timer: NodeJS.Timeout | undefined;
+    const waited = new Promise<'queued'>((resolve) => {
+      timer = setTimeout(() => resolve('queued'), app.deliveryWaitMs);
+      timer.unref();
+    });
+    const outcome = await Promise.race([sending.then(() => 'sent' as const, (e: unknown) => e), waited]);
+    clearTimeout(timer);
+    if (outcome === 'sent') return { posted: true };
+    if (outcome === 'queued') {
+      sending.catch(() => undefined); // nobody is waiting for it any more
+      return { posted: false, queued: true };
+    }
+    return { posted: false, error: outcome instanceof DiceBotError ? outcome.code : 'discord_unavailable' };
+  }
+
+  const langOf = (body: Record<string, unknown>, user: UserRow): 'pl' | 'en' =>
+    body['lang'] === 'en' || body['lang'] === 'pl' ? body['lang'] : user.locale;
+
+  /**
+   * One roll. The result is made here, from the server's source of randomness, so that what the bot posts cannot be
+   * written by the browser. In "local" mode the browser rolls for itself and never calls this.
+   */
+  r.add('POST', '/api/characters/:id/roll', async (ctx) => {
+    const c = owned(ctx);
+    const user = requireUser(app, ctx);
+    limit(app, `roll:${user.id}`, 30, MIN);
+    const body = ctx.object();
+    const request = rollRequestSchema.safeParse(body['request']);
+    if (!request.success) throw new HttpError(400, 'invalid_roll');
+    // The card's own limit on bonus and penalty dice (one, unless the card says two)
+    if (request.data.kind === 'percentile' && Math.abs(request.data.dice) > storedSettings(c).rules.maxDice) throw new HttpError(400, 'dice_limit');
+    // Whether tens explode is the card's rule, whatever the request says
+    if (request.data.kind === 'pool') request.data.explode = storedSettings(c).rules.explodeTens;
+
+    let result;
+    try {
+      result = performRoll(request.data, app.rng);
+    } catch (e) {
+      if (e instanceof RollError) throw new HttpError(400, e.code);
+      throw e;
+    }
+
+    // A failed percentile roll can still be pushed or bought up: keep it, so that what follows is checked against it.
+    const rollId = request.data.kind === 'percentile' && canAct(result) ? app.rolls.add(user.id, c.id, request.data, result) : undefined;
+    // The roll counts even when the message does not get through; the answer says what happened to the message.
+    ctx.json(200, { result, rollId, ...(await deliver(user, c, result, langOf(body, user))) });
+  });
+
+  /** The second and last try of a roll that failed (Keeper's Book pp. 95-96). */
+  r.add('POST', '/api/characters/:id/roll/:rollId/push', async (ctx) => {
+    const c = owned(ctx);
+    const user = requireUser(app, ctx);
+    limit(app, `roll:${user.id}`, 30, MIN);
+    const held = app.rolls.peek(ctx.params['rollId'] ?? '', user.id, c.id);
+    if (!held) throw new HttpError(404, 'roll_expired');
+    if (!canPush(held.result)) throw new HttpError(409, 'not_pushable'); // Luck tests, combat and so on (p. 96)
+    app.rolls.drop(ctx.params['rollId'] ?? '');
+    const result = pushRoll(held.request, app.rng);
+    ctx.json(200, { result, ...(await deliver(user, c, result, langOf(ctx.object(), user))) });
+  });
+
+  /** Luck lowers a failed roll one point for one point (Keeper's Book p. 110, an optional rule of the card). */
+  r.add('POST', '/api/characters/:id/roll/:rollId/luck', async (ctx) => {
+    const c = owned(ctx);
+    const user = requireUser(app, ctx);
+    limit(app, `roll:${user.id}`, 30, MIN);
+    if (!storedSettings(c).rules.spendLuck) throw new HttpError(403, 'rule_off');
+    const body = ctx.object();
+    const level = body['level'];
+    if (level !== 'regular' && level !== 'hard' && level !== 'extreme') throw new HttpError(400, 'invalid_roll');
+    const held = app.rolls.peek(ctx.params['rollId'] ?? '', user.id, c.id);
+    if (!held) throw new HttpError(404, 'roll_expired');
+    const result = spendLuck(held.result, level);
+    if (!result) throw new HttpError(409, 'level_unreachable');
+    app.rolls.drop(ctx.params['rollId'] ?? '');
+    ctx.json(200, { result, cost: result.luck!.spent, ...(await deliver(user, c, result, langOf(body, user))) });
+  });
+
+  // ---- the picture of the card: only its owner sees it (someone else's card answers 404 like a missing one)
+  r.add('GET', '/api/characters/:id/avatar', (ctx) => {
+    const user = requireUser(app, ctx);
+    // the picture is part of what a fellow player sees, too
+    const found = accessTo(app, user, ctx.params['id'] ?? '');
+    if (!found) throw new HttpError(404, 'not_found');
+    const c = found.card;
+    const pic = one<{ mime: string; data: Uint8Array; updated_at: string }>(app.db, 'SELECT mime, data, updated_at FROM character_avatars WHERE character_id = ?', c.id);
+    if (!pic) throw new HttpError(404, 'not_found');
+    const etag = `"${pic.updated_at}"`;
+    const headers = { ETag: etag, 'Cache-Control': 'private, no-cache' };
+    if (ctx.req.headers['if-none-match'] === etag) return ctx.bytes(304, new Uint8Array(), pic.mime, headers);
+    ctx.bytes(200, pic.data, pic.mime, headers);
+  });
+
+  r.add('PUT', '/api/characters/:id/avatar', (ctx) => {
+    const c = owned(ctx);
+    const user = requireUser(app, ctx);
+    limit(app, `avatar:${user.id}`, 20, MIN);
+    const bytes = decodeBase64(ctx.object()['data']);
+    if (!bytes) throw new HttpError(400, 'invalid_avatar');
+    if (bytes.length > MAX_AVATAR_BYTES) throw new HttpError(413, 'avatar_too_large');
+    const mime = sniffImage(bytes);
+    if (!mime) throw new HttpError(415, 'avatar_type');
+    const at = nowIso();
+    run(
+      app.db,
+      'INSERT INTO character_avatars (character_id, mime, data, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(character_id) DO UPDATE SET mime = excluded.mime, data = excluded.data, updated_at = excluded.updated_at',
+      c.id,
+      mime,
+      bytes,
+      at,
+    );
+    ctx.json(200, { avatarVersion: at });
+  });
+
+  r.add('DELETE', '/api/characters/:id/avatar', (ctx) => {
+    const c = owned(ctx);
+    run(app.db, 'DELETE FROM character_avatars WHERE character_id = ?', c.id);
+    ctx.empty();
+  });
+
+  /**
+   * A copy of the card for somebody else (a GM hands a finished character to a player): a new card in their list, with the
+   * values and the picture, and nothing of where the rolls of this card go. The "Player" field is left empty, so it
+   * shows the name of the new owner. Found by the exact e-mail address, or by id for someone in one of the sender's campaigns.
+   */
+  r.add('POST', '/api/characters/:id/send', (ctx) => {
+    const c = owned(ctx);
+    const user = requireUser(app, ctx);
+    limit(app, `send:${user.id}`, 10, MIN);
+    const body = ctx.object();
+    let to: UserRow | undefined;
+    if (typeof body['userId'] === 'string') {
+      to = one<UserRow>(app.db, "SELECT * FROM users WHERE id = ? AND status = 'active'", body['userId']);
+      if (to && to.id !== user.id && user.role !== 'admin' && !shareCampaign(app, user.id, to.id)) to = undefined;
+    } else if (typeof body['email'] === 'string') {
+      to = one<UserRow>(app.db, "SELECT * FROM users WHERE email = ? AND status = 'active'", body['email'].trim().toLowerCase());
+    } else throw new HttpError(400, 'invalid_body');
+    if (!to) throw new HttpError(404, 'user_not_found');
+    const count = one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM characters WHERE owner_id = ?', to.id)?.n ?? 0;
+    if (count >= MAX_CHARACTERS_PER_USER) throw new HttpError(409, 'recipient_full');
+    const loaded = app.catalog.templates.get(c.template_id);
+    if (!loaded) throw new HttpError(409, 'template_missing');
+    const { values } = sanitizeValues(loaded.template, JSON.parse(c.data) as unknown);
+    for (const s of loaded.template.sections) for (const f of s.fields) if (f.type === 'text' && f.defaultFrom) delete values[f.id];
+    const id = randomUUID();
+    const now = nowIso();
+    run(
+      app.db,
+      "INSERT INTO characters (id, owner_id, template_id, template_version, name, data, settings, created_at, updated_at, received_from) VALUES (?, ?, ?, ?, ?, ?, '{}', ?, ?, ?)",
+      id,
+      to.id,
+      c.template_id,
+      c.template_version,
+      c.name,
+      JSON.stringify(values),
+      now,
+      now,
+      user.display_name || user.email,
+    );
+    run(
+      app.db,
+      'INSERT INTO character_avatars (character_id, mime, data, updated_at) SELECT ?, mime, data, ? FROM character_avatars WHERE character_id = ?',
+      id,
+      now,
+      c.id,
+    );
+    ctx.json(200, { ok: true });
+  });
+
+  // ---- notes of the card: only the owner reads or writes them (an administrator and a GM do not see them)
+  interface NoteRow {
+    id: string;
+    title: string;
+    body: string;
+    created_at: string;
+    updated_at: string;
+  }
+  const noteView = (n: NoteRow) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.created_at, updatedAt: n.updated_at });
+  const NOTE_TITLE = 100;
+  const NOTE_BODY = 50_000;
+  const MAX_NOTES = 300;
+  const noteText = (raw: unknown, max: number): string => {
+    if (typeof raw !== 'string' || raw.length > max) throw new HttpError(400, 'invalid_note');
+    return raw;
+  };
+  const noteOf = (ctx: Ctx, cardId: string): NoteRow => {
+    const n = one<NoteRow>(app.db, 'SELECT * FROM character_notes WHERE id = ? AND character_id = ?', ctx.params['noteId'] ?? '', cardId);
+    if (!n) throw new HttpError(404, 'not_found');
+    return n;
+  };
+
+  r.add('GET', '/api/characters/:id/notes', (ctx) => {
+    const c = owned(ctx);
+    const rows = all<NoteRow>(app.db, 'SELECT * FROM character_notes WHERE character_id = ? ORDER BY created_at DESC, rowid DESC', c.id);
+    ctx.json(200, { notes: rows.map(noteView) });
+  });
+
+  r.add('POST', '/api/characters/:id/notes', (ctx) => {
+    const c = owned(ctx);
+    const body = ctx.object();
+    const title = noteText(body['title'] ?? '', NOTE_TITLE);
+    const text = noteText(body['body'] ?? '', NOTE_BODY);
+    if ((one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM character_notes WHERE character_id = ?', c.id)?.n ?? 0) >= MAX_NOTES) throw new HttpError(409, 'note_limit');
+    const id = randomUUID();
+    const now = nowIso();
+    run(app.db, 'INSERT INTO character_notes (id, character_id, title, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', id, c.id, title, text, now, now);
+    ctx.json(201, { note: noteView(one<NoteRow>(app.db, 'SELECT * FROM character_notes WHERE id = ?', id)!) });
+  });
+
+  r.add('PUT', '/api/characters/:id/notes/:noteId', (ctx) => {
+    const c = owned(ctx);
+    const n = noteOf(ctx, c.id);
+    const body = ctx.object();
+    const title = body['title'] === undefined ? n.title : noteText(body['title'], NOTE_TITLE);
+    const text = body['body'] === undefined ? n.body : noteText(body['body'], NOTE_BODY);
+    const now = nowIso();
+    run(app.db, 'UPDATE character_notes SET title = ?, body = ?, updated_at = ? WHERE id = ?', title, text, now, n.id);
+    ctx.json(200, { updatedAt: now });
+  });
+
+  r.add('DELETE', '/api/characters/:id/notes/:noteId', (ctx) => {
+    const c = owned(ctx);
+    run(app.db, 'DELETE FROM character_notes WHERE id = ?', noteOf(ctx, c.id).id);
+    ctx.empty();
+  });
+
+  r.add('POST', '/api/characters/:id/discord-test', async (ctx) => {
+    const c = owned(ctx);
+    const user = requireUser(app, ctx);
+    limit(app, `discord-test:${user.id}`, 5, MIN);
+    const discord = diceBotFor(app, user);
+    const target = storedSettings(c).roll;
+    if (!target.channelId) throw new HttpError(409, 'no_target');
+    const lang = ctx.object()['lang'] === 'en' ? 'en' : user.locale;
+    await viaDiceBot(() => discord.send(target.channelId!, testEmbed(lang, c.name)));
+    ctx.json(200, { ok: true });
+  });
+
+  // ---- export and import of a card as a file (docs/en/export.md): the owner only, because the notes are the owner's alone
+
+  /**
+   * A file name made of what the card is called, in plain ASCII (letters, digits, spaces, dashes and underscores): accents
+   * are taken off (Zażółć becomes Zazolc), because not every browser and system keeps a non-ASCII name that arrives in a
+   * header. A name with no such characters at all becomes "card".
+   */
+  const exportFileName = (name: string): string => {
+    const base = name
+      .replace(/[łŁđĐøØ]/g, (ch) => ({ ł: 'l', Ł: 'L', đ: 'd', Đ: 'D', ø: 'o', Ø: 'O' })[ch] ?? '')
+      .normalize('NFKD')
+      .replace(/\p{M}+/gu, '')
+      .replace(/[^A-Za-z0-9 _-]+/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 60);
+    return `${base || 'card'}.erpegownik.json`;
+  };
+  /** A time from a file as an ISO string, or `fallback` when it is not a time. */
+  const isoOr = (text: string | undefined, fallback: string): string => {
+    const t = text === undefined ? NaN : Date.parse(text);
+    return Number.isFinite(t) ? new Date(t).toISOString() : fallback;
+  };
+
+  r.add('GET', '/api/characters/:id/export', (ctx) => {
+    const c = owned(ctx);
+    const loaded = app.catalog.templates.get(c.template_id);
+    if (!loaded) throw new HttpError(409, 'template_missing');
+    const { values } = sanitizeValues(loaded.template, JSON.parse(c.data) as unknown);
+    const pic = one<{ mime: string; data: Uint8Array }>(app.db, 'SELECT mime, data FROM character_avatars WHERE character_id = ?', c.id);
+    const notes =
+      ctx.url.searchParams.get('notes') === '1'
+        ? all<NoteRow>(app.db, 'SELECT * FROM character_notes WHERE character_id = ? ORDER BY created_at DESC, rowid DESC', c.id).map((n) => ({
+            title: n.title,
+            body: n.body,
+            createdAt: n.created_at,
+            updatedAt: n.updated_at,
+          }))
+        : undefined;
+    const file = makeCardFile({
+      appVersion: app.config.version,
+      template: { id: c.template_id, version: c.template_version },
+      name: c.name,
+      values,
+      rules: storedSettings(c).rules,
+      picture: pic ? { mime: pic.mime, data: Buffer.from(pic.data).toString('base64') } : undefined,
+      notes,
+    });
+    ctx.bytes(200, Buffer.from(JSON.stringify(file, null, 2), 'utf8'), 'application/json; charset=utf-8', {
+      'Content-Disposition': `attachment; filename="${exportFileName(c.name)}"`,
+    });
+  });
+
+  /**
+   * Makes a NEW card of the owner from an exported file; it never overwrites a card. What is checked is what is checked for
+   * a save (the values go through `sanitizeValues` and a bad one refuses the whole file), the picture like an uploaded
+   * one, and the notes by length and number. Where the rolls go is not in the file: the new card rolls in the browser.
+   */
+  r.add('POST', '/api/characters/import', (ctx) => {
+    const user = requireUser(app, ctx);
+    limit(app, `import:${user.id}`, 30, MIN);
+    const parsed = parseCardFile(ctx.body);
+    if (!parsed.ok) throw new HttpError(400, parsed.error);
+    const file = parsed.file;
+    const loaded = app.catalog.templates.get(file.template.id);
+    if (!loaded) throw new HttpError(400, 'unknown_template');
+    // A file from a newer sheet layout could hold fields that this server would silently drop.
+    if (file.template.version > loaded.template.version) throw new HttpError(409, 'template_newer');
+    const { values, errors } = sanitizeValues(loaded.template, file.values);
+    if (errors.length) throw new HttpError(400, 'invalid_values', { details: errors });
+    let picture: { mime: AvatarMime; bytes: Buffer } | undefined;
+    if (file.picture) {
+      const bytes = decodeBase64(file.picture.data);
+      if (!bytes) throw new HttpError(400, 'invalid_avatar');
+      if (bytes.length > MAX_AVATAR_BYTES) throw new HttpError(413, 'avatar_too_large');
+      const mime = sniffImage(bytes);
+      if (!mime) throw new HttpError(415, 'avatar_type');
+      picture = { mime, bytes };
+    }
+    if ((one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM characters WHERE owner_id = ?', user.id)?.n ?? 0) >= MAX_CHARACTERS_PER_USER) {
+      throw new HttpError(409, 'character_limit');
+    }
+    const id = randomUUID();
+    const now = nowIso();
+    const settings = parseSettings({ roll: { mode: 'local' }, rules: file.rules });
+    tx(app.db, () => {
+      run(
+        app.db,
+        'INSERT INTO characters (id, owner_id, template_id, template_version, name, data, settings, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        id,
+        user.id,
+        loaded.template.id,
+        file.template.version,
+        characterName(values),
+        JSON.stringify(values),
+        JSON.stringify(settings),
+        now,
+        now,
+      );
+      if (picture) {
+        run(app.db, 'INSERT INTO character_avatars (character_id, mime, data, updated_at) VALUES (?, ?, ?, ?)', id, picture.mime, picture.bytes, now);
+      }
+      // The file lists the newest note first; the oldest goes in first so that the order of rows follows the order of time.
+      for (const n of [...(file.notes ?? [])].reverse()) {
+        const created = isoOr(n.createdAt, now);
+        run(
+          app.db,
+          'INSERT INTO character_notes (id, character_id, title, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+          randomUUID(),
+          id,
+          n.title,
+          n.body,
+          created,
+          isoOr(n.updatedAt, created),
+        );
+      }
+    });
+    const row = one<CharacterRow>(app.db, `SELECT *, ${AVATAR_AT} FROM characters WHERE id = ?`, id)!;
+    ctx.json(201, { character: summary(row), notes: file.notes?.length ?? 0 });
+  });
+
+  r.add('DELETE', '/api/characters/:id', (ctx) => {
+    const c = owned(ctx);
+    run(app.db, 'DELETE FROM characters WHERE id = ?', c.id);
+    ctx.empty();
+  });
+}

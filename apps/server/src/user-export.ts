@@ -1,9 +1,10 @@
+import { makeCardFile, parseSettings } from '@chronomancer/engine';
 import type { App } from './context';
 import { all, type UserRow } from './db';
 import { NO_PASSWORD } from './security';
 
 /** The version of the file. Raise it when a field is renamed or removed (adding one does not need it). */
-export const EXPORT_VERSION = 1;
+export const EXPORT_VERSION = 2;
 
 /**
  * Everything the account holds, as one JSON document the person can keep: their own entries and what they were part of.
@@ -86,7 +87,7 @@ export function buildUserExport(app: App, user: UserRow) {
     (rows ?? []).map((a) => ({ text: a.text, createdAt: a.created_at, writtenByMe: a.mine === 1 }));
 
   return {
-    format: 'chronomancer-export',
+    format: 'erpegownik-export',
     version: EXPORT_VERSION,
     exportedAt: new Date().toISOString(),
     account: {
@@ -182,6 +183,34 @@ export function buildUserExport(app: App, user: UserRow) {
         user.id,
       ),
     },
+    // character sheets: each as the card file of `docs/en/export.md` (typed values, optional rules, picture, notes), so that one of them can be imported again
+    cards: q<{ id: string; template_id: string; template_version: number; name: string; data: string; settings: string }>(
+      'SELECT id, template_id, template_version, name, data, settings FROM characters WHERE owner_id = ? ORDER BY created_at, id',
+      user.id,
+    ).map((c) => {
+      const json = (text: string): unknown => {
+        try {
+          return JSON.parse(text) as unknown;
+        } catch {
+          return undefined;
+        }
+      };
+      const values = json(c.data);
+      const pic = all<{ mime: string; data: Uint8Array }>(app.db, 'SELECT mime, data FROM character_avatars WHERE character_id = ?', c.id)[0];
+      return makeCardFile({
+        appVersion: app.config.version,
+        template: { id: c.template_id, version: c.template_version },
+        name: c.name,
+        values: typeof values === 'object' && values !== null && !Array.isArray(values) ? (values as Record<string, unknown>) : {},
+        rules: parseSettings(json(c.settings)).rules,
+        picture: pic ? { mime: pic.mime, data: Buffer.from(pic.data).toString('base64') } : undefined,
+        notes: all<{ title: string; body: string; created_at: string; updated_at: string }>(
+          app.db,
+          'SELECT title, body, created_at, updated_at FROM character_notes WHERE character_id = ? ORDER BY created_at DESC, rowid DESC',
+          c.id,
+        ).map((n) => ({ title: n.title, body: n.body, createdAt: n.created_at, updatedAt: n.updated_at })),
+      });
+    }),
     busyTimes: q<{ date: string; from_time: string | null; to_time: string | null }>(
       'SELECT date, from_time, to_time FROM busy_slots WHERE user_id = ? ORDER BY date, COALESCE(from_time, \'\'), id',
       user.id,

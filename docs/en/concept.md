@@ -1,11 +1,12 @@
-# Chronomancer: concept
+# Erpegownik: concept
 
-Chronomancer is an app for RPG players and game masters. It joins two needs that are usually solved separately:
+Erpegownik is an app for RPG players and game masters. It joins three needs that are usually solved separately:
 
 1. **A schedule**: agree on a session date with the group and keep a calendar.
 2. **A log**: know how many sessions were played, in which systems, how many campaigns there were and how long they ran. At the end of the year that becomes statistics.
+3. **Character sheets**: keep the sheets of your characters in one place, with the derived values calculated for you, and roll the dice from the sheet.
 
-The name fits the family of apps by the same author (Charmancer, Datamancer, Melomancer). The apps are independent; only the naming and the look are shared.
+Erpegownik was made by merging two apps of the same author, the session diary *Chronomancer* and the character-sheet manager *Charmancer*, because both had accounts, campaigns and players and the link between them would have been a third thing to keep alive. Datamancer and Melomancer stay separate applications; only the look is shared.
 
 ## Users and accounts
 
@@ -42,8 +43,13 @@ The app's own calendar, with no integration with external calendars. The "+" but
 - **No import** from Google, Apple and so on (because of the data).
 - Export (low priority): an .ics file per session and an "add to Google Calendar" link that needs no OAuth.
 
+### Character sheets
+A sheet belongs to one account. A game system is data (a template with a structure and labels in both languages), so a new system is a folder, not a rebuild; Call of Cthulhu 7th edition and Mage: The Ascension are there. Only what the player typed is stored; the rest (half and fifth values, hit points, dice pools and so on) is calculated, so a fixed formula fixes every sheet. A dice roller sits on the sheet: results come from the operating system's random source, either in the browser or, when the sheet is pointed at a Discord channel, from the server through the dice bot. A sheet can be exported to a file, imported back as a new one, printed (browser PDF) and sent as a copy to another account.
+
+In a campaign, each member puts one of their sheets in; the GM reads them (read only), the players see only the character's name, the player's name and the picture. An administrator reads every sheet (read only), but not the diaries of other people. Details: [characters.md](characters.md), [templates.md](templates.md), [export.md](export.md), [rules.md](rules.md).
+
 ### Statistics
-A separate section with statistics of sessions, dates and campaigns: sessions in a year, systems, number of campaigns, average sessions per campaign, sessions as a player and as a GM, hours, a split by month, the longest campaign and more. Sessions can be entered after the fact, so that the yearly report also covers what happened before Chronomancer.
+A separate section with statistics of sessions, dates and campaigns: sessions in a year, systems, number of campaigns, average sessions per campaign, sessions as a player and as a GM, hours, a split by month, the longest campaign and more. Sessions can be entered after the fact, so that the yearly report also covers what happened before Erpegownik.
 
 ### Notifications
 Built into the app. Events are stored in a table with a "channel" field, so adding Discord (a bot or a webhook) or e-mail does not need a rebuild. A Discord bot is not ruled out.
@@ -52,7 +58,8 @@ Built into the app. Events are stored in a table with a "channel" field, so addi
 
 - Import of external calendars.
 - A public search of people and sessions (until it is needed and there is moderation).
-- A Discord bot for notifications (the door stays open in the model).
+- A Discord bot for notifications (the door stays open in the model). The dice bot only posts the rolls of character sheets.
+- Roll20 or Foundry output; a creation wizard for sheets; a read-only share link of a sheet (see [roadmap](roadmap.md)).
 
 ## Deployment
 

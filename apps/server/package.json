@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@chronomancer/engine": "*",
     "nodemailer": "^7.0.0"
   },
   "scripts": {

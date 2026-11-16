@@ -2,7 +2,7 @@
 
 🇵🇱 [Wersja polska](../pl/releases.md)
 
-Numbering and releases work exactly as in Charmancer and Melomancer, so one habit covers all the projects.
+Numbering and releases work exactly as in Erpegownik and Melomancer, so one habit covers all the projects.
 
 ## What happens on every push to `main`
 
