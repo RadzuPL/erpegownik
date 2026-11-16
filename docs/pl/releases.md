@@ -11,7 +11,7 @@ Workflow [.github/workflows/build.yml](../../.github/workflows/build.yml) to pot
 1. **Testy**: sprawdzenie typów serwera, potem wszystkie testy (`npm test`). Sprawdzenie typów części webowej też się odpala, ale tylko informuje.
 2. **Wersję** wylicza [scripts/next_version.sh](../../scripts/next_version.sh) (niżej).
 3. **Obraz jest budowany i uruchamiany**, a test dymny ([scripts/smoke_test.sh](../../scripts/smoke_test.sh), [scripts/smoke_test.mjs](../../scripts/smoke_test.mjs)) rozmawia z nim: wersja zwracana przez `/api/health`, aplikacja webowa i jej pliki z hashami, nagłówki bezpieczeństwa, logowanie admina, pusta lista systemów nowego konta, kampania z sesjami i liczone z nich statystyki, konto czekające na aktywację, a potem aktywne, jeden użytkownik niewidzący danych drugiego, usunięcie konta, właściciel pliku bazy (`PUID:PGID`) i serwer niedziałający jako root. Porażka tutaj zatrzymuje wydanie.
-4. **Obraz jest publikowany** do `ghcr.io/radzupl/chronomancer` jako `:X.Y.Z` i `:latest`.
+4. **Obraz jest publikowany** do `ghcr.io/radzupl/erpegownik` jako `:X.Y.Z` i `:latest`.
 5. **Notatki wydania** powstają z komunikatów commitów ([scripts/release_notes.py](../../scripts/release_notes.py)).
 6. **Tag `vX.Y.Z` i release na GitHubie** powstają na końcu, dopiero po wysłaniu obrazu, więc nieudany build nie zużywa numeru.
 
@@ -45,14 +45,14 @@ W stopce każdej strony, w `/api/health`, w etykiecie obrazu `org.opencontainers
 ## Sprawdzanie wydania
 
 ```bash
-gh run list -R RadzuPL/chronomancer --limit 3
+gh run list -R RadzuPL/erpegownik --limit 3
 ```
 
 ```bash
 git fetch --tags && git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 5
 ```
 
-Same wydania są na https://github.com/RadzuPL/chronomancer/releases. Uruchomienie można też wywołać ręcznie: *Actions* → *Test, build and release* → *Run workflow*.
+Same wydania są na https://github.com/RadzuPL/erpegownik/releases. Uruchomienie można też wywołać ręcznie: *Actions* → *Test, build and release* → *Run workflow*.
 
 ## Obraz i repozytorium
 

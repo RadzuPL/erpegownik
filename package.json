@@ -2,7 +2,7 @@
   "name": "chronomancer",
   "private": true,
   "version": "0.1.0",
-  "description": "Self-hosted RPG session log, calendar and yearly statistics",
+  "description": "A self-hosted home for your RPG group: plan sessions, keep a campaign diary, run character sheets and roll dice together, on the web and on Discord.",
   "type": "module",
   "workspaces": [
     "packages/*",

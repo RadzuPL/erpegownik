@@ -118,7 +118,7 @@ jobs:
         with:
           context: .
           load: true
-          tags: chronomancer:ci
+          tags: erpegownik:ci
           build-args: |
             APP_VERSION=${{ steps.version.outputs.value }}
             DEPS_CACHE_BUST=${{ steps.version.outputs.week }}
@@ -126,7 +126,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Smoke test the image
-        run: bash scripts/smoke_test.sh chronomancer:ci "${{ steps.version.outputs.value }}"
+        run: bash scripts/smoke_test.sh erpegownik:ci "${{ steps.version.outputs.value }}"
 
       - name: Publish the image
         uses: docker/build-push-action@v6
@@ -134,8 +134,8 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/radzupl/chronomancer:latest
-            ghcr.io/radzupl/chronomancer:${{ steps.version.outputs.value }}
+            ghcr.io/radzupl/erpegownik:latest
+            ghcr.io/radzupl/erpegownik:${{ steps.version.outputs.value }}
           build-args: |
             APP_VERSION=${{ steps.version.outputs.value }}
             DEPS_CACHE_BUST=${{ steps.version.outputs.week }}

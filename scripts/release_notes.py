@@ -17,8 +17,8 @@ import subprocess
 import sys
 import time
 
-REPO = "RadzuPL/chronomancer"
-IMAGE = "ghcr.io/radzupl/chronomancer"
+REPO = "RadzuPL/erpegownik"
+IMAGE = "ghcr.io/radzupl/erpegownik"
 TAG_GLOB = "v[0-9]*.[0-9]*.[0-9]*"
 TRAILER = re.compile(r"^(co-authored-by|claude-session|signed-off-by|reviewed-by)\s*:", re.IGNORECASE)
 NOISE = re.compile(r"^(https://claude\.ai/code/session_\S+|.*generated with \[?claude code\]?.*)$", re.IGNORECASE)

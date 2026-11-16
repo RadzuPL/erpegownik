@@ -6,7 +6,7 @@ A self-hosted toolkit for tabletop RPG groups (Node 22, TypeScript, React, SQLit
 
 ## Names: what is renamed and what is not
 
-The merge renamed what **people see** to *Erpegownik* (UI, e-mails, the footer, the title, the Discord embed footer, the `.ics` and export file names, the formats `erpegownik-export` and `erpegownik-card`). It left on purpose, for the maintainer to rename himself later and in one go: the repository `RadzuPL/chronomancer`, the image `ghcr.io/radzupl/chronomancer`, the container and the Unraid template name, the domain, the database file `chronomancer.sqlite`, the cookies `chr_session` / `chr_oauth`, the localStorage keys `chronomancer.*`, the package scope `@chronomancer/*`. Do not rename those on your own: a renamed cookie or database file is a logout for everybody or an empty database. Card files written under the old name (`charmancer-card`) are still read (`CARD_FILE_LEGACY_FORMATS`); nothing writes them.
+The merge renamed what **people see** to *Erpegownik* (UI, e-mails, the footer, the title, the Discord embed footer, the `.ics` and export file names, the formats `erpegownik-export` and `erpegownik-card`). On 2026-11-16 the maintainer renamed the repository to `RadzuPL/erpegownik` and the deployment followed: the image `ghcr.io/radzupl/erpegownik` (a new GHCR package: it has to be made public once, and the old `chronomancer` image no longer gets releases), the Unraid template `unraid/erpegownik.xml`, the container, the example domain. What still says `chronomancer` is **on purpose**, and invisible to people: the database file `chronomancer.sqlite`, the cookies `chr_session` / `chr_oauth`, the localStorage keys `chronomancer.*`, the package scope `@chronomancer/*`. Do not rename those on your own: a renamed cookie or database file is a logout for everybody or an empty database. Card files written under the old name (`charmancer-card`) are still read (`CARD_FILE_LEGACY_FORMATS`); nothing writes them.
 
 ## Working with the maintainer
 
@@ -20,10 +20,10 @@ The merge renamed what **people see** to *Erpegownik* (UI, e-mails, the footer, 
 
 ## Releases: every push is one
 
-- Every push to `main` tests, builds, starts and checks the image, publishes `ghcr.io/radzupl/chronomancer` and creates a GitHub release with the next patch number (`scripts/next_version.sh`). That includes a push that only changes docs. Batch related work into one push.
+- Every push to `main` tests, builds, starts and checks the image, publishes `ghcr.io/radzupl/erpegownik` and creates a GitHub release with the next patch number (`scripts/next_version.sh`). That includes a push that only changes docs. Batch related work into one push.
 - `[minor]` or `[major]` bump those parts, but only when they end the commit **subject**. Never write those words at the end of a subject by accident (an agent session cannot delete tags or releases). The Monday 03:41 UTC schedule makes its own release. Details: `docs/en/releases.md`.
 - Commit messages end with the attribution trailer your harness asks for. The text of a release is made from the commit messages (`scripts/release_notes.py`), so write the body of a commit for the person who reads the release: what changed and why it matters. Trailers are filtered out.
-- CI is the only place where the Docker image is built and run. Watch a run with `gh run list -R RadzuPL/chronomancer --limit 1`; a failure is easiest to read in the annotations of the job.
+- CI is the only place where the Docker image is built and run. Watch a run with `gh run list -R RadzuPL/erpegownik --limit 1`; a failure is easiest to read in the annotations of the job.
 
 ## Checking a change before you push
 
@@ -95,7 +95,7 @@ UI changes are checked in a real browser: `bash scripts/e2e/run.sh` (Playwright 
 - Everything that comes in is checked (`validate.ts`). Anything user-controlled is rendered by React, never as HTML.
 - Tokens (activation, reset, session) are stored only as SHA-256 hashes, passwords with scrypt. Sign-up and "forgot password" answer the same whether or not the address exists.
 - Database changes are a new entry at the end of `MIGRATIONS` in `apps/server/src/db.ts`, never an edit of an old one.
-- `unraid/chronomancer.xml`, the command in `docs/*/deployment.md` that creates it, and the variables in `config.ts` and the tables in `docs/*/configuration.md` must agree; `apps/server/test/docs.test.ts` fails when they do not.
+- `unraid/erpegownik.xml`, the command in `docs/*/deployment.md` that creates it, and the variables in `config.ts` and the tables in `docs/*/configuration.md` must agree; `apps/server/test/docs.test.ts` fails when they do not.
 
 ## Gotchas that already bit
 
@@ -115,4 +115,4 @@ UI changes are checked in a real browser: `bash scripts/e2e/run.sh` (Playwright 
 
 ## Documentation
 
-Rules taken from a book go into the verification tables of `docs/*/rules.md` with their page numbers. A feature is not done until it is in `docs/en/` and `docs/pl/` and, when a user can see it, in the feature table of the single bilingual `README.md`, and, when an environment variable changes, in `unraid/chronomancer.xml`, the command in the deployment docs, `.env.example` and the tables of `docs/*/configuration.md`.
+Rules taken from a book go into the verification tables of `docs/*/rules.md` with their page numbers. A feature is not done until it is in `docs/en/` and `docs/pl/` and, when a user can see it, in the feature table of the single bilingual `README.md`, and, when an environment variable changes, in `unraid/erpegownik.xml`, the command in the deployment docs, `.env.example` and the tables of `docs/*/configuration.md`.

@@ -48,6 +48,15 @@ with sync_playwright() as pw:
     last=sent()[-1]; print('posted:', last)
     assert last['channelId']=='811111111111111121' and last['embed']['author']['name']=='Radzu z Ekipy' and last['embed']['title'].startswith('Harvey Walters'), last
 
+    # a roll made on the page itself: it comes back, lands in the log as sent, with the reason it was not posted as the player, and no error
+    expect(page.locator('.sec-settings')).to_contain_text('Poszło od bota')
+    page.click('[role=tab]:has-text("Umiejętności")')
+    before=len(sent()); page.locator('.rollbtn').first.click()
+    entry=page.locator('.rolllog li.roll').first
+    expect(entry).to_contain_text('wysłano na Discorda'); expect(entry).to_contain_text('Poszło od bota, nie pod Twoim imieniem'); expect(entry).to_contain_text('Discord 50013')
+    expect(page.locator('.msg.error')).to_have_count(0); assert len(sent())==before+1
+    page.screenshot(path=SHOTS+'/discord-2b-rolled.png')
+
     # the account page says it is connected and can disconnect
     page.goto(BASE+'/account'); page.wait_for_selector('#discord')
     expect(page.locator('#discord')).to_contain_text('połączone z Discordem')

@@ -11,7 +11,7 @@ The workflow [.github/workflows/build.yml](../../.github/workflows/build.yml) is
 1. **Tests**: type check of the server, then all tests (`npm test`). The type check of the web part runs too, but only informs.
 2. **The version** is worked out by [scripts/next_version.sh](../../scripts/next_version.sh) (see below).
 3. **The image is built and started** and a smoke test ([scripts/smoke_test.sh](../../scripts/smoke_test.sh), [scripts/smoke_test.mjs](../../scripts/smoke_test.mjs)) talks to it: the version reported by `/api/health`, the web app and its hashed files, security headers, admin login, an empty list of systems for a new account, a campaign with sessions and the statistics computed from them, an account waiting for activation and then activated, one user not seeing another's data, deleting an account, ownership of the database file by `PUID:PGID` and the server not running as root. A failure here stops the release.
-4. **The image is published** to `ghcr.io/radzupl/chronomancer` as `:X.Y.Z` and `:latest`.
+4. **The image is published** to `ghcr.io/radzupl/erpegownik` as `:X.Y.Z` and `:latest`.
 5. **The release notes** are written from the commit messages ([scripts/release_notes.py](../../scripts/release_notes.py)).
 6. **The tag `vX.Y.Z` and the GitHub release** are created last, only after the image was pushed, so a failed build does not use up a number.
 
@@ -45,14 +45,14 @@ In the footer of every page, in `/api/health`, in the image label `org.openconta
 ## Checking a release
 
 ```bash
-gh run list -R RadzuPL/chronomancer --limit 3
+gh run list -R RadzuPL/erpegownik --limit 3
 ```
 
 ```bash
 git fetch --tags && git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 5
 ```
 
-The releases themselves are on https://github.com/RadzuPL/chronomancer/releases. A run can also be started by hand: *Actions* → *Test, build and release* → *Run workflow*.
+The releases themselves are on https://github.com/RadzuPL/erpegownik/releases. A run can also be started by hand: *Actions* → *Test, build and release* → *Run workflow*.
 
 ## The image and the repository
 

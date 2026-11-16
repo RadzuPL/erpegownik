@@ -6,7 +6,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import type { DiceBotApi, DiscordEmbed, GuildAccess, NamedId } from '../../apps/server/src/dicebot';
+import type { DiceBotApi, DiscordEmbed, GuildAccess, NamedId, SendInfo } from '../../apps/server/src/dicebot';
 import type { DiscordApi } from '../../apps/server/src/discord';
 import { startApp } from '../../apps/server/test/helpers';
 
@@ -43,9 +43,11 @@ const bot: DiceBotApi = {
   async guildsFor(userId: string): Promise<NamedId[]> {
     return userId === PLAYER_DISCORD_ID ? [{ id: EKIPA, name: 'Ekipa Radzu' }] : [];
   },
-  async send(channelId: string, embed: DiscordEmbed): Promise<void> {
+  async send(channelId: string, embed: DiscordEmbed): Promise<SendInfo> {
     sent.push({ channelId, embed });
     writeFileSync(`${out}.sent.json`, JSON.stringify(sent));
+    // the real bot says how it went out; here it could not use a webhook, so that the sheet has a reason to show
+    return { via: 'bot', hook: 'no_permission', hookDetail: 'listing webhooks: HTTP 403, Discord 50013: Missing Permissions' };
   },
 };
 

@@ -4,7 +4,7 @@
 
 **EN:** An app for RPG players and game masters: a log of sessions and campaigns, a calendar, scheduling dates with the group, yearly statistics, and character sheets (Call of Cthulhu 7th ed., Mage: The Ascension, Mroczny Graal) with dice rolls, also on Discord, and rooms for rolling dice together with friends. Self-hosted, one container (Node 22, TypeScript, React, SQLite). It was made by merging two apps, Chronomancer (the session diary) and Charmancer (character sheets). Datamancer and Melomancer are separate apps.
 
-Status: stages 1 to 5 are built (stage 5 = the character sheets brought over from Charmancer). The names of the repository, the image, the container and the domain still say `chronomancer`: they are renamed later, on purpose. The repository is private for now.
+Status: stages 1 to 5 are built (stage 5 = the character sheets brought over from Charmancer). The repository, the image (`ghcr.io/radzupl/erpegownik`), the container and the domain are named Erpegownik; the database file, the cookies, the browser storage keys and the package scope still say `chronomancer` on purpose (renaming them would log everybody out or start an empty database).
 
 ## Features / Funkcje
 

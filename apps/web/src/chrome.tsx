@@ -4,7 +4,7 @@ import { useI18n } from './i18n';
 import { Link, navigate, useLocation } from './router';
 import { getTheme, nextTheme, setTheme, type ThemeMode } from './theme';
 
-const REPO = 'https://github.com/RadzuPL/chronomancer';
+const REPO = 'https://github.com/RadzuPL/erpegownik';
 
 const icons: Record<ThemeMode, ReactNode> = {
   // half-filled circle: follows the system

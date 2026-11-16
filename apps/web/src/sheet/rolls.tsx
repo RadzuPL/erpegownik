@@ -72,8 +72,8 @@ export interface RollEntry {
   queued?: boolean;
   /** Why it did not reach Discord, when the card is set to Discord. */
   notSent?: string;
-  /** It reached Discord, but from the bot itself and not as the player: why. */
-  asBot?: string;
+  /** It reached Discord, but from the bot itself and not as the player: what the server said (worded where it is drawn). */
+  asBot?: HookNote;
   /** A skill that this roll succeeded with and that can be ticked for the development phase (Keeper's Book p. 105). */
   markId?: string;
   /** The server's id of a failed roll that can still be pushed or bought up. */
@@ -234,7 +234,7 @@ export function useRolls(
     sent: a.posted === true,
     queued: a.queued,
     notSent: a.error ? errText(a.error) : undefined,
-    asBot: a.posted === true ? hookWhy(t, a) : undefined,
+    asBot: a.posted === true && a.via === 'bot' && a.hook ? { via: a.via, hook: a.hook, hookDetail: a.hookDetail } : undefined,
   });
 
   const roll = useCallback(
@@ -540,7 +540,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                 </>
               )}
               {e.sent && <small className="roll-sent">{t('roll.sent')}</small>}
-              {e.sent && e.asBot && <small className="roll-notsent">{t('roll.asBot', { why: e.asBot })}</small>}
+              {e.sent && e.asBot && <small className="roll-notsent">{t('roll.asBot', { why: hookWhy(t, e.asBot) ?? '' })}</small>}
               {e.queued && <small className="roll-notsent">{t('roll.queued')}</small>}
               {e.notSent && <small className="roll-notsent">{t('roll.notSent', { why: e.notSent })}</small>}
               <span className="roll-actions">

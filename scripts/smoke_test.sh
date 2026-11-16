@@ -4,9 +4,9 @@
 # Usage: scripts/smoke_test.sh <image> [expected version]
 set -euo pipefail
 
-image="${1:-chronomancer:ci}"
+image="${1:-erpegownik:ci}"
 version="${2:-}"
-name="chronomancer-smoke"
+name="erpegownik-smoke"
 port=18080
 base="http://127.0.0.1:${port}"
 admin_email="admin@example.com"

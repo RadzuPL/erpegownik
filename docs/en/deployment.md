@@ -4,36 +4,36 @@
 
 Erpegownik is one container with one folder of data (a SQLite database). The image is built automatically by GitHub Actions and published to GitHub Container Registry:
 
-https://github.com/RadzuPL/chronomancer/pkgs/container/chronomancer
+https://github.com/RadzuPL/erpegownik/pkgs/container/erpegownik
 
 The image is public (the repository is private for now), so Unraid pulls it without any login.
 
 ## Unraid
 
-The steps use the Unraid **Docker** tab and a ready template, [unraid/chronomancer.xml](../../unraid/chronomancer.xml).
+The steps use the Unraid **Docker** tab and a ready template, [unraid/erpegownik.xml](../../unraid/erpegownik.xml).
 
 ### 1. Create the template file
 
-Open the Unraid terminal, paste the whole block below and press Enter. It creates the file `/boot/config/plugins/dockerMan/templates-user/my-chronomancer.xml` (the same content as [unraid/chronomancer.xml](../../unraid/chronomancer.xml)). **Only for the first installation**: if a container made from this template already exists, the command overwrites its template and every value saved in it; to add new variables to an existing one use *Adding variables to an existing container* below.
+Open the Unraid terminal, paste the whole block below and press Enter. It creates the file `/boot/config/plugins/dockerMan/templates-user/my-erpegownik.xml` (the same content as [unraid/erpegownik.xml](../../unraid/erpegownik.xml)). **Only for the first installation**: if a container made from this template already exists, the command overwrites its template and every value saved in it; to add new variables to an existing one use *Adding variables to an existing container* below.
 
 ```bash
-mkdir -p /boot/config/plugins/dockerMan/templates-user && cat > /boot/config/plugins/dockerMan/templates-user/my-chronomancer.xml <<'EOF'
+mkdir -p /boot/config/plugins/dockerMan/templates-user && cat > /boot/config/plugins/dockerMan/templates-user/my-erpegownik.xml <<'EOF'
 <?xml version="1.0"?>
 <Container version="2">
-  <Name>chronomancer</Name>
-  <Repository>ghcr.io/radzupl/chronomancer:latest</Repository>
-  <Registry>https://github.com/RadzuPL/chronomancer/pkgs/container/chronomancer</Registry>
+  <Name>erpegownik</Name>
+  <Repository>ghcr.io/radzupl/erpegownik:latest</Repository>
+  <Registry>https://github.com/RadzuPL/erpegownik/pkgs/container/erpegownik</Registry>
   <Network>bridge</Network>
   <MyIP/>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
-  <Support>https://github.com/RadzuPL/chronomancer/issues</Support>
-  <Project>https://github.com/RadzuPL/chronomancer</Project>
+  <Support>https://github.com/RadzuPL/erpegownik/issues</Support>
+  <Project>https://github.com/RadzuPL/erpegownik</Project>
   <Overview>Erpegownik – self-hosted toolkit for tabletop RPG groups: a diary of sessions and campaigns, an internal calendar with busy times, date polls, open sign-ups, yearly statistics, and character sheets (Call of Cthulhu 7th ed., Mage: The Ascension) with a dice roller that can post rolls to Discord. Accounts with e-mail confirmation, Google or Discord sign-in, PL/EN switch. / Self-hostowany zestaw narzędzi dla grup RPG: dziennik sesji i kampanii, wewnętrzny kalendarz z zajętymi terminami, ankiety terminów, otwarte zapisy, statystyki roczne oraz karty postaci (Zew Cthulhu 7. edycja, Mag: Wstąpienie) z rzutami kośćmi, które potrafią trafiać na Discorda. Konta z potwierdzeniem e-mail lub logowaniem przez Google albo Discorda, przełącznik PL/EN.</Overview>
   <Category>Tools:</Category>
   <WebUI>http://[IP]:[PORT:3000]/</WebUI>
-  <TemplateURL>https://raw.githubusercontent.com/RadzuPL/chronomancer/main/unraid/chronomancer.xml</TemplateURL>
-  <Icon>https://raw.githubusercontent.com/RadzuPL/chronomancer/main/unraid/icon.svg</Icon>
+  <TemplateURL>https://raw.githubusercontent.com/RadzuPL/erpegownik/main/unraid/erpegownik.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/RadzuPL/erpegownik/main/unraid/icon.svg</Icon>
   <ExtraParams/>
   <PostArgs/>
   <CPUset/>
@@ -42,8 +42,8 @@ mkdir -p /boot/config/plugins/dockerMan/templates-user && cat > /boot/config/plu
   <DonateLink/>
   <Requires/>
   <Config Name="WebUI Port" Target="3000" Default="3000" Mode="tcp" Description="Port of the web interface." Type="Port" Display="always" Required="true" Mask="false">3000</Config>
-  <Config Name="Data" Target="/data" Default="/mnt/nvme/appdata/chronomancer" Mode="rw" Description="SQLite database. Use a direct pool path (not /mnt/user)." Type="Path" Display="always" Required="true" Mask="false">/mnt/nvme/appdata/chronomancer</Config>
-  <Config Name="Public URL" Target="BASE_URL" Default="https://chronomancer.example.com" Mode="" Description="Address users open in the browser, WITHOUT a trailing slash. Used in e-mail links and for the cookie Secure flag (https)." Type="Variable" Display="always" Required="true" Mask="false">https://chronomancer.example.com</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/nvme/appdata/erpegownik" Mode="rw" Description="SQLite database. Use a direct pool path (not /mnt/user)." Type="Path" Display="always" Required="true" Mask="false">/mnt/nvme/appdata/erpegownik</Config>
+  <Config Name="Public URL" Target="BASE_URL" Default="https://erpegownik.example.com" Mode="" Description="Address users open in the browser, WITHOUT a trailing slash. Used in e-mail links and for the cookie Secure flag (https)." Type="Variable" Display="always" Required="true" Mask="false">https://erpegownik.example.com</Config>
   <Config Name="Admin e-mail" Target="ADMIN_EMAIL" Default="" Mode="" Description="Account that is created (or promoted to administrator) at start." Type="Variable" Display="always" Required="true" Mask="false"/>
   <Config Name="Admin password" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Password for a NEW admin account (at least 10 characters). An existing account's password is never overwritten. Can be removed from the template after the first start." Type="Variable" Display="always" Required="true" Mask="true"/>
   <Config Name="Open registration" Target="REGISTRATION_ENABLED" Default="true" Mode="" Description="true = anyone can create an account (it still has to be activated by e-mail link or by an admin). false = only admins' accounts." Type="Variable" Display="always" Required="false" Mask="false">true</Config>
@@ -69,11 +69,11 @@ EOF
 ### 2. Create the container
 
 1. Open the **Docker** tab and click **Add Container**.
-2. In the **Template** drop-down choose **my-chronomancer** (section *User templates*).
+2. In the **Template** drop-down choose **my-erpegownik** (section *User templates*).
 3. Fill in the fields that are always visible:
    - **WebUI Port**: `3000` (change it if the port is taken).
-   - **Data**: `/mnt/nvme/appdata/chronomancer`. Use a direct pool path; do not put the database under `/mnt/user` (FUSE and SQLite do not get along).
-   - **Public URL**: the address people will open, with `https://` and **without** a trailing slash, for example `https://chronomancer.example.com`.
+   - **Data**: `/mnt/nvme/appdata/erpegownik`. Use a direct pool path; do not put the database under `/mnt/user` (FUSE and SQLite do not get along).
+   - **Public URL**: the address people will open, with `https://` and **without** a trailing slash, for example `https://erpegownik.example.com`.
    - **Admin e-mail** and **Admin password** (at least 10 characters).
    - **Open registration**: `true` or `false`.
    - **Behind a reverse proxy**: leave `true` when the app is reached through Cloudflare, a tunnel or any proxy.
@@ -85,7 +85,7 @@ EOF
 Click the container icon → **WebUI**, or open the **Public URL**. Log in with the admin e-mail and password. The log (container icon → **Logs**) should contain a line like:
 
 ```
-[erpegownik] v0.1.0 listening on 0.0.0.0:3000 (https://chronomancer.example.com), mail off (accounts are activated by an admin), registration open, Google sign-in off, Discord sign-in off
+[erpegownik] v0.1.0 listening on 0.0.0.0:3000 (https://erpegownik.example.com), mail off (accounts are activated by an admin), registration open, Google sign-in off, Discord sign-in off
 ```
 
 The admin password is only read when the account does not exist yet. After the first start you can open the container's settings (**Edit**) and empty the **Admin password** field.
@@ -97,7 +97,7 @@ Every push to the repository is a release: it publishes a new `latest` image tog
 ## Any other Docker host
 
 ```bash
-docker run -d --name chronomancer --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/chronomancer:/data -e BASE_URL=https://chronomancer.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true ghcr.io/radzupl/chronomancer:latest
+docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true ghcr.io/radzupl/erpegownik:latest
 ```
 
 ## Behind Cloudflare (tunnel and subdomain)
@@ -109,12 +109,12 @@ If a tunnel to your Unraid server already runs (for another app), you need only 
 1. Open https://one.dash.cloudflare.com/ (Zero Trust) → **Networks** → **Tunnels** → **Create a tunnel** → **Cloudflared**, name it (for example `unraid`) and **Save tunnel**.
 2. Choose **Docker** as the environment. Cloudflare shows a command ending in `--token <long text>`. The text is the secret of the tunnel: put it only into the `cloudflared` container (on Unraid, from Community Applications, the variable usually named `TUNNEL_TOKEN`), never into a file in this repository or a chat. Start the container; the tunnel's status in the dashboard changes to **Healthy**.
 3. In the tunnel, open **Public Hostname** (a tab; in the newest dashboard it may be called *Published application routes*) → **Add a public hostname** and fill in:
-   - **Subdomain**: `chronomancer`
+   - **Subdomain**: `erpegownik`
    - **Domain**: choose your domain from the list (it has to be on Cloudflare)
    - **Type**: `HTTP`
-   - **URL**: `<address of the Unraid server>:3000`, for example `192.168.1.10:3000`. If `cloudflared` and Erpegownik share one Docker network, the container name works too: `chronomancer:3000`.
+   - **URL**: `<address of the Unraid server>:3000`, for example `192.168.1.10:3000`. If `cloudflared` and Erpegownik share one Docker network, the container name works too: `erpegownik:3000`.
    - **Save hostname**. Cloudflare makes the DNS record (a CNAME to the tunnel) itself.
-4. Put the same address into **Public URL** of the container (`BASE_URL`): `https://chronomancer.<your domain>`, with `https://` and without a trailing slash. Cookies get the `Secure` flag from it, e-mail links and the Google redirect address use it. Apply, and open that address.
+4. Put the same address into **Public URL** of the container (`BASE_URL`): `https://erpegownik.<your domain>`, with `https://` and without a trailing slash. Cookies get the `Secure` flag from it, e-mail links and the Google redirect address use it. Apply, and open that address.
 
 Other points:
 
@@ -169,7 +169,7 @@ On Unraid: **Docker** tab → click the Erpegownik icon → **Edit** → **Show 
 On any other Docker host, this is the full command of the quick start with the six variables added (replace `you@gmail.com` and the password):
 
 ```bash
-docker run -d --name chronomancer --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/chronomancer:/data -e BASE_URL=https://chronomancer.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e SMTP_HOST=smtp.gmail.com -e SMTP_PORT=465 -e SMTP_SECURE=true -e SMTP_USER=you@gmail.com -e SMTP_PASS=abcdefghijklmnop -e SMTP_FROM='Erpegownik <you@gmail.com>' ghcr.io/radzupl/chronomancer:latest
+docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e SMTP_HOST=smtp.gmail.com -e SMTP_PORT=465 -e SMTP_SECURE=true -e SMTP_USER=you@gmail.com -e SMTP_PASS=abcdefghijklmnop -e SMTP_FROM='Erpegownik <you@gmail.com>' ghcr.io/radzupl/erpegownik:latest
 ```
 
 Test as above: register a second account and wait for the activation mail. Gmail sends as the account itself (it replaces another sender address unless that address is a verified alias of the account), so keep `SMTP_FROM` the same as `SMTP_USER`.
@@ -214,7 +214,7 @@ Once, about ten minutes, with any Google account (it owns the project; it is not
    - **Application type**: **Web application**.
    - **Name**: `Erpegownik`.
    - **Authorized JavaScript origins**: leave empty (the whole exchange happens on the server).
-   - **Authorized redirect URIs**: **Add URI** and enter your `BASE_URL` followed by `/api/auth/google/callback`, for example `https://chronomancer.example.com/api/auth/google/callback`. It has to match to the last character: `https`, no slash at the end, the path as written. Google says a change here may take from a few minutes to a few hours to start working.
+   - **Authorized redirect URIs**: **Add URI** and enter your `BASE_URL` followed by `/api/auth/google/callback`, for example `https://erpegownik.example.com/api/auth/google/callback`. It has to match to the last character: `https`, no slash at the end, the path as written. Google says a change here may take from a few minutes to a few hours to start working.
    - Press **Create**.
 4. A window shows **Client ID** (ends with `.apps.googleusercontent.com`) and **Client secret**. Copy both now: Google shows the secret only at creation. (If you lose it, open the client on the **Clients** page and make a new secret there.)
 5. Open https://console.cloud.google.com/auth/audience (menu: **Audience**). **Publishing status** says **Testing**. Press **Publish app** and confirm, so that it says **In production**. In *Testing* Google lets in only the people listed under **Test users**, up to 100. Erpegownik asks only for the three basic sign-in scopes (`openid`, `email`, `profile`). Google's help treats them as an exception to the Testing limits, and none of them is a sensitive or restricted scope, which is what Google's verification is for. What you may notice: Google shows the app's name on the consent screen only after verification. That is cosmetic.
@@ -227,7 +227,7 @@ On Unraid: **Docker** tab → click the Erpegownik icon → **Edit** → fill in
 On any other Docker host, this is the full command of the quick start with the two variables added (replace the values):
 
 ```bash
-docker run -d --name chronomancer --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/chronomancer:/data -e BASE_URL=https://chronomancer.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e GOOGLE_CLIENT_ID=123456789-abcdef.apps.googleusercontent.com -e GOOGLE_CLIENT_SECRET='GOCSPX-your-secret' -e DISCORD_CLIENT_ID=123456789012345678 -e DISCORD_CLIENT_SECRET='your-discord-secret' ghcr.io/radzupl/chronomancer:latest
+docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e GOOGLE_CLIENT_ID=123456789-abcdef.apps.googleusercontent.com -e GOOGLE_CLIENT_SECRET='GOCSPX-your-secret' -e DISCORD_CLIENT_ID=123456789012345678 -e DISCORD_CLIENT_SECRET='your-discord-secret' ghcr.io/radzupl/erpegownik:latest
 ```
 
 Both variables are needed. With only one of them the container logs a warning and the button stays off.
@@ -272,7 +272,7 @@ Once, about five minutes, with any Discord account (it owns the application; it 
 
 1. Open https://discord.com/developers/applications and press **New Application**. Name it `Erpegownik`, accept the terms and press **Create**.
 2. In the left menu open **OAuth2**. Under **Client information** copy the **Client ID**. Press **Reset Secret** (or **Copy**, if the secret is shown) and copy the **Client Secret** now: Discord shows it only once.
-3. In the same **OAuth2** page, under **Redirects**, press **Add Redirect** and enter your `BASE_URL` followed by `/api/auth/discord/callback`, for example `https://chronomancer.example.com/api/auth/discord/callback`. It has to match to the last character. Press **Save Changes**.
+3. In the same **OAuth2** page, under **Redirects**, press **Add Redirect** and enter your `BASE_URL` followed by `/api/auth/discord/callback`, for example `https://erpegownik.example.com/api/auth/discord/callback`. It has to match to the last character. Press **Save Changes**.
 4. Nothing else is needed for the sign-in itself: no *Installation* settings, no *Public Bot*. Erpegownik builds the authorisation address itself, with the scopes `identify email`. (The dice bot of the same application is set up in the next section.)
 
 Then give the two values to Erpegownik.
@@ -328,6 +328,13 @@ What to know:
 - The picture of a character is shrunk by the browser to 256 × 256 pixels (JPEG, usually 20–40 KB) and kept in the database, in a table of its own. Only the owner of the sheet, an administrator and the members of a campaign the sheet is in can fetch it; only PNG, JPEG and WebP are accepted, never SVG, at most 300 KB; it goes away with the sheet. When a sheet rolls through the bot, the picture is attached to each message as its thumbnail.
 - Checked so far only against a fake Discord API (the requests and the error handling are tested; making and using webhooks included). The bot of the former Charmancer was already on real servers, so the first real roll through Erpegownik is the first real test of this code.
 
+## Moving an installation to the Erpegownik image name
+
+Until 2026-11-16 the image was called `ghcr.io/radzupl/chronomancer`. Releases now go to `ghcr.io/radzupl/erpegownik`, and the old name gets no new versions. A running container is switched like this, and nothing in the data folder changes (the database file keeps its name):
+
+1. The first run of the *Test, build and release* workflow after the rename creates the package. Make it public once: https://github.com/users/RadzuPL/packages/container/erpegownik/settings → **Danger Zone** → **Change visibility** → **Public**.
+2. In Unraid open the **Docker** tab → the container → **Edit**, switch to **Advanced View** if needed, and set **Repository** to `ghcr.io/radzupl/erpegownik:latest`. If you also rename the container, change **Name** and, in the Cloudflare tunnel, the service address when it uses the container name (`erpegownik:3000`). Keep the **Data** path as it is. **Apply**.
+
 ## Moving over from Charmancer
 
 For the maintainer's own move; there were no other users. The names of the container, the domain, the repository and the image are **not** changed by the merge (they are changed later, on their own).
@@ -354,7 +361,7 @@ For the maintainer's own move; there were no other users. The names of the conta
 All state is in the data folder (`chronomancer.sqlite`, plus `-wal` and `-shm` files while the container runs). For a consistent copy stop the container first, then copy the three files:
 
 ```bash
-mkdir -p /mnt/user/backups/chronomancer && cp /mnt/nvme/appdata/chronomancer/chronomancer.sqlite* /mnt/user/backups/chronomancer/
+mkdir -p /mnt/user/backups/erpegownik && cp /mnt/nvme/appdata/erpegownik/chronomancer.sqlite* /mnt/user/backups/erpegownik/
 ```
 
 To restore, stop the container, put the files back into the data folder and start it again.

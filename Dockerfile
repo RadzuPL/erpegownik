@@ -22,7 +22,7 @@ FROM node:22-bookworm-slim AS runtime
 ARG APP_VERSION=dev
 LABEL org.opencontainers.image.title="Erpegownik" \
       org.opencontainers.image.description="Self-hosted tabletop RPG manager: sessions, campaigns, a calendar, statistics and character sheets" \
-      org.opencontainers.image.source="https://github.com/RadzuPL/chronomancer" \
+      org.opencontainers.image.source="https://github.com/RadzuPL/erpegownik" \
       org.opencontainers.image.version="${APP_VERSION}"
 
 ENV NODE_ENV=production \

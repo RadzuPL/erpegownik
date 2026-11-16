@@ -147,7 +147,7 @@ export function createDiceBot(token: string, fetchImpl: Fetch = fetch, base: str
           ...(asBot ? { Authorization: `Bot ${token}` } : {}),
           // A form carries its own type (with the boundary): fetch sets it
           ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-          'User-Agent': 'DiscordBot (https://github.com/RadzuPL/chronomancer, 1)',
+          'User-Agent': 'DiscordBot (https://github.com/RadzuPL/erpegownik, 1)',
         },
         body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
         signal: AbortSignal.timeout(TIMEOUT_MS),
