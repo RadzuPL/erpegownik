@@ -46,7 +46,7 @@ describe('a profile that can be found', () => {
   });
 
   it('is searched with at least three characters, and the wildcards are plain characters', async () => {
-    const seeker = await named('seeker2@example.com', 'Szukający');
+    const seeker = await named('seeker2@example.com', 'Szukający Drugi');
     await named('percent@example.com', '100% Mistrz', true);
     assert.equal((await seeker.get('/api/friends/search?q=ma')).status, 400);
     assert.equal((await seeker.get('/api/friends/search?q=%20%20a%20')).status, 400);

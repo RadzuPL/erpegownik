@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GRAAL_MAX_PART, GraalError, rollGraal, type GraalResult } from './graal';
 
 /**
  * Dice for the browser and the server: one implementation, one source of randomness.
@@ -115,7 +116,19 @@ const diceRequest = z.object({
   unit: z.enum(['damage']).optional(),
 });
 
-export const rollRequestSchema = z.discriminatedUnion('kind', [percentileRequest, poolRequest, developmentRequest, diceRequest]);
+/**
+ * Mroczny Graal: one Test die, the dice of the Archetype and as many Graal dice as wanted (extended edition pp. 6-8).
+ * `windSix`: the Wind of Corruption is at 6, so a 2 is a Doom too (p. 8). The browser reads it from the card.
+ */
+const graalRequest = z.object({
+  kind: z.literal('graal'),
+  label,
+  archetype: z.number().int().min(0).max(GRAAL_MAX_PART),
+  graal: z.number().int().min(0).max(GRAAL_MAX_PART).default(0),
+  windSix: z.boolean().optional(),
+});
+
+export const rollRequestSchema = z.discriminatedUnion('kind', [percentileRequest, poolRequest, developmentRequest, diceRequest, graalRequest]);
 export type RollRequest = z.output<typeof rollRequestSchema>;
 export type PercentileRequest = z.output<typeof percentileRequest>;
 /** What a caller may leave out (`dice`, `test`): the rolling functions fill it in. */
@@ -123,6 +136,7 @@ export type PercentileInput = z.input<typeof percentileRequest>;
 export type PoolRequest = z.output<typeof poolRequest>;
 export type DevelopmentRequest = z.output<typeof developmentRequest>;
 export type DiceRequest = z.output<typeof diceRequest>;
+export type GraalRollRequest = z.output<typeof graalRequest>;
 
 export type SuccessLevel = 'critical' | 'extreme' | 'hard' | 'regular' | 'fail' | 'fumble';
 
@@ -191,7 +205,11 @@ export interface DiceResult {
   unit?: 'damage';
 }
 
-export type RollResult = PercentileResult | PoolResult | DevelopmentRollResult | DiceResult;
+export interface GraalRollResult extends GraalResult {
+  label: string;
+}
+
+export type RollResult = PercentileResult | PoolResult | DevelopmentRollResult | DiceResult | GraalRollResult;
 
 export class RollError extends Error {
   constructor(readonly code: 'empty_pool' | 'specialty_needs_4' | 'bad_expression' | 'too_many_dice') {
@@ -417,6 +435,14 @@ export function performRoll(req: RollRequest, rng: Rng): RollResult {
   if (req.kind === 'percentile') return rollPercentile(req, rng);
   if (req.kind === 'pool') return rollPool(req, rng);
   if (req.kind === 'dice') return rollDice(req, rng);
+  if (req.kind === 'graal') {
+    try {
+      return { ...rollGraal(req, rng), label: req.label };
+    } catch (e) {
+      if (e instanceof GraalError) throw new RollError('too_many_dice');
+      throw e;
+    }
+  }
   return { kind: 'development', label: req.label, ...rollDevelopment(req.value, rng) };
 }
 
@@ -539,6 +565,12 @@ const LEVEL_TONE: Record<SuccessLevel, Tone> = {
 
 export const levelText = (level: SuccessLevel, lang: Lang): string => LEVEL_TEXT[lang][level];
 
+const GRAAL_TEXT: Record<Lang, Record<GraalResult['outcome'], string>> = {
+  pl: { doom: 'Zagłada', complication: 'Komplikacja', minor: 'Mniejszy sukces', major: 'Większy sukces' },
+  en: { doom: 'Doom', complication: 'Complication', minor: 'Minor success', major: 'Major success' },
+};
+const GRAAL_TONE: Record<GraalResult['outcome'], Tone> = { doom: 'fumble', complication: 'neutral', minor: 'good', major: 'critical' };
+
 export function describeRoll(r: RollResult, lang: Lang): RollText {
   const pl = lang === 'pl';
   if (r.kind === 'percentile') {
@@ -572,6 +604,19 @@ export function describeRoll(r: RollResult, lang: Lang): RollText {
       .join(' ');
     const headline = r.unit === 'damage' ? (pl ? `${r.total} pkt obrażeń` : `${r.total} damage`) : `${pl ? 'Suma' : 'Total'}: ${r.total}`;
     return { headline, detail: shown, tone: 'neutral' };
+  }
+
+  if (r.kind === 'graal') {
+    const name = GRAAL_TEXT[lang][r.outcome];
+    // What decides is the die that is left; a Doom and the die it cancelled are in brackets
+    const shown = r.dice.map((d) => (d.doom || d.cancelled ? `(${d.value})` : String(d.value)) + (d.graal ? 'G' : '')).join(', ');
+    const extras: string[] = [];
+    extras.push(pl ? `Kość Testu + ${r.archetype} z Archetypu${r.graalDice ? ` + ${r.graalDice} Graala` : ''}` : `Test die + ${r.archetype} of the Archetype${r.graalDice ? ` + ${r.graalDice} Graal` : ''}`);
+    if (r.windSix) extras.push(pl ? 'Wiatr 6: dwójka to też Zagłada' : 'Wind 6: a 2 is a Doom too');
+    extras.push(`[${shown}]`);
+    if (r.dooms > 0) extras.push(pl ? `Zagłady: ${r.dooms} (w nawiasach: odrzucone)` : `Dooms: ${r.dooms} (in brackets: set aside)`);
+    if (r.windRises) extras.push(pl ? 'Wiatr Spaczenia rośnie o 1 (s. 7)' : 'The Wind of Corruption rises by 1 (p. 7)');
+    return { headline: `${r.value} – ${name}`, detail: extras.join(' · '), tone: GRAAL_TONE[r.outcome] };
   }
 
   if (r.kind === 'development') {

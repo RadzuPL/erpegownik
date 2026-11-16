@@ -120,6 +120,7 @@ Pozostałe uwagi:
 
 - Zostaw `TRUST_PROXY=true`. Aplikacja czyta wtedy adres odwiedzającego z `CF-Connecting-IP` i liczy limity na odwiedzającego, a nie na proxy. Nie włączaj tego, gdy kontener jest dostępny wprost z internetu, bo nagłówek dałoby się podrobić.
 - Rejestracja to publiczny endpoint: postaw przed nim swoje zwykłe reguły WAF i botów Cloudflare. Sama aplikacja limituje rejestracje, logowania i resety haseł na adres i na konto.
+- **Kości z ekipą** (`/teamdice`) trzymają jedno długie połączenie na osobę (Server-Sent Events, `GET /api/teamdice/stream`). Aplikacja wysyła `Cache-Control: no-store`, `X-Accel-Buffering: no` i linię podtrzymującą co 20 sekund; proxy nie może buforować odpowiedzi ani zrywać bezczynnych połączeń wcześniej niż po tym czasie (nginx: `proxy_buffering off`, `proxy_read_timeout 1h` dla tej ścieżki). Nie sprawdzone jeszcze przez prawdziwy tunel Cloudflare ani proxy Unraida: jeśli historia odświeża się dopiero po przeładowaniu strony, tu trzeba szukać.
 - Przy tunelu kontener nie potrzebuje portu opublikowanego na zewnątrz; do `3000` dociera tylko `cloudflared`. Inny reverse proxy działa tak samo: skieruj go na `http://<adres kontenera>:3000` i zostaw `BASE_URL` oraz `TRUST_PROXY` jak wyżej.
 - Tej drogi nie sprawdzono z piaskownicy, w której powstała aplikacja (nie ma tam Cloudflare): pierwszy prawdziwy test należy do Ciebie, a informacje o różnicach są mile widziane.
 

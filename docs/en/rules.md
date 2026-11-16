@@ -106,6 +106,31 @@ Not taken from the book: the English names (the book is Polish), the reading of 
 
 Found, left for later: the creation order and the point budgets, 7/5/3 attribute points, 13/9/5 ability points, 7 Background points, 5 Sphere points plus one in the Tradition's Sphere, 15 freebie points (pp. 86–87, 138); the freebie and experience cost tables (p. 139, a skewed scan: read them with the book at hand before the wizard uses them); the nine Traditions with their Spheres, the Essences and the Archetypes (pp. 138–139).
 
+## Mroczny Graal: checked against the rulebook
+
+Page numbers are those of the extended edition PDF the maintainer supplied (the printed page numbers equal the PDF's). The one-page character sheet is the second PDF he supplied. The English names are mine (the book is Polish).
+
+| Rule or fact | In Erpegownik | Book |
+|---|---|---|
+| A test is a pool of one Test die (d6) and as many Archetype dice as the character has; the highest die decides | `rollGraal`, `readGraal` | p. 6 |
+| A 1 is a Doom, and each 1 rolled in the test cancels the highest die | `dooms`, `cancelled` | p. 6; the example 6, 3, 5, 1 is a test in `graal.test.ts` |
+| The results: 1 Doom, 2-4 Complication, 5 Lesser success, 6 Greater success | `graalOutcome` | the sheet; p. 6 (the names; p. 6 says "Wielki sukces", p. 9 and the sheet "Większy sukces", Erpegownik uses the latter) |
+| Graal dice are any number of extra d6 added to the pool; a 1 on them cancels like any other 1 | `graal` in the request | p. 7; the example (1, 4, 5, 5 and Graal 1, 3 gives a Complication of 4) is a test |
+| A Doom on a Graal die with no Greater success (6) in the test raises the Wind of Corruption by 1 | `windRises` | p. 7 (see the first assumption below) |
+| The Wind of Corruption starts at 1; it rises by 1 when a character dies, a Graal die shows a Doom or the characters fail a mission, and falls by 1-3 when they finish a mission or defeat a significant enemy | the `wind` dots (`base` 1, 1-6), changed by hand | p. 8 |
+| At the Wind of 6 a roll of 1 or 2 counts as a Doom | the option *windSix* of the roller; on the sheet it is on when the `wind` dots are at 6 | p. 8 (read from the page image: the numbers of the table are drawings the text layer lacks) |
+| The Taint rises with the Wind, and does not fall when the Wind falls; it has levels up to 6 | `flaw_level` (1-6) and a text for every level | p. 8 |
+| Wounds take Archetype dice away (a light wound one die of the chosen Archetype) | the dice left now, `<archetype>_now`: worked out as the dice given until a lower number is typed | p. 9 |
+| Creation: six d6 shared between the Archetypes, by default no more than three in one | the Archetype fields (0-10, so that dice won are possible); the six are not counted yet | p. 14 |
+| Five Archetypes: Knight, Hunter, Rogue, Priest, Sorcerer (*Rycerz, Łowca, Łotrzyk, Kapłan, Czarownik*) | the *Archetypes* section | p. 15; the sheet |
+
+Assumptions and what is not in these pages:
+
+- The Wind rule of p. 7 says the Wind rises when a Graal die shows a Doom and "w całym teście nie ma Wielkiego sukcesu (6) do zignorowania". I read it as: no die of the whole test shows a 6. The book's example fits (no 6, the Wind rises); the case of a 6 on a die that is itself cancelled is not covered.
+- That a test whose dice are all cancelled gives 1 (a Doom) is the maintainer's description of the rule; I did not find it printed on pp. 6-9.
+- The limits of the roller (0-10 dice in each of the two parts, 30 in all) are Erpegownik's, not the book's.
+- The Wind and the Taint levels have a text box each, with no rules of their own: the effects table of p. 8 is not on the sheet and nothing is worked out from it.
+
 ## How the dice were checked
 
 Before the dice code was written, the dice bot of the group (`ganz-graf-dice-roller`) was audited. It takes its numbers from Python's `random` module (a Mersenne Twister seeded by the operating system), never seeds it by hand, and makes every die with `randint`, which discards the draws that would favour small results instead of folding them with a modulo. It was run on a million rolls per test: d2 to d1000, sums of two dice, pairs of consecutive rolls, exploding dice, the wild magic table without repeats. Every chi-square check passed (27 of 27), and twelve fresh starts gave twelve different sequences. The limits on the number of dice and of re-rolls hold too. One thing is not ideal and was not copied: a Mersenne Twister is not a cryptographic generator.

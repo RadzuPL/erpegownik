@@ -22,6 +22,7 @@ import {
   type LuckLevel,
   type PercentileRequest,
   type PercentileResult,
+  type GraalRollResult,
   type PoolRequest,
   type TestKind,
   type RollRequest,
@@ -64,6 +65,8 @@ export interface RollEntry {
   rollId?: string;
   /** The damage of the weapon this attack was made with: after a hit it can be rolled from the log. */
   damage?: { label: string; expr: string };
+  /** The Wind of Corruption was raised from this Mroczny Graal roll (the button is gone). */
+  windRaised?: boolean;
   /** A failure that can still be pushed or bought up (pp. 95-96, 110, 111): what exactly depends on the test, see `canPush` and `canSpendLuck`. */
   actions?: boolean;
 }
@@ -95,6 +98,9 @@ export interface RollCtl {
   /** Bonus (+) or penalty (-) dice for the next percentile roll; back to 0 after every roll. */
   dice: number;
   setDice(n: number): void;
+  /** Graal dice for the next Mroczny Graal test; back to 0 after every roll. */
+  graal: number;
+  setGraal(n: number): void;
   roll(req: RollRequest, meta?: RollMeta): Promise<RollResult | undefined>;
   /** The second and last try of a failed roll (pp. 95-96). */
   push(entryId: number): Promise<void>;
@@ -102,6 +108,8 @@ export interface RollCtl {
   spendLuck(entryId: number, level: LuckLevel): Promise<number | undefined>;
   /** Rolls the damage of the weapon of an attack that hit (once). */
   rollDamage(entryId: number): Promise<void>;
+  /** Remembers that the Wind of Corruption was raised from this entry. */
+  markWindRaised(entryId: number): void;
   note(title: string, lines: string[]): void;
   clear(): void;
 }
@@ -126,6 +134,7 @@ function plausible(e: unknown): e is RollEntry {
   if (r.kind === 'percentile') return isNum(r.roll) && isNum(r.target) && isNum(r.dice) && Array.isArray(r.tens) && typeof r.level === 'string';
   if (r.kind === 'development') return isNum(r.roll) && isNum(r.value) && isNum(r.after) && typeof r.improved === 'boolean';
   if (r.kind === 'dice') return Array.isArray(r.terms) && isNum(r.total);
+  if (r.kind === 'graal') return Array.isArray(r.dice) && isNum(r.dooms) && isNum(r.value) && typeof r.outcome === 'string';
   if (r.kind === 'pool') return Array.isArray(r.dice) && Array.isArray(r.parts) && isNum(r.difficulty) && isNum(r.successes) && typeof r.outcome === 'string';
   return false;
 }
@@ -168,6 +177,7 @@ export function useRolls(
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dice, setDice] = useState(0);
+  const [graal, setGraal] = useState(0);
   const counter = useRef(log.reduce((m, e) => Math.max(m, e.id), 0));
   const logRef = useRef(log);
   logRef.current = log;
@@ -222,6 +232,7 @@ export function useRolls(
         }
         add(entry);
         if (req.kind === 'percentile' && req.dice !== 0) setDice(0);
+        if (req.kind === 'graal' && req.graal !== 0) setGraal(0);
         return entry.result!;
       }),
     [guarded, viaDiscord, characterId, lang, add, errText],
@@ -287,12 +298,13 @@ export function useRolls(
 
   const note = useCallback((title: string, lines: string[]) => add({ note: { title, lines } }), [add]);
   const clear = useCallback(() => setLog([]), []);
+  const markWindRaised = useCallback((entryId: number) => patch(entryId, { windRaised: true }), [patch]);
 
   const [pick, setPick] = useState<PoolPick | null>(null);
   const pickCounter = useRef(0);
   const pickPool = useCallback((p: Omit<PoolPick, 'n'>) => setPick({ ...p, n: ++pickCounter.current }), []);
 
-  return { settings, pick, pickPool, log, busy, error, dice, setDice, roll, push, spendLuck, rollDamage, note, clear };
+  return { settings, pick, pickPool, log, busy, error, dice, setDice, graal, setGraal, roll, push, spendLuck, rollDamage, markWindRaised, note, clear };
 }
 
 // ---------------------------------------------------------------------------
@@ -402,6 +414,8 @@ interface BarProps {
   luck: number | null;
   onSpendLuck(cost: number): void;
   dev: DevCtl | null;
+  /** Mroczny Graal: the Wind of Corruption now (null when the card has no value), its highest level, and how to raise it by one. */
+  wind?: { now: number | null; max: number; raise(): void };
   /** The picture of the card (address), shown small next to every roll. */
   avatar?: string | null;
 }
@@ -414,7 +428,7 @@ const DICE_CHOICES: Array<[number, string, TKey]> = [
   [2, '+2', 'roll.bonus2'],
 ];
 
-export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, avatar }: BarProps) {
+export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar }: BarProps) {
   const { t } = useI18n();
   const target = rolls.settings.roll;
   const where =
@@ -458,6 +472,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
         </div>
       )}
       {template.roll === 'percentile' && <DiceRoller rolls={rolls} />}
+      {template.roll === 'graal' && <GraalBar rolls={rolls} />}
       {template.roll === 'pool' && <PoolBuilder template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} />}
       {rolls.error && (
         <p className="msg error" role="alert">
@@ -465,6 +480,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
         </p>
       )}
       {rolls.log.length === 0 && waiting === 0 && template.roll === 'percentile' && <p className="muted small">{t('roll.hint')}</p>}
+      {rolls.log.length === 0 && template.roll === 'graal' && <p className="muted small">{t('roll.graal.hint')}</p>}
       <ol className="rolllog" aria-label={t('roll.latest')} aria-live="polite">
         {waiting > 0 && dev && (
           <li className="roll pending" data-pending="development">
@@ -495,8 +511,14 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
             <li key={e.id} className={`roll tone-${text.tone}${i === 0 && waiting === 0 ? ' latest' : ''}${avatar ? ' has-avatar' : ''}`}>
               {avatar && <img className="roll-avatar" src={avatar} alt="" />}
               <span className="roll-label">{result.label}</span>
-              <b className="roll-head">{text.headline}</b>
-              {text.detail && <small className="roll-detail">{text.detail}</small>}
+              {result.kind === 'graal' ? (
+                <GraalBody r={result} />
+              ) : (
+                <>
+                  <b className="roll-head">{text.headline}</b>
+                  {text.detail && <small className="roll-detail">{text.detail}</small>}
+                </>
+              )}
               {e.sent && <small className="roll-sent">{t('roll.sent')}</small>}
               {e.queued && <small className="roll-notsent">{t('roll.queued')}</small>}
               {e.notSent && <small className="roll-notsent">{t('roll.notSent', { why: e.notSent })}</small>}
@@ -509,6 +531,26 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                       {t('roll.markUsed')}
                     </button>
                   ))}
+                {result.kind === 'graal' && result.windRises && wind && (
+                  e.windRaised ? (
+                    <small className="roll-sent">{t('roll.graal.windRaised')}</small>
+                  ) : wind.now !== null && wind.now >= wind.max ? (
+                    <small className="muted">{t('roll.graal.windMax', { n: wind.max })}</small>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn sm"
+                      data-wind-raise
+                      disabled={wind.now === null}
+                      onClick={() => {
+                        wind.raise();
+                        rolls.markWindRaised(e.id);
+                      }}
+                    >
+                      {t('roll.graal.raiseWind', { n: wind.now === null ? '?' : String(wind.now + 1) })}
+                    </button>
+                  )
+                )}
                 {e.damage && result.kind === 'percentile' && result.level !== 'fail' && result.level !== 'fumble' && (
                   <button type="button" className="btn primary sm" data-damage disabled={rolls.busy} onClick={() => void rolls.rollDamage(e.id)}>
                     {t('roll.dealDamage')}
@@ -751,6 +793,90 @@ export function RollButton({
     >
       🎲
     </button>
+  );
+}
+
+/** The test of Mroczny Graal made with the dice an Archetype has now (the Test die is added by the roll). */
+export function GraalButton({ label, archetype, windSix, rolls }: { label: string; archetype: unknown; windSix: boolean; rolls: RollCtl }) {
+  const { t } = useI18n();
+  const n = typeof archetype === 'number' && Number.isInteger(archetype) ? archetype : null;
+  const title = n === null ? label : t('roll.graal.for', { name: label, n: String(n) });
+  return (
+    <button
+      type="button"
+      className="rollbtn"
+      title={title}
+      aria-label={title}
+      disabled={n === null || rolls.busy}
+      onClick={() => n !== null && void rolls.roll({ kind: 'graal', label, archetype: n, graal: rolls.graal, ...(windSix ? { windSix: true } : {}) })}
+    >
+      🎲
+    </button>
+  );
+}
+
+const GRAAL_WORDS = { doom: 'td.graal.doom', complication: 'td.graal.complication', minor: 'td.graal.minor', major: 'td.graal.major' } as const;
+
+/** A Mroczny Graal roll in the log: the dice as tiles (the look of the team dice), the result big, the pool and the Wind under them. */
+function GraalBody({ r }: { r: GraalRollResult }) {
+  const { t } = useI18n();
+  const tone = r.outcome === 'major' ? 'critical' : r.outcome === 'minor' ? 'good' : r.outcome === 'complication' ? 'warn' : 'fumble';
+  const pool = r.graalDice > 0 ? t('roll.graal.poolG', { a: r.archetype, g: r.graalDice }) : t('roll.graal.pool', { a: r.archetype });
+  return (
+    <div className="roll-graal">
+      <div className="td-roll-body">
+        <div className="td-groups">
+          <span className="td-group">
+            <span className="muted small">
+              {r.dice.length}
+              {t('roll.diceLetter').toLowerCase()}6
+            </span>
+            {r.dice.map((x, i) => (
+              <span
+                key={i}
+                className={`td-val${x.graal ? ' grail' : ''}${x.cancelled ? ' cancelled' : ''}${x.doom ? ' lo' : x.value === 6 && !x.cancelled ? ' hi' : ''}`}
+                title={x.cancelled ? t('td.graal.cancelled') : undefined}
+              >
+                {x.value}
+              </span>
+            ))}
+          </span>
+        </div>
+        <div className={`td-result tone-${tone}`} data-outcome={r.outcome}>
+          <div className="td-total">{r.value}</div>
+          <div className="td-outcome">{t(GRAAL_WORDS[r.outcome])}</div>
+        </div>
+      </div>
+      <small className="roll-detail">{r.windSix ? `${pool} · ${t('td.graal.windSix')}` : pool}</small>
+      {r.windRises && <small className="td-wind">{t('roll.graal.windRises')}</small>}
+    </div>
+  );
+}
+
+/** Graal dice for the next test, and a test of the Test die alone (no Archetype, nothing to lose a die to). */
+function GraalBar({ rolls }: { rolls: RollCtl }) {
+  const { t } = useI18n();
+  const MAX = 10;
+  return (
+    <div className="graalbar">
+      <span className="graalbar-label" id="graal-dice-label">
+        {t('roll.graal.dice')}
+      </span>
+      <span className="stepper" role="group" aria-labelledby="graal-dice-label">
+        <button type="button" className="btn sm" aria-label={t('roll.graal.less')} disabled={rolls.graal <= 0} onClick={() => rolls.setGraal(Math.max(0, rolls.graal - 1))}>
+          −
+        </button>
+        <output className="stepper-value" aria-live="polite">
+          {rolls.graal}
+        </output>
+        <button type="button" className="btn sm" aria-label={t('roll.graal.more')} disabled={rolls.graal >= MAX} onClick={() => rolls.setGraal(Math.min(MAX, rolls.graal + 1))}>
+          +
+        </button>
+      </span>
+      <button type="button" className="btn sm" disabled={rolls.busy} onClick={() => void rolls.roll({ kind: 'graal', label: t('roll.graal.testOnly'), archetype: 0, graal: rolls.graal })}>
+        {t('roll.graal.testOnly')}
+      </button>
+    </div>
   );
 }
 

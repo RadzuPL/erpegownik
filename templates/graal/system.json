@@ -1,0 +1,17 @@
+{
+  "id": "graal",
+  "name": {
+    "pl": "Mroczny Graal",
+    "en": "Dark Graal"
+  },
+  "variants": [
+    {
+      "id": "sheet",
+      "file": "sheet",
+      "name": {
+        "pl": "Karta postaci z wydania rozszerzonego",
+        "en": "Character sheet from the extended edition"
+      }
+    }
+  ]
+}

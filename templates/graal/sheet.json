@@ -1,0 +1,187 @@
+{
+  "id": "graal-sheet",
+  "system": "graal",
+  "variant": "sheet",
+  "version": 1,
+  "roll": "graal",
+  "sections": [
+    {
+      "id": "identity",
+      "tab": "character",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        }
+      ]
+    },
+    {
+      "id": "description",
+      "tab": "character",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "description"
+        }
+      ]
+    },
+    {
+      "id": "archetypes",
+      "tab": "character",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "number",
+          "id": "knight",
+          "group": "knight",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "knight_now",
+          "group": "knight",
+          "min": 0,
+          "max": 10,
+          "formula": "knight",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "hunter",
+          "group": "hunter",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "hunter_now",
+          "group": "hunter",
+          "min": 0,
+          "max": 10,
+          "formula": "hunter",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "rogue",
+          "group": "rogue",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "rogue_now",
+          "group": "rogue",
+          "min": 0,
+          "max": 10,
+          "formula": "rogue",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "priest",
+          "group": "priest",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "priest_now",
+          "group": "priest",
+          "min": 0,
+          "max": 10,
+          "formula": "priest",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "sorcerer",
+          "group": "sorcerer",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "sorcerer_now",
+          "group": "sorcerer",
+          "min": 0,
+          "max": 10,
+          "formula": "sorcerer",
+          "roll": true
+        }
+      ]
+    },
+    {
+      "id": "flaw",
+      "tab": "character",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "text",
+          "id": "flaw"
+        },
+        {
+          "type": "dots",
+          "id": "flaw_level",
+          "max": 6
+        },
+        {
+          "type": "levels",
+          "id": "flaw_levels",
+          "of": "flaw_level",
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "wind",
+      "tab": "character",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "wind",
+          "min": 1,
+          "max": 6,
+          "base": 1
+        },
+        {
+          "type": "levels",
+          "id": "wind_levels",
+          "of": "wind",
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "equipment",
+      "tab": "notes",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "equipment"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "tab": "notes",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "notes"
+        }
+      ]
+    }
+  ]
+}

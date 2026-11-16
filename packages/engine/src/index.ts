@@ -7,5 +7,6 @@ export * from './sanitize';
 export { buildFor, damageBonusFor, moveFor } from './rules/coc7';
 export { getRuleFunctions, hasRules } from './rules';
 export * from './dice';
+export * from './graal';
 export * from './settings';
 export * from './cardfile';

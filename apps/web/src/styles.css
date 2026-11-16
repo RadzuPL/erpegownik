@@ -140,14 +140,16 @@ h3 {
   text-decoration: none;
   color: var(--accent-text);
 }
-.nav {
+.nav,
+.guest-nav {
   display: flex;
   flex-wrap: wrap;
   min-width: 0;
   gap: 0.2rem;
 }
 .top { flex-wrap: wrap; }
-.nav a {
+.nav a,
+.guest-nav a {
   color: var(--muted);
   padding: 0.35rem 0.7rem;
   border-radius: 6px;
@@ -209,7 +211,9 @@ h3 {
   text-decoration: none;
 }
 .nav a.on,
-.nav a:hover {
+.nav a:hover,
+.guest-nav a.on,
+.guest-nav a:hover {
   color: var(--text);
   background: var(--panel-2);
   text-decoration: none;
@@ -794,6 +798,18 @@ td.num {
   color: var(--accent-text);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
+/* the texts for the levels of a trait (Taint, Wind of Corruption) take the whole row under it, in columns of their own */
+.layout-stack > .levels {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.6rem 1rem;
+}
+.layout-stack > .levels > .levels-head,
+.layout-stack > .levels > p,
+.layout-stack > .levels > small {
+  grid-column: 1 / -1;
+}
 .badge.st-planned {
   color: var(--accent-text);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
@@ -1252,6 +1268,27 @@ table.data th {
   }
   .hbar-extra {
     grid-column: 1 / -1;
+.graalbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.graalbar-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.stepper-value {
+  min-width: 1.4rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
     grid-row: 3;
   }
   .people-row {
@@ -1855,6 +1892,435 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+/* Team dice: a room of friends. The dice are a strip across the top (each one drawn as its own shape), the history of the room is below it */
+.td-status {
+  margin: 0.2rem 0 0;
+}
+.td-dot {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.td-dot.on {
+  background: var(--ok);
+}
+.td-here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.2rem 0 1rem;
+}
+.td-recent {
+  margin-top: 1.6rem;
+}
+.td-recent h2 {
+  font-size: 0.95rem;
+  margin: 0 0 0.5rem;
+}
+.td-recent ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.td-recent li {
+  display: flex;
+}
+.td-recent-room {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.td-recent-forget {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: 0;
+  padding-inline: 0.6rem;
+}
+
+.td-char {
+  font-weight: 700;
+}
+
+.td-who {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+}
+.td-who.me {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+/* "Character – guest" / "Character – account": a guest is plainly marked */
+.td-guest {
+  color: var(--muted);
+  font-style: italic;
+}
+.td-account {
+  color: var(--accent);
+}
+.td-strip,
+.td-history {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+.td-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-bottom: 1.2rem;
+}
+.td-history h2 {
+  margin: 0 0 0.8rem;
+  font-size: 1.05rem;
+}
+.td-strip-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.8rem 1rem;
+}
+.td-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.td-field input[type='text'],
+.td-field select {
+  min-height: 2.2rem;
+  padding: 0.3rem 0.55rem;
+  background: var(--panel-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+}
+.td-field input:focus-visible,
+.td-field select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.td-character {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+.td-system {
+  flex: 0 1 15rem;
+}
+.td-hint {
+  margin: -0.5rem 0 0;
+}
+.td-dice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+.td-die,
+.td-stepper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 5.4rem;
+  padding: 0.45rem 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+.td-stepper {
+  justify-content: flex-end;
+  align-self: stretch;
+}
+.td-die.picked {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.td-die-face {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  line-height: 0;
+  cursor: pointer;
+}
+.td-die.picked .td-die-face {
+  color: var(--accent);
+}
+.td-die-face:hover:not(:disabled),
+.td-die-face:focus-visible {
+  color: var(--accent);
+}
+.td-die-face.static {
+  cursor: default;
+}
+.td-shape {
+  display: block;
+  width: 3.4rem;
+  height: 3.4rem;
+}
+.td-shape polygon,
+.td-shape rect,
+.td-shape circle {
+  fill: var(--panel);
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.td-shape-n {
+  fill: var(--text);
+  font-family: var(--serif);
+  font-weight: 600;
+}
+/* the Graal dice, rolled with the others but in another colour (Mroczny Graal p. 7) */
+.td-die.grail {
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--line));
+}
+.td-die.grail .td-die-face,
+.td-die.grail.picked .td-die-face {
+  color: var(--danger);
+}
+.td-die.grail.picked {
+  background: color-mix(in srgb, var(--danger) 12%, var(--panel-2));
+}
+.td-die-label {
+  min-height: 1.7em;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--muted);
+}
+.td-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem;
+  width: 100%;
+}
+.td-count output {
+  min-width: 1.4rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.td-step {
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--text);
+  cursor: pointer;
+  line-height: 1;
+}
+.td-step:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.td-step:disabled,
+.td-die-face:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.td-mod input {
+  max-width: 8rem;
+}
+.td-seg {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.td-seg-btn {
+  min-height: 2.2rem;
+  padding: 0.3rem 0.7rem;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--line-strong);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+.td-seg-btn:last-child {
+  border-right: 0;
+}
+.td-seg-btn.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.td-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-self: center;
+}
+.td-check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+}
+.td-strip-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+}
+.td-will {
+  min-height: 1.5rem;
+  margin: 0;
+}
+.td-rolls {
+  list-style: none;
+  margin: 0 0 0.8rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 36rem;
+  overflow-y: auto;
+}
+.td-roll {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+.td-roll.mine {
+  border-color: var(--accent);
+}
+.td-roll-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.td-roll-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: 0.25rem;
+}
+.roll-graal {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.roll-graal .td-roll-body {
+  margin-top: 0;
+}
+.roll-graal .td-total {
+  font-size: 1.6rem;
+}
+.td-groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.8rem;
+  min-width: 0;
+}
+.td-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+.td-val {
+  min-width: 1.9rem;
+  padding: 0.05rem 0.4rem;
+  text-align: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  font-variant-numeric: tabular-nums;
+}
+.td-val.hi {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.td-val.lo {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.td-val.grail {
+  background: color-mix(in srgb, var(--danger) 12%, var(--panel));
+}
+.td-val.cancelled {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+.td-val.big {
+  padding: 0.1rem 0.6rem;
+  font-size: 1.25rem;
+}
+.td-modifier {
+  font-weight: 600;
+}
+.td-wind {
+  color: var(--warn);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.td-total {
+  font-family: var(--serif);
+  font-size: 1.9rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.td-result {
+  text-align: right;
+}
+.td-outcome {
+  font-weight: 600;
+}
+.tone-critical .td-total,
+.tone-critical .td-outcome {
+  color: var(--accent);
+}
+.tone-good .td-total,
+.tone-good .td-outcome {
+  color: var(--ok);
+}
+.tone-warn .td-total,
+.tone-warn .td-outcome {
+  color: var(--warn);
+}
+.tone-bad .td-total,
+.tone-bad .td-outcome,
+.tone-fumble .td-total,
+.tone-fumble .td-outcome {
+  color: var(--danger);
+}
+@media (max-width: 760px) {
+  .td-die,
+  .td-stepper {
+    width: 4.6rem;
+  }
+  .td-shape {
+    width: 3rem;
+    height: 3rem;
+  }
+  .td-character,
+  .td-system {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .td-rolls {
+    max-height: none;
+  }
+}
+
 .thr b {
   color: var(--text);
   font-weight: 600;
@@ -2322,6 +2788,10 @@ textarea {
   list-style: none;
 }
 
+/* the texts for the levels of a trait take the whole row under it (Taint, Wind of Corruption) */
+.p-grid > .p-levels {
+  flex: 1 1 100%;
+}
 .roll {
   display: flex;
   flex-wrap: wrap;
@@ -2696,7 +3166,8 @@ textarea {
     flex-wrap: wrap;
     position: static;
   }
-  .nav a {
+  .nav a,
+  .guest-nav a {
     white-space: nowrap;
   }
   .sheet-bar {

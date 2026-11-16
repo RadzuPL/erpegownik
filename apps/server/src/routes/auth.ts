@@ -3,6 +3,7 @@ import { bodyString, HOUR, limit, MIN, type App } from '../context';
 import { nowIso, one, run, tx, type Locale, type UserRow } from '../db';
 import { HttpError, type Router } from '../http';
 import { activationMail, resetMail, type MailMessage } from '../mailer';
+import { accountNameTaken } from '../names';
 import { hashPassword, newToken, NO_PASSWORD, sha256, verifyDummy, verifyPassword } from '../security';
 import { COOKIE, endSession, publicUser, requireUser, sessionUser, startSession } from '../session';
 import { leaveAll } from './signups';
@@ -179,6 +180,8 @@ export function registerAuthRoutes(r: Router, app: App) {
       const name = typeof body['displayName'] === 'string' ? body['displayName'].trim().replace(/\s+/g, ' ') : null;
       // eslint-disable-next-line no-control-regex
       if (name === null || name.length > 40 || /[\u0000-\u001f\u007f<>]/.test(name)) throw new HttpError(400, 'invalid_name');
+      // one name belongs to one account (team dice and the campaigns show it): no two accounts with the same, whatever the capitals
+      if (name !== '' && accountNameTaken(app.db, name, { exceptUserId: user.id })) throw new HttpError(409, 'display_name_taken');
       run(app.db, 'UPDATE users SET display_name = ? WHERE id = ?', name, user.id);
       next = { ...next, display_name: name };
       // a profile without a name has nothing to be found by

@@ -120,6 +120,7 @@ Other points:
 
 - Keep `TRUST_PROXY=true`. The app then reads the visitor's address from `CF-Connecting-IP` and applies its rate limits per visitor instead of per proxy. Never enable it when the container is reachable directly from the internet, because the header could then be forged.
 - Registration is a public endpoint: use your usual Cloudflare WAF and bot rules in front of it. The app itself limits registrations, logins and password resets per address and per account.
+- **Team dice** (`/teamdice`) keeps one long-lived connection open per person (Server-Sent Events, `GET /api/teamdice/stream`). The app sends `Cache-Control: no-store`, `X-Accel-Buffering: no` and a keep-alive line every 20 seconds; a proxy must not buffer the response or cut idle connections sooner than that (nginx: `proxy_buffering off`, `proxy_read_timeout 1h` for that path). Not tried through a real Cloudflare tunnel or Unraid proxy yet: if the history only updates after a reload, this is the place to look.
 - With a tunnel the container needs no published port to the outside; `3000` is reached only by `cloudflared`. Another reverse proxy works the same way: point it at `http://<container address>:3000` and keep `BASE_URL` and `TRUST_PROXY` as above.
 - This route has not been tried from the sandbox where the app was written (no Cloudflare there): the first real run is yours, and reports of any difference are welcome.
 

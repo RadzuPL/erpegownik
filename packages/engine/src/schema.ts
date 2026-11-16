@@ -23,7 +23,7 @@ const numberField = z.object({
   formula: formula.optional(),
   base: z.number().optional(),
   thresholds: z.boolean().optional(),
-  /** A button next to the field rolls a percentile test against its value (needs `roll: "percentile"` on the template). */
+  /** A button next to the field rolls a percentile test against its value (needs `roll: "percentile"` on the template); on a `roll: "graal"` template it is an Archetype and rolls a Graal test. */
   roll: z.boolean().optional(),
   test: testKind,
 });
@@ -199,8 +199,11 @@ export const templateSchema = z.object({
   variant: ident,
   version: z.number().int().positive(),
   rules: z.string().optional(),
-  /** How rolls work on this sheet: `percentile` (d100 against a value) or `pool` (d10 against a difficulty). */
-  roll: z.enum(['percentile', 'pool']).optional(),
+  /**
+   * How rolls work on this sheet: `percentile` (d100 against a value), `pool` (d10 against a difficulty) or `graal`
+   * (Mroczny Graal: the d6 of an Archetype; the number fields with `roll: true` are the Archetypes).
+   */
+  roll: z.enum(['percentile', 'pool', 'graal']).optional(),
   sections: z.array(sectionSchema).min(1),
 });
 

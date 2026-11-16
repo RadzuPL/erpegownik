@@ -275,9 +275,9 @@ describe('calendar export (.ics)', () => {
   let sid: string;
 
   before(async () => {
-    gm = await named('gm4@example.com', 'Mistrz');
+    gm = await named('gm4@example.com', 'Mistrz Kalendarza');
     player = await named('p4@example.com', 'Gracz');
-    stranger = await named('s4@example.com', 'Obcy');
+    stranger = await named('s4@example.com', 'Obcy Kalendarza');
     const s = await gm.post('/api/sessions', { date: '2026-12-05', time: '19:30', durationMin: 90, status: 'planned', title: 'Wieczór; z, przecinkiem', description: 'linia 1\nlinia 2', capacity: 5 });
     sid = s.json.session.id;
     // an account becomes a participant by signing up (or through a campaign), never by being typed in

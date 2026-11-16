@@ -289,7 +289,7 @@ function PField({ f, c, sectionSize }: { f: Field; c: PrintCtx; sectionSize: num
           {Array.from({ length: rating }, (_, i) => i + 1).map((n) => (
             <div key={n} className="p-fld p-area">
               <span className="p-lab">
-                {c.t('sheet.levelN', { n })} {'●'.repeat(n)}
+                {(c.labels[`${f.id}.level`] ?? c.t('sheet.levelN', { n: '{n}' })).replace('{n}', String(n))} {'●'.repeat(n)}
               </span>
               <span className="p-val p-long">{texts[n - 1] ?? ''}</span>
             </div>

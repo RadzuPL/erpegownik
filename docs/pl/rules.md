@@ -106,6 +106,31 @@ Nie pochodzi z podręcznika: angielskie nazwy (podręcznik jest polski), odczyta
 
 Znalezione, zostawione na później: kolejność tworzenia i budżety punktów, 7/5/3 punktów atrybutów, 13/9/5 punktów zdolności, 7 punktów Pozycji, 5 punktów Sfer plus jeden w Sferze Tradycji, 15 punktów wolnych (s. 86–87, 138); tabele kosztów punktów wolnych i doświadczenia (s. 139, krzywy skan: sprawdź je z podręcznikiem w ręku, zanim użyje ich kreator); dziewięć Tradycji z ich Sferami, Esencje i Archetypy (s. 138–139).
 
+## Mroczny Graal: sprawdzone z podręcznikiem
+
+Numery stron to strony PDF-a wydania rozszerzonego, który dostarczył opiekun (numery drukowane zgadzają się z numerami w PDF-ie). Jednostronicowa karta postaci to drugi PDF, który dostarczył. Angielskie nazwy są moje (podręcznik jest po polsku).
+
+| Reguła lub fakt | W Erpegowniku | Podręcznik |
+|---|---|---|
+| Test to pula z jednej Kości Testu (k6) i tylu Kości Archetypu, ile ma postać; decyduje najwyższa kość | `rollGraal`, `readGraal` | s. 6 |
+| Jedynka to Zagłada, a każda jedynka wyrzucona w teście anuluje najwyższą kość | `dooms`, `cancelled` | s. 6; przykład 6, 3, 5, 1 jest testem w `graal.test.ts` |
+| Wyniki: 1 Zagłada, 2-4 Komplikacja, 5 Mniejszy sukces, 6 Większy sukces | `graalOutcome` | karta; s. 6 (nazwy; s. 6 pisze „Wielki sukces”, s. 9 i karta „Większy sukces”, Erpegownik używa drugiego) |
+| Kości Graala to dowolna liczba dodatkowych k6 dodanych do puli; jedynka na nich anuluje jak każda inna | `graal` w żądaniu | s. 7; przykład (1, 4, 5, 5 i Graal 1, 3 daje Komplikację 4) jest testem |
+| Zagłada na Kości Graala, gdy w teście nie ma Większego sukcesu (6), podnosi Wiatr Spaczenia o 1 | `windRises` | s. 7 (zob. pierwsze założenie niżej) |
+| Wiatr Spaczenia zaczyna od 1; rośnie o 1, gdy postać umiera, na Kości Graala wypada Zagłada albo postaci zawiodą w misji, a maleje o 1-3, gdy ukończą misję lub pokonają istotnego wroga | kropki `wind` (`base` 1, 1-6), zmieniane ręcznie | s. 8 |
+| Przy Wietrze 6 wyrzucenie 1 lub 2 liczy się jako Zagłada | opcja *windSix* turlacza; na karcie włącza się, gdy kropki `wind` są na 6 | s. 8 (odczytane z obrazu strony: numery tabeli to rysunki, których nie ma w warstwie tekstu) |
+| Skaza rośnie razem z Wiatrem i nie maleje, gdy Wiatr słabnie; ma poziomy do 6 | `flaw_level` (1-6) i tekst na każdy poziom | s. 8 |
+| Rany odbierają kości Archetypu (lekka rana jedną kość wybranego Archetypu) | kości obecnie, `<archetyp>_now`: liczone jako kości przydzielone, dopóki nie wpiszesz mniejszej liczby | s. 9 |
+| Tworzenie: sześć k6 rozdzielonych między Archetypy, bazowo nie więcej niż trzy w jednym | pola Archetypów (0-10, żeby dało się zdobyć kości); sześciu jeszcze nie liczymy | s. 14 |
+| Pięć Archetypów: Rycerz, Łowca, Łotrzyk, Kapłan, Czarownik | sekcja *Archetypy* | s. 15; karta |
+
+Założenia i to, czego nie ma na tych stronach:
+
+- Reguła Wiatru ze s. 7 mówi, że Wiatr rośnie, gdy na Kości Graala wypadnie Zagłada, a „w całym teście nie ma Wielkiego sukcesu (6) do zignorowania”. Moje odczytanie: żadna kość całego testu nie pokazuje szóstki. Przykład z podręcznika pasuje (nie ma szóstki, Wiatr rośnie); przypadek szóstki na kości, która sama jest anulowana, nie jest opisany.
+- To, że test, w którym wszystkie kości zostały anulowane, daje 1 (Zagładę), to opis reguły od opiekuna; na s. 6-9 nie jest wydrukowane.
+- Limity turlacza (0-10 kości w każdej z dwóch części, 30 łącznie) są limitami Erpegownika, nie podręcznika.
+- Poziomy Wiatru i Skazy mają po okienku tekstowym i nie mają własnych reguł: tabeli skutków ze s. 8 nie ma na karcie i nic się z niej nie liczy.
+
 ## Jak sprawdzono kości
 
 Zanim napisano kod kości, przeprowadzono audyt bota kostkowego grupy (`ganz-graf-dice-roller`). Bierze on liczby z modułu `random` Pythona (Mersenne Twister zasiany przez system operacyjny), nigdy nie zasiewa go ręcznie, a każdą kość robi przez `randint`, który odrzuca losowania faworyzujące małe wyniki zamiast składać je modulo. Puszczono go na milionie rzutów na test: k2 do k1000, sumy dwóch kości, pary kolejnych rzutów, kości eksplodujące, tabela dzikiej magii bez powtórzeń. Każdy test chi-kwadrat przeszedł (27 z 27), a dwanaście świeżych startów dało dwanaście różnych ciągów. Limity liczby kości i rerolli też trzymają. Jedna rzecz nie jest idealna i nie została skopiowana: Mersenne Twister nie jest generatorem kryptograficznym.

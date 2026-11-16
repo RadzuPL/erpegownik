@@ -8,6 +8,7 @@ import type { GoogleApi } from './google';
 import { HttpError, type Ctx } from './http';
 import type { Mailer } from './mailer';
 import type { RollBook } from './rollbook';
+import type { Rooms } from './teamdice';
 import type { RateLimiter } from './security';
 import type { LoadMonitor } from './sysload';
 
@@ -28,6 +29,8 @@ export interface App {
   load: Pick<LoadMonitor, 'snapshot'>;
   /** Failed rolls that can still be pushed or bought up. */
   rolls: RollBook;
+  /** Team dice rooms (in memory). */
+  rooms: Rooms;
   /** The source of every die the server rolls (tests put a scripted one here). */
   rng: Rng;
   /** How long a roll waits for Discord before the answer says "queued". */

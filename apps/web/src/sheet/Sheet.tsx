@@ -33,7 +33,7 @@ import { Link, navigate } from '../router';
 import { AvatarPicker, avatarUrl } from './avatar';
 import { NotesPanel } from './notes';
 import { nameOf, tip, TipLayer } from './tips';
-import { CardSettingsPanel, DevelopmentPanel, DiceButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type RollCtl } from './rolls';
+import { CardSettingsPanel, DevelopmentPanel, DiceButton, GraalButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type RollCtl } from './rolls';
 
 type Row = Record<string, unknown>;
 type SaveStatus = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
@@ -54,6 +54,8 @@ interface SheetApi {
   ownerName: string;
   /** Null when the sheet has no rolls. */
   rolls: RollCtl | null;
+  /** How the sheet rolls (the template's `roll`): a number field with `roll: true` rolls a Graal test on a `graal` sheet, a percentile test otherwise. */
+  rollKind?: Template['roll'];
   /** The development phase; null when no skill of the sheet has a tick box. */
   dev: DevCtl | null;
 }
@@ -241,7 +243,7 @@ export function Sheet(props: { id: string }) {
   const api_: SheetApi | null = useMemo(
     () =>
       ev
-        ? { ev, values, labels, lang, t, L: (key: string) => labels[key] ?? key, name: (id: string) => nameOf(labels, id), set, readOnly, ownerName: owner.displayName, rolls: template?.roll && !readOnly ? rolls : null, dev: devSkills.length > 0 && !readOnly ? dev : null }
+        ? { ev, values, labels, lang, t, L: (key: string) => labels[key] ?? key, name: (id: string) => nameOf(labels, id), set, readOnly, ownerName: owner.displayName, rolls: template?.roll && !readOnly ? rolls : null, rollKind: template?.roll, dev: devSkills.length > 0 && !readOnly ? dev : null }
         : null,
     [ev, values, labels, lang, t, set, rolls, template, dev, devSkills, readOnly, owner.displayName],
   );
@@ -411,6 +413,13 @@ function SheetTabs(props: {
   // Luck exists on the Call of Cthulhu sheet only; asking for a field that is not there is an error
   const hasLuck = template.sections.some((sec) => sec.fields.some((f) => f.id === 'luck'));
   const luckNow = hasLuck ? s.ev.value('luck') : null;
+  // Mroczny Graal: a roll that says the Wind of Corruption rises offers to raise it (the `wind` field, one level, never above its highest)
+  const windField = template.roll === 'graal' ? template.sections.flatMap((sec) => sec.fields).find((f) => f.id === 'wind') : undefined;
+  const windMax = windField && 'max' in windField && typeof windField.max === 'number' ? windField.max : 6;
+  const windNow = windField ? s.ev.value('wind') : null;
+  const windCtl = windField
+    ? { now: typeof windNow === 'number' ? windNow : null, max: windMax, raise: () => typeof windNow === 'number' && s.set('wind', Math.min(windMax, windNow + 1)) }
+    : undefined;
   const label = (id: string) => (id === SETTINGS_TAB ? s.t('sheet.settings') : id === NOTES_TAB ? s.t('sheet.notes') : (s.labels[`tab.${id}`] ?? s.L(`section.${id}`)));
 
   return (
@@ -456,6 +465,7 @@ function SheetTabs(props: {
             onMark={(id) => s.set(usedKey(id), true)}
             luck={typeof luckNow === 'number' ? luckNow : null}
             onSpendLuck={(cost) => typeof luckNow === 'number' && s.set('luck', Math.max(0, luckNow - cost))}
+            wind={windCtl}
             dev={s.dev}
             avatar={avatar}
           />
@@ -665,7 +675,10 @@ function NumberFld({ f }: { f: NumberField & { type: 'number' } }) {
     <div className={`fld num${f.thresholds ? ' chr' : ''}`} {...tip(f.id)}>
       <span className="lab-row">
         <span className="lab-text">{s.name(f.id)}</span>
-        {f.roll && s.rolls && <RollButton label={s.name(f.id)} target={s.ev.value(f.id)} rolls={s.rolls} test={f.test} />}
+        {f.roll && s.rolls && s.rollKind === 'graal' && (
+          <GraalButton label={f.group ? s.L(`group.${f.group}`) : s.name(f.id)} archetype={s.ev.value(f.id)} windSix={Number(s.ev.value('wind')) >= 6} rolls={s.rolls} />
+        )}
+        {f.roll && s.rolls && s.rollKind !== 'graal' && <RollButton label={s.name(f.id)} target={s.ev.value(f.id)} rolls={s.rolls} test={f.test} />}
       </span>
       <span className="num-line">
         <NumberInput
@@ -960,20 +973,23 @@ function LevelsFld({ f }: { f: LevelsField & { type: 'levels' } }) {
   const above = texts.map((t, i) => (i >= rating && t.trim() !== '' ? i + 1 : 0)).filter((n) => n > 0);
   return (
     <div className="levels" data-levels={f.id}>
-      <div className="levels-head">
-        <span className="dots-label">{s.t('sheet.sphereRating', { name: s.L(f.of) })}</span>
-        <DotRow value={rating} max={ofMax} label={s.L(f.of)} onPick={(k) => s.set(f.of, k === rating ? k - 1 : k)} />
-      </div>
-      {rating === 0 && <p className="muted small">{s.t('sheet.levelsNone')}</p>}
+      {/* a template can word these itself (<id>.rating, .level, .placeholder, .none, .hidden); an empty .rating leaves out the second row of dots */}
+      {s.labels[`${f.id}.rating`] !== '' && (
+        <div className="levels-head">
+          <span className="dots-label">{s.labels[`${f.id}.rating`] ?? s.t('sheet.sphereRating', { name: s.L(f.of) })}</span>
+          <DotRow value={rating} max={ofMax} label={s.L(f.of)} onPick={(k) => s.set(f.of, k === rating ? k - 1 : k)} />
+        </div>
+      )}
+      {rating === 0 && <p className="muted small">{s.labels[`${f.id}.none`] ?? s.t('sheet.levelsNone')}</p>}
       {Array.from({ length: rating }, (_, i) => i + 1).map((n) => (
         <label key={n} className="fld area level">
           <span className="level-title">
-            {s.t('sheet.levelN', { n })} <span className="level-dots">{'●'.repeat(n)}</span>
+            {(s.labels[`${f.id}.level`] ?? s.t('sheet.levelN', { n: '{n}' })).replace('{n}', String(n))} <span className="level-dots">{'●'.repeat(n)}</span>
           </span>
-          <textarea name={`${f.id}_${n}`} rows={3} maxLength={5000} placeholder={s.t('sheet.levelPlaceholder')} value={texts[n - 1] ?? ''} onChange={(e) => setText(n - 1, e.target.value)} />
+          <textarea name={`${f.id}_${n}`} rows={3} maxLength={5000} placeholder={s.labels[`${f.id}.placeholder`] ?? s.t('sheet.levelPlaceholder')} value={texts[n - 1] ?? ''} onChange={(e) => setText(n - 1, e.target.value)} />
         </label>
       ))}
-      {above.length > 0 && <small className="muted">{s.t('sheet.levelsHidden', { levels: above.join(', ') })}</small>}
+      {above.length > 0 && <small className="muted">{(s.labels[`${f.id}.hidden`] ?? s.t('sheet.levelsHidden', { levels: '{levels}' })).replace('{levels}', above.join(', '))}</small>}
     </div>
   );
 }

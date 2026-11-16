@@ -28,8 +28,10 @@ import { registerNotificationRoutes } from './routes/notifications';
 import { registerPollRoutes } from './routes/polls';
 import { registerSignupRoutes } from './routes/signups';
 import { registerStatsRoutes } from './routes/stats';
+import { registerTeamdiceRoutes } from './routes/teamdice';
 import { RollBook } from './rollbook';
 import { RateLimiter } from './security';
+import { Rooms } from './teamdice';
 import { LoadMonitor } from './sysload';
 
 /** An exported card with all its notes and its picture can be bigger than the 1 MB that every other request may be. */
@@ -68,6 +70,7 @@ export function createApp(deps: AppDeps): RunningApp {
     dicebot: deps.dicebot ?? null,
     load: deps.load ?? new LoadMonitor(),
     rolls: deps.rolls ?? new RollBook(),
+    rooms: new Rooms(),
     rng: deps.rng ?? createRng(),
     deliveryWaitMs: deps.deliveryWaitMs ?? 6000,
     oauth: new OAuthStates(),
@@ -91,6 +94,7 @@ export function createApp(deps: AppDeps): RunningApp {
   registerInvitationRoutes(router, app);
   registerCalendarRoutes(router, app);
   registerStatsRoutes(router, app);
+  registerTeamdiceRoutes(router, app);
   registerAdminRoutes(router, app);
 
   const server = createServer((req, res) => {
@@ -137,6 +141,7 @@ export function createApp(deps: AppDeps): RunningApp {
     close: () =>
       new Promise<void>((resolve) => {
         app.limiter.close();
+        app.rooms.close();
         server.close(() => resolve());
         server.closeAllConnections();
       }),

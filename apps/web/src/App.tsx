@@ -28,6 +28,7 @@ import { Friends } from './pages/Friends';
 import { Systems } from './pages/Systems';
 import { NotificationBell } from './social';
 import { Link, match, navigate, pathOf, useLocation } from './router';
+import { TeamDice } from './pages/TeamDice';
 import { PrintCard } from './sheet/print';
 import { Sheet } from './sheet/Sheet';
 import { safeBack } from './ui';
@@ -40,6 +41,8 @@ const PUBLIC_PAGES: Record<string, () => ReactNode> = {
   '/activate': () => <Activate />,
   '/forgot': () => <Forgot />,
   '/reset': () => <Reset />,
+  // open to everybody: no account is needed to roll with friends
+  '/teamdice': () => <TeamDice />,
 };
 
 export function App() {
@@ -56,7 +59,8 @@ function Shell() {
   const { t } = useI18n();
   const { ready, user, config } = useAuth();
   const location = useLocation();
-  const path = pathOf(location);
+  // "/teamdice/" (with the slash) is the same page as "/teamdice"
+  const path = pathOf(location).replace(/(.)\/+$/, '$1');
   const topRef = useCssHeight('--top-h');
 
   const poll = match('/p/:token', path);
@@ -142,8 +146,9 @@ function Shell() {
         <Link to="/" className="brand">
           Erpegownik
         </Link>
-        {user && (
-          <nav className="nav">
+        <nav className={user ? 'nav' : 'guest-nav'}>
+          {user && (
+            <>
             <Link to="/" className={path === '/' ? 'on' : ''}>
               {t('nav.home')}
             </Link>
@@ -167,12 +172,20 @@ function Shell() {
             <Link to="/cards" className={path === '/cards' || path === '/cards/new' || path.startsWith('/c/') ? 'on' : ''}>
               {t('nav.cards')}
             </Link>
-            <Link to="/stats" className={path === '/stats' ? 'on' : ''}>
-              {t('nav.stats')}
-            </Link>
-            <NotificationBell active={path === '/notifications'} />
-          </nav>
-        )}
+            </>
+          )}
+          <Link to="/teamdice" className={path === '/teamdice' ? 'on' : ''}>
+            {t('nav.teamdice')}
+          </Link>
+          {user && (
+            <>
+              <Link to="/stats" className={path === '/stats' ? 'on' : ''}>
+                {t('nav.stats')}
+              </Link>
+              <NotificationBell active={path === '/notifications'} />
+            </>
+          )}
+        </nav>
         <div className="spacer" />
         <div className="hdr-ctl">
           <ThemeButton />

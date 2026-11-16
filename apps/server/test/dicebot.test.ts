@@ -175,6 +175,29 @@ describe('with the bot', () => {
     assert.equal(bot.sent[0]!.embed.title, 'Rayan · Percepcja + Czujność');
   });
 
+  it('rolls a Mroczny Graal test on the server and posts it with the same words as the sheet', async () => {
+    const u = await app.user('graal@example.com');
+    await allow('graal@example.com', true);
+    const id = await newCard(u, 'graal-sheet', 'Ysolda');
+    await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });
+    bot.sent.length = 0;
+    const r = await u.post(`/api/characters/${id}/roll`, { request: { kind: 'graal', label: 'Rycerz', archetype: 3, graal: 2, windSix: true }, lang: 'pl' });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.result.kind, 'graal');
+    assert.equal(r.json.result.dice.length, 6); // the Test die, 3 of the Archetype, 2 Graal
+    assert.equal(r.json.result.dice.filter((d: any) => d.graal).length, 2);
+    assert.equal(r.json.result.windSix, true);
+    assert.equal(r.json.rollId, undefined, 'a Graal test cannot be pushed');
+    assert.equal(bot.sent.length, 1);
+    assert.equal(bot.sent[0]!.embed.title, 'Ysolda · Rycerz');
+    assert.ok(bot.sent[0]!.embed.description.startsWith(`**${r.json.result.value} – `), bot.sent[0]!.embed.description);
+    // nonsense is refused before anything is rolled
+    const bad = (request: unknown) => u.post(`/api/characters/${id}/roll`, { request });
+    assert.equal((await bad({ kind: 'graal', label: 'x', archetype: 11 })).json.error, 'invalid_roll');
+    assert.equal((await bad({ kind: 'graal', label: 'x', archetype: 1, graal: -1 })).json.error, 'invalid_roll');
+    assert.equal((await bad({ kind: 'graal', label: 'x', archetype: 1.5 })).json.error, 'invalid_roll');
+  });
+
   it('keeps the roll when the message does not get through, and says why', async () => {
     const u = await app.user('unlucky@example.com');
     await allow('unlucky@example.com', true);
