@@ -57,6 +57,10 @@ Gość nie ma konta: ma podpis i token edycji (nagłówek `X-Guest-Token`, zapam
 
 Kto czyta kartę, rozstrzyga `apps/server/src/access.ts` (`accessTo`): właściciel; administrator (tylko do odczytu); uczestnik kampanii, w której karta jest (MG czyta całą kartę tylko do odczytu, gracz tylko imię postaci, gracza i obrazek). Cała reszta to „nie znaleziono". Szczegóły: [characters.md](characters.md).
 
+## Webhooki Discorda (migracja 10)
+
+- `discord_webhooks`: `channel_id` (klucz główny), `webhook_id`, `token`, `created_at`. Webhook, który bot do rzutów zrobił na kanale, żeby rzut mógł iść imieniem i obrazkiem gracza. Jeden wiersz na kanał. **Token jest sekretem** (kto go ma, może pisać na tym kanale): czyta go tylko bot i nigdy nie ma go w odpowiedzi, logu ani eksporcie danych użytkownika. Nic innego nie wskazuje na tę tabelę, więc nie ma kaskady; wiersz, którego nikt już nie używa, jest nieszkodliwy i zostaje zastąpiony, gdy bot zrobi nowy webhook.
+
 ## Dokładane w kolejnych etapach (bez przebudowy)
 
 - Etap 4, dalej: eksport danych użytkownika.

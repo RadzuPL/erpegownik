@@ -4,7 +4,7 @@ import { createApp } from './app';
 import { ensureAdmin, hasActiveAdmin } from './bootstrap';
 import { loadCatalog } from './catalog';
 import { loadConfig, type Config } from './config';
-import { openDb } from './db';
+import { openDb, webhookStore } from './db';
 import { createDiceBot } from './dicebot';
 import { createDiscord } from './discord';
 import { createGoogle } from './google';
@@ -51,7 +51,7 @@ async function main() {
 
   const google = config.google ? createGoogle(config.google.clientId, config.google.clientSecret) : null;
   const discord = config.discord ? createDiscord(config.discord.clientId, config.discord.clientSecret) : null;
-  const dicebot = config.discordToken ? createDiceBot(config.discordToken) : null;
+  const dicebot = config.discordToken ? createDiceBot(config.discordToken, fetch, undefined, webhookStore(db)) : null;
   const load = new LoadMonitor();
   load.start();
   const running = createApp({ config, db, catalog, mailer, google, discord, dicebot, load });

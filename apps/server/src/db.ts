@@ -357,6 +357,16 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE campaign_members ADD COLUMN character_id TEXT REFERENCES characters(id) ON DELETE SET NULL;
   CREATE INDEX campaign_members_character ON campaign_members(character_id);
   `,
+  // Discord webhooks the dice bot made, one per channel, so that a roll can be posted under the name and picture of the
+  // person who made it. The token is a secret: it is read by the bot only and never reaches a log, a response or an export.
+  `
+  CREATE TABLE discord_webhooks (
+    channel_id TEXT PRIMARY KEY,
+    webhook_id TEXT NOT NULL,
+    token TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export function openDb(file: string): DB {
@@ -383,6 +393,26 @@ function migrate(db: DB): void {
 
 export const one = <T>(db: DB, sql: string, ...p: Param[]): T | undefined =>
   db.prepare(sql).get(...p) as unknown as T | undefined;
+
+/** Where the dice bot keeps the webhooks it made (`discord_webhooks`). */
+export function webhookStore(db: DB): {
+  get(channelId: string): { id: string; token: string } | undefined;
+  put(channelId: string, hook: { id: string; token: string }): void;
+  drop(channelId: string): void;
+} {
+  return {
+    get: (channelId) => {
+      const row = db.prepare('SELECT webhook_id, token FROM discord_webhooks WHERE channel_id = ?').get(channelId) as { webhook_id: string; token: string } | undefined;
+      return row ? { id: row.webhook_id, token: row.token } : undefined;
+    },
+    put: (channelId, hook) => {
+      db.prepare('INSERT OR REPLACE INTO discord_webhooks (channel_id, webhook_id, token, created_at) VALUES (?, ?, ?, ?)').run(channelId, hook.id, hook.token, nowIso());
+    },
+    drop: (channelId) => {
+      db.prepare('DELETE FROM discord_webhooks WHERE channel_id = ?').run(channelId);
+    },
+  };
+}
 
 export const all = <T>(db: DB, sql: string, ...p: Param[]): T[] => db.prepare(sql).all(...p) as unknown as T[];
 

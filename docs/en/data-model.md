@@ -57,6 +57,10 @@ A guest has no account: a signature and an edit token (sent as the `X-Guest-Toke
 
 Who reads a sheet is decided in `apps/server/src/access.ts` (`accessTo`): the owner; an administrator (read only); a member of a campaign the sheet is in (a GM reads the whole sheet read only, a player only the name, the player and the picture). Everything else is "not found". Details: [characters.md](characters.md).
 
+## Discord webhooks (migration 10)
+
+- `discord_webhooks`: `channel_id` (primary key), `webhook_id`, `token`, `created_at`. The webhook the dice bot made in a channel, so that a roll can be posted under the player's name and picture. One row per channel. **The token is a secret** (whoever has it can post in that channel): it is read by the bot only and is never in a response, a log or the export of the user's data. Nothing else points at the table, so it needs no cascade; a row nobody uses any more is harmless and is replaced when the bot makes a new webhook.
+
 ## Added in later stages (without a rebuild)
 
 - Stage 4, later: an export of the user's data.

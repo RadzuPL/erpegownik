@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { createDiceBot, DiceBotError, type DiceBotApi, type DiscordEmbed, type GuildAccess, type NamedId } from '../src/dicebot';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createDiceBot, DiceBotError, memoryWebhooks, type DiceBotApi, type DiscordAuthor, type DiscordEmbed, type GuildAccess, type NamedId } from '../src/dicebot';
+import { openDb, webhookStore } from '../src/db';
 import { linkDiscord, startApp, type Client, type TestApp } from './helpers';
 
 const GUILD = '111111111111111111';
@@ -12,7 +16,7 @@ const CHANNEL = '222222222222222222';
  * otherwise for a Discord id (null = not a member of that server).
  */
 class FakeDiscord implements DiceBotApi {
-  sent: Array<{ channelId: string; embed: DiscordEmbed }> = [];
+  sent: Array<{ channelId: string; embed: DiscordEmbed; as?: DiscordAuthor }> = [];
   fail: DiceBotError | null = null;
   people = new Map<string, GuildAccess | null>();
   async me(): Promise<NamedId> {
@@ -33,9 +37,9 @@ class FakeDiscord implements DiceBotApi {
     const a = await this.access(GUILD, userId);
     return a && a.channels.length > 0 ? [{ id: GUILD, name: 'Ekipa' }] : [];
   }
-  async send(channelId: string, embed: DiscordEmbed): Promise<void> {
+  async send(channelId: string, embed: DiscordEmbed, _file?: unknown, as?: DiscordAuthor): Promise<void> {
     if (this.fail) throw this.fail;
-    this.sent.push({ channelId, embed });
+    this.sent.push({ channelId, embed, as });
   }
 }
 
@@ -110,7 +114,7 @@ describe('with the bot', () => {
     const status = (await u.get('/api/discord')).json;
     assert.equal(status.allowed, true);
     assert.equal(status.bot, 'Erpegownik Dice');
-    assert.match(status.inviteUrl, /^https:\/\/discord\.com\/oauth2\/authorize\?client_id=999999999999999999&scope=bot&permissions=52224$/);
+    assert.match(status.inviteUrl, /^https:\/\/discord\.com\/oauth2\/authorize\?client_id=999999999999999999&scope=bot&permissions=536923136$/);
 
     assert.equal((await admin.get('/api/discord')).json.allowed, true);
     assert.equal((await admin.post(`/api/admin/users/x/discord`, { allowed: true })).status, 404);
@@ -296,6 +300,8 @@ describe('with the bot', () => {
     bot.sent.length = 0;
     await u.post(`/api/characters/${id}/roll`, { request: spotHidden, lang: 'pl' });
     assert.deepEqual(bot.sent[0]!.embed.author, { name: 'Gracz 0003', icon_url: 'https://cdn.discordapp.com/avatars/1/a.png?size=64' });
+    // the same person is handed to the bot as the one to post as (a webhook, where the bot may make one)
+    assert.deepEqual(bot.sent[0]!.as, { name: 'Gracz 0003', iconUrl: 'https://cdn.discordapp.com/avatars/1/a.png?size=64' });
     assert.equal(bot.sent[0]!.embed.title, 'Harvey Walters · Nasłuchiwanie');
     // the test message carries the same signature
     bot.sent.length = 0;
@@ -538,5 +544,167 @@ describe('the Discord client', () => {
     assert.equal(calls.length, before);
     await d.access(G, '800000000000000101', true);
     assert.ok(calls.length > before, 'a refresh asks Discord again');
+  });
+});
+
+describe('posting as the player, through a webhook', () => {
+  const BOT = '999999999999999999';
+  const CH = '222222222222222222';
+  const HOOK = { id: '900000000000000001', token: 'tok-' + 'a'.repeat(40) };
+  const reply = (status: number, body: unknown = {}) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  const embed: DiscordEmbed = { title: 'Harvey · Nasłuchiwanie', description: '**12/55 – Normalny sukces**', color: 1, footer: { text: 'Erpegownik' }, author: { name: 'Radzu z Ekipy' } };
+  const as: DiscordAuthor = { name: 'Radzu z Ekipy', iconUrl: 'https://cdn.discordapp.com/avatars/1/a.png?size=64' };
+
+  interface Call { method: string; path: string; headers: Record<string, string>; body: unknown }
+  /** A Discord that knows the routes the webhook code uses; `on` overrides an answer by "METHOD path". */
+  function pretend(on: Record<string, () => Response | Promise<Response>> = {}) {
+    const calls: Call[] = [];
+    const impl = (async (url: string, init: RequestInit) => {
+      const path = url.replace('https://discord.test/api', '');
+      const call = { method: init.method ?? 'GET', path, headers: init.headers as Record<string, string>, body: init.body instanceof FormData ? init.body : init.body ? JSON.parse(init.body as string) : undefined };
+      calls.push(call);
+      const key = `${call.method} ${path}`;
+      if (on[key]) return on[key]!();
+      if (key === 'GET /users/@me') return reply(200, { id: BOT, username: 'bot' });
+      if (key === `GET /channels/${CH}/webhooks`) return reply(200, []);
+      if (key === `POST /channels/${CH}/webhooks`) return reply(200, { id: HOOK.id, token: HOOK.token });
+      if (key === `POST /webhooks/${HOOK.id}/${HOOK.token}`) return reply(204);
+      if (key === `POST /channels/${CH}/messages`) return reply(200, {});
+      return reply(404, {});
+    }) as unknown as typeof fetch;
+    return { calls, impl };
+  }
+  const posted = (calls: Call[], path: string) => calls.filter((c) => c.method === 'POST' && c.path === path);
+
+  it('makes a webhook once, posts under the name and picture of the person, and keeps the webhook', async () => {
+    const store = memoryWebhooks();
+    const { calls, impl } = pretend();
+    const d = createDiceBot('bot-token-xyz', impl, 'https://discord.test/api', store);
+    await d.send(CH, embed, undefined, as);
+
+    const made = posted(calls, `/channels/${CH}/webhooks`)[0]!;
+    assert.equal(made.headers['Authorization'], 'Bot bot-token-xyz', 'the bot makes it');
+    assert.deepEqual(made.body, { name: 'Erpegownik' });
+    const post = posted(calls, `/webhooks/${HOOK.id}/${HOOK.token}`)[0]!;
+    assert.equal(post.headers['Authorization'], undefined, 'a webhook is addressed by its own token, the bot token is not sent');
+    const body = post.body as any;
+    assert.equal(body.username, 'Radzu z Ekipy');
+    assert.equal(body.avatar_url, as.iconUrl);
+    assert.equal(body.embeds[0].title, 'Harvey · Nasłuchiwanie');
+    assert.equal(body.embeds[0].author, undefined, 'the sender is the person, no second line naming him');
+    assert.deepEqual(body.allowed_mentions, { parse: [] });
+    assert.equal(posted(calls, `/channels/${CH}/messages`).length, 0, 'the bot said nothing itself');
+    assert.deepEqual(store.get(CH), HOOK);
+
+    // the next roll, and a restart with the same store, ask for nothing: they post
+    for (const bot of [d, createDiceBot('bot-token-xyz', impl, 'https://discord.test/api', store)]) {
+      const before = calls.length;
+      await bot.send(CH, embed, undefined, as);
+      assert.deepEqual(calls.slice(before).map((c) => `${c.method} ${c.path}`), [`POST /webhooks/${HOOK.id}/${HOOK.token}`]);
+    }
+  });
+
+  it('uses a webhook the bot made earlier instead of making another', async () => {
+    const { calls, impl } = pretend({
+      [`GET /channels/${CH}/webhooks`]: () =>
+        reply(200, [
+          { id: '900000000000000009', token: 'x'.repeat(30), application_id: '123456789012345678' },
+          { id: HOOK.id, token: HOOK.token, application_id: BOT },
+        ]),
+    });
+    const store = memoryWebhooks();
+    await createDiceBot('t', impl, 'https://discord.test/api', store).send(CH, embed, undefined, as);
+    assert.equal(posted(calls, `/channels/${CH}/webhooks`).length, 0);
+    assert.deepEqual(store.get(CH), HOOK);
+  });
+
+  it('falls back to its own message, with the name above the title, where it may not make webhooks, and does not keep asking', async () => {
+    const { calls, impl } = pretend({ [`GET /channels/${CH}/webhooks`]: () => reply(403, { code: 50013 }) });
+    const d = createDiceBot('t', impl, 'https://discord.test/api');
+    await d.send(CH, embed, undefined, as);
+    await d.send(CH, embed, undefined, as);
+    const msgs = posted(calls, `/channels/${CH}/messages`);
+    assert.equal(msgs.length, 2);
+    assert.deepEqual((msgs[0]!.body as any).embeds[0].author, { name: 'Radzu z Ekipy' });
+    assert.equal(calls.filter((c) => c.path === `/channels/${CH}/webhooks`).length, 1, 'asked once, then left alone for a while');
+  });
+
+  it('forgets a webhook somebody deleted and makes a new one', async () => {
+    const store = memoryWebhooks();
+    store.put(CH, { id: '900000000000000099', token: 'old-' + 'b'.repeat(40) });
+    const { calls, impl } = pretend({ [`POST /webhooks/900000000000000099/old-${'b'.repeat(40)}`]: () => reply(404, { code: 10015 }) });
+    await createDiceBot('t', impl, 'https://discord.test/api', store).send(CH, embed, undefined, as);
+    assert.equal(posted(calls, `/webhooks/${HOOK.id}/${HOOK.token}`).length, 1);
+    assert.deepEqual(store.get(CH), HOOK);
+    assert.equal(posted(calls, `/channels/${CH}/messages`).length, 0);
+  });
+
+  it('posts by itself under a name Discord refuses for a webhook, or one that is too long, or empty', async () => {
+    for (const name of ['Discord Fan', 'xClydex', 'x'.repeat(81), '   ']) {
+      const { calls, impl } = pretend();
+      await createDiceBot('t', impl, 'https://discord.test/api').send(CH, { ...embed, author: { name } }, undefined, { name });
+      assert.equal(calls.filter((c) => c.path.startsWith('/webhooks') || c.path.endsWith('/webhooks')).length, 0, name);
+      assert.equal(posted(calls, `/channels/${CH}/messages`).length, 1, name);
+    }
+  });
+
+  it('posts by itself when Discord does not accept the webhook message, but never twice when it did not answer', async () => {
+    const rejected = pretend({ [`POST /webhooks/${HOOK.id}/${HOOK.token}`]: () => reply(400, { message: 'Invalid Form Body' }) });
+    await createDiceBot('t', rejected.impl, 'https://discord.test/api').send(CH, embed, undefined, as);
+    assert.equal(posted(rejected.calls, `/channels/${CH}/messages`).length, 1);
+
+    // the answer never came: the message may have been posted, so nothing more is sent, and the token is nowhere in the error
+    const silent = pretend({
+      [`POST /webhooks/${HOOK.id}/${HOOK.token}`]: () => {
+        throw new Error(`connect ETIMEDOUT discord.test/api/webhooks/${HOOK.id}/${HOOK.token}`);
+      },
+    });
+    await assert.rejects(createDiceBot('t', silent.impl, 'https://discord.test/api').send(CH, embed, undefined, as), (e: unknown) => {
+      assert.ok(e instanceof DiceBotError && e.code === 'discord_unavailable');
+      assert.ok(!String(e.stack).includes(HOOK.token) && !e.message.includes(HOOK.token));
+      return true;
+    });
+    assert.equal(posted(silent.calls, `/channels/${CH}/messages`).length, 0);
+  });
+
+  it('waits out a rate limit on the webhook, and sends the picture along as a file', async () => {
+    let first = true;
+    const { calls, impl } = pretend({
+      [`POST /webhooks/${HOOK.id}/${HOOK.token}`]: () => {
+        if (first) {
+          first = false;
+          return reply(429, { retry_after: 0.05 });
+        }
+        return reply(204);
+      },
+    });
+    const file = { name: 'avatar.png', mime: 'image/png', data: new Uint8Array([1, 2, 3]) };
+    await createDiceBot('t', impl, 'https://discord.test/api').send(CH, { ...embed, thumbnail: { url: 'attachment://avatar.png' } }, file, as);
+    const tries = posted(calls, `/webhooks/${HOOK.id}/${HOOK.token}`);
+    assert.equal(tries.length, 2);
+    const form = tries[1]!.body as FormData;
+    assert.ok(form instanceof FormData);
+    const payload = JSON.parse(form.get('payload_json') as string);
+    assert.equal(payload.username, 'Radzu z Ekipy');
+    assert.equal(payload.embeds[0].thumbnail.url, 'attachment://avatar.png');
+    assert.equal((form.get('files[0]') as File).name, 'avatar.png');
+  });
+
+  it('keeps the webhooks in the database, one per channel', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chronomancer-hooks-'));
+    const db = openDb(join(dir, 'db.sqlite'));
+    try {
+      const store = webhookStore(db);
+      assert.equal(store.get(CH), undefined);
+      store.put(CH, HOOK);
+      assert.deepEqual(store.get(CH), HOOK);
+      store.put(CH, { id: '900000000000000002', token: 'n'.repeat(30) });
+      assert.equal(store.get(CH)!.id, '900000000000000002', 'a channel has one');
+      store.drop(CH);
+      assert.equal(store.get(CH), undefined);
+    } finally {
+      db.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

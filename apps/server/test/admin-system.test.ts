@@ -131,7 +131,7 @@ describe('the admin Settings page', () => {
     assert.deepEqual(r.json.bot, {
       status: 'ready',
       name: 'Erpegownik Dice',
-      inviteUrl: 'https://discord.com/oauth2/authorize?client_id=888888888888888888&scope=bot&permissions=52224',
+      inviteUrl: 'https://discord.com/oauth2/authorize?client_id=888888888888888888&scope=bot&permissions=536923136',
     });
     assert.equal(r.json.load.cpu, 12.5);
     assert.deepEqual(r.json.load.history.cpu, [1, 2]);

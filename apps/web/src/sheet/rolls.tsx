@@ -1216,6 +1216,7 @@ export function CardSettingsPanel({
             </button>
           </div>
         )}
+        {mode === 'discord' && ready && <p className="muted small">{t('settings.asPlayer')}</p>}
         {mode === 'discord' && ready && guilds && guilds.length === 0 && <p className="muted small">{t('settings.noServers')}</p>}
         {mode === 'discord' && ready && guild && channels && channels.length === 0 && <p className="muted small">{t('settings.noChannels')}</p>}
         {mode === 'discord' && usable && status?.inviteUrl && (

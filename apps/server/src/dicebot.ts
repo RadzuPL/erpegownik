@@ -18,8 +18,12 @@ const SEND_MAX_WAIT_MS = 30_000;
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** View Channel (1 << 10) + Send Messages (1 << 11) + Embed Links (1 << 14) + Attach Files (1 << 15, for the picture of a card). */
-export const BOT_PERMISSIONS = 52224;
+/**
+ * View Channel (1 << 10) + Send Messages (1 << 11) + Embed Links (1 << 14) + Attach Files (1 << 15, for the picture of a card)
+ * + Manage Webhooks (1 << 29, so that a roll can be posted under the name and picture of the player; without it the roll
+ * is posted by the bot itself with the player's name above the title).
+ */
+export const BOT_PERMISSIONS = (1 << 10) | (1 << 11) | (1 << 14) | (1 << 15) | (1 << 29);
 
 export type DiceBotErrorCode =
   | 'discord_unauthorized' // the token is wrong or was reset
@@ -34,6 +38,8 @@ export class DiceBotError extends Error {
     readonly retryAfterSec?: number,
     /** The same, in milliseconds and not rounded up: what Discord actually asked for. */
     readonly retryAfterMs?: number,
+    /** The HTTP status behind `discord_unavailable`, when Discord answered at all (a 400 says "that message is not acceptable"). */
+    readonly status?: number,
   ) {
     super(code);
   }
@@ -89,22 +95,47 @@ export interface DiceBotApi {
   guildsFor(userId: string, refresh?: boolean): Promise<NamedId[]>;
   /** What the user may do in one server; `null` when he is not a member of it. Answers are kept for half a minute. */
   access(guildId: string, userId: string, refresh?: boolean): Promise<GuildAccess | null>;
-  send(channelId: string, embed: DiscordEmbed, file?: DiscordFile): Promise<void>;
+  /**
+   * Posts a message. With `as` the bot tries to post it under that person's name and picture (through a webhook it makes in
+   * the channel, which needs *Manage Webhooks*); where that is not possible it posts the message itself, and `embed.author`
+   * says who rolled.
+   */
+  send(channelId: string, embed: DiscordEmbed, file?: DiscordFile, as?: DiscordAuthor): Promise<void>;
+}
+
+/** Where the webhooks the bot made are kept between restarts. The token is a secret. */
+export interface WebhookStore {
+  get(channelId: string): { id: string; token: string } | undefined;
+  put(channelId: string, hook: { id: string; token: string }): void;
+  drop(channelId: string): void;
+}
+
+export function memoryWebhooks(): WebhookStore {
+  const hooks = new Map<string, { id: string; token: string }>();
+  return { get: (c) => hooks.get(c), put: (c, h) => void hooks.set(c, h), drop: (c) => void hooks.delete(c) };
 }
 
 type Fetch = typeof fetch;
 
-export function createDiceBot(token: string, fetchImpl: Fetch = fetch, base: string = API): DiceBotApi {
+/** Discord refuses a webhook name that contains one of these. */
+const REFUSED_NAMES = /clyde|discord/i;
+const HOOK_NAME = 'Erpegownik';
+const HOOK_TOKEN = /^[\w-]{20,200}$/;
+/** A channel where the bot may not make webhooks is not asked again for this long. */
+const NO_HOOK_MS = 10 * 60_000;
+
+export function createDiceBot(token: string, fetchImpl: Fetch = fetch, base: string = API, hooks: WebhookStore = memoryWebhooks()): DiceBotApi {
   const cache = new Map<string, { at: number; value: unknown }>();
 
   /** One request. Throws a DiceBotError; `onHeaders` sees the headers of any answer that has them. */
-  async function request(method: string, path: string, body?: unknown, onHeaders?: (h: Headers) => void): Promise<unknown> {
+  async function request(method: string, path: string, body?: unknown, onHeaders?: (h: Headers) => void, asBot = true): Promise<unknown> {
     let res: Response;
     try {
       res = await fetchImpl(`${base}${path}`, {
         method,
         headers: {
-          Authorization: `Bot ${token}`,
+          // A webhook is addressed by its own token, which sits in the path: the bot's token has no business there
+          ...(asBot ? { Authorization: `Bot ${token}` } : {}),
           // A form carries its own type (with the boundary): fetch sets it
           ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
           'User-Agent': 'DiscordBot (https://github.com/RadzuPL/chronomancer, 1)',
@@ -125,7 +156,7 @@ export function createDiceBot(token: string, fetchImpl: Fetch = fetch, base: str
       const seconds = typeof data.retry_after === 'number' && data.retry_after >= 0 ? data.retry_after : 1;
       throw new DiceBotError('discord_rate_limited', Math.ceil(seconds), Math.ceil(seconds * 1000));
     }
-    throw new DiceBotError('discord_unavailable');
+    throw new DiceBotError('discord_unavailable', undefined, undefined, res.status);
   }
 
   /** Reads ask again once when Discord says "a moment" (a short moment); sending has its own, longer patience. */
@@ -247,6 +278,97 @@ export function createDiceBot(token: string, fetchImpl: Fetch = fetch, base: str
       refresh,
     );
 
+  /** The webhook of a channel: the one we know, one the bot made earlier, or a new one. `null` when the bot may not make one. */
+  const noHook = new Map<string, number>();
+  async function hookFor(channelId: string, fresh = false): Promise<{ id: string; token: string } | null> {
+    if (!fresh) {
+      const known = hooks.get(channelId);
+      if (known) return known;
+    }
+    if ((noHook.get(channelId) ?? 0) > Date.now()) return null;
+    const ch = encodeURIComponent(channelId);
+    try {
+      const botId = (await api.me()).id;
+      type Hook = { id?: unknown; token?: unknown; application_id?: unknown };
+      const mine = ((await call('GET', `/channels/${ch}/webhooks`)) as Hook[]).find((w) => w.application_id === botId && typeof w.token === 'string');
+      const hook = mine ?? ((await call('POST', `/channels/${ch}/webhooks`, { name: HOOK_NAME })) as Hook);
+      if (typeof hook.id !== 'string' || !/^\d{15,22}$/.test(hook.id) || typeof hook.token !== 'string' || !HOOK_TOKEN.test(hook.token)) throw new DiceBotError('discord_unavailable');
+      const found = { id: hook.id, token: hook.token };
+      hooks.put(channelId, found);
+      return found;
+    } catch (e) {
+      // No permission to make one here, or Discord is not answering: the roll goes out by the bot's own message, and the
+      // question is not asked again for a while
+      noHook.set(channelId, Date.now() + (e instanceof DiceBotError && e.code === 'discord_forbidden' ? NO_HOOK_MS : 60_000));
+      return null;
+    }
+  }
+
+  /**
+   * Posts as the person, through the channel's webhook. Returns false when that is not possible (no webhook, a name Discord
+   * refuses, a message it does not accept) so that the caller posts the message itself. A network failure is not "not possible":
+   * the message may have gone out, so it is thrown rather than sent twice.
+   */
+  async function viaWebhook(
+    channelId: string,
+    embed: DiscordEmbed,
+    file: DiscordFile | undefined,
+    as: DiscordAuthor,
+    l: { notBefore: number },
+  ): Promise<boolean> {
+    const username = as.name.trim();
+    if (!username || username.length > 80 || REFUSED_NAMES.test(username)) return false;
+    let hook = await hookFor(channelId);
+    let remade = false;
+    let patience = 1000;
+    for (let attempt = 0; attempt < SEND_ATTEMPTS && hook; attempt++) {
+      const wait = l.notBefore - Date.now();
+      if (wait > 0) await sleep(Math.min(wait, SEND_MAX_WAIT_MS));
+      const message = {
+        username,
+        ...(as.iconUrl ? { avatar_url: as.iconUrl } : {}),
+        // The sender is the person now: the line that named him inside the message is not needed
+        embeds: [{ ...embed, author: undefined }],
+        allowed_mentions: { parse: [] },
+      };
+      let body: unknown = message;
+      if (file) {
+        const form = new FormData();
+        form.append('payload_json', JSON.stringify({ ...message, attachments: [{ id: 0, filename: file.name }] }));
+        form.append('files[0]', new Blob([file.data as unknown as ArrayBuffer], { type: file.mime }), file.name);
+        body = form;
+      }
+      try {
+        await request('POST', `/webhooks/${encodeURIComponent(hook.id)}/${encodeURIComponent(hook.token)}`, body, (h) => {
+          if (h.get('x-ratelimit-remaining') === '0') {
+            const after = Number(h.get('x-ratelimit-reset-after'));
+            if (Number.isFinite(after) && after > 0) l.notBefore = Math.max(l.notBefore, Date.now() + Math.ceil(after * 1000) + 20);
+          }
+        }, false);
+        return true;
+      } catch (e) {
+        if (!(e instanceof DiceBotError)) throw e;
+        if (e.code === 'discord_rate_limited') {
+          patience = e.retryAfterMs ?? 1000;
+          l.notBefore = Math.max(l.notBefore, Date.now() + patience + 50);
+          continue;
+        }
+        // Somebody deleted the webhook (or its token no longer fits): forget it and make one more, once
+        if (e.code === 'discord_not_found' || e.code === 'discord_unauthorized') {
+          hooks.drop(channelId);
+          if (remade) return false;
+          remade = true;
+          hook = await hookFor(channelId, true);
+          continue;
+        }
+        // Discord did not accept this message as a webhook post (a 400): the bot posts it itself
+        if (e.code === 'discord_forbidden' || (e.code === 'discord_unavailable' && e.status === 400)) return false;
+        throw e;
+      }
+    }
+    return false;
+  }
+
   const api: DiceBotApi = {
     me: () =>
       cached(
@@ -309,7 +431,7 @@ export function createDiceBot(token: string, fetchImpl: Fetch = fetch, base: str
         refresh,
       ),
 
-    send(channelId, embed, file) {
+    send(channelId, embed, file, as) {
       const l = lane(channelId);
       const message = {
         embeds: [embed],
@@ -325,6 +447,7 @@ export function createDiceBot(token: string, fetchImpl: Fetch = fetch, base: str
         return f;
       };
       const job = async (): Promise<void> => {
+        if (as && (await viaWebhook(channelId, embed, file, as, l))) return;
         let patience = 1000;
         // A bot that was invited before pictures existed may not attach files: then the message goes out without the picture
         let withFile = file !== undefined;

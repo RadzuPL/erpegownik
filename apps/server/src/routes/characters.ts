@@ -203,7 +203,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
     if (!access?.channels.some((ch) => ch.id === target.channelId)) return { posted: false, error: 'discord_no_access' };
     const pic = one<{ mime: AvatarMime; data: Uint8Array }>(app.db, 'SELECT mime, data FROM character_avatars WHERE character_id = ?', card.id);
     const file = pic ? { name: avatarFileName(pic.mime), mime: pic.mime, data: pic.data } : undefined;
-    const sending = app.dicebot.send(target.channelId, rollEmbed(result, lang, card.name, file?.name, access.author), file);
+    const sending = app.dicebot.send(target.channelId, rollEmbed(result, lang, card.name, file?.name, access.author), file, access.author);
     let timer: NodeJS.Timeout | undefined;
     const waited = new Promise<'queued'>((resolve) => {
       timer = setTimeout(() => resolve('queued'), app.deliveryWaitMs);
@@ -441,7 +441,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
     const access = await viaDiceBot(() => discord.access(target.guildId!, discordId));
     if (!access?.channels.some((ch) => ch.id === target.channelId)) throw new HttpError(403, 'discord_no_access');
     const lang = ctx.object()['lang'] === 'en' ? 'en' : user.locale;
-    await viaDiceBot(() => discord.send(target.channelId!, testEmbed(lang, c.name, access.author)));
+    await viaDiceBot(() => discord.send(target.channelId!, testEmbed(lang, c.name, access.author), undefined, access.author));
     ctx.json(200, { ok: true });
   });
 
