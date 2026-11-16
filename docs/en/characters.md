@@ -41,6 +41,16 @@ On **My sheets**, **Send a copy** on a sheet, then the **e-mail address of the r
 - An unknown address answers "there is no active account with that address": whoever is logged in can find out whether an address has an account here. That is the price of saying plainly why nothing was sent.
 - A recipient who already has 200 sheets does not get another.
 
+## Two windows on one sheet
+
+Everything a sheet keeps carries a counter, so a window that has been open for a while cannot silently overwrite what another window or device saved. The server refuses a change that names an older number (409) and writes nothing; without a number the last change wins, as before.
+
+- **The values** (`characters.rev`, 409 `card_changed`): autosave stops and the sheet offers **Load the saved one** or **Keep mine**.
+- **A note** (`character_notes.rev`, 409 `note_changed`): the same two buttons under that note, which stops saving until you choose. A note deleted in another window shows **Deleted** and keeps its text on the screen, to be copied, and nothing is retried.
+- **The settings** (`characters.settings_rev`, 409 `settings_changed`) and **the picture** (`characters.avatar_rev`, 409 `avatar_changed`): these are single actions, not typing, so there are no buttons: the sheet loads the saved state, says it was changed in another window, and you do it again if you still want to. The picture has its counter on the sheet, not on its own row, so that removing a picture and setting a new one does not bring an old number back.
+
+The counters are whole numbers that only grow (a timestamp could be the same for two saves in one millisecond). The notes, the settings and the picture are changed by the owner only, like everything else on a sheet.
+
 ## Where it is in the code
 
 `apps/server/src/access.ts` (`accessTo`, `mayReadCard`, `shareCampaign`) decides who may read a sheet, in one place; everything that writes goes through the owner check in `apps/server/src/routes/characters.ts`. The cards of a campaign are `apps/server/src/routes/campaign-cards.ts`, the column `campaign_members.character_id` (migration 9) holds the choice. See also [data-model](data-model.md).

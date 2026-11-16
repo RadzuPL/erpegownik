@@ -55,7 +55,7 @@ export function InviteFriends(props: { kind: 'campaign' | 'session'; id: string 
       {list.error && <p className="msg error" role="alert">{list.error}</p>}
       {d && d.candidates.length > 0 && (
         <form
-          className="btn-row inline"
+          className="add-row"
           onSubmit={(e) => {
             e.preventDefault();
             void send();

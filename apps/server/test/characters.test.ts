@@ -134,6 +134,36 @@ describe('characters', () => {
     assert.equal(b2.json.rev, 3);
   });
 
+  it('refuses a change of the settings from an out-of-date window instead of bringing back the old ones', async () => {
+    const u = await app.user('chars-settings-rev@example.com');
+    const id = (await u.post('/api/characters', { templateId: 'coc7-modern' })).json.character.id as string;
+    const fresh = (await u.get(`/api/characters/${id}`)).json.character;
+    assert.equal(fresh.settingsRev, 0);
+    const body = (spendLuck: boolean, rev?: number) => ({ settings: { roll: { mode: 'local' }, rules: { spendLuck, maxDice: 1 } }, ...(rev === undefined ? {} : { rev }) });
+
+    // window A changes a rule with the number it loaded; the answer carries the next one
+    const a = await u.put(`/api/characters/${id}/settings`, body(true, fresh.settingsRev));
+    assert.equal(a.status, 200);
+    assert.equal(a.json.rev, 1);
+    assert.equal(a.json.settings.rules.spendLuck, true);
+
+    // window B still holds the old number: refused, nothing written
+    const b = await u.put(`/api/characters/${id}/settings`, body(false, fresh.settingsRev));
+    assert.equal(b.status, 409);
+    assert.equal(b.json.error, 'settings_changed');
+    const after = (await u.get(`/api/characters/${id}`)).json.character;
+    assert.equal(after.settings.rules.spendLuck, true);
+    assert.equal(after.settingsRev, 1);
+
+    // B reloads and may change them; no number at all: the last one wins; a number that is not one is refused
+    assert.equal((await u.put(`/api/characters/${id}/settings`, body(false, after.settingsRev))).json.rev, 2);
+    assert.equal((await u.put(`/api/characters/${id}/settings`, body(true))).json.rev, 3);
+    assert.equal((await u.put(`/api/characters/${id}/settings`, body(true, -1))).json.error, 'invalid_revision');
+    // saving the values does not move the counter of the settings, nor the other way round
+    assert.equal((await u.put(`/api/characters/${id}`, { values: { name: 'X' } })).json.rev, 1);
+    assert.equal((await u.get(`/api/characters/${id}`)).json.character.settingsRev, 3);
+  });
+
   it('saves without a number unconditionally, and refuses a number that is not one', async () => {
     const u = await app.user('chars-rev2@example.com');
     const id = (await u.post('/api/characters', { templateId: 'coc7-modern' })).json.character.id as string;

@@ -50,6 +50,42 @@ describe('notes of a card', () => {
     assert.equal((await owner.del(`/api/characters/${card}/notes/${id}`)).status, 404);
   });
 
+  it('refuses a change from an out-of-date window instead of overwriting the newer text', async () => {
+    const made = (await owner.post(`/api/characters/${card}/notes`, { title: 'wspólna', body: 'start' })).json.note;
+    assert.equal(made.rev, 0);
+    const url = `/api/characters/${card}/notes/${made.id}`;
+
+    // window A saves with the number it loaded; the answer carries the next one
+    const a1 = await owner.put(url, { body: 'z okna A', rev: made.rev });
+    assert.equal(a1.status, 200);
+    assert.equal(a1.json.rev, 1);
+    const a2 = await owner.put(url, { body: 'z okna A, dalej', rev: a1.json.rev });
+    assert.equal(a2.json.rev, 2);
+
+    // window B still holds the number it loaded: refused, nothing written
+    const b = await owner.put(url, { title: 'z okna B', body: 'z okna B', rev: made.rev });
+    assert.equal(b.status, 409);
+    assert.equal(b.json.error, 'note_changed');
+    const after = (await owner.get(url)).json.note;
+    assert.deepEqual([after.title, after.body, after.rev], ['wspólna', 'z okna A, dalej', 2]);
+
+    // B loads the note, gets the current number and may save
+    assert.equal((await owner.put(url, { body: 'z okna B', rev: after.rev })).json.rev, 3);
+
+    // no number: the last one wins, as before; a number that is not one is refused
+    assert.equal((await owner.put(url, { body: 'bez numeru' })).json.rev, 4);
+    assert.equal((await owner.put(url, { body: 'x', rev: 'cztery' })).json.error, 'invalid_revision');
+    assert.equal((await owner.put(url, { body: 'x', rev: -1 })).json.error, 'invalid_revision');
+    assert.equal((await owner.get(url)).json.note.body, 'bez numeru');
+  });
+
+  it('reads one note, for the owner only', async () => {
+    const id = (await owner.post(`/api/characters/${card}/notes`, { title: 'jedna', body: 'tekst' })).json.note.id;
+    assert.equal((await owner.get(`/api/characters/${card}/notes/${id}`)).json.note.body, 'tekst');
+    for (const who of [gm, other, admin]) assert.equal((await who.get(`/api/characters/${card}/notes/${id}`)).status, 404);
+    assert.equal((await owner.get(`/api/characters/${card}/notes/nie-ma-takiej`)).status, 404);
+  });
+
   it('checks what comes in', async () => {
     assert.equal((await owner.post(`/api/characters/${card}/notes`, { title: 'x'.repeat(101) })).json.error, 'invalid_note');
     assert.equal((await owner.post(`/api/characters/${card}/notes`, { body: 'x'.repeat(50_001) })).json.error, 'invalid_note');

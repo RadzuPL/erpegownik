@@ -137,7 +137,7 @@ export function Friends() {
         <h2 id="h-find">{t('friends.find')}</h2>
         <p className="muted small">{t('friends.findHint')}</p>
         <form
-          className="btn-row inline"
+          className="add-row"
           onSubmit={(e) => {
             e.preventDefault();
             void search();

@@ -138,11 +138,13 @@ With SMTP (**advanced** fields of the template, or `-e` variables):
 | `SMTP_USER`, `SMTP_PASS` | credentials of the mailbox |
 | `SMTP_FROM` | `Erpegownik <no-reply@example.com>` |
 
-Test it by registering a second account: the activation mail (valid 24 hours) must arrive. If it does not, the reason is in the container log (`[mail] sending failed: ...`). The mail code was checked against a real server (Gmail, see below) in the former Charmancer, which had the same code; in Erpegownik itself it has not been run against a real SMTP server yet.
+Test it by registering a second account: the activation mail (valid 24 hours) must arrive. If it does not, the reason is in the container log (`[mail] sending failed: ...`). The mail code was checked against a real server (Gmail, see below) in the former Charmancer, which had the same code, and the maintainer received the password-reset mail from Erpegownik through his own SMTP on 2026-11-16.
+
+The messages (account activation and password reset) are **plain text only**, with no HTML part: the name on top, a thin rule, a heading, the link on a line of its own after an arrow, a rule and a signature. Only characters that look the same in a proportional font are used, so nothing depends on how a mail program shows text.
 
 ### Sending through a Gmail account
 
-Checked on 2026-11-03 in the former Charmancer, whose mail code Erpegownik inherited, against a real Gmail account: the password-recovery mail arrived. Not yet repeated with Erpegownik itself.
+Checked on 2026-11-03 in the former Charmancer, whose mail code Erpegownik inherited, against a real Gmail account: the password-recovery mail arrived. Repeated with Erpegownik itself on 2026-11-16: the password-reset mail arrived.
 
 Google does not accept the normal password of an account for SMTP. You need an **app password**: a 16-character password that Google makes for one application, which can be taken away at any time without touching the real password. Google's own description: https://support.google.com/accounts/answer/185833
 

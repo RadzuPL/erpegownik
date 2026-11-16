@@ -30,6 +30,7 @@ with sync_playwright() as pw:
     assert page.url.endswith('/c/'+made), page.url
     page.click('#tab-settings'); page.check('input[name=roll-mode] >> nth=1')
     page.wait_for_selector('select[name=discord-guild]')
+    page.wait_for_selector('select[name=discord-guild] option:has-text("Ekipa Radzu")', state='attached')    # the list arrives after the select does
     # only the server this person is in (the bot is on two), then only the channels he may write in (the server has three)
     guilds=page.locator('select[name=discord-guild] option').all_inner_texts(); print('servers:', guilds)
     assert guilds==['Wybierz…', 'Ekipa Radzu'] or ('Obcy serwer' not in ' '.join(guilds) and 'Ekipa Radzu' in guilds), guilds

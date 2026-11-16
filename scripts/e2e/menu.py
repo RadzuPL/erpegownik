@@ -25,11 +25,13 @@ with sync_playwright() as pw:
 
     # Sessions: three links; the group is lit while the page belongs to it
     page.click('button.nav-btn:has-text("Sesje")')
-    items=page.locator('.navmenu .menu a[role=menuitem]'); expect(items).to_have_text(['Moje sesje','Moje kampanie','Zapisy'])
+    items=page.locator('.navmenu .menu a[role=menuitem]'); expect(items).to_have_text(['Moje sesje','Moje kampanie','Moje karty','Zapisy'])
     page.screenshot(path=SHOTS+'/50-menu-sessions.png')
     page.keyboard.press('Escape'); expect(page.locator('.navmenu .menu')).to_have_count(0)
     page.click('button.nav-btn:has-text("Sesje")'); page.click('.navmenu .menu a:has-text("Zapisy")')
     page.wait_for_url('**/open'); expect(page.locator('.navmenu .menu')).to_have_count(0)
+    assert 'on' in page.get_attribute('button.nav-btn:has-text("Sesje")','class').split()
+    page.click('button.nav-btn:has-text("Sesje")'); page.click('.navmenu .menu a:has-text("Moje karty")'); page.wait_for_url('**/cards')
     assert 'on' in page.get_attribute('button.nav-btn:has-text("Sesje")','class').split()
     page.click('button.nav-btn:has-text("Sesje")'); page.click('.navmenu .menu a:has-text("Moje kampanie")'); page.wait_for_url('**/campaigns')
     page.click('button.nav-btn:has-text("Sesje")'); page.click('.navmenu .menu a:has-text("Moje sesje")'); page.wait_for_url('**/sessions')
@@ -51,6 +53,10 @@ with sync_playwright() as pw:
     tabs=page.locator('nav.subnav a'); expect(tabs).to_have_text(['Konto','Znajomi','Moje systemy'])
     page.screenshot(path=SHOTS+'/52-account-settings.png')
     page.click('nav.subnav a:has-text("Moje systemy")'); page.wait_for_url('**/systems'); expect(page.locator('nav.subnav')).to_contain_text('Ustawienia konta')
+    page.fill('input[name=new-system]','Przykładowy system'); page.screenshot(path=SHOTS+'/56-systems-add-row.png')
+    # the add row is a block of its own: room between it and the list that follows
+    gap=page.evaluate("()=>{const f=document.querySelector('form.add-row').getBoundingClientRect(),l=document.querySelector('ul.session-list');return l?l.getBoundingClientRect().top-f.bottom:99}")
+    assert gap>=8, gap
     page.click('.usermenu button.hdr-user'); page.click('.usermenu .menu a:has-text("Ustawienia administratora")'); page.wait_for_url('**/admin/users')
     expect(page.locator('nav.subnav a')).to_have_text(['Użytkownicy','Wszystkie karty','Ustawienia'])
     page.screenshot(path=SHOTS+'/53-admin-settings.png')

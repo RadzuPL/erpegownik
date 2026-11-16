@@ -742,6 +742,24 @@ td.num {
 .page-head.tight {
   margin-bottom: 0.6rem;
 }
+/* A field with its button on one row (add a system, search for a friend, pick a friend to invite). It is a block of its own
+   with room above and below: as an inline row it touched whatever came next. The field takes what the button leaves; on a
+   phone the button goes under it. */
+.add-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.8rem 0 1rem;
+}
+.add-row input,
+.add-row select {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.add-row .btn {
+  flex: none;
+}
 .page-head h2 {
   margin: 0;
 }
@@ -1625,7 +1643,8 @@ textarea {
   color: var(--danger);
 }
 
-.save.conflict {
+.save.conflict,
+.save.gone {
   color: var(--danger);
 }
 
@@ -3261,7 +3280,7 @@ td.has-roll input { width: calc(100% - 2rem); }
 
 .avatar-remove:hover { color: var(--danger); border-color: var(--danger); }
 
-.avatar-error { position: absolute; top: 3.2rem; left: 0; z-index: 5; width: 18rem; margin: 0; }
+.avatar-error { position: absolute; top: 3.2rem; left: 0; z-index: 5; width: min(24rem, 85vw); margin: 0; }
 
 .roll.has-avatar { position: relative; padding-left: 2.9rem; min-height: 2.6rem; }
 

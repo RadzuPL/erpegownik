@@ -41,6 +41,16 @@ W **Moich kartach** przycisk **Wyślij kopię** przy karcie, potem **adres e-mai
 - Nieznany adres daje odpowiedź „nie ma aktywnego konta z takim adresem”: każdy zalogowany może więc sprawdzić, czy adres ma tu konto. To cena za to, że wiadomo, dlaczego nic nie poszło.
 - Odbiorca, który ma już 200 kart, nie dostanie kolejnej.
 
+## Dwa okna na jednej karcie
+
+Wszystko, co karta trzyma, ma licznik, więc okno otwarte od dawna nie nadpisze po cichu tego, co zapisało inne okno albo urządzenie. Serwer odmawia zmiany, która podaje starszy numer (409), i niczego nie zapisuje; bez numeru wygrywa ostatnia zmiana, jak dawniej.
+
+- **Wartości** (`characters.rev`, 409 `card_changed`): autozapis staje, a karta proponuje **Wczytaj zapisaną** albo **Zachowaj moją**.
+- **Notatka** (`character_notes.rev`, 409 `note_changed`): te same dwa przyciski pod tą notatką; do wyboru notatka przestaje się zapisywać. Notatka usunięta w innym oknie dostaje oznaczenie **Usunięta** i zostawia swój tekst na ekranie, żeby dało się go skopiować; nic nie jest ponawiane.
+- **Ustawienia** (`characters.settings_rev`, 409 `settings_changed`) i **obrazek** (`characters.avatar_rev`, 409 `avatar_changed`): to pojedyncze działania, nie pisanie, więc bez przycisków: karta wczytuje zapisany stan, mówi, że zmieniono go w innym oknie, a Ty robisz to jeszcze raz, jeśli nadal chcesz. Licznik obrazka leży na karcie, nie w jego własnym wierszu, żeby usunięcie obrazka i ustawienie nowego nie przywróciło starego numeru.
+
+Liczniki to liczby całkowite, które tylko rosną (znacznik czasu mógłby być taki sam dla dwóch zapisów w tej samej milisekundzie). Notatki, ustawienia i obrazek zmienia tylko właściciel, jak wszystko na karcie.
+
 ## Gdzie to jest w kodzie
 
 `apps/server/src/access.ts` (`accessTo`, `mayReadCard`, `shareCampaign`) w jednym miejscu rozstrzyga, kto może czytać kartę; wszystko, co zapisuje, przechodzi przez sprawdzenie właściciela w `apps/server/src/routes/characters.ts`. Karty kampanii obsługuje `apps/server/src/routes/campaign-cards.ts`, wybór trzyma kolumna `campaign_members.character_id` (migracja 9). Zobacz też [model danych](data-model.md).

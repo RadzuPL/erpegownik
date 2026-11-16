@@ -20,8 +20,9 @@ with sync_playwright() as pw:
     login(gm, EMAIL, PW)
 
     # the menu has the cards, the list starts empty, a card is made through the page
-    expect(gm.locator('.nav >> text=Moje karty')).to_have_count(1)
-    gm.click('.nav >> text=Moje karty'); gm.wait_for_url('**/cards')
+    expect(gm.locator('.nav > a:has-text("Moje karty")')).to_have_count(0)        # not at the top level: it is in the Sessions group
+    gm.click('button.nav-btn:has-text("Sesje")'); gm.click('.navmenu .menu a:has-text("Moje karty")'); gm.wait_for_url('**/cards')
+    assert 'on' in gm.get_attribute('button.nav-btn:has-text("Sesje")','class').split()
     gm.wait_for_selector('a[href="/cards/new"]'); gm.screenshot(path=SHOTS+'/cards-empty.png')
     gm.click('a[href="/cards/new"]'); gm.wait_for_selector('select[name=system]')
     options=gm.locator('select[name=system] option').all_inner_texts(); print('systems:', options); assert len(options)>=2

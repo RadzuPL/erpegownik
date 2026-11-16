@@ -27,6 +27,16 @@ import { accessIn, diceBotFor, linkedDiscordId, viaDiceBot } from './dicebot';
 
 const MAX_CHARACTERS_PER_USER = 200;
 
+/**
+ * The number of a revision the sender last saw (`rev` in a body or in the query), or undefined for a change that does not
+ * ask: the last one wins, as before. Anything else than a whole number from 0 up is refused.
+ */
+const revOf = (raw: unknown): number | undefined => {
+  if (raw === undefined) return undefined;
+  if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0) throw new HttpError(400, 'invalid_revision');
+  return raw;
+};
+
 const storedSettings = (c: Pick<CharacterRow, 'settings'>): CardSettings => {
   try {
     return parseSettings(JSON.parse(c.settings) as unknown);
@@ -107,6 +117,9 @@ export function registerCharacterRoutes(r: Router, app: App) {
         ...summary(c),
         values: JSON.parse(c.data) as unknown,
         rev: c.rev,
+        // the same for what is kept apart from the values: the settings and the picture (see PUT .../settings and .../avatar)
+        settingsRev: c.settings_rev,
+        avatarRev: c.avatar_rev,
         // where the rolls of a card go is its owner's business
         settings: access === 'owner' ? storedSettings(c) : parseSettings(undefined),
         access,
@@ -126,10 +139,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
     const loaded = app.catalog.templates.get(c.template_id);
     if (!loaded) throw new HttpError(409, 'template_missing');
     const body = ctx.object();
-    const base = body['rev'];
-    if (base !== undefined && (typeof base !== 'number' || !Number.isSafeInteger(base) || base < 0)) {
-      throw new HttpError(400, 'invalid_revision');
-    }
+    const base = revOf(body['rev']);
     const { values, errors } = sanitizeValues(loaded.template, body['values']);
     if (errors.length) throw new HttpError(400, 'invalid_values', { details: errors });
     const name = characterName(values);
@@ -151,10 +161,16 @@ export function registerCharacterRoutes(r: Router, app: App) {
     ctx.json(200, { name, updatedAt, rev });
   });
 
-  /** Settings of the card: where its rolls go (and, later, house rules). Separate from the values, which autosave. */
+  /**
+   * Settings of the card: where its rolls go and its optional rules. Separate from the values, which autosave. Like the
+   * values they carry a counter: a body with `rev` that is not the current `settings_rev` gets 409 `settings_changed`
+   * and nothing is written (the settings are one block, so a stale window would otherwise bring back the old Discord
+   * channel while changing a rule). Without `rev` the last one wins.
+   */
   r.add('PUT', '/api/characters/:id/settings', async (ctx) => {
     const c = owned(ctx);
     const user = requireUser(app, ctx);
+    const base = revOf(ctx.object()['rev']);
     const parsed = cardSettingsSchema.safeParse(ctx.object()['settings']);
     if (!parsed.success) throw new HttpError(400, 'invalid_settings');
     const settings = parsed.data;
@@ -170,8 +186,17 @@ export function registerCharacterRoutes(r: Router, app: App) {
       if (!guild || !channel) throw new HttpError(400, 'invalid_target');
       settings.roll = { mode: 'discord', guildId, guildName: guild.name, channelId, channelName: channel.name };
     }
-    run(app.db, 'UPDATE characters SET settings = ? WHERE id = ?', JSON.stringify(settings), c.id);
-    ctx.json(200, { settings });
+    // The check and the write are one statement (the target above was checked while the answer from Discord was awaited).
+    const { changes } = run(
+      app.db,
+      'UPDATE characters SET settings = ?, settings_rev = settings_rev + 1 WHERE id = ? AND (? IS NULL OR settings_rev = ?)',
+      JSON.stringify(settings),
+      c.id,
+      base ?? null,
+      base ?? null,
+    );
+    if (changes === 0) throw new HttpError(409, 'settings_changed');
+    ctx.json(200, { settings, rev: one<{ r: number }>(app.db, 'SELECT settings_rev AS r FROM characters WHERE id = ?', c.id)?.r ?? 0 });
   });
 
   /**
@@ -310,16 +335,34 @@ export function registerCharacterRoutes(r: Router, app: App) {
     ctx.bytes(200, pic.data, pic.mime, headers);
   });
 
+  /**
+   * The picture is set or removed with the number last seen (`rev` in the body, `?rev=` for the removal; `avatar_rev` on
+   * the card): a stale one gets 409 `avatar_changed` and the picture stays as it is. Without it the last one wins.
+   */
+  const bumpAvatar = (cardId: string, base: number | undefined): number => {
+    const { changes } = run(
+      app.db,
+      'UPDATE characters SET avatar_rev = avatar_rev + 1 WHERE id = ? AND (? IS NULL OR avatar_rev = ?)',
+      cardId,
+      base ?? null,
+      base ?? null,
+    );
+    if (changes === 0) throw new HttpError(409, 'avatar_changed');
+    return one<{ r: number }>(app.db, 'SELECT avatar_rev AS r FROM characters WHERE id = ?', cardId)?.r ?? 0;
+  };
+
   r.add('PUT', '/api/characters/:id/avatar', (ctx) => {
     const c = owned(ctx);
     const user = requireUser(app, ctx);
     limit(app, `avatar:${user.id}`, 20, MIN);
+    const base = revOf(ctx.object()['rev']);
     const bytes = decodeBase64(ctx.object()['data']);
     if (!bytes) throw new HttpError(400, 'invalid_avatar');
     if (bytes.length > MAX_AVATAR_BYTES) throw new HttpError(413, 'avatar_too_large');
     const mime = sniffImage(bytes);
     if (!mime) throw new HttpError(415, 'avatar_type');
     const at = nowIso();
+    const rev = bumpAvatar(c.id, base);
     run(
       app.db,
       'INSERT INTO character_avatars (character_id, mime, data, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(character_id) DO UPDATE SET mime = excluded.mime, data = excluded.data, updated_at = excluded.updated_at',
@@ -328,13 +371,16 @@ export function registerCharacterRoutes(r: Router, app: App) {
       bytes,
       at,
     );
-    ctx.json(200, { avatarVersion: at });
+    ctx.json(200, { avatarVersion: at, rev });
   });
 
   r.add('DELETE', '/api/characters/:id/avatar', (ctx) => {
     const c = owned(ctx);
+    const q = ctx.url.searchParams.get('rev');
+    const base = q === null ? undefined : revOf(/^\d{1,15}$/.test(q) ? Number(q) : -1);
+    const rev = bumpAvatar(c.id, base);
     run(app.db, 'DELETE FROM character_avatars WHERE character_id = ?', c.id);
-    ctx.empty();
+    ctx.json(200, { rev });
   });
 
   /**
@@ -393,8 +439,10 @@ export function registerCharacterRoutes(r: Router, app: App) {
     body: string;
     created_at: string;
     updated_at: string;
+    /** How many times the note was changed; a change that names an older number is refused (migration 11). */
+    rev: number;
   }
-  const noteView = (n: NoteRow) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.created_at, updatedAt: n.updated_at });
+  const noteView = (n: NoteRow) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.created_at, updatedAt: n.updated_at, rev: n.rev });
   const NOTE_TITLE = 100;
   const NOTE_BODY = 50_000;
   const MAX_NOTES = 300;
@@ -414,6 +462,11 @@ export function registerCharacterRoutes(r: Router, app: App) {
     ctx.json(200, { notes: rows.map(noteView) });
   });
 
+  r.add('GET', '/api/characters/:id/notes/:noteId', (ctx) => {
+    const c = owned(ctx);
+    ctx.json(200, { note: noteView(noteOf(ctx, c.id)) });
+  });
+
   r.add('POST', '/api/characters/:id/notes', (ctx) => {
     const c = owned(ctx);
     const body = ctx.object();
@@ -426,15 +479,30 @@ export function registerCharacterRoutes(r: Router, app: App) {
     ctx.json(201, { note: noteView(one<NoteRow>(app.db, 'SELECT * FROM character_notes WHERE id = ?', id)!) });
   });
 
+  /**
+   * Changes a note. The body may carry `rev`, the number the sender last saw: when the note has been changed since (from
+   * another window or device) nothing is written and the answer is 409 `note_changed`. Without `rev` the last one wins.
+   */
   r.add('PUT', '/api/characters/:id/notes/:noteId', (ctx) => {
     const c = owned(ctx);
     const n = noteOf(ctx, c.id);
     const body = ctx.object();
+    const base = revOf(body['rev']);
     const title = body['title'] === undefined ? n.title : noteText(body['title'], NOTE_TITLE);
     const text = body['body'] === undefined ? n.body : noteText(body['body'], NOTE_BODY);
     const now = nowIso();
-    run(app.db, 'UPDATE character_notes SET title = ?, body = ?, updated_at = ? WHERE id = ?', title, text, now, n.id);
-    ctx.json(200, { updatedAt: now });
+    const { changes } = run(
+      app.db,
+      'UPDATE character_notes SET title = ?, body = ?, updated_at = ?, rev = rev + 1 WHERE id = ? AND (? IS NULL OR rev = ?)',
+      title,
+      text,
+      now,
+      n.id,
+      base ?? null,
+      base ?? null,
+    );
+    if (changes === 0) throw new HttpError(409, 'note_changed');
+    ctx.json(200, { updatedAt: now, rev: n.rev + 1 });
   });
 
   r.add('DELETE', '/api/characters/:id/notes/:noteId', (ctx) => {

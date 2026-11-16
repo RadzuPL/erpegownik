@@ -97,9 +97,47 @@ describe('the picture of a card', () => {
   it('can be replaced and removed', async () => {
     assert.equal((await me.put(`/api/characters/${card}/avatar`, { data: b64(JPEG) })).status, 200);
     assert.equal((await raw(me, `/api/characters/${card}/avatar`)).headers.get('content-type'), 'image/jpeg');
-    assert.equal((await me.del(`/api/characters/${card}/avatar`)).status, 204);
+    const removed = await me.del(`/api/characters/${card}/avatar`);
+    assert.equal(removed.status, 200);
+    assert.equal(typeof removed.json.rev, 'number');
     assert.equal((await raw(me, `/api/characters/${card}/avatar`)).status, 404);
     assert.equal((await me.get(`/api/characters/${card}`)).json.character.avatarVersion, null);
+  });
+
+  it('refuses a change from an out-of-date window instead of overwriting the newer picture', async () => {
+    const id = (await me.post('/api/characters', { templateId: 'coc7-modern' })).json.character.id as string;
+    const fresh = (await me.get(`/api/characters/${id}`)).json.character;
+    assert.equal(fresh.avatarRev, 0);
+
+    // window A sets a picture with the number it loaded; the answer carries the next one
+    const a = await me.put(`/api/characters/${id}/avatar`, { data: b64(PNG), rev: fresh.avatarRev });
+    assert.equal(a.status, 200);
+    assert.equal(a.json.rev, 1);
+
+    // window B still holds the old number: refused for a new picture and for a removal, and nothing changed
+    const b = await me.put(`/api/characters/${id}/avatar`, { data: b64(JPEG), rev: fresh.avatarRev });
+    assert.equal(b.status, 409);
+    assert.equal(b.json.error, 'avatar_changed');
+    assert.equal((await me.del(`/api/characters/${id}/avatar?rev=${fresh.avatarRev}`)).json.error, 'avatar_changed');
+    assert.equal((await raw(me, `/api/characters/${id}/avatar`)).headers.get('content-type'), 'image/png');
+    const after = (await me.get(`/api/characters/${id}`)).json.character;
+    assert.equal(after.avatarVersion, a.json.avatarVersion);
+    assert.equal(after.avatarRev, 1);
+
+    // removing and setting again does not bring a number back: B's number stays out of date
+    const gone = await me.del(`/api/characters/${id}/avatar?rev=1`);
+    assert.equal(gone.status, 200);
+    assert.equal(gone.json.rev, 2);
+    const again = await me.put(`/api/characters/${id}/avatar`, { data: b64(PNG), rev: 2 });
+    assert.equal(again.json.rev, 3);
+    assert.equal((await me.put(`/api/characters/${id}/avatar`, { data: b64(JPEG), rev: 1 })).json.error, 'avatar_changed');
+
+    // no number: the last one wins, as before; a number that is not one is refused
+    assert.equal((await me.put(`/api/characters/${id}/avatar`, { data: b64(JPEG) })).json.rev, 4);
+    assert.equal((await me.put(`/api/characters/${id}/avatar`, { data: b64(JPEG), rev: -1 })).json.error, 'invalid_revision');
+    assert.equal((await me.put(`/api/characters/${id}/avatar`, { data: b64(JPEG), rev: '4' })).json.error, 'invalid_revision');
+    assert.equal((await me.del(`/api/characters/${id}/avatar?rev=abc`)).json.error, 'invalid_revision');
+    assert.equal((await me.del(`/api/characters/${id}/avatar`)).status, 200);
   });
 
   it('refuses what is not a small picture of a kind it knows', async () => {

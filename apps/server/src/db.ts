@@ -42,6 +42,9 @@ export interface CharacterRow {
   received_from: string;
   /** How many times the values were saved; a save that names an older number is refused (see PUT /api/characters/:id). */
   rev: number;
+  /** The same for the settings (`PUT /api/characters/:id/settings`) and for the picture; migration 11. */
+  settings_rev: number;
+  avatar_rev: number;
 }
 
 /** Only what migration 2 inserted. Since migration 4 there is no shared list: every account keeps its own systems. */
@@ -366,6 +369,16 @@ export const MIGRATIONS: string[] = [
     token TEXT NOT NULL,
     created_at TEXT NOT NULL
   );
+  `,
+  // Counters for what a card keeps apart from its values (those have `characters.rev` since migration 6): every change
+  // of a note, of the settings and of the picture adds one, and a change that names an older number is refused, so a
+  // window that has been open for a while cannot silently overwrite what another one saved. Counters, not timestamps:
+  // two saves in the same millisecond must not look alike, and a picture that is deleted and set again must not
+  // look like the one before (the picture row is gone, so its counter lives on the card).
+  `
+  ALTER TABLE character_notes ADD COLUMN rev INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE characters ADD COLUMN settings_rev INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE characters ADD COLUMN avatar_rev INTEGER NOT NULL DEFAULT 0;
   `,
 ];
 

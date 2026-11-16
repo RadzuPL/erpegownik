@@ -90,6 +90,9 @@ export function Sheet(props: { id: string }) {
   const [status, setStatus] = useState<SaveStatus>('saved');
   const [settings, setSettings] = useState<CardSettings>(() => parseSettings(undefined));
   const [avatarVersion, setAvatarVersion] = useState<string | null>(null);
+  /** The numbers of the last change of the settings and of the picture that this window knows of (the server refuses an older one). */
+  const [settingsRev, setSettingsRev] = useState<number | undefined>(undefined);
+  const [avatarRev, setAvatarRev] = useState<number | undefined>(undefined);
   const [access, setAccess] = useState<'owner' | 'admin' | 'gm'>('owner');
   const [owner, setOwner] = useState<{ displayName: string; email?: string }>({ displayName: '' });
   const readOnly = access !== 'owner';
@@ -110,7 +113,7 @@ export function Sheet(props: { id: string }) {
     let alive = true;
     (async () => {
       try {
-        const c = await api<{ character: { templateId: string; values: Values; rev?: number; settings?: unknown; avatarVersion?: string | null; access?: 'owner' | 'admin' | 'gm'; owner?: { displayName: string; email?: string } } }>('GET', `/api/characters/${id}`);
+        const c = await api<{ character: { templateId: string; values: Values; rev?: number; settings?: unknown; avatarVersion?: string | null; settingsRev?: number; avatarRev?: number; access?: 'owner' | 'admin' | 'gm'; owner?: { displayName: string; email?: string } } }>('GET', `/api/characters/${id}`);
         const tpl = await api<LoadedTemplate>('GET', `/api/templates/${c.character.templateId}`);
         if (!alive) return;
         revRef.current = c.character.rev;
@@ -118,6 +121,8 @@ export function Sheet(props: { id: string }) {
         setValues(valuesRef.current);
         setSettings(parseSettings(c.character.settings));
         setAvatarVersion(c.character.avatarVersion ?? null);
+        setSettingsRev(c.character.settingsRev);
+        setAvatarRev(c.character.avatarRev);
         setAccess(c.character.access ?? 'owner');
         setOwner(c.character.owner ?? { displayName: '' });
         readOnlyRef.current = (c.character.access ?? 'owner') !== 'owner';
@@ -166,6 +171,22 @@ export function Sheet(props: { id: string }) {
 
   const flushRef = useRef(flush);
   flushRef.current = flush;
+
+  /**
+   * The settings and the picture were changed from another window or device since this one saw them: nothing was written,
+   * so this takes the saved ones (the values of the sheet have their own conflict, above) and the player may change them again.
+   */
+  const reloadExtras = useCallback(async (): Promise<void> => {
+    try {
+      const c = await api<{ character: { settings?: unknown; avatarVersion?: string | null; settingsRev?: number; avatarRev?: number } }>('GET', `/api/characters/${id}`);
+      setSettings(parseSettings(c.character.settings));
+      setSettingsRev(c.character.settingsRev);
+      setAvatarVersion(c.character.avatarVersion ?? null);
+      setAvatarRev(c.character.avatarRev);
+    } catch {
+      /* the answer did not come: the old state stays, the message says it was not saved */
+    }
+  }, [id]);
 
   /** Ends a conflict: take the saved version (this window's changes are dropped) or save this window's version over it. */
   const resolveConflict = useCallback(
@@ -288,7 +309,16 @@ export function Sheet(props: { id: string }) {
           {readOnly ? (
             avatarUrl(id, avatarVersion) && <img className="avatar-static" src={avatarUrl(id, avatarVersion)!} alt="" />
           ) : (
-            <AvatarPicker cardId={id} version={avatarVersion} onChange={setAvatarVersion} />
+            <AvatarPicker
+              cardId={id}
+              version={avatarVersion}
+              rev={avatarRev}
+              onChange={(version, rev) => {
+                setAvatarVersion(version);
+                setAvatarRev(rev);
+              }}
+              onConflict={reloadExtras}
+            />
           )}
           <div className="sheet-title">
             <strong>{name || t('sheet.untitled')}</strong>
@@ -320,7 +350,17 @@ export function Sheet(props: { id: string }) {
             {t(access === 'admin' ? 'sheet.readonlyAdmin' : 'sheet.readonlyGm', { player: owner.displayName || t('campaign.noName'), email: owner.email ?? '' })}
           </p>
         )}
-        <SheetTabs template={template} characterId={id} settings={settings} onSettings={setSettings} avatar={avatarUrl(id, avatarVersion)} readOnly={readOnly} />
+        <SheetTabs
+          template={template}
+          characterId={id}
+          settings={settings}
+          settingsRev={settingsRev}
+          onSettings={(s, rev) => {
+            setSettings(s);
+            setSettingsRev(rev);
+          }}
+          onSettingsConflict={reloadExtras}
+          avatar={avatarUrl(id, avatarVersion)} readOnly={readOnly} />
       </div>
     </SheetCtx.Provider>
   );
@@ -359,11 +399,13 @@ function SheetTabs(props: {
   template: Template;
   characterId: string;
   settings: CardSettings;
-  onSettings(s: CardSettings): void;
+  settingsRev: number | undefined;
+  onSettings(s: CardSettings, rev: number | undefined): void;
+  onSettingsConflict(): Promise<void>;
   avatar: string | null;
   readOnly: boolean;
 }) {
-  const { template, characterId, settings, onSettings, avatar, readOnly } = props;
+  const { template, characterId, settings, settingsRev, onSettings, onSettingsConflict, avatar, readOnly } = props;
   const s = useSheet();
   // Every card has a last tab with its own settings; it is not part of the template.
   const tabs = useMemo(() => [...tabsOf(template.sections), ...(readOnly ? [] : [{ id: NOTES_TAB, sections: [] as Section[] }, { id: SETTINGS_TAB, sections: [] as Section[] }])], [template, readOnly]);
@@ -448,7 +490,7 @@ function SheetTabs(props: {
           {active.id === NOTES_TAB ? (
             <NotesPanel cardId={characterId} />
           ) : active.id === SETTINGS_TAB ? (
-            <CardSettingsPanel characterId={characterId} settings={settings} onSaved={onSettings} luckRule={template.roll === 'percentile'} poolRules={template.roll === 'pool'} />
+            <CardSettingsPanel characterId={characterId} settings={settings} rev={settingsRev} onSaved={onSettings} onConflict={onSettingsConflict} luckRule={template.roll === 'percentile'} poolRules={template.roll === 'pool'} />
           ) : (
             active.sections.map((sec) => <SectionView key={sec.id} sec={sec} showTitle={active.sections.length > 1} />)
           )}

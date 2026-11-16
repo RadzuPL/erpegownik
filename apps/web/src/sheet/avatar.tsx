@@ -35,12 +35,29 @@ export async function shrinkImage(file: File): Promise<string> {
   }
 }
 
-export function AvatarPicker({ cardId, version, onChange }: { cardId: string; version: string | null; onChange(version: string | null): void }) {
+export function AvatarPicker(props: {
+  cardId: string;
+  version: string | null;
+  /** The number of the last change of the picture that this window knows of; the server refuses a change that names an older one. */
+  rev: number | undefined;
+  onChange(version: string | null, rev: number | undefined): void;
+  /** The picture was changed elsewhere: the sheet loads the saved one. */
+  onConflict(): Promise<void>;
+}) {
+  const { cardId, version, rev, onChange, onConflict } = props;
   const { t, err } = useI18n();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const src = avatarUrl(cardId, version);
+
+  /** A refusal because the picture was changed elsewhere loads the saved one and says so; anything else is shown as it is. */
+  async function fail(e: unknown, fallback: string) {
+    if (e instanceof ApiError && e.status === 409 && e.code === 'avatar_changed') {
+      await onConflict();
+      setError(t('avatar.changedElsewhere'));
+    } else setError(e instanceof ApiError ? err(e.code) : fallback);
+  }
 
   async function choose(file: File | undefined) {
     if (!file) return;
@@ -50,10 +67,10 @@ export function AvatarPicker({ cardId, version, onChange }: { cardId: string; ve
     setBusy(true);
     try {
       const data = await shrinkImage(file);
-      const r = await api<{ avatarVersion: string }>('PUT', `/api/characters/${cardId}/avatar`, { data });
-      onChange(r.avatarVersion);
+      const r = await api<{ avatarVersion: string; rev?: number }>('PUT', `/api/characters/${cardId}/avatar`, { data, rev });
+      onChange(r.avatarVersion, r.rev);
     } catch (e) {
-      setError(e instanceof ApiError ? err(e.code) : t('avatar.notImage'));
+      await fail(e, t('avatar.notImage'));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = '';
@@ -64,10 +81,10 @@ export function AvatarPicker({ cardId, version, onChange }: { cardId: string; ve
     setBusy(true);
     setError(null);
     try {
-      await api('DELETE', `/api/characters/${cardId}/avatar`);
-      onChange(null);
+      const r = await api<{ rev?: number }>('DELETE', `/api/characters/${cardId}/avatar${rev === undefined ? '' : `?rev=${rev}`}`);
+      onChange(null, r?.rev);
     } catch (e) {
-      setError(err(e instanceof ApiError ? e.code : 'default'));
+      await fail(e, err('default'));
     } finally {
       setBusy(false);
     }

@@ -38,7 +38,7 @@ Zbudowany; logowanie przez Discorda potwierdzono na prawdziwym serwerze 2026-11-
 
 - Lista otwartych sesji: pole wyboru *Pokaż na liście otwartych sesji* przy linku do zapisów (ustawia `visibility` sesji na `public`; bez niego jest `link`, jak dotąd). Każde **zalogowane** konto widzi wtedy sesję na stronie *Otwarte sesje* (menu *Zapisy*, `/open`): zaplanowaną, od dziś, z liczbą miejsc. Od etapu 4 widzą ją także odwiedzający bez konta (patrz niżej).
 - Strona *Zapisy* zaczyna się od sekcji *Moje zapisy*: cudze sesje, na które się zapisałeś (zaplanowane, od dziś), każda z napisem *Ma miejsce* albo *Lista oczekujących* i Twoim miejscem w kolejce, także te spoza listy publicznej. Miejsce na liście oczekujących nie jest nigdzie indziej widoczne, bo nie czyni uczestnikiem.
-- Menu jest pogrupowane: *Sesje* (*Moje sesje*, *Moje kampanie*, *Zapisy*), *Terminarz* (*Ustalanie terminów*, *Kalendarz*), *Statystyki*, dzwonek; pod nazwą *Ustawienia konta* (imię, hasło, moje systemy, usunięcie konta, jako zakładki) i, dla administratorów, *Ustawienia administratora* (użytkownicy, system), na końcu *Wyloguj*. `/admin` otwiera listę użytkowników. Adresy stron się nie zmieniły.
+- Menu jest pogrupowane: *Sesje* (*Moje sesje*, *Moje kampanie*, *Moje karty*, *Zapisy*), *Terminarz* (*Ustalanie terminów*, *Kalendarz*), *Statystyki*, dzwonek; pod nazwą *Ustawienia konta* (imię, hasło, moje systemy, usunięcie konta, jako zakładki) i, dla administratorów, *Ustawienia administratora* (użytkownicy, system), na końcu *Wyloguj*. `/admin` otwiera listę użytkowników. Adresy stron się nie zmieniły.
 
 Świadomie pominięte: mail do zapisanych, zapis samym imieniem bez konta.
 
@@ -79,8 +79,7 @@ Dalej, z dawnego Charmancera, nierozpoczęte:
 
 ### Znane ograniczenia kart
 
-- Licznik zapisów chroni tylko wartości karty. Notatki, ustawienia i obrazek nie mają licznika: dwa okna zmieniające tę samą notatkę nadal się nadpisują (wygrywa ostatni zapis).
-- Wysyłanie na Discorda sprawdzono tylko na fałszywym API Discorda. Pierwszy prawdziwy rzut na twoim serwerze to pierwszy prawdziwy test; jeśli bot nie może pisać na kanale, karta to mówi i zachowuje rzut.
+- Wysyłanie na Discorda pokrywają testy na fałszywym API Discorda; właściciel widział też rzuty pod własnym imieniem i obrazkiem na swoim prawdziwym serwerze (2026-11-16). Jeśli bot nie może pisać na kanale albo rzutu nie da się wysłać jako gracz, karta to mówi i zachowuje rzut.
 - Historia rzutów jest tylko w przeglądarce, osobno dla każdej karty, i tylko ostatnie 60 wpisów.
 - Limity szybkości żyją w pamięci i zerują się po restarcie.
 - Części webowej kart nie da się sprawdzić typami w piaskownicy (brak typów Reacta): sprawdzają je build i zestawy przeglądarkowe.

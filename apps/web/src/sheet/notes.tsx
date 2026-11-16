@@ -10,6 +10,8 @@ interface Note {
   body: string;
   createdAt: string;
   updatedAt: string;
+  /** How many times the note was changed; the server refuses a change that names an older number. */
+  rev: number;
 }
 
 /** Today's date as the title of a new note: 2026-11-02 (the day on the player's own clock). */
@@ -18,7 +20,7 @@ export function todayTitle(now = new Date()): string {
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
 
-type State = 'saved' | 'dirty' | 'saving' | 'error';
+type State = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict' | 'gone';
 
 function NoteCard({ cardId, note, onDelete }: { cardId: string; note: Note; onDelete(id: string): void }) {
   const { t, date } = useI18n();
@@ -29,24 +31,77 @@ function NoteCard({ cardId, note, onDelete }: { cardId: string; note: Note; onDe
   const latest = useRef({ title, body });
   const timer = useRef<number | undefined>(undefined);
   const dirty = useRef(false);
+  const saving = useRef(false);
+  /** The number of the last change of this note that this window knows of; the server refuses a save that names an older one. */
+  const revRef = useRef(note.rev);
+  /** True while the server holds a newer version (or none) than this window: autosave stops until the player chooses. */
+  const stopped = useRef(false);
+  const url = `/api/characters/${cardId}/notes/${note.id}`;
 
-  const save = useCallback(async () => {
-    window.clearTimeout(timer.current);
-    if (!dirty.current) return;
-    dirty.current = false;
-    setState('saving');
-    try {
-      await api('PUT', `/api/characters/${cardId}/notes/${note.id}`, latest.current);
-      setState(dirty.current ? 'dirty' : 'saved');
-    } catch {
-      dirty.current = true;
-      setState('error');
-      timer.current = window.setTimeout(() => void save(), 5000);
-    }
-  }, [cardId, note.id]);
+  const save = useCallback(
+    async (final = false): Promise<void> => {
+      window.clearTimeout(timer.current);
+      if (!dirty.current || stopped.current) return;
+      // An earlier save is still on its way and the number is about to change: wait for it. Leaving the tab cannot wait,
+      // so that last save goes without the number (the last one wins) rather than being refused and lost.
+      if (saving.current && !final) {
+        timer.current = window.setTimeout(() => void save(), 300);
+        return;
+      }
+      const rev = saving.current ? undefined : revRef.current;
+      dirty.current = false;
+      saving.current = true;
+      setState('saving');
+      try {
+        const r = await api<{ rev?: number }>('PUT', url, { ...latest.current, rev });
+        revRef.current = r?.rev ?? revRef.current;
+        saving.current = false;
+        setState(dirty.current ? 'dirty' : 'saved');
+      } catch (e) {
+        saving.current = false;
+        dirty.current = true;
+        if (e instanceof ApiError && e.status === 409 && e.code === 'note_changed') {
+          // changed from another window or device since this one saw it: nothing was written, the player decides
+          stopped.current = true;
+          setState('conflict');
+        } else if (e instanceof ApiError && e.status === 404) {
+          // deleted from another window: there is nothing to save to, the text stays on the screen to be copied
+          stopped.current = true;
+          setState('gone');
+        } else {
+          setState('error');
+          timer.current = window.setTimeout(() => void save(), 5000);
+        }
+      }
+    },
+    [url],
+  );
 
   // Leaving the tab (or the page) saves what is still waiting
-  useEffect(() => () => void save(), [save]);
+  useEffect(() => () => void save(true), [save]);
+
+  /** Ends a conflict: take the saved note (this window's changes are dropped) or save this window's text over it. */
+  async function resolve(keepMine: boolean) {
+    try {
+      const r = await api<{ note: Note }>('GET', url);
+      revRef.current = r.note.rev;
+      stopped.current = false;
+      if (keepMine) {
+        dirty.current = true;
+        setState('dirty');
+        void save();
+      } else {
+        setTitle(r.note.title);
+        setBody(r.note.body);
+        latest.current = { title: r.note.title, body: r.note.body };
+        dirty.current = false;
+        setState('saved');
+      }
+    } catch (e) {
+      // deleted in the meantime: the text stays here; anything else (no answer): the conflict stays, the buttons stay
+      if (e instanceof ApiError && e.status === 404) setState('gone');
+    }
+  }
 
   const edit = (next: { title?: string; body?: string }) => {
     if (next.title !== undefined) setTitle(next.title);
@@ -63,7 +118,17 @@ function NoteCard({ cardId, note, onDelete }: { cardId: string; note: Note; onDe
       <div className="note-head">
         <input type="text" name="note-title" className="note-title" maxLength={100} value={title} placeholder={t('notes.title')} aria-label={t('notes.title')} onChange={(e) => edit({ title: e.target.value })} />
         <span className={`save ${state}`} role="status">
-          {t(state === 'saved' ? 'notes.saved' : state === 'error' ? 'notes.error' : 'notes.saving')}
+          {t(
+            state === 'saved'
+              ? 'notes.saved'
+              : state === 'error'
+                ? 'notes.error'
+                : state === 'conflict'
+                  ? 'notes.statusConflict'
+                  : state === 'gone'
+                    ? 'notes.statusGone'
+                    : 'notes.saving',
+          )}
         </span>
         {confirming ? (
           <>
@@ -80,6 +145,24 @@ function NoteCard({ cardId, note, onDelete }: { cardId: string; note: Note; onDe
           </button>
         )}
       </div>
+      {state === 'conflict' && (
+        <div className="msg warn conflict-note" role="alert">
+          <p>{t('notes.conflict')}</p>
+          <div className="btn-row">
+            <button type="button" className="btn sm" onClick={() => void resolve(false)}>
+              {t('notes.conflictLoad')}
+            </button>
+            <button type="button" className="btn primary sm" onClick={() => void resolve(true)}>
+              {t('notes.conflictKeep')}
+            </button>
+          </div>
+        </div>
+      )}
+      {state === 'gone' && (
+        <p className="msg warn" role="alert">
+          {t('notes.gone')}
+        </p>
+      )}
       <textarea name="note-body" className="note-body" rows={6} maxLength={50000} value={body} aria-label={t('notes.body')} placeholder={t('notes.body')} onChange={(e) => edit({ body: e.target.value })} />
       <small className="muted">{t('notes.created', { date: date(note.createdAt) })}</small>
     </li>

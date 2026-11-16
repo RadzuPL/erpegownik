@@ -1,11 +1,11 @@
 import type { SmtpConfig } from './config';
 import type { Locale } from './db';
 
+/** Plain text only, on purpose: no HTML part, so nothing in a message can be anything but text. */
 export interface MailMessage {
   to: string;
   subject: string;
   text: string;
-  html: string;
 }
 
 export interface Mailer {
@@ -46,20 +46,20 @@ export class SmtpMailer implements Mailer {
 
   async send(msg: MailMessage): Promise<void> {
     const t = await this.getTransport();
-    await t.sendMail({ from: this.cfg.from, to: msg.to, subject: msg.subject, text: msg.text, html: msg.html });
+    await t.sendMail({ from: this.cfg.from, to: msg.to, subject: msg.subject, text: msg.text });
   }
 }
 
-const esc = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const RULE = '─'.repeat(30);
 
-function compose(to: string, subject: string, intro: string, link: string, outro: string): MailMessage {
-  return {
-    to,
-    subject,
-    text: `${intro}\n\n${link}\n\n${outro}\n`,
-    html: `<p>${esc(intro)}</p><p><a href="${esc(link)}">${esc(link)}</a></p><p>${esc(outro)}</p>`,
-  };
+/**
+ * The body of every message: the name, a thin rule, a heading, the text, the link on a line of its own, a rule and a
+ * signature. Only characters that hold up in a proportional font (many mail programs show plain text that way), so nothing
+ * is lined up with spaces. The link is on its own line so that every mail program makes it clickable.
+ */
+function compose(to: string, subject: string, heading: string, intro: string, link: string, outro: string[]): MailMessage {
+  const lines = ['ERPEGOWNIK', RULE, '', heading, '', intro, '', `→ ${link}`, '', ...outro, '', RULE, 'Erpegownik · by Radzu'];
+  return { to, subject, text: `${lines.join('\n')}\n` };
 }
 
 export function activationMail(locale: Locale, to: string, link: string): MailMessage {
@@ -67,16 +67,18 @@ export function activationMail(locale: Locale, to: string, link: string): MailMe
     ? compose(
         to,
         'Erpegownik – confirm your e-mail address',
-        'Open this link to activate your Erpegownik account (valid for 24 hours):',
+        'Confirm your e-mail address',
+        'Open this link to activate your Erpegownik account. It is valid for 24 hours:',
         link,
-        'If you did not create an account, just ignore this message.',
+        ['If you did not create an account, just ignore this message.'],
       )
     : compose(
         to,
         'Erpegownik – potwierdź adres e-mail',
-        'Otwórz ten link, aby aktywować konto w Erpegowniku (ważny 24 godziny):',
+        'Potwierdzenie adresu e-mail',
+        'Otwórz ten link, aby aktywować konto w Erpegowniku. Jest ważny 24 godziny:',
         link,
-        'Jeśli to nie Ty zakładałeś konto, zignoruj tę wiadomość.',
+        ['Jeśli to nie Ty zakładałeś konto, zignoruj tę wiadomość.'],
       );
 }
 
@@ -85,15 +87,17 @@ export function resetMail(locale: Locale, to: string, link: string): MailMessage
     ? compose(
         to,
         'Erpegownik – password reset',
-        'Open this link to set a new password (valid for 1 hour):',
+        'Password reset',
+        'Open this link to set a new password. It is valid for 1 hour:',
         link,
-        'If you did not ask for a reset, just ignore this message. Your password stays unchanged.',
+        ['If you did not ask for a reset, just ignore this message.', 'Your password stays unchanged.'],
       )
     : compose(
         to,
         'Erpegownik – reset hasła',
-        'Otwórz ten link, aby ustawić nowe hasło (ważny 1 godzinę):',
+        'Reset hasła',
+        'Otwórz ten link, aby ustawić nowe hasło. Jest ważny 1 godzinę:',
         link,
-        'Jeśli nie prosiłeś o reset, zignoruj tę wiadomość. Twoje hasło pozostaje bez zmian.',
+        ['Jeśli nie prosiłeś o reset, zignoruj tę wiadomość.', 'Twoje hasło pozostaje bez zmian.'],
       );
 }

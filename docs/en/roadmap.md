@@ -37,7 +37,7 @@ Built; the Discord sign-in was confirmed on the real server on 2026-11-15, the r
 - Sign-in with Discord (authorization code + PKCE, scopes `identify email`, written by hand like the Google one; the account is matched by Discord's id, an existing account is linked only by a verified address). Both providers share one matching function (`accounts-oauth.ts`).
 
 - The list of open sessions: a checkbox *Show in the list of open sessions* next to the sign-up link (it sets the session's `visibility` to `public`; without it the session is `link`, as before). Every **signed-in** account then sees the session on the page *Open sessions* (menu *Sign-ups*, `/open`): planned, from today on, with its seats. Since stage 4 visitors with no account see it too (see below). The same page starts with *My sign-ups*: the other people's sessions you signed up for (planned, from today on), each with *Has a seat* or *Waiting list* and your place in the queue, listed or not. A waiting place shows nowhere else, since it does not make you a participant.
-- The menu is grouped: *Sessions* (*My sessions*, *My campaigns*, *Sign-ups*), *Planner* (*Date polls*, *Calendar*), *Statistics*, the bell; under the name *Account settings* (name, password, my systems, deleting the account, as tabs) and, for administrators, *Administrator settings* (users, system), then *Log out*. `/admin` opens the user list. Nothing changed in the addresses of the pages.
+- The menu is grouped: *Sessions* (*My sessions*, *My campaigns*, *My sheets*, *Sign-ups*), *Planner* (*Date polls*, *Calendar*), *Statistics*, the bell; under the name *Account settings* (name, password, my systems, deleting the account, as tabs) and, for administrators, *Administrator settings* (users, system), then *Log out*. `/admin` opens the user list. Nothing changed in the addresses of the pages.
 
 Left out on purpose: e-mail to those who signed up, signing up with a name only and no account.
 
@@ -78,8 +78,7 @@ Next, from the former Charmancer, not started:
 
 ### Known limitations of the sheets
 
-- The save counter protects the values of a sheet only. Notes, settings and the picture have no counter: two windows changing the same note still overwrite each other (the last save wins).
-- Posting to Discord has only been exercised against a fake Discord API. The first real roll on your server is the first real test; if the bot cannot write in a channel, the sheet says so and keeps the roll.
+- Posting to Discord is covered by tests against a fake Discord API; the maintainer has also seen rolls posted under his own name and picture on his real server (2026-11-16). If the bot cannot write in a channel, or a roll cannot be posted as the player, the sheet says so and keeps the roll.
 - The roll history is kept only in the browser, per sheet, and only the last 60 entries.
 - Rate limits live in memory and reset on restart.
 - The sheets of the web part cannot be type-checked in the sandbox (no React types): the build and the browser suites are what check them.

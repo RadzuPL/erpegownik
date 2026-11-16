@@ -154,10 +154,11 @@ function Shell() {
             </Link>
             <NavMenu
               label={t('nav.sessions')}
-              active={path.startsWith('/sessions') || path.startsWith('/campaigns') || path === '/open'}
+              active={path.startsWith('/sessions') || path.startsWith('/campaigns') || path === '/open' || path === '/cards' || path === '/cards/new' || path.startsWith('/c/')}
               items={[
                 { to: '/sessions', label: t('nav.mySessions') },
                 { to: '/campaigns', label: t('nav.myCampaigns') },
+                { to: '/cards', label: t('nav.cards') },
                 { to: '/open', label: t('nav.open') },
               ]}
             />
@@ -169,14 +170,17 @@ function Shell() {
                 { to: '/calendar', label: t('nav.calendar') },
               ]}
             />
-            <Link to="/cards" className={path === '/cards' || path === '/cards/new' || path.startsWith('/c/') ? 'on' : ''}>
-              {t('nav.cards')}
-            </Link>
             </>
           )}
           <Link to="/teamdice" className={path === '/teamdice' ? 'on' : ''}>
             {t('nav.teamdice')}
           </Link>
+          {!user && (
+            // the two pages a visitor may use sit side by side; a member has the second one in the Sessions menu
+            <Link to="/open" className={path === '/open' ? 'on' : ''}>
+              {t('auth.openSessions')}
+            </Link>
+          )}
           {user && (
             <>
               <Link to="/stats" className={path === '/stats' ? 'on' : ''}>

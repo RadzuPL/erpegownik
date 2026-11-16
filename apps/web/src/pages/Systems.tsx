@@ -54,7 +54,7 @@ export function Systems() {
       </div>
       <p className="muted">{t('systems.hint')}</p>
       <form
-        className="btn-row inline"
+        className="add-row"
         onSubmit={(e) => {
           e.preventDefault();
           void add();

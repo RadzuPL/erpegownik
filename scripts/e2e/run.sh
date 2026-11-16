@@ -23,6 +23,7 @@ python3 scripts/e2e/menu.py
 python3 scripts/e2e/friends.py
 python3 scripts/e2e/invite.py
 python3 scripts/e2e/cards.py
+python3 scripts/e2e/conflicts.py
 python3 scripts/e2e/graal.py
 python3 scripts/e2e/teamdice.py
 # Discord against a pretend Discord: a second server of its own, started here

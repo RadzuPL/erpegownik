@@ -1033,13 +1033,19 @@ export function DevelopmentPanel({ dev, sheet, lang }: { dev: DevCtl; sheet: Dev
 export function CardSettingsPanel({
   characterId,
   settings,
+  rev,
   onSaved,
+  onConflict,
   luckRule,
   poolRules = false,
 }: {
   characterId: string;
   settings: CardSettings;
-  onSaved(s: CardSettings): void;
+  /** The number of the last change of the settings that this window knows of; the server refuses a change that names an older one. */
+  rev: number | undefined;
+  onSaved(s: CardSettings, rev: number | undefined): void;
+  /** The settings were changed elsewhere: the sheet loads the saved ones (and this panel follows them). */
+  onConflict(): Promise<void>;
   /** The sheet has Luck and percentile tests: the optional rule about spending Luck is offered. */
   luckRule: boolean;
   /** The sheet rolls pools of d10: the optional rule about exploding tens is offered. */
@@ -1056,6 +1062,13 @@ export function CardSettingsPanel({
   const [busy, setBusy] = useState(false);
 
   const fail = (e: unknown) => setMessage({ ok: false, text: err(e instanceof ApiError ? e.code : 'default') });
+
+  // The saved settings changed under this panel (loaded after a conflict): its own choices follow them.
+  useEffect(() => {
+    setMode(settings.roll.mode);
+    setGuild(settings.roll.guildId ?? '');
+    setChannel(settings.roll.channelId ?? '');
+  }, [settings.roll.mode, settings.roll.guildId, settings.roll.channelId]);
   const usable = status?.enabled && status.allowed && !status.error;
   // The lists are made for one person: they need his Discord account, which the bot asks about
   const ready = usable && status?.linked;
@@ -1100,16 +1113,24 @@ export function CardSettingsPanel({
     else setChannels(null);
   }, [mode, ready, guild, loadChannels]);
 
+  /** A refusal because the settings were changed elsewhere loads the saved ones and says so; anything else is shown as it is. */
+  async function failOrReload(e: unknown) {
+    if (e instanceof ApiError && e.status === 409 && e.code === 'settings_changed') {
+      await onConflict();
+      setMessage({ ok: false, text: t('settings.changedElsewhere') });
+    } else fail(e);
+  }
+
   async function save(next: { mode: 'local' | 'discord'; guild: string; channel: string }) {
     setBusy(true);
     setMessage(null);
     try {
       const roll = next.guild && next.channel ? { mode: next.mode, guildId: next.guild, channelId: next.channel } : { mode: next.mode };
-      const r = await api<{ settings: CardSettings }>('PUT', `/api/characters/${characterId}/settings`, { settings: { roll, rules: settings.rules } });
-      onSaved(r.settings);
+      const r = await api<{ settings: CardSettings; rev?: number }>('PUT', `/api/characters/${characterId}/settings`, { settings: { roll, rules: settings.rules }, rev });
+      onSaved(r.settings, r.rev);
       setMessage({ ok: true, text: t('settings.saved') });
     } catch (e) {
-      fail(e);
+      await failOrReload(e);
     } finally {
       setBusy(false);
     }
@@ -1119,11 +1140,11 @@ export function CardSettingsPanel({
     setBusy(true);
     setMessage(null);
     try {
-      const r = await api<{ settings: CardSettings }>('PUT', `/api/characters/${characterId}/settings`, { settings: { roll: settings.roll, rules } });
-      onSaved(r.settings);
+      const r = await api<{ settings: CardSettings; rev?: number }>('PUT', `/api/characters/${characterId}/settings`, { settings: { roll: settings.roll, rules }, rev });
+      onSaved(r.settings, r.rev);
       setMessage({ ok: true, text: t('settings.saved') });
     } catch (e) {
-      fail(e);
+      await failOrReload(e);
     } finally {
       setBusy(false);
     }

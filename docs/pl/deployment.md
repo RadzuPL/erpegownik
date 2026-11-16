@@ -138,11 +138,13 @@ Z SMTP (pola **advanced** w szablonie albo zmienne `-e`):
 | `SMTP_USER`, `SMTP_PASS` | dane skrzynki |
 | `SMTP_FROM` | `Erpegownik <no-reply@example.com>` |
 
-Sprawdź to rejestrując drugie konto: mail aktywacyjny (ważny 24 godziny) musi dojść. Jeśli nie dojdzie, przyczyna jest w logu kontenera (`[mail] sending failed: ...`). Kod poczty sprawdzono na prawdziwym serwerze (Gmail, zobacz niżej) w dawnym Charmancerze, który miał ten sam kod; w samym Erpegowniku nie był jeszcze uruchamiany na prawdziwym serwerze SMTP.
+Sprawdź to rejestrując drugie konto: mail aktywacyjny (ważny 24 godziny) musi dojść. Jeśli nie dojdzie, przyczyna jest w logu kontenera (`[mail] sending failed: ...`). Kod poczty sprawdzono na prawdziwym serwerze (Gmail, zobacz niżej) w dawnym Charmancerze, który miał ten sam kod, a opiekun dostał 2026-11-16 mail z resetem hasła z Erpegownika przez własny SMTP.
+
+Wiadomości (aktywacja konta i reset hasła) są **samym tekstem**, bez części HTML: nazwa na górze, cienka linia, nagłówek, link w osobnym wierszu po strzałce, linia i podpis. Użyte są tylko znaki, które wyglądają tak samo w czcionce proporcjonalnej, więc nic nie zależy od tego, jak program pocztowy pokazuje tekst.
 
 ### Wysyłanie przez konto Gmail
 
-Sprawdzone 2026-11-03 w dawnym Charmancerze, po którym Erpegownik odziedziczył kod poczty, na prawdziwym koncie Gmail: mail do odzyskania hasła dotarł. W samym Erpegowniku jeszcze nie powtórzone.
+Sprawdzone 2026-11-03 w dawnym Charmancerze, po którym Erpegownik odziedziczył kod poczty, na prawdziwym koncie Gmail: mail do odzyskania hasła dotarł. Powtórzone w samym Erpegowniku 2026-11-16: mail z resetem hasła dotarł.
 
 Google nie przyjmuje zwykłego hasła konta do SMTP. Potrzebujesz **hasła aplikacji**: 16-znakowego hasła, które Google tworzy dla jednej aplikacji i które można w każdej chwili odebrać, nie ruszając prawdziwego hasła. Opis od Google: https://support.google.com/accounts/answer/185833
 
