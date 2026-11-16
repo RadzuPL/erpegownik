@@ -140,7 +140,7 @@ Z SMTP (pola **advanced** w szablonie albo zmienne `-e`):
 
 Sprawdź to rejestrując drugie konto: mail aktywacyjny (ważny 24 godziny) musi dojść. Jeśli nie dojdzie, przyczyna jest w logu kontenera (`[mail] sending failed: ...`). Kod poczty sprawdzono na prawdziwym serwerze (Gmail, zobacz niżej) w dawnym Charmancerze, który miał ten sam kod, a opiekun dostał 2026-11-16 mail z resetem hasła z Erpegownika przez własny SMTP.
 
-Wiadomości (aktywacja konta i reset hasła) są **samym tekstem**, bez części HTML: nazwa na górze, cienka linia, nagłówek, link w osobnym wierszu po strzałce, linia i podpis. Użyte są tylko znaki, które wyglądają tak samo w czcionce proporcjonalnej, więc nic nie zależy od tego, jak program pocztowy pokazuje tekst.
+Wiadomości (aktywacja konta i reset hasła) mają wygląd aplikacji: ciemny pasek z nazwą, biała karta z nagłówkiem, przycisk w przygaszonej żółci, pod nim wypisany link dla programów, które nie pokazują przycisku, oraz część tekstowa dla programów bez HTML. Nie ma w nich obrazków i nic nie jest skądkolwiek ładowane, więc nic nie zdradza, że wiadomość otwarto. Wiersz, który lista poczty pokazuje obok tematu, to krótkie zdanie, a nie początek układu.
 
 ### Wysyłanie przez konto Gmail
 

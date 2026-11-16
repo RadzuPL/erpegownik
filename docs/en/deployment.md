@@ -140,7 +140,7 @@ With SMTP (**advanced** fields of the template, or `-e` variables):
 
 Test it by registering a second account: the activation mail (valid 24 hours) must arrive. If it does not, the reason is in the container log (`[mail] sending failed: ...`). The mail code was checked against a real server (Gmail, see below) in the former Charmancer, which had the same code, and the maintainer received the password-reset mail from Erpegownik through his own SMTP on 2026-11-16.
 
-The messages (account activation and password reset) are **plain text only**, with no HTML part: the name on top, a thin rule, a heading, the link on a line of its own after an arrow, a rule and a signature. Only characters that look the same in a proportional font are used, so nothing depends on how a mail program shows text.
+The messages (account activation and password reset) are made in the look of the app: a dark bar with the name, a white card with a heading, a button in the muted yellow, the link spelled out under it for programs that do not show the button, and a plain text part for programs that show no HTML at all. They hold no pictures and load nothing from anywhere, so nothing can tell anybody that a message was opened. The line a mail list shows next to the subject is a short sentence, not the start of the layout.
 
 ### Sending through a Gmail account
 
