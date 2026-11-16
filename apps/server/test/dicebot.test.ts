@@ -3,7 +3,7 @@ import { after, before, describe, it } from 'node:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDiceBot, DiceBotError, memoryWebhooks, type DiceBotApi, type DiscordAuthor, type DiscordEmbed, type GuildAccess, type NamedId } from '../src/dicebot';
+import { createDiceBot, DiceBotError, memoryWebhooks, type DiceBotApi, type DiscordAuthor, type DiscordEmbed, type GuildAccess, type SendInfo, type NamedId } from '../src/dicebot';
 import { openDb, webhookStore } from '../src/db';
 import { linkDiscord, startApp, type Client, type TestApp } from './helpers';
 
@@ -37,9 +37,12 @@ class FakeDiscord implements DiceBotApi {
     const a = await this.access(GUILD, userId);
     return a && a.channels.length > 0 ? [{ id: GUILD, name: 'Ekipa' }] : [];
   }
-  async send(channelId: string, embed: DiscordEmbed, _file?: unknown, as?: DiscordAuthor): Promise<void> {
+  /** What `send` reports about how the message went out (the real bot says whether it was a webhook, and why not). */
+  info: SendInfo | undefined;
+  async send(channelId: string, embed: DiscordEmbed, _file?: unknown, as?: DiscordAuthor): Promise<SendInfo | void> {
     if (this.fail) throw this.fail;
     this.sent.push({ channelId, embed, as });
+    return this.info;
   }
 }
 
@@ -303,6 +306,18 @@ describe('with the bot', () => {
     // the same person is handed to the bot as the one to post as (a webhook, where the bot may make one)
     assert.deepEqual(bot.sent[0]!.as, { name: 'Gracz 0003', iconUrl: 'https://cdn.discordapp.com/avatars/1/a.png?size=64' });
     assert.equal(bot.sent[0]!.embed.title, 'Harvey Walters · Nasłuchiwanie');
+    // how the message went out comes back to the browser: nothing to add for a webhook, the reason when the bot had to post itself
+    bot.info = { via: 'webhook' };
+    let r = await u.post(`/api/characters/${id}/roll`, { request: spotHidden, lang: 'pl' });
+    assert.equal(r.json.posted, true);
+    assert.equal(r.json.via, 'webhook');
+    assert.equal(r.json.hook, undefined);
+    bot.info = { via: 'bot', hook: 'no_permission', hookDetail: 'listing webhooks: HTTP 403, Discord 50013: Missing Permissions' };
+    r = await u.post(`/api/characters/${id}/roll`, { request: spotHidden, lang: 'pl' });
+    assert.deepEqual([r.json.via, r.json.hook, r.json.hookDetail], ['bot', 'no_permission', 'listing webhooks: HTTP 403, Discord 50013: Missing Permissions']);
+    r = await u.post(`/api/characters/${id}/discord-test`, {});
+    assert.deepEqual([r.json.ok, r.json.via, r.json.hook], [true, 'bot', 'no_permission']);
+    bot.info = undefined;
     // the test message carries the same signature
     bot.sent.length = 0;
     await u.post(`/api/characters/${id}/discord-test`, {});
@@ -580,7 +595,7 @@ describe('posting as the player, through a webhook', () => {
     const store = memoryWebhooks();
     const { calls, impl } = pretend();
     const d = createDiceBot('bot-token-xyz', impl, 'https://discord.test/api', store);
-    await d.send(CH, embed, undefined, as);
+    assert.deepEqual(await d.send(CH, embed, undefined, as), { via: 'webhook' });
 
     const made = posted(calls, `/channels/${CH}/webhooks`)[0]!;
     assert.equal(made.headers['Authorization'], 'Bot bot-token-xyz', 'the bot makes it');
@@ -621,12 +636,49 @@ describe('posting as the player, through a webhook', () => {
   it('falls back to its own message, with the name above the title, where it may not make webhooks, and does not keep asking', async () => {
     const { calls, impl } = pretend({ [`GET /channels/${CH}/webhooks`]: () => reply(403, { code: 50013 }) });
     const d = createDiceBot('t', impl, 'https://discord.test/api');
-    await d.send(CH, embed, undefined, as);
-    await d.send(CH, embed, undefined, as);
+    const warnings: string[] = [];
+    const warn = console.warn;
+    console.warn = (m: unknown) => void warnings.push(String(m));
+    let first, second;
+    try {
+      first = await d.send(CH, embed, undefined, as);
+      second = await d.send(CH, embed, undefined, as);
+    } finally {
+      console.warn = warn;
+    }
+    // the reason is handed back (and put in the log once): what Discord itself said, so that "no permission" is not a guess
+    assert.equal(first!.via, 'bot');
+    assert.equal(first!.hook, 'no_permission');
+    assert.match(first!.hookDetail!, /listing webhooks: HTTP 403, Discord 50013/);
+    assert.deepEqual(second, first);
+    assert.equal(warnings.length, 1, 'a channel that keeps failing the same way is logged once');
+    assert.match(warnings[0]!, /not as the player \(no_permission;/);
     const msgs = posted(calls, `/channels/${CH}/messages`);
     assert.equal(msgs.length, 2);
     assert.deepEqual((msgs[0]!.body as any).embeds[0].author, { name: 'Radzu z Ekipy' });
     assert.equal(calls.filter((c) => c.path === `/channels/${CH}/webhooks`).length, 1, 'asked once, then left alone for a while');
+  });
+
+  it('asks again within half a minute, so that a permission just given works at once', async () => {
+    let allowed = false;
+    const { calls, impl } = pretend({ [`GET /channels/${CH}/webhooks`]: () => (allowed ? reply(200, []) : reply(403, { code: 50013, message: 'Missing Permissions' })) });
+    const warn = console.warn;
+    console.warn = () => undefined;
+    const real = Date.now;
+    let now = real();
+    Date.now = () => now;
+    try {
+      const d = createDiceBot('t', impl, 'https://discord.test/api');
+      assert.equal((await d.send(CH, embed, undefined, as))!.via, 'bot');
+      allowed = true;
+      assert.equal((await d.send(CH, embed, undefined, as))!.via, 'bot', 'still inside the pause');
+      now += 31_000;
+      assert.equal((await d.send(CH, embed, undefined, as))!.via, 'webhook');
+      assert.equal(posted(calls, `/webhooks/${HOOK.id}/${HOOK.token}`).length, 1);
+    } finally {
+      Date.now = real;
+      console.warn = warn;
+    }
   });
 
   it('forgets a webhook somebody deleted and makes a new one', async () => {
@@ -642,7 +694,8 @@ describe('posting as the player, through a webhook', () => {
   it('posts by itself under a name Discord refuses for a webhook, or one that is too long, or empty', async () => {
     for (const name of ['Discord Fan', 'xClydex', 'x'.repeat(81), '   ']) {
       const { calls, impl } = pretend();
-      await createDiceBot('t', impl, 'https://discord.test/api').send(CH, { ...embed, author: { name } }, undefined, { name });
+      const info = await createDiceBot('t', impl, 'https://discord.test/api').send(CH, { ...embed, author: { name } }, undefined, { name });
+      assert.equal(info!.hook, 'name', name);
       assert.equal(calls.filter((c) => c.path.startsWith('/webhooks') || c.path.endsWith('/webhooks')).length, 0, name);
       assert.equal(posted(calls, `/channels/${CH}/messages`).length, 1, name);
     }
@@ -650,7 +703,9 @@ describe('posting as the player, through a webhook', () => {
 
   it('posts by itself when Discord does not accept the webhook message, but never twice when it did not answer', async () => {
     const rejected = pretend({ [`POST /webhooks/${HOOK.id}/${HOOK.token}`]: () => reply(400, { message: 'Invalid Form Body' }) });
-    await createDiceBot('t', rejected.impl, 'https://discord.test/api').send(CH, embed, undefined, as);
+    const info = await createDiceBot('t', rejected.impl, 'https://discord.test/api').send(CH, embed, undefined, as);
+    assert.equal(info!.hook, 'rejected');
+    assert.match(info!.hookDetail!, /HTTP 400.*Invalid Form Body/);
     assert.equal(posted(rejected.calls, `/channels/${CH}/messages`).length, 1);
 
     // the answer never came: the message may have been posted, so nothing more is sent, and the token is nowhere in the error

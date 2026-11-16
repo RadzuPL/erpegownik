@@ -37,6 +37,19 @@ import { useI18n, type TKey } from '../i18n';
 
 /** Rolls and settings of one card. Local rolls are made here, in the browser; Discord rolls are made by the server. */
 
+/** Why a roll went out from the bot and not as the player (the server says it after a Discord roll and after the test message). */
+interface HookNote {
+  via?: 'webhook' | 'bot';
+  hook?: string;
+  hookDetail?: string;
+}
+function hookWhy(t: (key: TKey) => string, a: HookNote): string | undefined {
+  if (a.via !== 'bot' || !a.hook) return undefined;
+  const text =
+    a.hook === 'no_permission' ? t('roll.hook.noPermission') : a.hook === 'name' ? t('roll.hook.name') : a.hook === 'rejected' ? t('roll.hook.rejected') : t('roll.hook.unavailable');
+  return a.hookDetail ? `${text} (${a.hookDetail})` : text;
+}
+
 const localRng = createRng();
 const LOG_SIZE = 60;
 
@@ -59,6 +72,8 @@ export interface RollEntry {
   queued?: boolean;
   /** Why it did not reach Discord, when the card is set to Discord. */
   notSent?: string;
+  /** It reached Discord, but from the bot itself and not as the player: why. */
+  asBot?: string;
   /** A skill that this roll succeeded with and that can be ticked for the development phase (Keeper's Book p. 105). */
   markId?: string;
   /** The server's id of a failed roll that can still be pushed or bought up. */
@@ -214,8 +229,13 @@ export function useRolls(
     [errText],
   );
 
-  type Answer = { result: RollResult; rollId?: string; posted?: boolean; queued?: boolean; error?: string; cost?: number };
-  const fromAnswer = (a: Answer) => ({ sent: a.posted === true, queued: a.queued, notSent: a.error ? errText(a.error) : undefined });
+  type Answer = { result: RollResult; rollId?: string; posted?: boolean; queued?: boolean; error?: string; cost?: number } & HookNote;
+  const fromAnswer = (a: Answer) => ({
+    sent: a.posted === true,
+    queued: a.queued,
+    notSent: a.error ? errText(a.error) : undefined,
+    asBot: a.posted === true ? hookWhy(t, a) : undefined,
+  });
 
   const roll = useCallback(
     (req: RollRequest, meta?: RollMeta) =>
@@ -520,6 +540,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                 </>
               )}
               {e.sent && <small className="roll-sent">{t('roll.sent')}</small>}
+              {e.sent && e.asBot && <small className="roll-notsent">{t('roll.asBot', { why: e.asBot })}</small>}
               {e.queued && <small className="roll-notsent">{t('roll.queued')}</small>}
               {e.notSent && <small className="roll-notsent">{t('roll.notSent', { why: e.notSent })}</small>}
               <span className="roll-actions">
@@ -1118,8 +1139,9 @@ export function CardSettingsPanel({
     setBusy(true);
     setMessage(null);
     try {
-      await api('POST', `/api/characters/${characterId}/discord-test`, { lang });
-      setMessage({ ok: true, text: t('settings.testSent') });
+      const how = await api<HookNote>('POST', `/api/characters/${characterId}/discord-test`, { lang });
+      const why = hookWhy(t, how ?? {});
+      setMessage({ ok: true, text: why ? `${t('settings.testSent')} ${t('roll.asBot', { why })}` : t('settings.testSent') });
     } catch (e) {
       fail(e);
     } finally {

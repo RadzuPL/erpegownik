@@ -20,7 +20,7 @@ import { accessTo, AVATAR_AT, mayReadCard, shareCampaign } from '../access';
 import { avatarFileName, decodeBase64, MAX_AVATAR_BYTES, sniffImage, type AvatarMime } from '../avatar';
 import { limit, MIN, type App } from '../context';
 import { all, nowIso, one, run, tx, type CharacterRow, type UserRow } from '../db';
-import { DiceBotError, rollEmbed, testEmbed, type GuildAccess } from '../dicebot';
+import { DiceBotError, rollEmbed, testEmbed, type GuildAccess, type SendInfo } from '../dicebot';
 import { HttpError, type Ctx, type Router } from '../http';
 import { canUseDiscord, requireUser } from '../session';
 import { accessIn, diceBotFor, linkedDiscordId, viaDiceBot } from './dicebot';
@@ -179,12 +179,15 @@ export function registerCharacterRoutes(r: Router, app: App) {
    * second); if it is still waiting after a few seconds the answer says "queued" and the queue carries on in the
    * background. The roll itself counts either way.
    */
+  /** How a message went out, for the browser: through the player's webhook, or by the bot, and why not as the player. */
+  const howOf = (info?: SendInfo) => (info ? { via: info.via, ...(info.hook ? { hook: info.hook, hookDetail: info.hookDetail } : {}) } : {});
+
   async function deliver(
     user: UserRow,
     card: CharacterRow,
     result: Parameters<typeof rollEmbed>[0],
     lang: 'pl' | 'en',
-  ): Promise<{ posted: boolean; queued?: boolean; error?: string }> {
+  ): Promise<{ posted: boolean; queued?: boolean; error?: string; via?: 'webhook' | 'bot'; hook?: string; hookDetail?: string }> {
     const target = storedSettings(card).roll;
     if (target.mode !== 'discord') return { posted: false };
     if (!app.dicebot) return { posted: false, error: 'discord_disabled' };
@@ -209,9 +212,19 @@ export function registerCharacterRoutes(r: Router, app: App) {
       timer = setTimeout(() => resolve('queued'), app.deliveryWaitMs);
       timer.unref();
     });
-    const outcome = await Promise.race([sending.then(() => 'sent' as const, (e: unknown) => e), waited]);
+    const done: { info?: SendInfo } = {};
+    const outcome = await Promise.race([
+      sending.then(
+        (info) => {
+          done.info = (info ?? undefined) as SendInfo | undefined;
+          return 'sent' as const;
+        },
+        (e: unknown) => e,
+      ),
+      waited,
+    ]);
     clearTimeout(timer);
-    if (outcome === 'sent') return { posted: true };
+    if (outcome === 'sent') return { posted: true, ...howOf(done.info) };
     if (outcome === 'queued') {
       sending.catch(() => undefined); // nobody is waiting for it any more
       return { posted: false, queued: true };
@@ -441,8 +454,8 @@ export function registerCharacterRoutes(r: Router, app: App) {
     const access = await viaDiceBot(() => discord.access(target.guildId!, discordId));
     if (!access?.channels.some((ch) => ch.id === target.channelId)) throw new HttpError(403, 'discord_no_access');
     const lang = ctx.object()['lang'] === 'en' ? 'en' : user.locale;
-    await viaDiceBot(() => discord.send(target.channelId!, testEmbed(lang, c.name, access.author), undefined, access.author));
-    ctx.json(200, { ok: true });
+    const how = (await viaDiceBot(() => discord.send(target.channelId!, testEmbed(lang, c.name, access.author), undefined, access.author))) as SendInfo | undefined;
+    ctx.json(200, { ok: true, ...howOf(how) });
   });
 
   // ---- export and import of a card as a file (docs/en/export.md): the owner only, because the notes are the owner's alone
