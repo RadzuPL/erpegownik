@@ -1,15 +1,20 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { createDiceBot, DiceBotError, type DiceBotApi, type DiscordEmbed, type NamedId } from '../src/dicebot';
-import { startApp, type Client, type TestApp } from './helpers';
+import { createDiceBot, DiceBotError, type DiceBotApi, type DiscordEmbed, type GuildAccess, type NamedId } from '../src/dicebot';
+import { linkDiscord, startApp, type Client, type TestApp } from './helpers';
 
 const GUILD = '111111111111111111';
 const OTHER_GUILD = '333333333333333333';
 const CHANNEL = '222222222222222222';
 
+/**
+ * The Discord side: by default every person is a member of the one server and may write in its one channel; `people` says
+ * otherwise for a Discord id (null = not a member of that server).
+ */
 class FakeDiscord implements DiceBotApi {
   sent: Array<{ channelId: string; embed: DiscordEmbed }> = [];
   fail: DiceBotError | null = null;
+  people = new Map<string, GuildAccess | null>();
   async me(): Promise<NamedId> {
     return { id: '999999999999999999', name: 'Erpegownik Dice' };
   }
@@ -18,6 +23,15 @@ class FakeDiscord implements DiceBotApi {
   }
   async channels(guildId: string): Promise<NamedId[]> {
     return guildId === GUILD ? [{ id: CHANNEL, name: 'kostki' }] : [];
+  }
+  async access(guildId: string, userId: string): Promise<GuildAccess | null> {
+    if (guildId !== GUILD) return null;
+    if (this.people.has(userId)) return this.people.get(userId)!;
+    return { channels: [{ id: CHANNEL, name: 'kostki' }], author: { name: `Gracz ${userId.slice(-4)}`, iconUrl: 'https://cdn.discordapp.com/avatars/1/a.png?size=64' } };
+  }
+  async guildsFor(userId: string): Promise<NamedId[]> {
+    const a = await this.access(GUILD, userId);
+    return a && a.channels.length > 0 ? [{ id: GUILD, name: 'Ekipa' }] : [];
   }
   async send(channelId: string, embed: DiscordEmbed): Promise<void> {
     if (this.fail) throw this.fail;
@@ -41,7 +55,7 @@ describe('without a bot token', () => {
 
   it('says so, and rolls stay local', async () => {
     const u = await app.user('nobot@example.com');
-    assert.deepEqual((await u.get('/api/discord')).json, { enabled: false, allowed: false });
+    assert.deepEqual((await u.get('/api/discord')).json, { enabled: false, allowed: false, linked: false, canLink: false });
     const id = await newCard(u);
     assert.equal((await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } })).json.error, 'discord_disabled');
     // the server can still roll for a card in local mode (the browser normally rolls itself)
@@ -69,7 +83,16 @@ describe('with the bot', () => {
   });
   after(() => app.close());
 
-  async function allow(email: string, allowed: boolean) {
+  let discordIds = 0;
+  /** Switches Discord rolls on or off for a user. Switching them on also connects a Discord account of its own, unless `link` is false. */
+  async function allow(email: string, allowed: boolean, link = true) {
+    if (allowed && link) {
+      try {
+        linkDiscord(app, email, `70000000000${String(++discordIds).padStart(7, '0')}`);
+      } catch {
+        /* already linked */
+      }
+    }
     const user = (await admin.get('/api/admin/users')).json.users.find((x: any) => x.email === email);
     const r = await admin.post(`/api/admin/users/${user.id}/discord`, { allowed });
     assert.equal(r.status, 200);
@@ -78,7 +101,7 @@ describe('with the bot', () => {
 
   it('is for users an admin switched on; admins always may', async () => {
     const u = await app.user('player@example.com');
-    assert.deepEqual((await u.get('/api/discord')).json, { enabled: true, allowed: false });
+    assert.deepEqual((await u.get('/api/discord')).json, { enabled: true, allowed: false, linked: false, canLink: false });
     assert.equal((await u.get('/api/discord/guilds')).json.error, 'discord_not_allowed');
     const id = await newCard(u);
     assert.equal((await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } })).status, 403);
@@ -219,6 +242,105 @@ describe('with the bot', () => {
     assert.equal(r.json.posted, false);
   });
 
+  it('needs a connected Discord account before it lists or accepts anything', async () => {
+    const u = await app.user('notlinked@example.com');
+    await allow('notlinked@example.com', true, false);
+    assert.equal((await u.get('/api/discord')).json.linked, false);
+    for (const path of ['/api/discord/guilds', `/api/discord/guilds/${GUILD}/channels`]) {
+      const r = await u.get(path);
+      assert.equal(r.status, 409, path);
+      assert.equal(r.json.error, 'discord_not_linked');
+    }
+    const id = await newCard(u);
+    assert.equal((await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } })).json.error, 'discord_not_linked');
+    assert.equal((await u.post(`/api/characters/${id}/discord-test`, {})).json.error, 'no_target');
+
+    linkDiscord(app, 'notlinked@example.com', '700000000990000001');
+    assert.equal((await u.get('/api/discord')).json.linked, true);
+    assert.deepEqual((await u.get('/api/discord/guilds')).json.guilds, [{ id: GUILD, name: 'Ekipa' }]);
+  });
+
+  it('shows each person only the servers and channels that are open to them', async () => {
+    const u = await app.user('outsider@example.com');
+    const DISCORD_ID = '700000000990000002';
+    await allow('outsider@example.com', true, false);
+    linkDiscord(app, 'outsider@example.com', DISCORD_ID);
+    const id = await newCard(u);
+
+    // not a member of the server: it is not offered, its channels answer like a missing page, and nothing can be saved
+    bot.people.set(DISCORD_ID, null);
+    assert.deepEqual((await u.get('/api/discord/guilds')).json.guilds, []);
+    assert.equal((await u.get(`/api/discord/guilds/${GUILD}/channels`)).status, 404);
+    assert.equal((await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } })).json.error, 'invalid_target');
+
+    // a member with no channel to write in: the server is hidden as well
+    bot.people.set(DISCORD_ID, { channels: [], author: { name: 'Outsider' } });
+    assert.deepEqual((await u.get('/api/discord/guilds')).json.guilds, []);
+    assert.deepEqual((await u.get(`/api/discord/guilds/${GUILD}/channels`)).json.channels, []);
+    assert.equal((await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } })).json.error, 'invalid_target');
+
+    // a member with one channel: only that one is offered and accepted
+    bot.people.set(DISCORD_ID, { channels: [{ id: '555555555555555555', name: 'inna-ekipa' }], author: { name: 'Outsider' } });
+    assert.deepEqual((await u.get(`/api/discord/guilds/${GUILD}/channels`)).json.channels, [{ id: '555555555555555555', name: 'inna-ekipa' }]);
+    assert.equal((await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } })).json.error, 'invalid_target');
+    bot.people.delete(DISCORD_ID);
+    assert.equal((await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } })).status, 200);
+  });
+
+  it('signs every message with the person who rolled, as Discord knows them', async () => {
+    const u = await app.user('signed@example.com');
+    await allow('signed@example.com', true, false);
+    linkDiscord(app, 'signed@example.com', '700000000990000003');
+    const id = await newCard(u, 'coc7-modern', 'Harvey Walters');
+    await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });
+    bot.sent.length = 0;
+    await u.post(`/api/characters/${id}/roll`, { request: spotHidden, lang: 'pl' });
+    assert.deepEqual(bot.sent[0]!.embed.author, { name: 'Gracz 0003', icon_url: 'https://cdn.discordapp.com/avatars/1/a.png?size=64' });
+    assert.equal(bot.sent[0]!.embed.title, 'Harvey Walters · Nasłuchiwanie');
+    // the test message carries the same signature
+    bot.sent.length = 0;
+    await u.post(`/api/characters/${id}/discord-test`, {});
+    assert.equal(bot.sent[0]!.embed.author?.name, 'Gracz 0003');
+    // and what the browser sends is not consulted: a roll body cannot name the author
+    bot.sent.length = 0;
+    await u.post(`/api/characters/${id}/roll`, { request: spotHidden, author: { name: 'Ktoś inny' } });
+    assert.equal(bot.sent[0]!.embed.author?.name, 'Gracz 0003');
+  });
+
+  it('asks again at every roll: a person who lost the channel keeps the roll but cannot post it', async () => {
+    const u = await app.user('evicted@example.com');
+    const DISCORD_ID = '700000000990000004';
+    await allow('evicted@example.com', true, false);
+    linkDiscord(app, 'evicted@example.com', DISCORD_ID);
+    const id = await newCard(u);
+    await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });
+    bot.sent.length = 0;
+    assert.equal((await u.post(`/api/characters/${id}/roll`, { request: spotHidden })).json.posted, true);
+
+    // the role that opened the channel is taken away
+    bot.people.set(DISCORD_ID, { channels: [], author: { name: 'Evicted' } });
+    const lost = await u.post(`/api/characters/${id}/roll`, { request: spotHidden });
+    assert.equal(lost.status, 200);
+    assert.equal(lost.json.posted, false);
+    assert.equal(lost.json.error, 'discord_no_access');
+    assert.ok(lost.json.result.roll >= 1, 'the roll itself counts');
+    assert.equal(bot.sent.length, 1, 'nothing more was posted');
+    assert.equal((await u.post(`/api/characters/${id}/discord-test`, {})).json.error, 'discord_no_access');
+
+    // he left the server altogether
+    bot.people.set(DISCORD_ID, null);
+    assert.equal((await u.post(`/api/characters/${id}/roll`, { request: spotHidden })).json.error, 'discord_no_access');
+
+    // back in: posting works again, and the target was never lost
+    bot.people.delete(DISCORD_ID);
+    assert.equal((await u.post(`/api/characters/${id}/roll`, { request: spotHidden })).json.posted, true);
+
+    // disconnecting Discord from the account stops it as well
+    assert.equal((await u.post('/api/account/discord/unlink', {})).status, 200);
+    assert.equal((await u.post(`/api/characters/${id}/roll`, { request: spotHidden })).json.error, 'discord_not_linked');
+    assert.equal((await u.get('/api/discord')).json.linked, false);
+  });
+
   it('checks the request before rolling', async () => {
     const u = await app.user('badrequest@example.com');
     const id = await newCard(u);
@@ -327,5 +449,94 @@ describe('the Discord client', () => {
     }
     const limited = createDiceBot(TOKEN, (async () => reply(429, { retry_after: 1.2 })) as unknown as typeof fetch);
     await assert.rejects(limited.send('1', { title: 't', description: 'd', color: 1, footer: { text: 'f' } }), (e: unknown) => e instanceof DiceBotError && e.retryAfterSec === 2);
+  });
+
+  it('works out from the roles and overwrites where a person may write, asking only for single members', async () => {
+    const G = '800000000000000001';
+    const BOT = '999999999999999999';
+    const OWNER = '800000000000000010';
+    const R1 = '800000000000000021'; // the players
+    const RB = '800000000000000022'; // the bot's role
+    const RA = '800000000000000023'; // administrators
+    const people: Record<string, { roles: string[]; nick?: string; global_name?: string; username: string; avatar?: string; timeout?: string }> = {
+      '800000000000000101': { roles: [R1], nick: 'Radzu z Ekipy', global_name: 'Radzu', username: 'radzu', avatar: 'abc123' },
+      '800000000000000102': { roles: [], global_name: 'Gość', username: 'gosc' },
+      '800000000000000103': { roles: [R1], username: 'wyciszony', timeout: new Date(Date.now() + 3_600_000).toISOString() },
+      '800000000000000104': { roles: [RA], username: 'admin' },
+      [OWNER]: { roles: [], username: 'wlasciciel' },
+      [BOT]: { roles: [RB], username: 'bot' },
+    };
+    const VIEW = '1024';
+    const SEND = '2048';
+    const calls: string[] = [];
+    const d = createDiceBot('t', (async (url: string) => {
+      const path = url.replace('https://discord.test/api', '');
+      calls.push(path);
+      if (path === '/users/@me') return reply(200, { id: BOT, username: 'bot' });
+      if (path === '/users/@me/guilds?limit=200') return reply(200, [{ id: G, name: 'Ekipa' }]);
+      if (path === `/guilds/${G}`) {
+        return reply(200, {
+          id: G,
+          owner_id: OWNER,
+          roles: [
+            { id: G, permissions: String(1024 + 2048) }, // @everyone: see and write
+            { id: R1, permissions: '0' },
+            { id: RB, permissions: String(1024 + 2048 + 16384) }, // the bot also embeds
+            { id: RA, permissions: '8' }, // Administrator
+          ],
+        });
+      }
+      if (path === `/guilds/${G}/channels`) {
+        return reply(200, [
+          { id: 'c1', name: 'ogolny', type: 0, position: 1, permission_overwrites: [] },
+          // only the players see it (the bot too)
+          { id: 'c2', name: 'ekipa-a', type: 0, position: 2, permission_overwrites: [{ id: G, type: 0, allow: '0', deny: VIEW }, { id: R1, type: 0, allow: VIEW, deny: '0' }, { id: RB, type: 0, allow: VIEW, deny: '0' }] },
+          // nobody writes there, except the one person with an overwrite of his own: but the bot may not post there either
+          { id: 'c3', name: 'ogloszenia', type: 0, position: 3, permission_overwrites: [{ id: G, type: 0, allow: '0', deny: SEND }, { id: '800000000000000101', type: 1, allow: SEND, deny: '0' }] },
+          // the bot cannot see it
+          { id: 'c4', name: 'prywatny', type: 0, position: 4, permission_overwrites: [{ id: BOT, type: 1, allow: '0', deny: VIEW }] },
+          { id: 'c5', name: 'glosowy', type: 2, position: 5, permission_overwrites: [] },
+        ]);
+      }
+      const m = path.match(new RegExp(`^/guilds/${G}/members/(\\d+)$`));
+      if (m) {
+        const p = people[m[1]!];
+        if (!p) return reply(404, { message: 'Unknown Member', code: 10007 });
+        return reply(200, {
+          roles: p.roles,
+          nick: p.nick ?? null,
+          communication_disabled_until: p.timeout ?? null,
+          user: { id: m[1], username: p.username, global_name: p.global_name ?? null, avatar: p.avatar ?? null },
+        });
+      }
+      return reply(404, {});
+    }) as unknown as typeof fetch, 'https://discord.test/api');
+    const names = async (user: string) => (await d.access(G, user))?.channels.map((c) => c.name);
+
+    assert.deepEqual(await names('800000000000000101'), ['ogolny', 'ekipa-a']); // a player: the voice channel is no place for a roll, the bot cannot post in the rest
+    assert.deepEqual(await names('800000000000000102'), ['ogolny']); // without the role the private channel is hidden
+    assert.deepEqual(await names('800000000000000103'), [], 'a person who is timed out writes nowhere');
+    assert.deepEqual(await names('800000000000000104'), ['ogolny', 'ekipa-a'], 'an administrator is limited by the bot, not by the overwrites');
+    assert.deepEqual(await names(OWNER), ['ogolny', 'ekipa-a']);
+    assert.equal(await d.access(G, '800000000000000199'), null, 'not a member of the server');
+
+    // who rolled: the nickname in that server first, then his Discord name, then the account name; the picture is his own
+    assert.deepEqual((await d.access(G, '800000000000000101'))!.author, { name: 'Radzu z Ekipy', iconUrl: 'https://cdn.discordapp.com/avatars/800000000000000101/abc123.png?size=64' });
+    assert.deepEqual((await d.access(G, '800000000000000102'))!.author, { name: 'Gość', iconUrl: undefined });
+    assert.equal((await d.access(G, '800000000000000103'))!.author.name, 'wyciszony');
+
+    // the list of servers has only those where the person has a channel
+    assert.deepEqual(await d.guildsFor('800000000000000101'), [{ id: G, name: 'Ekipa' }]);
+    assert.deepEqual(await d.guildsFor('800000000000000103'), []);
+    assert.deepEqual(await d.guildsFor('800000000000000199'), []);
+
+    // only single members are asked for (that works without the "Server Members" intent), never the whole list
+    assert.ok(calls.every((c) => !/\/members(\?|$)/.test(c)), calls.join('\n'));
+    // and a repeated question is answered from memory
+    const before = calls.length;
+    await d.access(G, '800000000000000101');
+    assert.equal(calls.length, before);
+    await d.access(G, '800000000000000101', true);
+    assert.ok(calls.length > before, 'a refresh asks Discord again');
   });
 });

@@ -1,4 +1,5 @@
 import { describeRoll, type RollResult, type Tone } from '@chronomancer/engine';
+import { botMayPost, mayWrite, parseMask, type GuildInfo, type MemberInfo, type OverwriteInfo } from './discord-perms';
 
 /**
  * The dice bot. It only ever *sends* messages, so it needs the REST API and nothing else: no gateway connection, no
@@ -8,6 +9,9 @@ import { describeRoll, type RollResult, type Tone } from '@chronomancer/engine';
 const API = 'https://discord.com/api/v10';
 const TIMEOUT_MS = 8000;
 const CACHE_MS = 60_000;
+/** What a person may do in a server is looked up again after this long: a lost role shows within half a minute, and a burst of rolls costs nothing. */
+const ACCESS_MS = 30_000;
+const LOOKUP_PARALLEL = 4;
 const READ_RETRY_MAX_MS = 3000;
 const SEND_ATTEMPTS = 5;
 const SEND_MAX_WAIT_MS = 30_000;
@@ -40,6 +44,12 @@ export interface NamedId {
   name: string;
 }
 
+/** Who rolled: the name the person goes by in that server, and his picture there. Both come from Discord, never from the browser. */
+export interface DiscordAuthor {
+  name: string;
+  iconUrl?: string;
+}
+
 export interface DiscordEmbed {
   title: string;
   description: string;
@@ -47,6 +57,15 @@ export interface DiscordEmbed {
   footer: { text: string };
   /** `attachment://<file name>` of the picture that goes with the message. */
   thumbnail?: { url: string };
+  /** The line above the title: the person who rolled. */
+  author?: { name: string; icon_url?: string };
+}
+
+/** What a Discord user may do in one server, as far as the bot can tell. */
+export interface GuildAccess {
+  /** Text channels in which the person may write and the bot may post. */
+  channels: NamedId[];
+  author: DiscordAuthor;
 }
 
 /** A picture to attach to a message (the card's avatar, shown as the thumbnail of the embed). */
@@ -63,6 +82,13 @@ export interface DiceBotApi {
   guilds(refresh?: boolean): Promise<NamedId[]>;
   /** Text channels of one server. */
   channels(guildId: string, refresh?: boolean): Promise<NamedId[]>;
+  /**
+   * The servers where this Discord user is a member and has at least one channel to roll in. The bot asks Discord itself
+   * (the member lookup works without the "Server Members" intent), so no token of the person is ever needed.
+   */
+  guildsFor(userId: string, refresh?: boolean): Promise<NamedId[]>;
+  /** What the user may do in one server; `null` when he is not a member of it. Answers are kept for half a minute. */
+  access(guildId: string, userId: string, refresh?: boolean): Promise<GuildAccess | null>;
   send(channelId: string, embed: DiscordEmbed, file?: DiscordFile): Promise<void>;
 }
 
@@ -135,7 +161,93 @@ export function createDiceBot(token: string, fetchImpl: Fetch = fetch, base: str
     return value;
   }
 
-  return {
+  interface TextChannel {
+    id: string;
+    name: string;
+    overwrites: OverwriteInfo[];
+  }
+
+  /** The text (0) and announcement (5) channels of a server, with who may do what in each. */
+  const textChannels = (guildId: string, refresh?: boolean): Promise<TextChannel[]> =>
+    cached(
+      `channels:${guildId}`,
+      async () => {
+        const list = (await call('GET', `/guilds/${encodeURIComponent(guildId)}/channels`)) as Array<{
+          id: string;
+          name: string;
+          type: number;
+          position?: number;
+          permission_overwrites?: Array<{ id?: unknown; type?: unknown; allow?: unknown; deny?: unknown }>;
+        }>;
+        return list
+          .filter((c) => c.type === 0 || c.type === 5)
+          .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+          .map((c) => ({
+            id: c.id,
+            name: c.name,
+            overwrites: (c.permission_overwrites ?? []).flatMap((o): OverwriteInfo[] =>
+              typeof o.id === 'string' && (o.type === 0 || o.type === 1) ? [{ id: o.id, type: o.type, allow: parseMask(o.allow), deny: parseMask(o.deny) }] : [],
+            ),
+          }));
+      },
+      ACCESS_MS,
+      refresh,
+    );
+
+  /** The owner and the roles of a server: what the permissions are computed from. */
+  const guildInfo = (guildId: string, refresh?: boolean): Promise<GuildInfo> =>
+    cached(
+      `guild:${guildId}`,
+      async () => {
+        const g = (await call('GET', `/guilds/${encodeURIComponent(guildId)}`)) as {
+          id: string;
+          owner_id?: string;
+          roles?: Array<{ id?: unknown; permissions?: unknown }>;
+        };
+        return {
+          id: g.id,
+          ownerId: typeof g.owner_id === 'string' ? g.owner_id : '',
+          roles: (g.roles ?? []).flatMap((r): GuildInfo['roles'] => (typeof r.id === 'string' ? [{ id: r.id, permissions: parseMask(r.permissions) }] : [])),
+        };
+      },
+      ACCESS_MS,
+      refresh,
+    );
+
+  /** One member of a server, or null when he is not in it (the lookup of a single member needs no privileged intent). */
+  const memberOf = (guildId: string, userId: string, refresh?: boolean): Promise<{ info: MemberInfo; author: DiscordAuthor } | null> =>
+    cached(
+      `member:${guildId}:${userId}`,
+      async () => {
+        let m: {
+          roles?: unknown;
+          nick?: string | null;
+          avatar?: string | null;
+          communication_disabled_until?: string | null;
+          user?: { id?: string; username?: string; global_name?: string | null; avatar?: string | null };
+        };
+        try {
+          m = (await call('GET', `/guilds/${encodeURIComponent(guildId)}/members/${encodeURIComponent(userId)}`)) as typeof m;
+        } catch (e) {
+          if (e instanceof DiceBotError && e.code === 'discord_not_found') return null;
+          throw e;
+        }
+        const until = m.communication_disabled_until ? Date.parse(m.communication_disabled_until) : NaN;
+        const name = clip((m.nick || m.user?.global_name || m.user?.username || '').trim(), 80);
+        return {
+          info: {
+            id: userId,
+            roles: Array.isArray(m.roles) ? m.roles.filter((r): r is string => typeof r === 'string') : [],
+            timedOut: Number.isFinite(until) && until > Date.now(),
+          },
+          author: { name: name || userId, iconUrl: avatarUrl(guildId, userId, m.avatar, m.user?.avatar) },
+        };
+      },
+      ACCESS_MS,
+      refresh,
+    );
+
+  const api: DiceBotApi = {
     me: () =>
       cached(
         'me',
@@ -152,20 +264,50 @@ export function createDiceBot(token: string, fetchImpl: Fetch = fetch, base: str
         return list.map((g) => ({ id: g.id, name: g.name })).sort((a, b) => a.name.localeCompare(b.name));
       }, CACHE_MS, refresh),
 
-    channels: (guildId, refresh) =>
-      cached(`channels:${guildId}`, async () => {
-        const list = (await call('GET', `/guilds/${encodeURIComponent(guildId)}/channels`)) as Array<{
-          id: string;
-          name: string;
-          type: number;
-          position?: number;
-        }>;
-        // 0 = text channel, 5 = announcement channel
-        return list
-          .filter((c) => c.type === 0 || c.type === 5)
-          .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-          .map((c) => ({ id: c.id, name: c.name }));
-      }, CACHE_MS, refresh),
+    channels: async (guildId, refresh) => (await textChannels(guildId, refresh)).map((c) => ({ id: c.id, name: c.name })),
+
+    async guildsFor(userId, refresh) {
+      const all = await api.guilds(refresh);
+      const found: NamedId[] = [];
+      // A few at a time: every server is up to four lookups the first time and none for the next half minute
+      for (let i = 0; i < all.length; i += LOOKUP_PARALLEL) {
+        const batch = await Promise.all(
+          all.slice(i, i + LOOKUP_PARALLEL).map(async (g) => {
+            try {
+              const a = await api.access(g.id, userId, refresh);
+              return a && a.channels.length > 0 ? g : null;
+            } catch (e) {
+              // A server the bot cannot read right now is left out of the list; a wrong token or an outage is not
+              if (e instanceof DiceBotError && (e.code === 'discord_forbidden' || e.code === 'discord_not_found')) return null;
+              throw e;
+            }
+          }),
+        );
+        for (const g of batch) if (g) found.push(g);
+      }
+      return found;
+    },
+
+    access: (guildId, userId, refresh) =>
+      cached(
+        `access:${guildId}:${userId}`,
+        async () => {
+          const botId = (await api.me()).id;
+          const [guild, channels, person, bot] = await Promise.all([
+            guildInfo(guildId, refresh),
+            textChannels(guildId, refresh),
+            memberOf(guildId, userId, refresh),
+            memberOf(guildId, botId, refresh),
+          ]);
+          if (!person) return null;
+          // The bot is not in the server any more (or lost its role): nothing can be posted there
+          if (!bot) return { channels: [], author: person.author };
+          const allowed = channels.filter((c) => mayWrite(guild, person.info, c.overwrites) && botMayPost(guild, bot.info, c.overwrites));
+          return { channels: allowed.map((c) => ({ id: c.id, name: c.name })), author: person.author };
+        },
+        ACCESS_MS,
+        refresh,
+      ),
 
     send(channelId, embed, file) {
       const l = lane(channelId);
@@ -219,6 +361,7 @@ export function createDiceBot(token: string, fetchImpl: Fetch = fetch, base: str
       return run;
     },
   };
+  return api;
 }
 
 export const inviteUrl = (botId: string): string =>
@@ -234,19 +377,32 @@ const TONE_COLOR: Record<Tone, number> = {
 
 const clip = (s: string, n: number): string => (s.length <= n ? s : `${s.slice(0, n - 1)}…`);
 
+const AVATAR_HASH = /^[A-Za-z0-9_]{1,64}$/;
+
+/** The picture of a person in a server: the one he set for that server, else his own. A hash that looks odd is ignored. */
+function avatarUrl(guildId: string, userId: string, guildHash?: string | null, userHash?: string | null): string | undefined {
+  if (guildHash && AVATAR_HASH.test(guildHash)) return `https://cdn.discordapp.com/guilds/${guildId}/users/${userId}/avatars/${guildHash}.png?size=64`;
+  if (userHash && AVATAR_HASH.test(userHash)) return `https://cdn.discordapp.com/avatars/${userId}/${userHash}.png?size=64`;
+  return undefined;
+}
+
+const embedAuthor = (a?: DiscordAuthor): { author?: DiscordEmbed['author'] } =>
+  a ? { author: { name: clip(a.name, 256), ...(a.iconUrl ? { icon_url: a.iconUrl } : {}) } } : {};
+
 /** One roll as a Discord message. The text is the same one the sheet shows. */
-export function rollEmbed(result: RollResult, lang: 'pl' | 'en', characterName: string, avatarFile?: string): DiscordEmbed {
+export function rollEmbed(result: RollResult, lang: 'pl' | 'en', characterName: string, avatarFile?: string, author?: DiscordAuthor): DiscordEmbed {
   const text = describeRoll(result, lang);
   return {
     title: clip(`${characterName || (lang === 'pl' ? 'Postać bez imienia' : 'Unnamed character')} · ${result.label}`, 256),
     description: clip(text.detail ? `**${text.headline}**\n${text.detail}` : `**${text.headline}**`, 4096),
     color: TONE_COLOR[text.tone],
     footer: { text: 'Erpegownik' },
+    ...embedAuthor(author),
     ...(avatarFile ? { thumbnail: { url: `attachment://${avatarFile}` } } : {}),
   };
 }
 
-export function testEmbed(lang: 'pl' | 'en', characterName: string): DiscordEmbed {
+export function testEmbed(lang: 'pl' | 'en', characterName: string, author?: DiscordAuthor): DiscordEmbed {
   return {
     title: clip(characterName || (lang === 'pl' ? 'Postać bez imienia' : 'Unnamed character'), 256),
     description:
@@ -255,5 +411,6 @@ export function testEmbed(lang: 'pl' | 'en', characterName: string): DiscordEmbe
         : 'Test: the rolls of this card will be posted in this channel.',
     color: 0x2b2b2b,
     footer: { text: 'Erpegownik' },
+    ...embedAuthor(author),
   };
 }

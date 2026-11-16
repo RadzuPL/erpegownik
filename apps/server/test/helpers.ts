@@ -7,7 +7,7 @@ import { createApp, type RunningApp } from '../src/app';
 import { ensureAdmin } from '../src/bootstrap';
 import { loadCatalog } from '../src/catalog';
 import { loadConfig } from '../src/config';
-import { openDb } from '../src/db';
+import { one, openDb, run } from '../src/db';
 import type { DiceBotApi } from '../src/dicebot';
 import type { DiscordApi } from '../src/discord';
 import type { GoogleApi } from '../src/google';
@@ -157,4 +157,11 @@ export async function startApp(opts: { mail?: boolean; env?: Record<string, stri
     },
   };
   return app;
+}
+
+/** Links a Discord account to a user, as the "Connect Discord" flow does (only the id is kept). */
+export function linkDiscord(app: TestApp, email: string, subject = '700000000000000001'): void {
+  const user = one<{ id: string }>(app.running.app.db, 'SELECT id FROM users WHERE email = ?', email);
+  if (!user) throw new Error(`no user ${email}`);
+  run(app.running.app.db, "INSERT INTO identities (provider, subject, user_id, email, created_at) VALUES ('discord', ?, ?, '', ?)", subject, user.id, new Date().toISOString());
 }

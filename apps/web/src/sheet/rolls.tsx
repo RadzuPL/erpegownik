@@ -1036,6 +1036,8 @@ export function CardSettingsPanel({
 
   const fail = (e: unknown) => setMessage({ ok: false, text: err(e instanceof ApiError ? e.code : 'default') });
   const usable = status?.enabled && status.allowed && !status.error;
+  // The lists are made for one person: they need his Discord account, which the bot asks about
+  const ready = usable && status?.linked;
 
   useEffect(() => {
     let alive = true;
@@ -1069,13 +1071,13 @@ export function CardSettingsPanel({
   }, []);
 
   useEffect(() => {
-    if (mode === 'discord' && usable && guilds === null) void loadGuilds();
-  }, [mode, usable, guilds, loadGuilds]);
+    if (mode === 'discord' && ready && guilds === null) void loadGuilds();
+  }, [mode, ready, guilds, loadGuilds]);
 
   useEffect(() => {
-    if (mode === 'discord' && usable && guild) void loadChannels(guild);
+    if (mode === 'discord' && ready && guild) void loadChannels(guild);
     else setChannels(null);
-  }, [mode, usable, guild, loadChannels]);
+  }, [mode, ready, guild, loadChannels]);
 
   async function save(next: { mode: 'local' | 'discord'; guild: string; channel: string }) {
     setBusy(true);
@@ -1145,7 +1147,20 @@ export function CardSettingsPanel({
         {mode === 'discord' && status?.enabled && !status.allowed && <p className="msg warn">{t('settings.notAllowed')}</p>}
         {mode === 'discord' && status?.error && <p className="msg error">{err(status.error)}</p>}
 
-        {mode === 'discord' && usable && (
+        {mode === 'discord' && usable && !status?.linked && (
+          <div className="stack">
+            <p className="msg warn">{t('settings.linkNeeded')}</p>
+            {status?.canLink ? (
+              <a className="btn discord" href={`/api/account/discord/link?next=c:${characterId}`}>
+                {t('settings.linkButton')}
+              </a>
+            ) : (
+              <p className="muted small">{t('settings.linkNoLogin')}</p>
+            )}
+          </div>
+        )}
+
+        {mode === 'discord' && ready && (
           <div className="target">
             <label>
               <span>{t('settings.server')}</span>
@@ -1201,8 +1216,8 @@ export function CardSettingsPanel({
             </button>
           </div>
         )}
-        {mode === 'discord' && usable && guilds && guilds.length === 0 && <p className="muted small">{t('settings.noServers')}</p>}
-        {mode === 'discord' && usable && guild && channels && channels.length === 0 && <p className="muted small">{t('settings.noChannels')}</p>}
+        {mode === 'discord' && ready && guilds && guilds.length === 0 && <p className="muted small">{t('settings.noServers')}</p>}
+        {mode === 'discord' && ready && guild && channels && channels.length === 0 && <p className="muted small">{t('settings.noChannels')}</p>}
         {mode === 'discord' && usable && status?.inviteUrl && (
           <p className="small">
             <a href={status.inviteUrl} target="_blank" rel="noopener noreferrer">

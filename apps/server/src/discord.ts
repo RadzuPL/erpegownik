@@ -1,7 +1,8 @@
 /**
  * Sign in with Discord: the OAuth2 "authorization code" flow with PKCE, done by hand with `fetch` (no library), like Google's.
  * Discord has no id_token, so the person is read from `GET /users/@me` with the access token we have just been given over TLS.
- * The scopes are `identify` and `email`; the access token is thrown away after one call (and revoked, best effort).
+ * The scopes are `identify` and `email` for signing in, and `identify` alone for linking Discord to an account that is already
+ * signed in (that only needs the person's id). The access token is thrown away after one call (and revoked, best effort).
  *
  * Secrets: the client secret, the authorization code and the tokens never reach a log, an error message or a response.
  */
@@ -19,6 +20,8 @@ export interface DiscordProfile {
 }
 
 export interface DiscordAuthRequest {
+  /** What is asked from the person: `signin` wants the address as well, `link` only who they are. */
+  purpose?: 'signin' | 'link';
   state: string;
   codeChallenge: string;
   redirectUri: string;
@@ -27,8 +30,8 @@ export interface DiscordAuthRequest {
 export interface DiscordApi {
   /** The address the browser is sent to. */
   authUrl(req: DiscordAuthRequest): string;
-  /** Trades the code for the profile; throws a DiscordError. */
-  exchange(code: string, codeVerifier: string, redirectUri: string): Promise<DiscordProfile>;
+  /** Trades the code for the profile; throws a DiscordError. For `link` the profile has no address (it was not asked for). */
+  exchange(code: string, codeVerifier: string, redirectUri: string, purpose?: 'signin' | 'link'): Promise<DiscordProfile>;
 }
 
 /** `reason` is safe to log: a short code, or the `error` Discord answered with (e.g. invalid_grant). */
@@ -53,10 +56,12 @@ async function readJson(res: Response): Promise<Record<string, unknown>> {
 }
 
 /** The person from the body of `GET /users/@me`. Anything missing or of the wrong type stops the sign-in. */
-export function readUser(body: Record<string, unknown>): DiscordProfile {
+export function readUser(body: Record<string, unknown>, purpose: 'signin' | 'link' = 'signin'): DiscordProfile {
   const id = body['id'];
   const email = body['email'];
   if (typeof id !== 'string' || !/^\d{1,25}$/.test(id)) throw new DiscordError('no user id');
+  // Linking asks for `identify` only, so there is no address to read; the id is all that is kept
+  if (purpose === 'link') return { sub: id, email: '', emailVerified: false };
   if (typeof email !== 'string' || !email || email.length > 254) throw new DiscordError('no e-mail');
   return { sub: id, email: email.trim().toLowerCase(), emailVerified: body['verified'] === true };
 }
@@ -75,7 +80,7 @@ export function createDiscord(
         client_id: clientId,
         redirect_uri: req.redirectUri,
         response_type: 'code',
-        scope: 'identify email',
+        scope: req.purpose === 'link' ? 'identify' : 'identify email',
         state: req.state,
         code_challenge: req.codeChallenge,
         code_challenge_method: 'S256',
@@ -83,7 +88,7 @@ export function createDiscord(
       return u.toString();
     },
 
-    async exchange(code, codeVerifier, redirectUri) {
+    async exchange(code, codeVerifier, redirectUri, purpose = 'signin') {
       let token: string;
       try {
         const res = await fetchImpl(endpoints.token, {
@@ -122,7 +127,7 @@ export function createDiscord(
         }
         const body = await readJson(res);
         if (!res.ok) throw new DiscordError(`${safeReason(body['message'])} (HTTP ${res.status})`);
-        return readUser(body);
+        return readUser(body, purpose);
       } finally {
         // We keep no Discord token: it has done its one job. Revoking is courtesy, so a failure changes nothing.
         void fetchImpl(endpoints.revoke, {

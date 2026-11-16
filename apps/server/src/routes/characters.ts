@@ -15,14 +15,15 @@ import {
   spendLuck,
   type CardSettings,
 } from '@chronomancer/engine';
+import { discordIdOf } from '../accounts-oauth';
 import { accessTo, AVATAR_AT, mayReadCard, shareCampaign } from '../access';
 import { avatarFileName, decodeBase64, MAX_AVATAR_BYTES, sniffImage, type AvatarMime } from '../avatar';
 import { limit, MIN, type App } from '../context';
 import { all, nowIso, one, run, tx, type CharacterRow, type UserRow } from '../db';
-import { DiceBotError, rollEmbed, testEmbed } from '../dicebot';
+import { DiceBotError, rollEmbed, testEmbed, type GuildAccess } from '../dicebot';
 import { HttpError, type Ctx, type Router } from '../http';
 import { canUseDiscord, requireUser } from '../session';
-import { diceBotFor, viaDiceBot } from './dicebot';
+import { accessIn, diceBotFor, linkedDiscordId, viaDiceBot } from './dicebot';
 
 const MAX_CHARACTERS_PER_USER = 200;
 
@@ -161,9 +162,11 @@ export function registerCharacterRoutes(r: Router, app: App) {
       const discord = diceBotFor(app, user);
       const { guildId, channelId } = settings.roll;
       if (!guildId || !channelId) throw new HttpError(400, 'no_target');
-      // The target must be a text channel of a server the bot is in; the names come from Discord, not from the browser.
+      linkedDiscordId(app, user);
+      // The target must be a channel of a server the bot is in where this very person may write (and the bot may post);
+      // the names come from Discord, not from the browser.
       const guild = (await viaDiceBot(() => discord.guilds())).find((g) => g.id === guildId);
-      const channel = guild ? (await viaDiceBot(() => discord.channels(guildId))).find((ch) => ch.id === channelId) : undefined;
+      const channel = guild ? (await accessIn(app, user, guildId))?.channels.find((ch) => ch.id === channelId) : undefined;
       if (!guild || !channel) throw new HttpError(400, 'invalid_target');
       settings.roll = { mode: 'discord', guildId, guildName: guild.name, channelId, channelName: channel.name };
     }
@@ -186,10 +189,21 @@ export function registerCharacterRoutes(r: Router, app: App) {
     if (target.mode !== 'discord') return { posted: false };
     if (!app.dicebot) return { posted: false, error: 'discord_disabled' };
     if (!canUseDiscord(user)) return { posted: false, error: 'discord_not_allowed' };
-    if (!target.channelId) return { posted: false, error: 'no_target' };
+    if (!target.channelId || !target.guildId) return { posted: false, error: 'no_target' };
+    // Every roll asks again whether this person may still write in that channel: a role taken away, a channel closed to
+    // him or the bot being removed stops the message (the roll itself still counts). Answers are kept for half a minute.
+    const discordId = discordIdOf(app, user.id);
+    if (!discordId) return { posted: false, error: 'discord_not_linked' };
+    let access: GuildAccess | null;
+    try {
+      access = await app.dicebot.access(target.guildId, discordId);
+    } catch (e) {
+      return { posted: false, error: e instanceof DiceBotError ? e.code : 'discord_unavailable' };
+    }
+    if (!access?.channels.some((ch) => ch.id === target.channelId)) return { posted: false, error: 'discord_no_access' };
     const pic = one<{ mime: AvatarMime; data: Uint8Array }>(app.db, 'SELECT mime, data FROM character_avatars WHERE character_id = ?', card.id);
     const file = pic ? { name: avatarFileName(pic.mime), mime: pic.mime, data: pic.data } : undefined;
-    const sending = app.dicebot.send(target.channelId, rollEmbed(result, lang, card.name, file?.name), file);
+    const sending = app.dicebot.send(target.channelId, rollEmbed(result, lang, card.name, file?.name, access.author), file);
     let timer: NodeJS.Timeout | undefined;
     const waited = new Promise<'queued'>((resolve) => {
       timer = setTimeout(() => resolve('queued'), app.deliveryWaitMs);
@@ -422,9 +436,12 @@ export function registerCharacterRoutes(r: Router, app: App) {
     limit(app, `discord-test:${user.id}`, 5, MIN);
     const discord = diceBotFor(app, user);
     const target = storedSettings(c).roll;
-    if (!target.channelId) throw new HttpError(409, 'no_target');
+    if (!target.channelId || !target.guildId) throw new HttpError(409, 'no_target');
+    const discordId = linkedDiscordId(app, user);
+    const access = await viaDiceBot(() => discord.access(target.guildId!, discordId));
+    if (!access?.channels.some((ch) => ch.id === target.channelId)) throw new HttpError(403, 'discord_no_access');
     const lang = ctx.object()['lang'] === 'en' ? 'en' : user.locale;
-    await viaDiceBot(() => discord.send(target.channelId!, testEmbed(lang, c.name)));
+    await viaDiceBot(() => discord.send(target.channelId!, testEmbed(lang, c.name, access.author)));
     ctx.json(200, { ok: true });
   });
 

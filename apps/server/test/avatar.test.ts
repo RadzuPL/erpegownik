@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before, describe, it } from 'node:test';
-import { createDiceBot, type DiceBotApi, type DiscordEmbed, type DiscordFile, type NamedId } from '../src/dicebot';
+import { createDiceBot, type DiceBotApi, type DiscordEmbed, type DiscordFile, type GuildAccess, type NamedId } from '../src/dicebot';
 import { sniffImage } from '../src/avatar';
-import { startApp, type Client, type TestApp } from './helpers';
+import { linkDiscord, startApp, type Client, type TestApp } from './helpers';
 
 const CHANNEL = '222222222222222222';
 const GUILD = '111111111111111111';
@@ -25,6 +25,12 @@ class Bot implements DiceBotApi {
   async channels(): Promise<NamedId[]> {
     return [{ id: CHANNEL, name: 'kostki' }];
   }
+  async guildsFor(): Promise<NamedId[]> {
+    return [{ id: GUILD, name: 'Ekipa' }];
+  }
+  async access(): Promise<GuildAccess | null> {
+    return { channels: [{ id: CHANNEL, name: 'kostki' }], author: { name: 'Gracz' } };
+  }
   async send(_channelId: string, embed: DiscordEmbed, file?: DiscordFile): Promise<void> {
     this.sent.push({ embed, file });
   }
@@ -40,6 +46,7 @@ describe('the picture of a card', () => {
     bot = new Bot();
     app = await startApp({ dicebot: bot, deliveryWaitMs: 150 });
     me = await app.user('avatar-owner@example.com');
+    linkDiscord(app, 'avatar-owner@example.com');
     card = (await me.post('/api/characters', { templateId: 'coc7-modern' })).json.character.id;
   });
   after(() => app.close());
@@ -132,6 +139,7 @@ describe('the picture of a card', () => {
 
   it('goes to Discord as the thumbnail of a roll, and only when the card has one', async () => {
     const gm = await app.admin(); // the bot is for people allowed to use it
+    linkDiscord(app, 'admin@example.com', '700000000000000002');
     const posting = (await gm.post('/api/characters', { templateId: 'coc7-modern' })).json.character.id;
     await gm.put(`/api/characters/${posting}`, { values: { name: 'Henryk' } });
     assert.equal((await gm.put(`/api/characters/${posting}/settings`, { settings: { roll: { mode: 'discord', guildId: GUILD, channelId: CHANNEL } } })).status, 200);

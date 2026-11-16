@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import type { Rng } from '@chronomancer/engine';
-import { DiceBotError, type DiceBotApi, type DiscordEmbed, type NamedId } from '../src/dicebot';
-import { startApp, type Client, type TestApp } from './helpers';
+import { DiceBotError, type DiceBotApi, type DiscordEmbed, type GuildAccess, type NamedId } from '../src/dicebot';
+import { linkDiscord, startApp, type Client, type TestApp } from './helpers';
 
 const GUILD = '111111111111111111';
 const CHANNEL = '222222222222222222';
@@ -37,6 +37,12 @@ class Bot implements DiceBotApi {
   async channels(): Promise<NamedId[]> {
     return [{ id: CHANNEL, name: 'kostki' }];
   }
+  async guildsFor(): Promise<NamedId[]> {
+    return [{ id: GUILD, name: 'Ekipa' }];
+  }
+  async access(): Promise<GuildAccess | null> {
+    return { channels: [{ id: CHANNEL, name: 'kostki' }], author: { name: 'Gracz' } };
+  }
   async send(channelId: string, embed: DiscordEmbed): Promise<void> {
     if (this.hang) return new Promise<void>(() => {});
     this.sent.push({ channelId, embed });
@@ -58,6 +64,7 @@ describe('pushing a failed roll and spending Luck (Keeper\'s Book pp. 95-96, 110
     rng = new Script();
     app = await startApp({ dicebot: bot, rng, deliveryWaitMs: 150 });
     admin = await app.admin();
+    linkDiscord(app, 'admin@example.com');
   });
   after(() => app.close());
 
@@ -73,6 +80,7 @@ describe('pushing a failed roll and spending Luck (Keeper\'s Book pp. 95-96, 110
   async function freshAdmin(): Promise<Client> {
     const email = `roller${++extra}@example.com`;
     assert.equal((await admin.post('/api/admin/users', { email, password: 'a-long-enough-password', role: 'admin' })).status, 201);
+    linkDiscord(app, email, `7100000000${String(extra).padStart(8, '0')}`);
     const c = app.client();
     assert.equal((await c.post('/api/auth/login', { email, password: 'a-long-enough-password' })).status, 200);
     return c;

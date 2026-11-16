@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { DiceBotError, type DiceBotApi, type DiscordEmbed, type NamedId } from '../src/dicebot';
+import { DiceBotError, type DiceBotApi, type DiscordEmbed, type GuildAccess, type NamedId } from '../src/dicebot';
 import { createReader, LoadMonitor, type LoadReader } from '../src/sysload';
 import { startApp, type Client, type TestApp } from './helpers';
 
@@ -95,6 +95,12 @@ class Bot implements DiceBotApi {
   }
   async channels(): Promise<NamedId[]> {
     return [];
+  }
+  async guildsFor(): Promise<NamedId[]> {
+    return [];
+  }
+  async access(): Promise<GuildAccess | null> {
+    return null;
   }
   async send(_c: string, _e: DiscordEmbed): Promise<void> {}
 }

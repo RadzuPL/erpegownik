@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, ApiError, type User } from '../api';
+import { api, ApiError, type DiscordStatus, type User } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Link, useQuery } from '../router';
@@ -56,6 +56,7 @@ export function Account() {
         </div>
       </form>
       <PasswordForm />
+      <DiscordSection />
       <section className="stack" id="export">
         <h2>{t('account.exportTitle')}</h2>
         <p className="muted small">{t('account.exportHint')}</p>
@@ -67,6 +68,71 @@ export function Account() {
       </section>
       <DeleteAccount />
     </div>
+  );
+}
+
+/**
+ * Connecting the account to Discord. The server keeps only the number of the Discord account (no token): with it the bot can
+ * ask Discord which servers and channels this person may use, and who to sign a roll with.
+ */
+function DiscordSection() {
+  const { t, err } = useI18n();
+  const returned = useQuery().get('discord_error');
+  const [status, setStatus] = useState<DiscordStatus | null>(null);
+  const [error, setError] = useState<string | null>(returned ? err(returned) : null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    api<DiscordStatus>('GET', '/api/discord').then(
+      (s) => alive && setStatus(s),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function disconnect() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api('POST', '/api/account/discord/unlink', {});
+      setStatus((s) => (s ? { ...s, linked: false } : s));
+    } catch (e) {
+      setError(err(e instanceof ApiError ? e.code : 'default'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Nothing to offer on a server that has neither the Discord login nor an account already connected
+  if (!status || (!status.canLink && !status.linked)) return null;
+  return (
+    <section className="stack account-discord" id="discord">
+      <h2>{t('account.discordTitle')}</h2>
+      <p className="muted small">{t('account.discordHint')}</p>
+      <p role="status">{status.linked ? t('account.discordLinked') : t('account.discordNotLinked')}</p>
+      {error && (
+        <p className="msg error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="btn-row">
+        {status.linked ? (
+          <button type="button" className="btn" disabled={busy} onClick={() => void disconnect()}>
+            {t('account.discordDisconnect')}
+          </button>
+        ) : status.canLink ? (
+          <a className="btn discord" href="/api/account/discord/link">
+            {t('account.discordConnect')}
+          </a>
+        ) : (
+          <p className="muted small">{t('account.discordNoLogin')}</p>
+        )}
+      </div>
+      {status.linked && <p className="muted small">{t('account.discordDisconnectHint')}</p>}
+    </section>
   );
 }
 

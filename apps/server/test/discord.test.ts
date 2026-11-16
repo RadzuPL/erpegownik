@@ -6,13 +6,13 @@ import { OAuthStates } from '../src/oauth-state';
 import { startApp, type Client, type TestApp } from './helpers';
 
 /** Discord is never contacted: the code sent back is the key of the profile that "Discord" answers with. */
-function fakeDiscord(profiles: Record<string, DiscordProfile>): DiscordApi & { seen: { verifier: string; redirectUri: string }[] } {
-  const seen: { verifier: string; redirectUri: string }[] = [];
+function fakeDiscord(profiles: Record<string, DiscordProfile>): DiscordApi & { seen: { verifier: string; redirectUri: string; purpose: string }[] } {
+  const seen: { verifier: string; redirectUri: string; purpose: string }[] = [];
   return {
     seen,
-    authUrl: (req) => `https://discord.test/oauth2/authorize?state=${req.state}&code_challenge=${req.codeChallenge}`,
-    async exchange(code, verifier, redirectUri) {
-      seen.push({ verifier, redirectUri });
+    authUrl: (req) => `https://discord.test/oauth2/authorize?state=${req.state}&code_challenge=${req.codeChallenge}&purpose=${req.purpose ?? 'signin'}`,
+    async exchange(code, verifier, redirectUri, purpose = 'signin') {
+      seen.push({ verifier, redirectUri, purpose });
       const p = profiles[code];
       if (!p) throw new DiscordError('invalid_grant (HTTP 400)');
       return p;
@@ -27,6 +27,10 @@ const profiles: Record<string, DiscordProfile> = {
   niepotwierdzony: { sub: '444444444444444444', email: 'niepewny@example.com', emailVerified: false },
   zablokowany: { sub: '555555555555555555', email: 'zly@example.com', emailVerified: true },
   inny: { sub: '666666666666666666', email: 'jest@example.com', emailVerified: true },
+  laczenie1: { sub: '777000000000000001', email: '', emailVerified: false },
+  laczenie2: { sub: '777000000000000002', email: '', emailVerified: false },
+  laczenie3: { sub: '777000000000000003', email: '', emailVerified: false },
+  laczenie4: { sub: '777000000000000004', email: '', emailVerified: false },
 };
 
 let app: TestApp;
@@ -266,5 +270,112 @@ describe('the Discord settings', () => {
     assert.equal(loadConfig({ ...base, DISCORD_CLIENT_ID: '123456789012345678' }).discord, null);
     assert.equal(loadConfig({ ...base, DISCORD_CLIENT_ID: 'abc', DISCORD_CLIENT_SECRET: 's' }).discord, null);
     assert.deepEqual(loadConfig({ ...base, DISCORD_CLIENT_ID: '123456789012345678', DISCORD_CLIENT_SECRET: ' s ' }).discord, { clientId: '123456789012345678', clientSecret: 's' });
+  });
+});
+
+describe('linking Discord to an account that is already signed in', () => {
+  const CARD = '0b9d4e0a-5c1e-4a8f-9a41-6f5d2b7c1e11';
+
+  /** The round trip of a signed-in browser: the session cookie and the state cookie travel together, as in a real browser. */
+  async function link(c: Client, code: string, opts: { next?: string; cookie?: string; state?: string } = {}) {
+    const session = c.cookie;
+    const start = await c.get(`/api/account/discord/link${opts.next ? `?next=${encodeURIComponent(opts.next)}` : ''}`);
+    c.cookie = session;
+    assert.equal(start.status, 302);
+    const to = new URL(start.headers.get('location')!);
+    const oauth = start.headers.getSetCookie().map((x) => x.split(';')[0]!).find((x) => x.startsWith('chr_oauth='))!;
+    const cb = await c.req('GET', `/api/auth/discord/callback?state=${encodeURIComponent(opts.state ?? to.searchParams.get('state')!)}&code=${code}`, undefined, {
+      cookie: [opts.cookie ?? session, oauth].filter(Boolean).join('; '),
+    });
+    c.cookie = session;
+    return { to, location: cb.headers.get('location') };
+  }
+  const identities = (email: string) =>
+    app.running.app.db.prepare("SELECT i.subject, i.email FROM identities i JOIN users u ON u.id = i.user_id WHERE u.email = ? AND i.provider = 'discord'").all(email) as Array<{ subject: string; email: string }>;
+
+  it('asks for who the person is and nothing else, and only from a signed-in browser', async () => {
+    assert.equal((await app.client().get('/api/account/discord/link')).status, 401);
+    const u = await app.user('laczy@example.com');
+    assert.deepEqual((await u.get('/api/discord')).json, { enabled: false, allowed: false, linked: false, canLink: true });
+    const { to } = await link(u, 'laczenie1');
+    assert.equal(to.origin, 'https://discord.test');
+    assert.equal(to.searchParams.get('purpose'), 'link');
+    assert.equal(discord.seen.at(-1)!.purpose, 'link');
+
+    // it arrives at the same callback as a sign-in, so there is no second address to register with Discord
+    assert.equal(discord.seen.at(-1)!.redirectUri, 'http://chronomancer.test/api/auth/discord/callback');
+    const [row] = identities('laczy@example.com');
+    assert.equal(row!.subject, '777000000000000001');
+    assert.equal(row!.email, '', 'no address was asked for, none is kept');
+    assert.equal((await u.get('/api/discord')).json.linked, true);
+  });
+
+  it('goes back to the account page, or to the card that asked', async () => {
+    const u = await app.user('wraca@example.com');
+    assert.equal((await link(u, 'laczenie2')).location, '/account');
+    // the same account connecting the same Discord again is not an error, and the card that asked is where it returns
+    assert.equal((await link(u, 'laczenie2', { next: `c:${CARD}` })).location, `/c/${CARD}`);
+    // nothing else is accepted as a place to return to
+    assert.equal((await link(u, 'laczenie2', { next: 'https://evil.example/' })).location, '/account');
+    assert.equal((await link(u, 'laczenie2', { next: 'c:../../x' })).location, '/account');
+    assert.equal(identities('wraca@example.com').length, 1);
+  });
+
+  it('does not hand a Discord account to a second account, nor swap the one an account has', async () => {
+    const other = await app.user('zajete@example.com');
+    assert.equal((await link(other, 'laczenie2')).location, '/account?discord_error=discord_taken');
+    assert.equal(identities('zajete@example.com').length, 0);
+
+    const u = await app.user('juz-ma@example.com');
+    assert.equal((await link(u, 'laczenie3')).location, '/account');
+    assert.equal((await link(u, 'laczenie4')).location, '/account?discord_error=discord_already_linked');
+    assert.deepEqual(identities('juz-ma@example.com').map((i) => i.subject), ['777000000000000003']);
+  });
+
+  it('refuses a callback that does not belong to the signed-in browser', async () => {
+    const a = await app.user('a-laczy@example.com');
+    const b = await app.user('b-laczy@example.com');
+    // started by A, finished with B's session: nothing is linked to either
+    const crossed = await link(a, 'laczenie1', { cookie: b.cookie });
+    assert.equal(crossed.location, '/account?discord_error=unauthorized');
+    // finished without any session
+    const bare = await link(a, 'laczenie1', { cookie: '' });
+    assert.equal(bare.location, '/account?discord_error=unauthorized');
+    // a state that is not the one in the cookie
+    const forged = await link(a, 'laczenie1', { state: 'sfalszowany-state' });
+    assert.match(forged.location!, /^\/login\?error=discord_state$/);
+    assert.equal(identities('a-laczy@example.com').length, 0);
+    assert.equal(identities('b-laczy@example.com').length, 0);
+  });
+
+  it('can be undone, unless it is the only way into the account', async () => {
+    const u = await app.user('odlacza@example.com');
+    assert.equal((await u.post('/api/account/discord/unlink', {})).status, 404, 'nothing to disconnect');
+
+    // a password account may disconnect
+    const own = await app.user('swoje@example.com');
+    app.running.app.db.prepare("INSERT INTO identities (provider, subject, user_id, email, created_at) SELECT 'discord', '777000000000000099', id, '', '2026-01-01' FROM users WHERE email = ?").run('swoje@example.com');
+    assert.equal((await own.get('/api/discord')).json.linked, true);
+    assert.equal((await own.post('/api/account/discord/unlink', {})).status, 200);
+    assert.equal(identities('swoje@example.com').length, 0);
+    assert.equal((await own.get('/api/discord')).json.linked, false);
+
+    // an account made by Discord has no password: unlinking would lock it
+    const c = app.client();
+    await signIn(c, 'nowy');
+    const r = await c.post('/api/account/discord/unlink', {});
+    assert.equal(r.status, 409);
+    assert.equal(r.json.error, 'last_sign_in');
+  });
+
+  it('is not there when Discord is not set up', async () => {
+    const off = await startApp();
+    try {
+      const u = await off.user('bez@example.com');
+      assert.equal((await u.get('/api/account/discord/link')).status, 404);
+      assert.equal((await u.get('/api/discord')).json.canLink, false);
+    } finally {
+      await off.close();
+    }
   });
 });

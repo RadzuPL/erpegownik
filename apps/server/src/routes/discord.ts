@@ -1,11 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { resolveUser, type Outcome } from '../accounts-oauth';
+import { discordIdOf, resolveUser, type Outcome } from '../accounts-oauth';
 import { limit, MIN, type App } from '../context';
 import { DiscordError, type DiscordProfile } from '../discord';
-import { nowIso, run } from '../db';
+import { all, nowIso, one, run } from '../db';
 import { HttpError, type Ctx, type Router } from '../http';
-import { newToken } from '../security';
-import { startSession } from '../session';
+import { newToken, NO_PASSWORD } from '../security';
+import { requireUser, sessionUser, startSession } from '../session';
 
 /** Holds `state` between the start and the return from Discord. Only the callback path ever sees it. */
 const OAUTH_COOKIE = 'chr_oauth';
@@ -19,6 +19,18 @@ const oauthCookie = (app: App, value: string, maxAgeSec: number): string =>
 function fail(app: App, ctx: Ctx, code: string): void {
   ctx.setCookie(oauthCookie(app, '', 0));
   ctx.redirect(`/login?error=${encodeURIComponent(code)}`);
+}
+
+/** A failed link goes back to the account page, which says why (`err.<code>` in the web app). */
+function failLink(app: App, ctx: Ctx, code: string): void {
+  ctx.setCookie(oauthCookie(app, '', 0));
+  ctx.redirect(`/account?discord_error=${encodeURIComponent(code)}`);
+}
+
+/** Where a successful link returns to: the account page, or the card whose settings asked for it. Nothing else is accepted. */
+function returnPath(next: string | null): string {
+  const card = next?.match(/^c:([0-9a-f-]{36})$/);
+  return card ? `/c/${card[1]}` : '/account';
 }
 
 export function registerDiscordRoutes(r: Router, app: App) {
@@ -40,6 +52,36 @@ export function registerDiscordRoutes(r: Router, app: App) {
     ctx.redirect(discord.authUrl({ state, codeChallenge: createHash('sha256').update(codeVerifier).digest('base64url'), redirectUri }));
   });
 
+  /**
+   * Links Discord to the account the person is signed in with. Only `identify` is asked for: the id is kept (it is what
+   * the bot needs to ask Discord what this person may do in a channel) and the token is thrown away like at sign-in.
+   * It comes back to the same callback as a sign-in, which is the one address registered with Discord.
+   */
+  r.add('GET', '/api/account/discord/link', (ctx) => {
+    const user = requireUser(app, ctx);
+    const discord = app.discord;
+    if (!discord) throw new HttpError(404, 'not_found');
+    try {
+      limit(app, `discord:link:user:${user.id}`, 20, 15 * MIN);
+    } catch {
+      return failLink(app, ctx, 'rate_limited');
+    }
+    const codeVerifier = randomBytes(32).toString('base64url');
+    const state = app.oauth.begin({ provider: 'discord', nonce: newToken(), codeVerifier, locale: user.locale, link: user.id, returnTo: returnPath(ctx.url.searchParams.get('next')) });
+    ctx.setCookie(oauthCookie(app, state, 10 * 60));
+    ctx.redirect(discord.authUrl({ purpose: 'link', state, codeChallenge: createHash('sha256').update(codeVerifier).digest('base64url'), redirectUri }));
+  });
+
+  r.add('POST', '/api/account/discord/unlink', (ctx) => {
+    const user = requireUser(app, ctx);
+    const mine = all<{ provider: string }>(app.db, 'SELECT provider FROM identities WHERE user_id = ?', user.id);
+    if (!mine.some((i) => i.provider === 'discord')) throw new HttpError(404, 'not_found');
+    // An account that only knows how to sign in with Discord would lock its owner out
+    if (user.password_hash === NO_PASSWORD && !mine.some((i) => i.provider !== 'discord')) throw new HttpError(409, 'last_sign_in');
+    run(app.db, "DELETE FROM identities WHERE provider = 'discord' AND user_id = ?", user.id);
+    ctx.json(200, { ok: true });
+  });
+
   r.add('GET', CALLBACK_PATH, async (ctx) => {
     const discord = app.discord;
     if (!discord) throw new HttpError(404, 'not_found');
@@ -56,18 +98,37 @@ export function registerDiscordRoutes(r: Router, app: App) {
     const pending = state && cookieState && state === cookieState ? app.oauth.take(state, 'discord') : null;
     if (!pending) return fail(app, ctx, 'discord_state');
 
-    if (q.get('error')) return fail(app, ctx, q.get('error') === 'access_denied' ? 'discord_denied' : 'discord_failed');
+    // A link was started by a signed-in person and must be finished by the same one
+    const linking = pending.link !== undefined;
+    const bail = (code: string) => (linking ? failLink(app, ctx, code) : fail(app, ctx, code));
+    const me = linking ? sessionUser(app, ctx) : null;
+    if (linking && (!me || me.id !== pending.link)) return bail('unauthorized');
+
+    if (q.get('error')) return bail(q.get('error') === 'access_denied' ? 'discord_denied' : 'discord_failed');
     const code = q.get('code');
-    if (!code || code.length > 2048) return fail(app, ctx, 'discord_failed');
+    if (!code || code.length > 2048) return bail('discord_failed');
 
     let profile: DiscordProfile;
     try {
-      profile = await discord.exchange(code, pending.codeVerifier, redirectUri);
+      profile = await discord.exchange(code, pending.codeVerifier, redirectUri, linking ? 'link' : 'signin');
     } catch (e) {
       // `reason` is a short code or Discord's own `error` text, never a token or the secret
-      console.warn(`[discord] sign-in failed: ${e instanceof DiscordError ? e.reason : 'unexpected error'}`);
-      return fail(app, ctx, 'discord_failed');
+      console.warn(`[discord] ${linking ? 'link' : 'sign-in'} failed: ${e instanceof DiscordError ? e.reason : 'unexpected error'}`);
+      return bail('discord_failed');
     }
+
+    if (linking && me) {
+      const owner = one<{ user_id: string }>(app.db, "SELECT user_id FROM identities WHERE provider = 'discord' AND subject = ?", profile.sub);
+      // This Discord account is somebody else's already, or this account has a different one: neither is replaced silently
+      if (owner && owner.user_id !== me.id) return failLink(app, ctx, 'discord_taken');
+      if (!owner && discordIdOf(app, me.id)) return failLink(app, ctx, 'discord_already_linked');
+      if (!owner) {
+        run(app.db, "INSERT INTO identities (provider, subject, user_id, email, created_at) VALUES ('discord', ?, ?, '', ?)", profile.sub, me.id, nowIso());
+      }
+      ctx.setCookie(oauthCookie(app, '', 0));
+      return ctx.redirect(pending.returnTo ?? '/account');
+    }
+
     if (!profile.emailVerified) return fail(app, ctx, 'discord_unverified');
 
     let outcome: Outcome;

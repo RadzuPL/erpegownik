@@ -14,6 +14,11 @@ export type OAuthProvider = 'google' | 'discord';
 
 export type Outcome = { user: UserRow } | { error: string };
 
+/** The Discord id (a snowflake) linked to an account, or null. It is all that is kept of the link: no token of the person is ever stored. */
+export function discordIdOf(app: App, userId: string): string | null {
+  return one<{ subject: string }>(app.db, "SELECT subject FROM identities WHERE provider = 'discord' AND user_id = ?", userId)?.subject ?? null;
+}
+
 const byId = (app: App, id: string): UserRow => one<UserRow>(app.db, 'SELECT * FROM users WHERE id = ?', id)!;
 
 export function gate(user: UserRow): Outcome {

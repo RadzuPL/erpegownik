@@ -366,6 +366,10 @@ export interface NamedId {
 export interface DiscordStatus {
   enabled: boolean;
   allowed: boolean;
+  /** The account is connected to a Discord account (only its id is kept): the lists of servers and channels need it. */
+  linked: boolean;
+  /** This server can connect accounts (it has the OAuth2 client of the Discord application). */
+  canLink: boolean;
   bot?: string;
   inviteUrl?: string;
   error?: string;
