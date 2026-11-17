@@ -4,14 +4,17 @@ import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Link, useQuery } from '../router';
 
-/** The big logo with the tagline, on a light or a dark page: two files, the stylesheet shows the one that reads well. */
+/** The box on the left; on the right the name with the tagline under it. The name comes in two colours, the stylesheet shows the one that reads on the theme. */
 function Hero() {
   const { t } = useI18n();
   return (
     <div className="hero">
-      <img className="logo-light" src="/logo.svg" alt="Erpegownik" width="331" height="48" />
-      <img className="logo-ink" src="/logo-ink.svg" alt="" width="331" height="48" />
-      <p>{t('auth.tagline')}</p>
+      <img className="mark" src="/logo-mark.svg" alt="" width="80" height="58" />
+      <div className="col">
+        <img className="word logo-light" src="/wordmark.svg" alt="Erpegownik" width="258" height="23" />
+        <img className="word logo-ink" src="/wordmark-ink.svg" alt="Erpegownik" width="258" height="23" />
+        <p>{t('auth.tagline')}</p>
+      </div>
     </div>
   );
 }

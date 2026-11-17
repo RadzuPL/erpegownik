@@ -3,6 +3,7 @@
 
 - logo.svg      the box and the name ERPEGOWNIK drawn as outlines (cream, for a dark page)
 - logo-ink.svg  the same with dark letters (for a light page)
+- wordmark.svg / wordmark-ink.svg  the name alone (the login card puts the tagline under it)
 - apps/server/src/mail-logo.ts  the lockup as a PNG for the mails (needs rsvg-convert)
 
 The letters are outlines of TeX Gyre Pagella Bold (GUST font licence), so nothing needs a font at run time.
@@ -42,6 +43,14 @@ def lockup(fill: str) -> str:
 
 (PUBLIC / 'logo.svg').write_text(lockup('#e7e3d8'))
 (PUBLIC / 'logo-ink.svg').write_text(lockup('#1d2226'))
+
+# the name alone (capitals sit between -33 and 0), for the login card, where the tagline goes under it
+def wordmark(fill: str) -> str:
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -33 {word_w:.1f} 34" role="img" aria-label="Erpegownik">'
+            f'<path fill="{fill}" d="{" ".join(parts)}"/></svg>')
+
+(PUBLIC / 'wordmark.svg').write_text(wordmark('#e7e3d8'))
+(PUBLIC / 'wordmark-ink.svg').write_text(wordmark('#1d2226'))
 
 with tempfile.TemporaryDirectory() as d:
     png = pathlib.Path(d) / 'logo.png'

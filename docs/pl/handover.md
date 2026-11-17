@@ -31,7 +31,7 @@ Erpegownik to self-hostowany zestaw narzędzi dla grup RPG: dziennik sesji i kam
 | Administrator: stan bota, obciążenie kontenera | `apps/server/src/routes/admin.ts`, `sysload.ts`, `apps/web/src/pages/AdminSettings.tsx` |
 | Teksty (PL i EN, zgodność pilnuje TypeScript) | `apps/web/src/i18n.tsx` |
 | Kolory (zmienne w zestawie ciemnym i jasnym; górny pasek ma własny zestaw `--bar-*`, taki sam w obu motywach) | `apps/web/src/styles.css` |
-| Logo (karton z rzeczami do gry), font (Inter, podzbiór) | `apps/web/public/logo-mark.svg` (karton, także ikona karty), `logo.svg` / `logo-ink.svg` (karton z napisem zamienionym na krzywe, na ciemną i na jasną stronę), `apps/web/public/fonts/` (z licencją); to samo logo trafia do maili jako `apps/server/src/mail-logo.ts`; wszystko odbudowuje `scripts/make_logo.py` |
+| Logo (karton z rzeczami do gry), font (Inter, podzbiór) | `apps/web/public/logo-mark.svg` (karton, także ikona karty), `logo.svg` / `logo-ink.svg` (karton z napisem zamienionym na krzywe, na ciemną i na jasną stronę), `wordmark.svg` / `wordmark-ink.svg` (sam napis, dla karty logowania, gdzie pod nim stoi dopisek), `apps/web/public/fonts/` (z licencją); to samo logo trafia do maili jako `apps/server/src/mail-logo.ts`; wszystko odbudowuje `scripts/make_logo.py` |
 
 ## Jak to działa, w skrócie
 

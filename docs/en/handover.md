@@ -31,7 +31,7 @@ Erpegownik is a self-hosted toolkit for tabletop RPG groups: a diary of sessions
 | Administrator: bot state, load of the container | `apps/server/src/routes/admin.ts`, `sysload.ts`, `apps/web/src/pages/AdminSettings.tsx` |
 | Texts (PL and EN, kept in step by TypeScript) | `apps/web/src/i18n.tsx` |
 | Colours (variables in the dark and the light set; the top bar has its own `--bar-*` set, the same in both themes) | `apps/web/src/styles.css` |
-| The logo (a cardboard box with the things of a game), the font (Inter, a subset) | `apps/web/public/logo-mark.svg` (the box, also the tab icon), `logo.svg` / `logo-ink.svg` (the box with the name drawn as outlines, for a dark and for a light page), `apps/web/public/fonts/` (with the licence); the same logo goes into the mails as `apps/server/src/mail-logo.ts`; all rebuilt by `scripts/make_logo.py` |
+| The logo (a cardboard box with the things of a game), the font (Inter, a subset) | `apps/web/public/logo-mark.svg` (the box, also the tab icon), `logo.svg` / `logo-ink.svg` (the box with the name drawn as outlines, for a dark and for a light page), `wordmark.svg` / `wordmark-ink.svg` (the name alone, for the login card, where the tagline goes under it), `apps/web/public/fonts/` (with the licence); the same logo goes into the mails as `apps/server/src/mail-logo.ts`; all rebuilt by `scripts/make_logo.py` |
 
 ## How it works, in short
 

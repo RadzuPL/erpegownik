@@ -36,7 +36,7 @@ const css = outputs.find((f) => f.endsWith('.css'));
 if (!js || !css) throw new Error(`web build produced unexpected files: ${outputs.join(', ')}`);
 
 // The logo (a cardboard box with the things of a game) is the tab icon too; the lockups have the name drawn as outlines, so no font is needed
-for (const f of ['logo.svg', 'logo-ink.svg', 'logo-mark.svg']) copyFileSync(join(root, 'apps/web/public', f), join(webOut, f));
+for (const f of ['logo.svg', 'logo-ink.svg', 'logo-mark.svg', 'wordmark.svg', 'wordmark-ink.svg']) copyFileSync(join(root, 'apps/web/public', f), join(webOut, f));
 copyFileSync(join(root, 'apps/web/public/logo-mark.svg'), join(webOut, 'favicon.svg'));
 mkdirSync(join(webOut, 'fonts'), { recursive: true });
 for (const f of readdirSync(join(root, 'apps/web/public/fonts'))) copyFileSync(join(root, 'apps/web/public/fonts', f), join(webOut, 'fonts', f));
