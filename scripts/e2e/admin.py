@@ -12,8 +12,14 @@ PAGES=[('users','/admin/users'),('cards','/admin/cards'),('news','/admin/news'),
 
 with sync_playwright() as pw:
     b=pw.chromium.launch()
-    ctx=b.new_context(viewport={'width':1280,'height':900}, locale='pl-PL'); adm=ctx.new_page(); watch(adm)
-    adm.goto(BASE+'/login'); adm.fill('input[name=email]',EMAIL); adm.fill('input[name=password]',PW); adm.click('button[type=submit]'); adm.wait_for_selector('.nav')
+    # the sign-in of one account is limited (10 in 15 minutes) and the suites share the administrator: take the session of news.py when it
+    # left one, and sign in only when this suite runs alone
+    STATE=SHOTS+'/admin-state.json'
+    ctx=b.new_context(viewport={'width':1280,'height':900}, locale='pl-PL', storage_state=STATE if os.path.exists(STATE) else None); adm=ctx.new_page(); watch(adm)
+    if not os.path.exists(STATE):
+        adm.goto(BASE+'/login'); adm.fill('input[name=email]',EMAIL); adm.fill('input[name=password]',PW); adm.click('button[type=submit]'); adm.wait_for_selector('.nav')
+    else:
+        adm.goto(BASE+'/'); adm.wait_for_selector('.nav')
     state=ctx.storage_state()
 
     # --- every admin page has the tab bar and the same width ---

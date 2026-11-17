@@ -79,6 +79,9 @@ with sync_playwright() as pw:
     assert version and f'v={version}'.replace(':','%3A') in B.get_attribute('.avatar-btn img','src'), (version, B.get_attribute('.avatar-btn img','src'))
     # a second try from B goes through, and so does a removal
     B.set_input_files('input[name=avatar]', blue); expect(B.locator('.avatar-error')).to_have_count(0)
+    for _ in range(50):                                            # the upload is still on its way when set_input_files returns
+        if call(A,'GET','/api/characters/'+card)['body']['character']['avatarVersion']!=version: break
+        B.wait_for_timeout(100)
     assert call(A,'GET','/api/characters/'+card)['body']['character']['avatarVersion']!=version
     B.click('.avatar-remove'); expect(B.locator('.avatar-btn img')).to_have_count(0)
     assert call(A,'GET','/api/characters/'+card)['body']['character']['avatarVersion'] is None

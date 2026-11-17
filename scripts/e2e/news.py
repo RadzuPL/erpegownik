@@ -30,6 +30,7 @@ with sync_playwright() as pw:
     adm=b.new_context(viewport={'width':1280,'height':900}, locale='pl-PL').new_page(); watch(adm)
     adm.goto(BASE+'/login'); adm.fill('input[name=email]',EMAIL); adm.fill('input[name=password]',PW); adm.click('button[type=submit]'); adm.wait_for_selector('.nav')
     assert adm.url.rstrip('/')==BASE, adm.url                  # signing in on the start page leads to the member's own start page
+    adm.context.storage_state(path=SHOTS+'/admin-state.json')  # admin.py takes this session instead of logging in again (the login is limited)
     adm.click('.usermenu button.hdr-user'); adm.click('.usermenu .menu a:has-text("Ustawienia administratora")'); adm.wait_for_url('**/admin/users')
     adm.click('nav.subnav a:has-text("Nowości")'); adm.wait_for_url('**/admin/news')
     expect(adm.locator('.news-admin-item')).to_have_count(0)
