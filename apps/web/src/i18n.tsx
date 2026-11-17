@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { getPref, setPref } from './consent';
 
 export type Locale = 'pl' | 'en';
 
@@ -26,6 +27,22 @@ const pl = {
   'err.wrong_password': 'Obecne hasło jest nieprawidłowe.',
   'err.no_password': 'To konto nie ma hasła (loguje się przez Google lub Discorda).',
   'foot.by': 'by',
+  'foot.privacy': 'Polityka prywatności',
+  'foot.terms': 'Regulamin',
+  'foot.cookies': 'Ustawienia cookies',
+  'cookie.title': 'Ciasteczka i pamięć przeglądarki',
+  'cookie.text': 'Do logowania i działania serwisu używamy tylko tego, co niezbędne, a na to zgoda nie jest potrzebna. Jeśli się zgodzisz, zapamiętamy na tym urządzeniu także Twoje ustawienia: język, motyw, ostatnie pokoje i postać z kości drużynowych, dziennik rzutów oraz klucz gościa w ankiecie. Nie ma u nas reklam, analityki ani cudzych skryptów.',
+  'cookie.more': 'Szczegóły w Polityce prywatności',
+  'cookie.necessary': 'Tylko niezbędne',
+  'cookie.accept': 'Zapamiętuj moje ustawienia',
+  'cookie.cancel': 'Zamknij bez zmian',
+  'cookie.now.all': 'Teraz: ustawienia są zapamiętywane na tym urządzeniu.',
+  'cookie.now.necessary': 'Teraz: tylko to, co niezbędne. Ustawienia znikają po zamknięciu strony.',
+  'legal.note': 'Logując się lub zakładając konto, akceptujesz {terms}. Jak postępujemy z danymi, opisuje {privacy}.',
+  'legal.updated': 'Obowiązuje od {date}',
+  'legal.toc': 'Spis treści',
+  'legal.operatorMissing': 'Administrator tej instancji nie podał jeszcze swoich danych. Dopóki ich nie uzupełni (zmienne OPERATOR_NAME i CONTACT_EMAIL), nie wiadomo, do kogo pisać w sprawie danych osobowych.',
+  'legal.otherDoc': 'Zobacz też: {link}',
   'common.loading': 'Ładowanie…',
   'common.back': 'Wróć',
   'common.delete': 'Usuń',
@@ -1007,6 +1024,22 @@ const en: Dict = {
   'err.wrong_password': 'The current password is wrong.',
   'err.no_password': 'This account has no password (it signs in with Google or Discord).',
   'foot.by': 'by',
+  'foot.privacy': 'Privacy policy',
+  'foot.terms': 'Terms of service',
+  'foot.cookies': 'Cookie settings',
+  'cookie.title': 'Cookies and browser storage',
+  'cookie.text': 'To sign you in and run the service we use only what is strictly necessary, which needs no consent. If you agree, we also remember your settings on this device: language, theme, the recent rooms and the character of the team dice, the roll log and a guest key in a poll. There are no ads, no analytics and no third-party scripts.',
+  'cookie.more': 'Details in the Privacy policy',
+  'cookie.necessary': 'Necessary only',
+  'cookie.accept': 'Remember my settings',
+  'cookie.cancel': 'Close without changes',
+  'cookie.now.all': 'Now: your settings are remembered on this device.',
+  'cookie.now.necessary': 'Now: only what is necessary. Settings are gone when the page is closed.',
+  'legal.note': 'By signing in or creating an account you accept the {terms}. How we handle data is described in the {privacy}.',
+  'legal.updated': 'In force since {date}',
+  'legal.toc': 'Contents',
+  'legal.operatorMissing': 'The administrator of this instance has not given their details yet. Until they do (the OPERATOR_NAME and CONTACT_EMAIL variables), there is nobody named to write to about personal data.',
+  'legal.otherDoc': 'See also: {link}',
   'common.loading': 'Loading…',
   'common.back': 'Back',
   'common.delete': 'Delete',
@@ -1976,7 +2009,7 @@ const STORAGE_KEY = 'chronomancer.lang';
 
 function initialLang(): Locale {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = getPref(STORAGE_KEY);
     if (stored === 'pl' || stored === 'en') return stored;
   } catch {
     /* storage unavailable */
@@ -1994,11 +2027,7 @@ export function I18nProvider(props: { children: ReactNode; onChange?: (l: Locale
   const setLang = useCallback(
     (l: Locale) => {
       setLangState(l);
-      try {
-        localStorage.setItem(STORAGE_KEY, l);
-      } catch {
-        /* ignore */
-      }
+      setPref(STORAGE_KEY, l);
       props.onChange?.(l);
     },
     [props.onChange],

@@ -32,4 +32,5 @@ Open the address, log in with the admin account, done. Without `SMTP_*` variable
 | `APP_VERSION` | set by the build | Shown in the page footer and in `/api/health`. |
 | `DATA_DIR` | `/data` in the image | Folder with the SQLite database. |
 | `SESSION_DAYS` | `30` | Login lifetime. |
+| `OPERATOR_NAME`, `CONTACT_EMAIL` | – | Optional: who runs this instance and the address for questions about personal data. Shown on the privacy policy (`/privacy`) and the terms (`/terms`); when empty, those pages say that the administrator has not given them yet. Set both before you open the instance to people you do not know. |
 | `PUID`, `PGID` | `99`, `100` | Owner of the files in `/data` (Unraid's nobody:users). The container starts as root only to apply this, then drops privileges. |

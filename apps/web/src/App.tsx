@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { AuthProvider, useAuth } from './auth';
 import { NavMenu, SiteFooter, ThemeButton, UserMenu } from './chrome';
+import { CookieBanner } from './cookies';
 import { I18nProvider, LangSwitch, useI18n } from './i18n';
 import { useCssHeight } from './measure';
 import { Account } from './pages/Account';
@@ -18,6 +19,7 @@ import { FriendLink } from './pages/FriendLink';
 import { Join } from './pages/Join';
 import { Landing } from './pages/Landing';
 import { NewCharacter } from './pages/NewCharacter';
+import { Legal } from './pages/Legal';
 import { News } from './pages/News';
 import { Notifications } from './pages/Notifications';
 import { OpenList } from './pages/OpenList';
@@ -50,6 +52,9 @@ const PUBLIC_PAGES: Record<string, () => ReactNode> = {
   '/teamdice': () => <TeamDice />,
   // the news are for everybody
   '/news': () => <News />,
+  // the privacy policy and the terms are public: a visitor must be able to read them before signing up
+  '/privacy': () => <Legal doc="privacy" />,
+  '/terms': () => <Legal doc="terms" />,
 };
 
 export function App() {
@@ -213,6 +218,7 @@ function Shell() {
       </header>
       <main className={`main${match('/c/:id', path) ? ' main-sheet' : ''}`}>{page}</main>
       <SiteFooter version={config.version} />
+      <CookieBanner />
     </div>
   );
 }

@@ -17,6 +17,8 @@ describe('accounts', () => {
     const cfg = await c.get('/api/config');
     assert.equal(cfg.json.registrationEnabled, true);
     assert.equal(cfg.json.googleEnabled, false);
+    // the privacy policy and the terms name whoever runs the instance: empty until the administrator sets it
+    assert.deepEqual(cfg.json.operator, { name: '', email: '' });
   });
 
   it('registers, activates by the e-mailed link and logs in', async () => {

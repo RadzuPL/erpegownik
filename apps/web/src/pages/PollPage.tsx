@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError, type PollAnswer, type PollDetail } from '../api';
 import { useAuth } from '../auth';
+import { getPref, setPref } from '../consent';
 import { fmtDate } from '../dates';
 import { useI18n, type TKey } from '../i18n';
 import { CopyField } from '../social';
@@ -18,7 +19,7 @@ const keyOf = (pollToken: string) => `chronomancer.guest.${pollToken}`;
 
 function readGuest(pollToken: string, fromLink: string | null): GuestKey | null {
   try {
-    const raw = window.localStorage.getItem(keyOf(pollToken));
+    const raw = getPref(keyOf(pollToken));
     const stored = raw ? (JSON.parse(raw) as GuestKey) : null;
     if (fromLink) return { token: fromLink, name: stored?.name ?? '' };
     return stored;
@@ -27,12 +28,8 @@ function readGuest(pollToken: string, fromLink: string | null): GuestKey | null 
   }
 }
 function writeGuest(pollToken: string, g: GuestKey | null) {
-  try {
-    if (g) window.localStorage.setItem(keyOf(pollToken), JSON.stringify(g));
-    else window.localStorage.removeItem(keyOf(pollToken));
-  } catch {
-    /* the personal link still works */
-  }
+  // kept in the browser only when the person agreed to it; the personal link still works either way
+  setPref(keyOf(pollToken), g ? JSON.stringify(g) : null);
 }
 
 /** A poll by its link: everybody's answers, your own vote, and for the organiser the choice of the date. Works without an account when guests are allowed. */

@@ -1,0 +1,46 @@
+# Privacy policy, terms and the cookie question
+
+The pages `/privacy` and `/terms` (public, in Polish and English) and the card that asks what the browser may keep. They exist because the instance is open to people the administrator does not know, and because Google asks an app that signs people in for a public privacy policy and terms of service.
+
+**These texts are a drafted baseline, not legal advice.** They describe what the code does; the administrator is responsible for them being right for his instance. Read the list at the end before opening the instance to strangers.
+
+## Where things are
+
+| What | Where |
+|---|---|
+| The texts, both languages, as data | `apps/web/src/legal.ts` (`legalDoc(kind, lang, operator)`, `LEGAL_DATE`) |
+| The pages | `apps/web/src/pages/Legal.tsx` (`Legal`, and `LegalNote`, the sentence under the sign-in and registration forms); routes `/privacy` and `/terms` in `PUBLIC_PAGES` in `App.tsx`; links in `SiteFooter` (`chrome.tsx`) |
+| Who is the controller | `OPERATOR_NAME` and `CONTACT_EMAIL` (`config.ts`, `operator` in `GET /api/config`, `AppConfig.operator`). Empty is allowed: the pages then say so in a warning and write "the administrator of this instance". |
+| The question about the browser's storage | `apps/web/src/consent.ts` (the store, `getPref` / `setPref`, `useConsent`), `cookies.tsx` (the card), `public/theme.js` (the theme, which runs before React and has its own copy of the rule) |
+
+## What the browser may keep
+
+Only what the service needs to do what the person asked is kept without asking: the cookies `chr_session` and `chr_oauth`, the record of the answer (`chronomancer.consent`, 12 months, then the question comes back) and some `sessionStorage` (`chronomancer.next`, the team dice ticket, the chosen tab of a sheet). Everything else is a **preference** and goes through `getPref` / `setPref`: the language, the theme, the recent rooms / character / system of the team dice, the roll log of a sheet, the key of a poll guest. Without the person's agreement (`level` `all`) these live in memory for as long as the page is open; nothing is written to `localStorage`. Agreeing writes what is in memory; declining deletes every `chronomancer.*` / `chronomancer:*` key except the record. Nothing is deleted before the person answers: an old roll log is hidden until then.
+
+**A new thing in the browser's storage** is a preference unless the service cannot do what was asked without it. Preferences use `getPref` / `setPref` (never `localStorage` directly: `rg localStorage apps/web/src` must show `consent.ts` only, apart from the `read` / `write` helpers of `TeamDice.tsx`, which route to it); necessary things go in the list of the policy (section 7) as well.
+
+The two answers are buttons of the same kind side by side, neither pushed; the footer link *Cookie settings* opens the card again; Escape closes a reopened card.
+
+## Facts the texts rely on
+
+Change the matching sentence in the same commit when one of these changes.
+
+- Stored for an account: e-mail, scrypt hash, display name, language, dates, `searchable`; sessions hold a token hash, dates and the User-Agent (no IP); identities hold the provider's id and the e-mail (Google's name is never stored; scopes `openid email profile`, Discord `identify email`, and `identify` for linking).
+- Retention: sessions `SESSION_DAYS` (30), cleaned hourly; activation 24 h, reset 1 h, invitations 14 days; guest votes 30 days after a poll closes; read notifications 90 days; team dice rooms in memory only (empty 2 h, a person 5 min after the stream ends, last 100 rolls). `purgeExpired` in `routes/auth.ts`, `purge` in `routes/polls.ts`.
+- IP addresses: only in memory for rate limits (`security.ts`); the server log has errors with method and URL, sign-in failure reasons, and, with no SMTP, the recipient and subject of a mail.
+- Who sees what: an administrator sees e-mails and sheets (not their notes) but no diary of others; a GM sees the sheets pinned to the campaign (no notes); visitors see numbers of open sessions, never names.
+- Mail: activation and password reset only; the only picture is the logo inside the message.
+- No analytics, ads, third-party scripts or fonts (Inter is served from `/fonts/`).
+- Minimum age 16 (an operator's choice; the Polish age of digital consent is 16).
+
+## For the administrator to confirm (the texts say these, I could not check them)
+
+1. `OPERATOR_NAME` and `CONTACT_EMAIL` set to the real controller (a person or a company) and an address that is read.
+2. The service is free (Terms, section 1).
+3. The tunnel is Cloudflare (Policy, section 4). Change the sentence if another instance uses something else.
+4. Name the SMTP provider in section 4 if you want it named; it says only "the e-mail provider".
+5. Backups: the text says deleted data may stay in them for some time. Put in the real period if there is one.
+6. Accounts that never confirm their address are **not** deleted by anything (there is no such purge). If you want a time limit, it is a small job and the policy then gets a line.
+7. The Terms are accepted by using the service (a sentence under the forms), not by a checkbox. A checkbox with a stored date is stronger evidence and a small migration.
+
+Dates of the texts: `LEGAL_DATE` in `legal.ts` (2026-11-17). Change it with every change of meaning; people are told in the service of important changes.

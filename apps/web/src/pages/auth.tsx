@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
+import { LegalNote } from './Legal';
 import { Link, useQuery } from '../router';
 
 /** The box on the left; on the right the name with the tagline under it. The name comes in two colours, the stylesheet shows the one that reads on the theme. */
@@ -157,6 +158,7 @@ export function LoginForm() {
           </span>
         )}
       </p>
+      <LegalNote />
     </>
   );
 }
@@ -245,6 +247,7 @@ export function Register() {
           {t('auth.haveAccount')} <Link to="/login">{t('auth.login')}</Link>
         </span>
       </p>
+      <LegalNote />
     </Panel>
   );
 }

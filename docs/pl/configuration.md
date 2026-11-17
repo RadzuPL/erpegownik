@@ -32,4 +32,5 @@ Otwórz adres, zaloguj się kontem admina i gotowe. Bez zmiennych `SMTP_*` poczt
 | `APP_VERSION` | ustawia build | Widoczna w stopce strony i w `/api/health`. |
 | `DATA_DIR` | `/data` w obrazie | Folder z bazą SQLite. |
 | `SESSION_DAYS` | `30` | Ważność logowania. |
+| `OPERATOR_NAME`, `CONTACT_EMAIL` | – | Opcjonalnie: kto prowadzi tę instancję i adres do pytań o dane osobowe. Widać je w Polityce prywatności (`/privacy`) i w Regulaminie (`/terms`); puste = strony informują, że administrator jeszcze ich nie podał. Ustaw oba, zanim otworzysz instancję dla obcych ludzi. |
 | `PUID`, `PGID` | `99`, `100` | Właściciel plików w `/data` (nobody:users z Unraida). Kontener startuje jako root tylko po to, by to ustawić, potem zrzuca uprawnienia. |

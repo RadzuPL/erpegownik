@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useAuth } from './auth';
+import { reopenConsent } from './consent';
 import { useI18n } from './i18n';
 import { Link, navigate, useLocation } from './router';
 import { getTheme, nextTheme, setTheme, type ThemeMode } from './theme';
@@ -206,6 +207,15 @@ export function SiteFooter({ version }: { version: string }) {
       <a href="https://radzu.net/" {...ext}>
         Radzu
       </a>
+      <nav className="foot-legal" aria-label={t('foot.privacy')}>
+        <Link to="/privacy">{t('foot.privacy')}</Link>
+        {' · '}
+        <Link to="/terms">{t('foot.terms')}</Link>
+        {' · '}
+        <button type="button" className="linklike" data-consent="open" onClick={reopenConsent}>
+          {t('foot.cookies')}
+        </button>
+      </nav>
     </footer>
   );
 }

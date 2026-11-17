@@ -15,7 +15,10 @@ fake_pid=""
 trap 'kill "$pid" 2>/dev/null || true; if [ -n "$fake_pid" ]; then kill "$fake_pid" 2>/dev/null || true; fi; rm -rf "$data"' EXIT
 for _ in $(seq 1 30); do curl -fsS "$CHRONO_URL/api/health" >/dev/null 2>&1 && break; sleep 1; done
 mkdir -p /tmp/chronomancer-shots
+# every context starts as one that agreed to keep its settings, so that the cookie card does not sit on top of the buttons (see hooks/sitecustomize.py)
+export PYTHONPATH="$PWD/scripts/e2e/hooks${PYTHONPATH:+:$PYTHONPATH}"
 python3 scripts/e2e/shots.py
+python3 scripts/e2e/consent.py
 python3 scripts/e2e/news.py
 python3 scripts/e2e/flow.py
 python3 scripts/e2e/group.py

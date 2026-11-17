@@ -33,6 +33,7 @@ import {
   type Values,
 } from '@chronomancer/engine';
 import { api, ApiError, type DiscordStatus, type NamedId } from '../api';
+import { getPref, setPref } from '../consent';
 import { useI18n, type TKey } from '../i18n';
 
 /** Rolls and settings of one card. Local rolls are made here, in the browser; Discord rolls are made by the server. */
@@ -158,7 +159,7 @@ const logKey = (characterId: string) => `chronomancer:log:${characterId}`;
 
 function loadLog(characterId: string): RollEntry[] {
   try {
-    const raw = window.localStorage.getItem(logKey(characterId));
+    const raw = getPref(logKey(characterId));
     const v: unknown = raw ? JSON.parse(raw) : [];
     // Entries from before the kind of test was kept are tests of skills
     const fix = (e: RollEntry): RollEntry => {
@@ -175,11 +176,7 @@ function loadLog(characterId: string): RollEntry[] {
 }
 
 function saveLog(characterId: string, log: RollEntry[]): void {
-  try {
-    window.localStorage.setItem(logKey(characterId), JSON.stringify(log));
-  } catch {
-    /* storage is full or switched off: the log then lives until the page is reloaded */
-  }
+  setPref(logKey(characterId), JSON.stringify(log));
 }
 
 export function useRolls(

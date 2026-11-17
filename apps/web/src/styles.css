@@ -4308,3 +4308,123 @@ html.print-page body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The question about cookies: a card at the bottom of the screen that leaves the page usable; both answers look the same. */
+.cookie {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 0.75rem;
+  transform: translateX(-50%);
+  width: min(52rem, calc(100vw - 1.5rem));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.cookie-body {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+.cookie h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+.cookie p {
+  margin: 0 0 0.35rem;
+  font-size: 0.88rem;
+}
+.cookie .cookie-more {
+  margin: 0;
+}
+.cookie-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.cookie-actions .btn {
+  flex: 0 0 auto;
+}
+
+/* "Cookie settings" in the footer is a button that looks like the links beside it */
+.foot-legal {
+  margin-top: 0.35rem;
+}
+.foot .linklike {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.foot .linklike:hover,
+.foot .linklike:focus-visible {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.legal-note {
+  margin: 0.9rem 0 0;
+  font-size: 0.82rem;
+  text-align: center;
+}
+.legal-note a {
+  color: var(--accent-text);
+}
+
+/* The privacy policy and the terms: a reading column */
+.legal {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0.5rem 0 2rem;
+  line-height: 1.6;
+}
+.legal h1 {
+  margin-bottom: 0.25rem;
+}
+.legal h2 {
+  margin: 1.8rem 0 0.4rem;
+  font-size: 1.15rem;
+  scroll-margin-top: calc(var(--top-h, 3.4rem) + 1rem);
+}
+.legal section {
+  scroll-margin-top: calc(var(--top-h, 3.4rem) + 1rem);
+}
+.legal ul {
+  padding-left: 1.2rem;
+}
+.legal li {
+  margin: 0.3rem 0;
+}
+.legal a {
+  color: var(--accent-text);
+  overflow-wrap: anywhere;
+}
+.legal-toc {
+  margin: 1.2rem 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.legal-toc ol {
+  margin: 0.4rem 0 0;
+  padding-left: 1.3rem;
+  columns: 2 14rem;
+}
+.legal-toc li {
+  margin: 0.15rem 0;
+}
+@media print {
+  .cookie {
+    display: none;
+  }
+}

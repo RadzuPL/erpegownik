@@ -17,6 +17,8 @@ export function registerMetaRoutes(r: Router, app: App) {
       discordEnabled: app.discord !== null,
       /** The dice bot can post the rolls of a card to a channel. */
       diceBotEnabled: app.dicebot !== null,
+      /** Who is responsible for this instance, for the privacy policy and the terms; empty strings when not set. */
+      operator: app.config.operator,
     });
   });
 

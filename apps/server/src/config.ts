@@ -34,6 +34,8 @@ export interface Config {
   adminEmail?: string;
   adminPassword?: string;
   sessionDays: number;
+  /** Who runs this instance (OPERATOR_NAME) and where to write to them (CONTACT_EMAIL); shown on the privacy policy and the terms. */
+  operator: { name: string; email: string };
 }
 
 const bool = (v: string | undefined, def: boolean): boolean => {
@@ -139,5 +141,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     adminEmail: env.ADMIN_EMAIL?.trim().toLowerCase() || undefined,
     adminPassword: env.ADMIN_PASSWORD || undefined,
     sessionDays: int(env.SESSION_DAYS, 30),
+    operator: { name: env.OPERATOR_NAME?.trim().slice(0, 120) ?? '', email: env.CONTACT_EMAIL?.trim().slice(0, 254) ?? '' },
   };
 }

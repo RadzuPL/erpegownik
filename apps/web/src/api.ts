@@ -67,6 +67,8 @@ export interface AppConfig {
   discordEnabled: boolean;
   /** The dice bot can post the rolls of a card to a channel. */
   diceBotEnabled: boolean;
+  /** Who runs this instance (empty when the administrator has not said). */
+  operator: { name: string; email: string };
 }
 
 /** One news item of the start page: plain text, with the language it is written in (`all` = both). */

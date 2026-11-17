@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { describeRoll, type GraalResult, type Locale, type PercentileResult, type PoolResult } from '@chronomancer/engine';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
+import { getPref, setPref } from '../consent';
 import { useI18n } from '../i18n';
 import { Link, navigate, useQuery } from '../router';
 
@@ -93,6 +94,8 @@ function forgetRoom(room: string) {
 }
 
 function read(store: Storage, key: string): string | null {
+  // what goes to localStorage is a preference: the consent decides (the ticket of the room is in sessionStorage and is needed)
+  if (store === localStorage) return getPref(key);
   try {
     return store.getItem(key);
   } catch {
@@ -100,6 +103,7 @@ function read(store: Storage, key: string): string | null {
   }
 }
 function write(store: Storage, key: string, value: string | null) {
+  if (store === localStorage) return setPref(key, value);
   try {
     if (value === null) store.removeItem(key);
     else store.setItem(key, value);
