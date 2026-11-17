@@ -1506,14 +1506,15 @@ table.data th {
   color: inherit;
 }
 
-/* the bell: a number of unread notifications; not one of the three controls on the right */
-.nav a.bell {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  padding: 0.35rem 0.55rem;
+/* the bell: a number of unread notifications; one of the framed controls on the right, between the language switch and the name */
+.bell {
+  text-decoration: none;
 }
-.nav a.bell.has-new {
+.bell.on {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.bell.has-new {
   color: var(--accent-text);
 }
 .bell-n {

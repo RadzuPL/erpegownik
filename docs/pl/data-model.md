@@ -65,6 +65,10 @@ Kto czyta kartę, rozstrzyga `apps/server/src/access.ts` (`accessTo`): właścic
 
 - `news`: `id`, `title` (najwyżej 120 znaków), `body` (zwykły tekst, najwyżej 4000 znaków, może być pusty), `lang` (`all`, `pl` albo `en`: w jakim języku strony wpis się pokazuje), `published_at`, `updated_at`. Pisze je wyłącznie administrator, czyta **każdy**, zalogowany czy nie, przez `GET /api/news` (od najnowszej, filtr `lang` przepuszcza też `all`, od 1 do 50 wpisów, z limitem na adres IP). Tekst pokazuje się jako tekst, nigdy jako HTML. Wpis nie ma autora ani związku z kontem, więc nie trafia do eksportu danych użytkownika i nic się do niego nie kaskaduje. Edycja zachowuje `published_at`.
 
+## Link do znajomych (migracja 13)
+
+- `friend_links`: `user_id` (klucz główny, kaskada: jeden link na konto), `token` (unikalny), `created_at`. Token jest przechowywany tak, jak jest, celowo: właściciel musi móc pokazać link ponownie, tak jak inne linki. To klucz, więc nigdy nie trafia do eksportu danych użytkownika. Nowy link zastępuje wiersz, wyłączenie linku go usuwa.
+
 ## Dokładane w kolejnych etapach (bez przebudowy)
 
 - Etap 4, dalej: eksport danych użytkownika.

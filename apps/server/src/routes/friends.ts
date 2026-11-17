@@ -2,6 +2,7 @@ import { HOUR, limit, type App } from '../context';
 import { all, nowIso, one, run, tx } from '../db';
 import { HttpError, type Router } from '../http';
 import { notify } from '../notify';
+import { newToken } from '../security';
 import { requireUser } from '../session';
 
 interface FriendshipRow {
@@ -124,6 +125,80 @@ export function registerFriendRoutes(r: Router, app: App) {
       notify(app, [target.id], 'friend_request', { userId: user.id, name: user.display_name });
     });
     ctx.json(201, { status: 'requested' });
+  });
+
+  // ---------- the friend link ----------
+  // A person's own link: whoever opens it while signed in can add them with one click, also when the profile is hidden (sharing the
+  // link is the consent). One link per account; making a new one stops the old one. It is a key, so it is stored as it is (the owner
+  // must be able to show it again) and never goes into the export of the user's data.
+
+  r.add('GET', '/api/friend-link', (ctx) => {
+    const user = requireUser(app, ctx);
+    const row = one<{ token: string }>(app.db, 'SELECT token FROM friend_links WHERE user_id = ?', user.id);
+    ctx.json(200, { link: row ? { token: row.token } : null });
+  });
+
+  r.add('POST', '/api/friend-link', (ctx) => {
+    const user = requireUser(app, ctx);
+    limit(app, `write:${user.id}`, 600, HOUR);
+    // the page behind the link says who invites: without a name that would be nobody
+    if (user.display_name === '') throw new HttpError(400, 'profile_name_required');
+    const token = newToken();
+    run(
+      app.db,
+      `INSERT INTO friend_links (user_id, token, created_at) VALUES (?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET token = excluded.token, created_at = excluded.created_at`,
+      user.id,
+      token,
+      nowIso(),
+    );
+    ctx.json(200, { link: { token } });
+  });
+
+  r.add('DELETE', '/api/friend-link', (ctx) => {
+    const user = requireUser(app, ctx);
+    limit(app, `write:${user.id}`, 600, HOUR);
+    run(app.db, 'DELETE FROM friend_links WHERE user_id = ?', user.id);
+    ctx.empty();
+  });
+
+  /** Who a link belongs to: only an active account that still has a name; anything else is the same "not found". */
+  const owner = (token: string) => {
+    const row = one<PersonRow>(
+      app.db,
+      `SELECT u.id, u.display_name FROM friend_links l JOIN users u ON u.id = l.user_id
+       WHERE l.token = ? AND u.status = 'active' AND u.display_name <> ''`,
+      token,
+    );
+    if (!row) throw new HttpError(404, 'invalid_invite');
+    return row;
+  };
+
+  r.add('GET', '/api/friend-link/:token', (ctx) => {
+    const user = requireUser(app, ctx);
+    limit(app, `friend-link:ip:${ctx.ip}`, 120, HOUR);
+    const from = owner(ctx.params['token'] ?? '');
+    const f = from.id === user.id ? undefined : between(user.id, from.id);
+    const relation = from.id === user.id ? 'self' : !f ? null : f.status === 'accepted' ? 'friend' : f.requester_id === user.id ? 'requested' : 'incoming';
+    ctx.json(200, { from: person(from), relation, needsName: user.display_name === '' });
+  });
+
+  // Opening the link and agreeing makes the two of them friends at once; an open request between them is simply accepted.
+  r.add('POST', '/api/friend-link/:token/accept', (ctx) => {
+    const user = requireUser(app, ctx);
+    limit(app, `friend-link-accept:${user.id}`, 30, HOUR);
+    const from = owner(ctx.params['token'] ?? '');
+    if (from.id === user.id) throw new HttpError(400, 'invalid_body');
+    // the owner sees who joined, so the newcomer needs a name
+    if (user.display_name === '') throw new HttpError(400, 'profile_name_required');
+    const existing = between(user.id, from.id);
+    if (existing?.status === 'accepted') throw new HttpError(409, 'already_friends');
+    tx(app.db, () => {
+      if (existing) run(app.db, "UPDATE friendships SET status = 'accepted', accepted_at = ? WHERE id = ?", nowIso(), existing.id);
+      else run(app.db, "INSERT INTO friendships (requester_id, addressee_id, status, created_at, accepted_at) VALUES (?, ?, 'accepted', ?, ?)", user.id, from.id, nowIso(), nowIso());
+      notify(app, [from.id], 'friend_joined', { userId: user.id, name: user.display_name });
+    });
+    ctx.json(200, { status: 'accepted', from: person(from) });
   });
 
   // The person who was asked agrees.

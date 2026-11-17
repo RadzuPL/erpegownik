@@ -88,8 +88,13 @@ export interface TestApp {
   client(): Client;
   /** Logged-in admin client. */
   admin(): Promise<Client>;
-  /** Registers, activates through the e-mailed link and logs in. */
+  /**
+   * Registers, activates through the e-mailed link and logs in. The two welcome notifications a new account gets are removed again, so
+   * that the tests of other things can count the notifications they cause; `newcomer` keeps them.
+   */
   user(email: string, password?: string): Promise<Client>;
+  /** The same as `user`, with the welcome notifications left in place. */
+  newcomer(email: string, password?: string): Promise<Client>;
   close(): Promise<void>;
 }
 
@@ -142,12 +147,17 @@ export async function startApp(opts: { mail?: boolean; env?: Record<string, stri
       if (r.status !== 200) throw new Error(`admin login failed: ${r.status}`);
       return c;
     },
-    async user(email, password = 'correct-horse-battery') {
+    async newcomer(email, password = 'correct-horse-battery') {
       const c = new Client(url);
       await c.post('/api/auth/register', { email, password, locale: 'pl' });
       await c.post('/api/auth/activate', { token: mailer.tokenFor(email) });
       const r = await c.post('/api/auth/login', { email, password });
       if (r.status !== 200) throw new Error(`login failed: ${r.status} ${r.text}`);
+      return c;
+    },
+    async user(email, password = 'correct-horse-battery') {
+      const c = await app.newcomer(email, password);
+      db.prepare("DELETE FROM notifications WHERE kind LIKE 'welcome\\_%' ESCAPE '\\' AND user_id = (SELECT id FROM users WHERE email = ?)").run(email);
       return c;
     },
     async close() {

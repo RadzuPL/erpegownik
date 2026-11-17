@@ -394,6 +394,14 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX news_published ON news(published_at DESC);
   `,
+  // 13: the link with which a person invites anybody to be their friend (one per account; it is a key, so it never goes into the export)
+  `
+  CREATE TABLE friend_links (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    token TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export function openDb(file: string): DB {

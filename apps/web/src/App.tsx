@@ -14,6 +14,7 @@ import { CampaignPage } from './pages/CampaignPage';
 import { Campaigns } from './pages/Campaigns';
 import { Characters } from './pages/Characters';
 import { Home } from './pages/Home';
+import { FriendLink } from './pages/FriendLink';
 import { Join } from './pages/Join';
 import { Landing } from './pages/Landing';
 import { NewCharacter } from './pages/NewCharacter';
@@ -117,6 +118,7 @@ function Shell() {
     page = <Landing />;
   } else if (user) {
     const join = match('/join/:token', path);
+    const friendLink = match('/f/:token', path);
     const session = match('/sessions/:id', path);
     const campaign = match('/campaigns/:id', path);
     const sheet = match('/c/:id', path);
@@ -128,6 +130,7 @@ function Shell() {
     else if (path === '/campaigns/new') page = <CampaignPage key="new" />;
     else if (campaign) page = <CampaignPage key={campaign['id']} id={campaign['id']!} />;
     else if (join) page = <Join key={join['token']} token={join['token']!} />;
+    else if (friendLink) page = <FriendLink key={friendLink['token']} token={friendLink['token']!} />;
     else if (path === '/cards') page = <Characters />;
     else if (path === '/cards/new') page = <NewCharacter />;
     else if (sheet) page = <Sheet key={sheet['id']} id={sheet['id']!} />;
@@ -197,7 +200,6 @@ function Shell() {
               <Link to="/stats" className={path === '/stats' ? 'on' : ''}>
                 {t('nav.stats')}
               </Link>
-              <NotificationBell active={path === '/notifications'} />
             </>
           )}
         </nav>
@@ -205,6 +207,7 @@ function Shell() {
         <div className="hdr-ctl">
           <ThemeButton />
           <LangSwitch />
+          {user && <NotificationBell active={path === '/notifications'} />}
           <UserMenu />
         </div>
       </header>

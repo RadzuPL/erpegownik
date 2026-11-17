@@ -4,6 +4,7 @@ import { nowIso, one, run, tx, type Locale, type UserRow } from '../db';
 import { HttpError, type Router } from '../http';
 import { activationMail, resetMail, type MailMessage } from '../mailer';
 import { accountNameTaken } from '../names';
+import { welcome } from '../notify';
 import { hashPassword, newToken, NO_PASSWORD, sha256, verifyDummy, verifyPassword } from '../security';
 import { COOKIE, endSession, publicUser, requireUser, sessionUser, startSession } from '../session';
 import { leaveAll } from './signups';
@@ -105,6 +106,7 @@ export function registerAuthRoutes(r: Router, app: App) {
         locale,
         nowIso(),
       );
+      welcome(app, id);
       await sendActivation(app, one<UserRow>(app.db, 'SELECT * FROM users WHERE id = ?', id)!, locale);
     } else if (existing.status === 'pending') {
       await sendActivation(app, existing, locale);

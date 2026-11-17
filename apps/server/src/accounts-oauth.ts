@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { limit, HOUR, type App } from './context';
 import { nowIso, one, run, tx, type UserRow } from './db';
+import { welcome } from './notify';
 import { NO_PASSWORD } from './security';
 
 /** What an OAuth provider tells us about the person who signed in. `sub` is the provider's stable id; the e-mail can change hands. */
@@ -81,6 +82,7 @@ export function resolveUser(app: App, provider: OAuthProvider, p: OAuthProfile, 
       nowIso(),
       nowIso(),
     );
+    welcome(app, id);
     link(id);
     return gate(byId(app, id));
   });

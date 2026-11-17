@@ -20,6 +20,19 @@ with sync_playwright() as pw:
 
     hania=b.new_context(viewport={'width':1280,'height':800}, locale='pl-PL').new_page(); watch(hania)
     login(hania,'hania@example.test','tymczasowe-haslo-4')
+    # the controls on the right of the bar: the theme, the language, the bell, the name; the bell is framed like the others
+    kids=hania.evaluate("()=>[...document.querySelectorAll('.hdr-ctl > *')].map(e=>e.matches('.bell')?'bell':e.matches('.lang')?'lang':e.matches('.usermenu')?'user':e.matches('[data-theme-mode]')?'theme':'?')")
+    assert kids==['theme','lang','bell','user'], kids
+    assert hania.evaluate("()=>getComputedStyle(document.querySelector('.hdr-ctl a.bell')).borderTopWidth")=='1px'
+    assert hania.locator('.nav a.bell').count()==0, 'the bell left the menu'
+    # a new account is told what to do first: the name on top, and each item leads to its page
+    expect(hania.locator('.bell-n')).to_have_text('2')
+    hania.click('a.bell'); hania.wait_for_selector('.notif-list li')
+    expect(hania.locator('.notif-list li')).to_have_count(2)
+    expect(hania.locator('.notif-list li').nth(0)).to_contain_text('nazwy wyświetlanej'); expect(hania.locator('.notif-list li').nth(1)).to_contain_text('Znajomi')
+    hania.screenshot(path=SHOTS+'/65-welcome.png')
+    hania.locator('.notif-list li').nth(1).locator('a').click(); hania.wait_for_url('**/friends')
+    hania.go_back(); hania.locator('.notif-list li').nth(0).locator('a').click(); hania.wait_for_url('**/account')
     # no name yet: the switch is off and disabled, and says why
     hania.goto(BASE+'/friends'); hania.wait_for_selector('input[name=searchable]')
     assert not hania.is_checked('input[name=searchable]') and hania.is_disabled('input[name=searchable]')
@@ -62,6 +75,27 @@ with sync_playwright() as pw:
     fr.get_by_role('button', name='Usuń').click(); fr.get_by_role('button', name='Na pewno?').click()
     expect(fr.locator('.session-row')).to_have_count(0)
     hania.reload(); hania.wait_for_selector('section[aria-labelledby=h-friends]'); expect(hania.locator('section[aria-labelledby=h-friends] .session-row')).to_have_count(0)
+    # the friend link: Hania hides her profile and still can be added, by a link; a signed-out visitor is sent to sign in and back
+    hania.click('input[name=searchable]'); expect(hania.locator('input[name=searchable]')).not_to_be_checked()
+    sec=hania.locator('section[aria-labelledby=h-link]'); sec.get_by_role('button', name='Utwórz link').click()
+    field=sec.locator('input[aria-label="Link do dodania Cię do znajomych"]'); expect(field).to_have_value(__import__('re').compile(r'/f/[A-Za-z0-9_-]{40,}$'))
+    link=field.input_value(); old=link
+    hania.screenshot(path=SHOTS+'/66-friend-link.png', full_page=True)
+    v=b.new_context(viewport={'width':390,'height':800}, locale='pl-PL').new_page(); watch(v)
+    v.goto(link); v.wait_for_url('**/login')
+    v.fill('input[name=email]','igor@example.test'); v.fill('input[name=password]','tymczasowe-haslo-4'); v.click('button[type=submit]'); v.wait_for_selector('.nav')
+    v.wait_for_url('**/f/**'); expect(v.locator('h1')).to_have_text('Zaproszenie do znajomych'); expect(v.locator('main')).to_contain_text('Hania Znajoma zaprasza Cię')
+    assert 'example.test' not in v.inner_text('main')
+    v.screenshot(path=SHOTS+'/67-friend-link-page.png')
+    v.click('button:has-text("Dodaj do znajomych")'); expect(v.locator('.msg.ok')).to_contain_text('Hania Znajoma jest teraz na Twojej liście znajomych')
+    v.click('text=Przejdź do znajomych'); v.wait_for_url('**/friends'); expect(v.locator('section[aria-labelledby=h-friends] .session-row')).to_contain_text('Hania Znajoma')
+    hania.goto(BASE+'/notifications'); hania.wait_for_selector('.notif-list li'); expect(hania.locator('.notif-list li').first).to_contain_text('Igor Nowy dodaje się do Twoich znajomych przez Twój link')
+    # opening it again says so; a new link makes the old one dead
+    v.goto(link); v.wait_for_selector('.msg.ok'); expect(v.locator('.msg.ok')).to_have_text('Już jesteście znajomymi.')
+    hania.goto(BASE+'/friends'); sec=hania.locator('section[aria-labelledby=h-link]'); sec.get_by_role('button', name='Utwórz nowy (stary przestanie działać)').click()
+    expect(sec.locator('input[aria-label="Link do dodania Cię do znajomych"]')).not_to_have_value(old)
+    v.goto(old); v.wait_for_selector('.msg.error'); expect(v.locator('.msg.error')).to_contain_text('Ten link nie działa')
+    sec.get_by_role('button', name='Wyłącz link').click(); expect(sec.get_by_role('button', name='Utwórz link')).to_be_visible()
     # the export of one's own data: a downloaded JSON file with the name typed above and without the e-mail of the other account
     hania.goto(BASE+'/account'); hania.wait_for_selector('#export a')
     with hania.expect_download() as dl: hania.click('#export a')

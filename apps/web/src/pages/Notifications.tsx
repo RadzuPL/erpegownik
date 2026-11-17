@@ -27,7 +27,11 @@ function target(n: NotificationItem): string | null {
       return null;
     case 'friend_request':
     case 'friend_accepted':
+    case 'friend_joined':
+    case 'welcome_friends':
       return '/friends';
+    case 'welcome_profile':
+      return '/account';
     case 'invited_campaign':
     case 'invited_session':
       return '/open';

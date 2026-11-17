@@ -3,6 +3,7 @@ import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Link } from '../router';
+import { CopyField } from '../social';
 import { AccountTabs } from '../subnav';
 import { DangerButton, useFetch } from '../ui';
 
@@ -67,8 +68,31 @@ export function Friends() {
     }
   }
 
+  // the link that makes a friend of whoever opens it
+  const mine = useFetch<{ link: { token: string } | null }>('/api/friend-link');
+
+  async function makeLink() {
+    setError(null);
+    try {
+      await api('POST', '/api/friend-link', {});
+      mine.reload();
+    } catch (e) {
+      setError(err(e instanceof ApiError ? e.code : 'default'));
+    }
+  }
+  async function dropLink() {
+    setError(null);
+    try {
+      await api('DELETE', '/api/friend-link');
+      mine.reload();
+    } catch (e) {
+      setError(err(e instanceof ApiError ? e.code : 'default'));
+    }
+  }
+
   const d = list.data;
   const noName = !user?.displayName;
+  const link = mine.data?.link ?? null;
 
   return (
     <div className="page narrow">
@@ -96,6 +120,32 @@ export function Friends() {
               {t('friends.setName')}
             </Link>
           </p>
+        )}
+      </section>
+
+      <section className="panel-box" aria-labelledby="h-link">
+        <h2 id="h-link">{t('friends.link.title')}</h2>
+        <p className="muted small">{t('friends.link.hint')}</p>
+        {noName ? (
+          <p className="muted small">{t('friends.link.needName')}</p>
+        ) : link ? (
+          <>
+            <CopyField label={t('friends.link.label')} value={`${window.location.origin}/f/${link.token}`} />
+            <div className="btn-row inline">
+              <button type="button" className="btn sm" onClick={() => void makeLink()}>
+                {t('friends.link.renew')}
+              </button>
+              <button type="button" className="btn sm ghost" onClick={() => void dropLink()}>
+                {t('friends.link.disable')}
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="btn-row inline">
+            <button type="button" className="btn primary sm" onClick={() => void makeLink()}>
+              {t('friends.link.create')}
+            </button>
+          </div>
         )}
       </section>
 

@@ -65,6 +65,10 @@ Who reads a sheet is decided in `apps/server/src/access.ts` (`accessTo`): the ow
 
 - `news`: `id`, `title` (120 characters at most), `body` (plain text, 4000 at most, may be empty), `lang` (`all`, `pl` or `en`: which language of the page shows it), `published_at`, `updated_at`. Written by an administrator only; read by **anybody**, signed in or not, through `GET /api/news` (newest first, a `lang` filter that also lets `all` through, 1 to 50 items, limited by IP address). The text is shown as text, never as HTML. An item has no author and no relation to an account, so it is not in the export of the user's data and nothing cascades into it. Editing keeps `published_at`.
 
+## Friend link (migration 13)
+
+- `friend_links`: `user_id` (primary key, cascade: one link per account), `token` (unique), `created_at`. The token is stored as it is, on purpose: the owner must be able to show the link again, like the other links. It is a key, so it is never in the export of the user's data. A new link replaces the row; turning the link off deletes it.
+
 ## Added in later stages (without a rebuild)
 
 - Stage 4, later: an export of the user's data.

@@ -5,6 +5,7 @@ import { HttpError, type Ctx, type Router } from '../http';
 import { requireAdmin } from '../session';
 import { HOUR, limit } from '../context';
 import { randomUUID } from 'node:crypto';
+import { welcome } from '../notify';
 import { hashPassword } from '../security';
 import { asLocale, issueToken, readEmail, readPassword, resetLink, sendActivation } from './auth';
 import { inviteFor } from './dicebot';
@@ -99,6 +100,7 @@ export function registerAdminRoutes(r: Router, app: App) {
       now,
       discordAllowed,
     );
+    welcome(app, id);
     ctx.json(201, { user: view(id) });
   });
 

@@ -169,7 +169,10 @@ export interface NotificationItem {
     | 'signup_cancelled'
     | 'signup_removed'
     | 'signup_promoted'
-    | 'signup_waitlisted';
+    | 'signup_waitlisted'
+    | 'friend_joined'
+    | 'welcome_profile'
+    | 'welcome_friends';
   data: Record<string, string | number | null>;
   createdAt: string;
   read: boolean;

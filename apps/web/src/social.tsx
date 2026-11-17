@@ -233,7 +233,7 @@ export function NotificationBell(props: { active: boolean }) {
     };
   }, []);
   return (
-    <Link to="/notifications" className={`bell${props.active ? ' on' : ''}${n > 0 ? ' has-new' : ''}`} title={t('nav.notifications')}>
+    <Link to="/notifications" className={`hdr-btn hdr-icon bell${props.active ? ' on' : ''}${n > 0 ? ' has-new' : ''}`} title={t('nav.notifications')}>
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
         <path d="M12 3a6 6 0 0 0-6 6v3.5L4.5 16v1h15v-1L18 12.5V9a6 6 0 0 0-6-6zm-2 15a2 2 0 0 0 4 0z" fill="currentColor" />
       </svg>

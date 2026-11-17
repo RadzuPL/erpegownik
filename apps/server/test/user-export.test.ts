@@ -27,6 +27,7 @@ describe('the export of an account’s data', () => {
   let pollToken: string;
   let inviteToken: string;
   let signupToken: string;
+  let friendLinkToken: string;
 
   before(async () => {
     gm = await named('gm9@example.com', 'Mistrz Eksportu');
@@ -40,6 +41,7 @@ describe('the export of an account’s data', () => {
     sessionId = (await gm.post('/api/sessions', { campaignId, date: '2031-07-01', time: '18:00', durationMin: 180, status: 'planned', title: 'Sesja danych', description: 'opis sesji' })).json.session.id;
     signupToken = (await gm.post(`/api/sessions/${sessionId}/signup-link`, {})).json.signup.token;
     await player.post(`/api/open/${signupToken}/signup`, {});
+    friendLinkToken = (await gm.post('/api/friend-link', {})).json.link.token;
     await gm.post('/api/busy', { date: '2031-07-02', fromTime: '10:00', toTime: '12:00' });
     const poll = (await gm.post('/api/polls', { title: 'Kiedy w lipcu?', campaignId, options: [{ date: '2031-07-10', time: '18:00' }, { date: '2031-07-11' }] })).json.poll;
     pollToken = poll.token;
@@ -118,7 +120,7 @@ describe('the export of an account’s data', () => {
   it('never holds a secret, a link, or another account’s e-mail address or id', async () => {
     for (const who of [gm, player, friend]) {
       const text = (await who.get('/api/account/export')).text;
-      for (const secret of [pollToken, inviteToken, signupToken]) assert.ok(!text.includes(secret), 'a link that works as a key');
+      for (const secret of [pollToken, inviteToken, signupToken, friendLinkToken]) assert.ok(!text.includes(secret), 'a link that works as a key');
       assert.ok(!/scrypt|password_hash|token_hash/i.test(text));
       for (const other of ['gm9@', 'player9@', 'friend9@']) {
         const own = who === gm ? 'gm9@' : who === player ? 'player9@' : 'friend9@';
