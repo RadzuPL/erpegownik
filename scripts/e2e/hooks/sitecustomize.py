@@ -9,8 +9,8 @@ import os
 
 _SCRIPT = """
 try {
-  if (!localStorage.getItem('chronomancer.consent')) {
-    localStorage.setItem('chronomancer.consent', JSON.stringify({ v: 1, level: 'all', at: new Date().toISOString() }));
+  if (!localStorage.getItem('erpegownik.consent')) {
+    localStorage.setItem('erpegownik.consent', JSON.stringify({ v: 1, level: 'all', at: new Date().toISOString() }));
   }
 } catch (e) {}
 """

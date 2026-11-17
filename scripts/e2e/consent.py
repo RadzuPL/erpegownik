@@ -38,15 +38,15 @@ with sync_playwright() as pw:
 
     # --- "necessary only": the record is the only thing kept; a reload forgets the language ---
     p.click('[data-consent=necessary]'); expect(card).to_have_count(0)
-    assert keys(p)==['chronomancer.consent'], keys(p)
+    assert keys(p)==['erpegownik.consent'], keys(p)
     p.reload(); p.wait_for_selector('.landing')
     assert p.evaluate("document.documentElement.lang")=='pl'                  # back to the browser's own language
     expect(card).to_have_count(0)                                             # and not asked again
     # a dice room still works: its ticket is session storage, but the recent rooms are not kept
     p.goto(BASE+'/teamdice/?room=zgoda'); p.wait_for_selector('.td-dice, .td-strip, [class*=td-]')
     p.wait_for_timeout(800)
-    assert any(k.startswith('chronomancer.teamdice.token.') for k in p.evaluate("Object.keys(sessionStorage)")), p.evaluate("Object.keys(sessionStorage)")
-    assert keys(p)==['chronomancer.consent'], keys(p)
+    assert any(k.startswith('erpegownik.teamdice.token.') for k in p.evaluate("Object.keys(sessionStorage)")), p.evaluate("Object.keys(sessionStorage)")
+    assert keys(p)==['erpegownik.consent'], keys(p)
 
     # --- the footer opens the question again; "remember" writes what is chosen from then on ---
     p.goto(BASE+'/'); p.wait_for_selector('.landing')
@@ -54,19 +54,19 @@ with sync_playwright() as pw:
     expect(p.locator('.cookie-more')).to_contain_text('tylko to, co niezbędne')
     p.click('[data-consent=all]'); expect(card).to_have_count(0)
     p.click('.lang button:has-text("EN")'); p.click('button[data-theme-mode]')
-    k=keys(p); assert 'chronomancer.lang' in k and 'chronomancer.theme' in k and 'chronomancer.consent' in k, k
+    k=keys(p); assert 'erpegownik.lang' in k and 'erpegownik.theme' in k and 'erpegownik.consent' in k, k
     p.reload(); p.wait_for_selector('.landing')
     assert p.evaluate("document.documentElement.lang")=='en'
     # Escape closes the reopened card without changing anything
     p.click('.foot [data-consent=open]'); expect(card).to_be_visible(); p.keyboard.press('Escape'); expect(card).to_have_count(0)
-    assert 'chronomancer.lang' in keys(p)
+    assert 'erpegownik.lang' in keys(p)
 
     # --- withdrawing deletes what the settings had written ---
     p.click('.foot [data-consent=open]'); p.click('[data-consent=necessary]')
-    assert keys(p)==['chronomancer.consent'], keys(p)
+    assert keys(p)==['erpegownik.consent'], keys(p)
 
     # --- an answer older than a year is asked again ---
-    p.evaluate("localStorage.setItem('chronomancer.consent', JSON.stringify({v:1, level:'all', at:'2020-01-01T00:00:00.000Z'}))")
+    p.evaluate("localStorage.setItem('erpegownik.consent', JSON.stringify({v:1, level:'all', at:'2020-01-01T00:00:00.000Z'}))")
     p.reload(); p.wait_for_selector('.landing'); expect(card).to_be_visible()
 
     # --- the privacy policy and the terms: public, in both languages, with the facts of this app in them ---
@@ -76,7 +76,7 @@ with sync_playwright() as pw:
     expect(pub.locator('h1')).to_have_text('Polityka prywatności')
     expect(pub.locator('.legal-toc li')).to_have_count(10)
     text=pub.locator('.legal').inner_text()
-    for must in ['chr_session','chr_oauth','30 dni po zamknięciu ankiety','Stawki 2','Zapamiętuj moje ustawienia']: assert must in text, must
+    for must in ['erp_session','erp_oauth','30 dni po zamknięciu ankiety','Stawki 2','Zapamiętuj moje ustawienia']: assert must in text, must
     expect(pub.locator('.msg.warn')).to_have_count(1)                         # this test server has no OPERATOR_NAME / CONTACT_EMAIL
     pub.screenshot(path=SHOTS+'/privacy-dark.png', full_page=True)
     pub.click('.legal-toc a >> nth=6'); assert pub.url.endswith('#cookies'), pub.url

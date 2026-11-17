@@ -277,8 +277,16 @@ export function registerAuthRoutes(r: Router, app: App) {
 }
 
 /** Removes expired sessions and tokens. */
-export function purgeExpired(app: App): void {
-  const now = nowIso();
+/** An account whose address was never confirmed is thrown away after this many days (it holds nothing: it could not sign in). */
+export const PENDING_DAYS = 7;
+
+export function purgeExpired(app: App, nowMs = Date.now()): { pending: number } {
+  const now = new Date(nowMs).toISOString();
   run(app.db, 'DELETE FROM sessions WHERE expires_at <= ?', now);
   run(app.db, 'DELETE FROM tokens WHERE expires_at <= ? OR used_at IS NOT NULL', now);
+  // Without e-mail an administrator is the one who activates accounts, so a waiting account is not "forgotten" there.
+  if (!app.mailer.enabled) return { pending: 0 };
+  const cutoff = new Date(nowMs - PENDING_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const pending = run(app.db, "DELETE FROM users WHERE status = 'pending' AND created_at <= ?", cutoff).changes;
+  return { pending: Number(pending) };
 }

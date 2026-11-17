@@ -15,7 +15,7 @@ The pages `/privacy` and `/terms` (public, in Polish and English) and the card t
 
 ## What the browser may keep
 
-Only what the service needs to do what the person asked is kept without asking: the cookies `chr_session` and `chr_oauth`, the record of the answer (`chronomancer.consent`, 12 months, then the question comes back) and some `sessionStorage` (`chronomancer.next`, the team dice ticket, the chosen tab of a sheet). Everything else is a **preference** and goes through `getPref` / `setPref`: the language, the theme, the recent rooms / character / system of the team dice, the roll log of a sheet, the key of a poll guest. Without the person's agreement (`level` `all`) these live in memory for as long as the page is open; nothing is written to `localStorage`. Agreeing writes what is in memory; declining deletes every `chronomancer.*` / `chronomancer:*` key except the record. Nothing is deleted before the person answers: an old roll log is hidden until then.
+Only what the service needs to do what the person asked is kept without asking: the cookies `erp_session` and `erp_oauth`, the record of the answer (`erpegownik.consent`, 12 months, then the question comes back) and some `sessionStorage` (`erpegownik.next`, the team dice ticket, the chosen tab of a sheet). Everything else is a **preference** and goes through `getPref` / `setPref`: the language, the theme, the recent rooms / character / system of the team dice, the roll log of a sheet, the key of a poll guest. Without the person's agreement (`level` `all`) these live in memory for as long as the page is open; nothing is written to `localStorage`. Agreeing writes what is in memory; declining deletes every `erpegownik.*` / `erpegownik:*` (and the old `chronomancer.*` ones) key except the record. Nothing is deleted before the person answers: an old roll log is hidden until then.
 
 **A new thing in the browser's storage** is a preference unless the service cannot do what was asked without it. Preferences use `getPref` / `setPref` (never `localStorage` directly: `rg localStorage apps/web/src` must show `consent.ts` only, apart from the `read` / `write` helpers of `TeamDice.tsx`, which route to it); necessary things go in the list of the policy (section 7) as well.
 
@@ -27,20 +27,19 @@ Change the matching sentence in the same commit when one of these changes.
 
 - Stored for an account: e-mail, scrypt hash, display name, language, dates, `searchable`; sessions hold a token hash, dates and the User-Agent (no IP); identities hold the provider's id and the e-mail (Google's name is never stored; scopes `openid email profile`, Discord `identify email`, and `identify` for linking).
 - Retention: sessions `SESSION_DAYS` (30), cleaned hourly; activation 24 h, reset 1 h, invitations 14 days; guest votes 30 days after a poll closes; read notifications 90 days; team dice rooms in memory only (empty 2 h, a person 5 min after the stream ends, last 100 rolls). `purgeExpired` in `routes/auth.ts`, `purge` in `routes/polls.ts`.
+- Unconfirmed accounts: deleted after 7 days when the instance has e-mail.
 - IP addresses: only in memory for rate limits (`security.ts`); the server log has errors with method and URL, sign-in failure reasons, and, with no SMTP, the recipient and subject of a mail.
 - Who sees what: an administrator sees e-mails and sheets (not their notes) but no diary of others; a GM sees the sheets pinned to the campaign (no notes); visitors see numbers of open sessions, never names.
 - Mail: activation and password reset only; the only picture is the logo inside the message.
 - No analytics, ads, third-party scripts or fonts (Inter is served from `/fonts/`).
 - Minimum age 16 (an operator's choice; the Polish age of digital consent is 16).
 
-## For the administrator to confirm (the texts say these, I could not check them)
+## Confirmed by the maintainer (2026-11-17), and what is still open
 
-1. `OPERATOR_NAME` and `CONTACT_EMAIL` set to the real controller (a person or a company) and an address that is read.
-2. The service is free (Terms, section 1).
-3. The tunnel is Cloudflare (Policy, section 4). Change the sentence if another instance uses something else.
-4. Name the SMTP provider in section 4 if you want it named; it says only "the e-mail provider".
-5. Backups: the text says deleted data may stay in them for some time. Put in the real period if there is one.
-6. Accounts that never confirm their address are **not** deleted by anything (there is no such purge). If you want a time limit, it is a small job and the policy then gets a line.
-7. The Terms are accepted by using the service (a sentence under the forms), not by a checkbox. A checkbox with a stored date is stronger evidence and a small migration.
+- The service is free, and he means it to stay so (Terms, section 1). The tunnel and the domain are Cloudflare; mail goes through Google's SMTP from an address in that domain (Policy, section 4). The minimum age stays 16.
+- Backups: the text keeps "may stay in them for some time" and gives no period; he chose not to define one. Put a real period in if that changes.
+- Accounts that never confirm their address are deleted after 7 days (`purgeExpired`, `PENDING_DAYS` in `routes/auth.ts`, hourly). **Only when the instance has e-mail**: without it an administrator is the one who activates accounts, so a waiting one is not forgotten. The Policy's section 5 says 7 days; an instance with no mail should change that sentence.
+- `OPERATOR_NAME` and `CONTACT_EMAIL` are still to be set by the maintainer. The controller of a service open to strangers has to be named: in practice the full name (a pseudonym does not identify anybody) or the firm, and an address that is read. The home address is not needed.
+- The Terms are accepted by use (a sentence under the forms), not by a checkbox. A checkbox with a stored date is stronger evidence and a small migration.
 
 Dates of the texts: `LEGAL_DATE` in `legal.ts` (2026-11-17). Change it with every change of meaning; people are told in the service of important changes.

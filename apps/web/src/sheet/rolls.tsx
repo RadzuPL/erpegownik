@@ -155,7 +155,7 @@ function plausible(e: unknown): e is RollEntry {
   return false;
 }
 
-const logKey = (characterId: string) => `chronomancer:log:${characterId}`;
+const logKey = (characterId: string) => `erpegownik:log:${characterId}`;
 
 function loadLog(characterId: string): RollEntry[] {
   try {

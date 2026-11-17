@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     assert r.status==302 and loc.startswith('https://discord.com/oauth2/authorize?'), (r.status, loc)
     assert 'code_challenge_method=S256' in loc and 'scope=identify+email' in loc.replace('%20','+'), loc
     assert 'client_secret' not in loc
-    assert 'chr_oauth=' in r.headers.get('set-cookie','')
+    assert 'erp_oauth=' in r.headers.get('set-cookie','')
 
     login(org, EMAIL, PW)
     s=post(org,'/api/sessions',{'date':'2027-04-10','time':'18:00','durationMin':180,'status':'planned','title':'Otwarta sesja','capacity':1,'description':'Przynieś kości.','myRole':'gm','people':[]})
@@ -160,15 +160,15 @@ with sync_playwright() as pw:
     assert 'SUMMARY:Otwarta sesja' in body and body.count('BEGIN:VEVENT')>=1, body
 
     # light theme and the open page again (new link)
-    org.evaluate("localStorage.setItem('chronomancer.theme','light')")
+    org.evaluate("localStorage.setItem('erpegownik.theme','light')")
     org.goto(BASE+'/sessions/'+sid); org.click('button:has-text("Otwórz zapisy")'); org.wait_for_selector('section[aria-labelledby=h-signup] .copy-field input')
     org.screenshot(path=SHOTS+'/41-signup-panel-light.png', full_page=True)
     link2=org.input_value('section[aria-labelledby=h-signup] .copy-field input').replace(BASE,'')
-    ap.evaluate("localStorage.setItem('chronomancer.theme','light')")
+    ap.evaluate("localStorage.setItem('erpegownik.theme','light')")
     ap.goto(BASE+link2); ap.wait_for_selector('h1'); ap.screenshot(path=SHOTS+'/42-open-light.png', full_page=True)
-    org.evaluate("localStorage.setItem('chronomancer.theme','dark')"); ap.evaluate("localStorage.setItem('chronomancer.theme','dark')")
+    org.evaluate("localStorage.setItem('erpegownik.theme','dark')"); ap.evaluate("localStorage.setItem('erpegownik.theme','dark')")
     org.reload(); org.wait_for_selector('.signup-list, section[aria-labelledby=h-signup]'); org.screenshot(path=SHOTS+'/43-signup-panel-dark.png', full_page=True)
     ap.reload(); ap.wait_for_selector('h1'); ap.screenshot(path=SHOTS+'/44-open-dark.png', full_page=True)
-    org.evaluate("localStorage.removeItem('chronomancer.theme')")
+    org.evaluate("localStorage.removeItem('erpegownik.theme')")
     print('open ok; errors:', errs)
     if errs: sys.exit(1)

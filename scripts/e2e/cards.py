@@ -87,9 +87,9 @@ with sync_playwright() as pw:
 
     # dark, light and a phone
     for theme in ('dark','light'):
-        gm.evaluate(f"localStorage.setItem('chronomancer.theme','{theme}')")
+        gm.evaluate(f"localStorage.setItem('erpegownik.theme','{theme}')")
         gm.goto(BASE+'/c/'+card_id); gm.wait_for_selector('.sheet'); gm.screenshot(path=SHOTS+f'/sheet-{theme}.png')
-    gm.evaluate("localStorage.removeItem('chronomancer.theme')")
+    gm.evaluate("localStorage.removeItem('erpegownik.theme')")
     # the phone takes over the session of the first window: the login of one account is limited (10 in 15 minutes) and the whole suite shares it
     ph=b.new_context(viewport={'width':390,'height':800}, locale='pl-PL', storage_state=gm.context.storage_state()).new_page(); watch(ph)
     ph.goto(BASE+'/'); ph.wait_for_selector('.nav')

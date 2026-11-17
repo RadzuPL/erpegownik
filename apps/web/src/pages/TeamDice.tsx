@@ -68,11 +68,11 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-const tokenKey = (room: string) => `chronomancer.teamdice.token.${room.toLowerCase()}`;
-const CHARACTER_KEY = 'chronomancer.teamdice.character';
-const SYSTEM_KEY = 'chronomancer.teamdice.system';
+const tokenKey = (room: string) => `erpegownik.teamdice.token.${room.toLowerCase()}`;
+const CHARACTER_KEY = 'erpegownik.teamdice.character';
+const SYSTEM_KEY = 'erpegownik.teamdice.system';
 const CHARACTER_MAX = 30;
-const RECENT_KEY = 'chronomancer.teamdice.recent';
+const RECENT_KEY = 'erpegownik.teamdice.recent';
 const RECENT_MAX = 8;
 
 /** The rooms this browser was in lately, newest first (kept per browser, for guests and signed-in people alike; the server keeps no list). */

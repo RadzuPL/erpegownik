@@ -225,11 +225,11 @@ export function NotificationBell(props: { active: boolean }) {
     };
     load();
     const timer = window.setInterval(load, 60_000);
-    window.addEventListener('chronomancer:notifications', load);
+    window.addEventListener('erpegownik:notifications', load);
     return () => {
       live = false;
       window.clearInterval(timer);
-      window.removeEventListener('chronomancer:notifications', load);
+      window.removeEventListener('erpegownik:notifications', load);
     };
   }, []);
   return (

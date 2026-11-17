@@ -74,7 +74,7 @@ describe('sign in with Discord', () => {
     assert.ok((to.searchParams.get('state') ?? '').length >= 20);
     assert.ok((to.searchParams.get('code_challenge') ?? '').length >= 40);
     const cookie = start.headers.getSetCookie().join('\n');
-    assert.match(cookie, /chr_oauth=/);
+    assert.match(cookie, /erp_oauth=/);
     assert.match(cookie, /HttpOnly/);
     assert.match(cookie, /SameSite=Lax/);
     assert.match(cookie, /Path=\/api\/auth\/discord/);
@@ -283,7 +283,7 @@ describe('linking Discord to an account that is already signed in', () => {
     c.cookie = session;
     assert.equal(start.status, 302);
     const to = new URL(start.headers.get('location')!);
-    const oauth = start.headers.getSetCookie().map((x) => x.split(';')[0]!).find((x) => x.startsWith('chr_oauth='))!;
+    const oauth = start.headers.getSetCookie().map((x) => x.split(';')[0]!).find((x) => x.startsWith('erp_oauth='))!;
     const cb = await c.req('GET', `/api/auth/discord/callback?state=${encodeURIComponent(opts.state ?? to.searchParams.get('state')!)}&code=${code}`, undefined, {
       cookie: [opts.cookie ?? session, oauth].filter(Boolean).join('; '),
     });

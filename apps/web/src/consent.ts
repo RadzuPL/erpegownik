@@ -14,7 +14,7 @@ import { useSyncExternalStore } from 'react';
  */
 export type ConsentLevel = 'necessary' | 'all';
 
-export const CONSENT_KEY = 'chronomancer.consent';
+export const CONSENT_KEY = 'erpegownik.consent';
 /** How long a choice stands before the question comes back. */
 export const CONSENT_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
 
@@ -41,7 +41,8 @@ function local(): Storage | null {
 
 /** A key that holds a preference (and so needs the consent), as opposed to the record of the consent itself. */
 export function isPreferenceKey(key: string): boolean {
-  return key !== CONSENT_KEY && (key.startsWith('chronomancer.') || key.startsWith('chronomancer:'));
+  // the old names (the app was called Chronomancer) count too, so that declining also sweeps what an earlier version left
+  return key !== CONSENT_KEY && /^(erpegownik|chronomancer)[.:]/.test(key);
 }
 
 function readRecord(now = Date.now()): ConsentLevel | null {
@@ -78,7 +79,7 @@ function clearPreferences(): void {
 
 /** The theme is applied before the page is drawn by /theme.js, which has its own copy of the rule: tell it to write its value down. */
 function syncTheme(): void {
-  (window as unknown as { ChronomancerTheme?: { sync?: () => void } }).ChronomancerTheme?.sync?.();
+  (window as unknown as { ErpegownikTheme?: { sync?: () => void } }).ErpegownikTheme?.sync?.();
 }
 
 level = readRecord();

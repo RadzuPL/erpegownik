@@ -7,7 +7,7 @@ import { Link, navigate } from '../router';
 import { sessionName, useFetch } from '../ui';
 
 /** Sessions whose organisers listed them: anybody sees them, and the sign-up page behind each needs an account. */
-const NEXT_KEY = 'chronomancer.next';
+const NEXT_KEY = 'erpegownik.next';
 
 export function OpenList() {
   const { t, lang, err } = useI18n();

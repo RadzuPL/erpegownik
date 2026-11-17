@@ -256,3 +256,44 @@ describe('admin', () => {
     assert.equal((await admin.get('/api/admin/system')).status, 200);
   });
 });
+
+describe('accounts that were never confirmed', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it('are thrown away after a week, and only those', async () => {
+    const mailApp = await startApp({ mail: true });
+    try {
+      const { purgeExpired, PENDING_DAYS } = await import('../src/routes/auth');
+      assert.equal(PENDING_DAYS, 7);
+      const c = mailApp.client();
+      await c.post('/api/auth/register', { email: 'czekajaca@example.com', password: 'correct-horse-battery', locale: 'pl' });
+      await mailApp.user('aktywna@example.com');
+      const db = mailApp.running.app.db;
+      const count = (email: string) => (db.prepare('SELECT COUNT(*) AS n FROM users WHERE email = ?').get(email) as { n: number }).n;
+
+      assert.deepEqual(purgeExpired(mailApp.running.app, Date.now() + 6 * DAY), { pending: 0 });
+      assert.equal(count('czekajaca@example.com'), 1);
+      assert.deepEqual(purgeExpired(mailApp.running.app, Date.now() + 8 * DAY), { pending: 1 });
+      assert.equal(count('czekajaca@example.com'), 0);
+      assert.equal(count('aktywna@example.com'), 1);
+      // the address can be used again: a new account is made (registration answers the same either way, so look at the table)
+      await c.post('/api/auth/register', { email: 'czekajaca@example.com', password: 'correct-horse-battery', locale: 'pl' });
+      assert.equal(count('czekajaca@example.com'), 1);
+    } finally {
+      await mailApp.close();
+    }
+  });
+
+  it('are left for the administrator when the instance has no e-mail', async () => {
+    const quiet = await startApp({ mail: false });
+    try {
+      const { purgeExpired } = await import('../src/routes/auth');
+      await quiet.client().post('/api/auth/register', { email: 'czeka-na-admina@example.com', password: 'correct-horse-battery', locale: 'pl' });
+      assert.deepEqual(purgeExpired(quiet.running.app, Date.now() + 30 * DAY), { pending: 0 });
+      const n = (quiet.running.app.db.prepare('SELECT COUNT(*) AS n FROM users WHERE email = ?').get('czeka-na-admina@example.com') as { n: number }).n;
+      assert.equal(n, 1);
+    } finally {
+      await quiet.close();
+    }
+  });
+});

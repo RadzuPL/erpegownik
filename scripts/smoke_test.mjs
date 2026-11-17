@@ -74,7 +74,7 @@ await step('web app is served with hashed assets', async () => {
   assert.match(r.text, /<script src="\/theme\.js"><\/script>/);
   const theme = await anon.req('GET', '/theme.js');
   assert.equal(theme.status, 200);
-  assert.match(theme.text, /ChronomancerTheme/);
+  assert.match(theme.text, /ErpegownikTheme/);
 });
 
 await step('security headers are present', async () => {

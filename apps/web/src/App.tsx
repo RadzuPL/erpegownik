@@ -39,7 +39,7 @@ import { PrintCard } from './sheet/print';
 import { Sheet } from './sheet/Sheet';
 import { safeBack } from './ui';
 
-const NEXT_KEY = 'chronomancer.next';
+const NEXT_KEY = 'erpegownik.next';
 
 const PUBLIC_PAGES: Record<string, () => ReactNode> = {
   // the start page of a visitor (on '/') and the address that the links to protected pages send a visitor to

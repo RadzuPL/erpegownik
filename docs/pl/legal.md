@@ -15,7 +15,7 @@ Strony `/privacy` i `/terms` (publiczne, po polsku i angielsku) oraz karta, któ
 
 ## Co wolno przeglądarce zapamiętać
 
-Bez pytania zapisujemy tylko to, bez czego serwis nie zrobi tego, o co prosi osoba: ciasteczka `chr_session` i `chr_oauth`, zapis odpowiedzi (`chronomancer.consent`, 12 miesięcy, potem pytanie wraca) oraz trochę `sessionStorage` (`chronomancer.next`, bilet kości drużynowych, wybrana zakładka karty). Cała reszta to **ustawienia** i idzie przez `getPref` / `setPref`: język, motyw, ostatnie pokoje / postać / system kości drużynowych, dziennik rzutów karty, klucz gościa ankiety. Bez zgody osoby (`level` `all`) żyją w pamięci otwartej strony; do `localStorage` nie trafia nic. Zgoda zapisuje to, co jest w pamięci; odmowa kasuje każdy klucz `chronomancer.*` / `chronomancer:*` poza zapisem odpowiedzi. Nic nie jest kasowane, zanim osoba odpowie: stary dziennik rzutów jest do tego czasu tylko ukryty.
+Bez pytania zapisujemy tylko to, bez czego serwis nie zrobi tego, o co prosi osoba: ciasteczka `erp_session` i `erp_oauth`, zapis odpowiedzi (`erpegownik.consent`, 12 miesięcy, potem pytanie wraca) oraz trochę `sessionStorage` (`erpegownik.next`, bilet kości drużynowych, wybrana zakładka karty). Cała reszta to **ustawienia** i idzie przez `getPref` / `setPref`: język, motyw, ostatnie pokoje / postać / system kości drużynowych, dziennik rzutów karty, klucz gościa ankiety. Bez zgody osoby (`level` `all`) żyją w pamięci otwartej strony; do `localStorage` nie trafia nic. Zgoda zapisuje to, co jest w pamięci; odmowa kasuje każdy klucz `erpegownik.*` / `erpegownik:*` (oraz stare `chronomancer.*`) poza zapisem odpowiedzi. Nic nie jest kasowane, zanim osoba odpowie: stary dziennik rzutów jest do tego czasu tylko ukryty.
 
 **Nowa rzecz w pamięci przeglądarki** jest ustawieniem, chyba że serwis bez niej nie zrobi tego, o co poproszono. Ustawienia idą przez `getPref` / `setPref` (nigdy bezpośrednio przez `localStorage`: `rg localStorage apps/web/src` ma pokazywać tylko `consent.ts` oraz pomocniki `read` / `write` w `TeamDice.tsx`, które kierują tam); rzeczy niezbędne dopisz też do listy w polityce (sekcja 7).
 
@@ -27,20 +27,19 @@ Gdy któryś się zmieni, zmień odpowiednie zdanie w tym samym commicie.
 
 - Dla konta zapisujemy: e-mail, skrót scrypt, nazwę wyświetlaną, język, daty, `searchable`; sesje: skrót klucza, daty i User-Agent (bez IP); tożsamości: identyfikator dostawcy i e-mail (imię z Google nigdy nie jest zapisywane; zakresy `openid email profile`, Discord `identify email`, a do powiązania `identify`).
 - Przechowywanie: sesje `SESSION_DAYS` (30), czyszczone co godzinę; aktywacja 24 h, reset 1 h, zaproszenia 14 dni; głosy gości 30 dni po zamknięciu ankiety; przeczytane powiadomienia 90 dni; pokoje kości tylko w pamięci (pusty 2 h, osoba 5 min po zamknięciu strumienia, ostatnie 100 rzutów). `purgeExpired` w `routes/auth.ts`, `purge` w `routes/polls.ts`.
+- Niepotwierdzone konta: usuwane po 7 dniach, gdy instancja ma pocztę.
 - Adresy IP: tylko w pamięci, do limitów (`security.ts`); dziennik serwera ma błędy z metodą i adresem, przyczyny nieudanych logowań oraz, bez SMTP, odbiorcę i temat wiadomości.
 - Kto co widzi: administrator widzi e-maile i karty (bez notatek), ale nie dziennik innych; prowadzący widzi karty przypięte do kampanii (bez notatek); odwiedzający widzą liczby miejsc, nigdy nazwisk.
 - Poczta: tylko aktywacja i reset hasła; jedyny obrazek to logo w treści wiadomości.
 - Brak analityki, reklam, cudzych skryptów i czcionek (Inter jest serwowany z `/fonts/`).
 - Minimalny wiek 16 lat (wybór prowadzącego; polski wiek zgody cyfrowej to 16).
 
-## Do potwierdzenia przez administratora (teksty to twierdzą, nie mogłam tego sprawdzić)
+## Potwierdzone przez prowadzącego (2026-11-17) i co zostaje otwarte
 
-1. `OPERATOR_NAME` i `CONTACT_EMAIL` ustawione na prawdziwego administratora (osobę lub firmę) i adres, który ktoś czyta.
-2. Serwis jest bezpłatny (Regulamin, sekcja 1).
-3. Tunel to Cloudflare (Polityka, sekcja 4). Zmień zdanie, jeśli inna instancja używa czegoś innego.
-4. Nazwij dostawcę SMTP w sekcji 4, jeśli chcesz; teraz jest tylko „dostawca poczty e-mail”.
-5. Kopie zapasowe: tekst mówi, że usunięte dane mogą w nich zostać przez jakiś czas. Wpisz prawdziwy okres, jeśli jest.
-6. Konta, które nigdy nie potwierdziły adresu, **nie są** przez nic usuwane (nie ma takiego czyszczenia). Jeśli chcesz limit czasu, to mała robota, a polityka dostaje wtedy linijkę.
-7. Regulamin przyjmuje się przez korzystanie z serwisu (zdanie pod formularzami), a nie przez pole wyboru. Pole z zapisaną datą to mocniejszy dowód i mała migracja.
+- Serwis jest bezpłatny i ma taki zostać (Regulamin, sekcja 1). Tunel i domena to Cloudflare; poczta idzie przez SMTP Google z adresu w tej domenie (Polityka, sekcja 4). Minimalny wiek zostaje 16 lat.
+- Kopie zapasowe: tekst zostaje przy „mogą w nich zostać przez jakiś czas” bez okresu; prowadzący wolał go nie określać. Wpisz prawdziwy okres, jeśli to się zmieni.
+- Konta, które nigdy nie potwierdziły adresu, są usuwane po 7 dniach (`purgeExpired`, `PENDING_DAYS` w `routes/auth.ts`, co godzinę). **Tylko gdy instancja ma pocztę**: bez niej konta aktywuje administrator, więc oczekującego nie zapominamy. Sekcja 5 Polityki mówi o 7 dniach; instancja bez poczty powinna zmienić to zdanie.
+- `OPERATOR_NAME` i `CONTACT_EMAIL` prowadzący jeszcze ustawi. Administrator serwisu otwartego dla obcych musi być wskazany: w praktyce imię i nazwisko (pseudonim nikogo nie identyfikuje) albo firma, oraz adres, który ktoś czyta. Adres domowy nie jest potrzebny.
+- Regulamin przyjmuje się przez korzystanie (zdanie pod formularzami), a nie przez pole wyboru. Pole z zapisaną datą to mocniejszy dowód i mała migracja.
 
 Daty tekstów: `LEGAL_DATE` w `legal.ts` (2026-11-17). Zmieniaj przy każdej zmianie sensu; o ważnych zmianach informujemy w serwisie.

@@ -940,7 +940,7 @@ function TugFld({ f }: { f: TugField }) {
 function TabbedGroups({ sec }: { sec: Section }) {
   const s = useSheet();
   const groups = groupFields(sec.fields).filter((g): g is { group: string; fields: Field[] } => g.group !== undefined);
-  const key = `chronomancer.sub.${sec.id}`;
+  const key = `erpegownik.sub.${sec.id}`;
   const [wanted, setWanted] = useState<string>(() => {
     try {
       return window.sessionStorage.getItem(key) ?? '';

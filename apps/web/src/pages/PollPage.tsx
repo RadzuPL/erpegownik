@@ -15,7 +15,7 @@ interface GuestKey {
   token: string;
   name: string;
 }
-const keyOf = (pollToken: string) => `chronomancer.guest.${pollToken}`;
+const keyOf = (pollToken: string) => `erpegownik.guest.${pollToken}`;
 
 function readGuest(pollToken: string, fromLink: string | null): GuestKey | null {
   try {

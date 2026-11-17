@@ -8,7 +8,7 @@ import { newToken, NO_PASSWORD } from '../security';
 import { requireUser, sessionUser, startSession } from '../session';
 
 /** Holds `state` between the start and the return from Discord. Only the callback path ever sees it. */
-const OAUTH_COOKIE = 'chr_oauth';
+const OAUTH_COOKIE = 'erp_oauth';
 const CALLBACK_PATH = '/api/auth/discord/callback';
 
 const oauthCookie = (app: App, value: string, maxAgeSec: number): string =>

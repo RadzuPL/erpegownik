@@ -86,13 +86,13 @@ with sync_playwright() as pw:
     shot('12-admin-settings', '/admin/settings')
 
     # light theme + mobile
-    page.evaluate("localStorage.setItem('chronomancer.theme','light')")
+    page.evaluate("localStorage.setItem('erpegownik.theme','light')")
     shot('13-stats-light', '/stats')
     shot('14-calendar-light', '/calendar?m=2026-11&d=2026-11-21')
-    page.evaluate("localStorage.setItem('chronomancer.theme','dark')")
+    page.evaluate("localStorage.setItem('erpegownik.theme','dark')")
     shot('15-stats-dark', '/stats')
     shot('16-calendar-dark', '/calendar?m=2026-11&d=2026-11-21')
-    page.evaluate("localStorage.removeItem('chronomancer.theme')")
+    page.evaluate("localStorage.removeItem('erpegownik.theme')")
     m = browser.new_context(viewport={'width': 390, 'height': 800}, storage_state=ctx.storage_state())
     mp = m.new_page()
     mp.on('pageerror', lambda e: errors.append(f'mobile pageerror: {e}'))

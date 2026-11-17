@@ -73,9 +73,9 @@ with sync_playwright() as pw:
     u.goto(BASE+'/admin/users'); u.wait_for_selector('text=Nie ma takiej strony')
 
     # light theme, and a phone: the groups still open and fit
-    page.evaluate("localStorage.setItem('chronomancer.theme','light')"); page.goto(BASE+'/'); page.wait_for_selector('.nav')
+    page.evaluate("localStorage.setItem('erpegownik.theme','light')"); page.goto(BASE+'/'); page.wait_for_selector('.nav')
     page.click('button.nav-btn:has-text("Terminarz")'); page.screenshot(path=SHOTS+'/54-menu-planner-light.png')
-    page.evaluate("localStorage.removeItem('chronomancer.theme')")
+    page.evaluate("localStorage.removeItem('erpegownik.theme')")
     ph=b.new_context(viewport={'width':390,'height':800}, locale='pl-PL').new_page(); watch(ph)
     login(ph, EMAIL, PW)
     ph.click('button.nav-btn:has-text("Sesje")'); ph.screenshot(path=SHOTS+'/55-menu-sessions-phone.png')

@@ -8,7 +8,7 @@ import { newToken } from '../security';
 import { startSession } from '../session';
 
 /** Holds `state` between the start and the return from Google. Only the callback path ever sees it. */
-const OAUTH_COOKIE = 'chr_oauth';
+const OAUTH_COOKIE = 'erp_oauth';
 const CALLBACK_PATH = '/api/auth/google/callback';
 
 const oauthCookie = (app: App, value: string, maxAgeSec: number): string =>

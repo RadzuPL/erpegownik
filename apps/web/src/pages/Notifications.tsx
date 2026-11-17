@@ -50,7 +50,7 @@ export function Notifications() {
 
   // Looking at them is reading them: the bell is cleared once the list is on the screen.
   useEffect(() => {
-    if (hasUnread) void api('POST', '/api/notifications/read', { all: true }).then(() => window.dispatchEvent(new Event('chronomancer:notifications')));
+    if (hasUnread) void api('POST', '/api/notifications/read', { all: true }).then(() => window.dispatchEvent(new Event('erpegownik:notifications')));
   }, [hasUnread]);
 
   function text(n: NotificationItem): string {

@@ -3,7 +3,7 @@ import { nowIso, one, run, type Locale, type UserRow } from './db';
 import { HttpError, type Ctx } from './http';
 import { newToken, NO_PASSWORD, sha256 } from './security';
 
-export const COOKIE = 'chr_session';
+export const COOKIE = 'erp_session';
 
 export interface PublicUser {
   id: string;

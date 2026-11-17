@@ -5,8 +5,8 @@
    is closed. */
 (function () {
   'use strict';
-  var KEY = 'chronomancer.theme';
-  var CONSENT = 'chronomancer.consent';
+  var KEY = 'erpegownik.theme';
+  var CONSENT = 'erpegownik.consent';
   var MAX_AGE = 365 * 24 * 60 * 60 * 1000;
   var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
 
@@ -46,7 +46,7 @@
 
   var current = fromStorage();
 
-  window.ChronomancerTheme = {
+  window.ErpegownikTheme = {
     get: function () {
       return current;
     },

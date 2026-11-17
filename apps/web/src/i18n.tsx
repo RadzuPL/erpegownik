@@ -2005,7 +2005,7 @@ interface I18n {
 }
 
 const Ctx = createContext<I18n | null>(null);
-const STORAGE_KEY = 'chronomancer.lang';
+const STORAGE_KEY = 'erpegownik.lang';
 
 function initialLang(): Locale {
   try {

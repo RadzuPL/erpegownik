@@ -6,7 +6,7 @@ interface ThemeApi {
   set(mode: ThemeMode): void;
 }
 
-const api = (): ThemeApi | undefined => (window as unknown as { ChronomancerTheme?: ThemeApi }).ChronomancerTheme;
+const api = (): ThemeApi | undefined => (window as unknown as { ErpegownikTheme?: ThemeApi }).ErpegownikTheme;
 
 /** One click moves to the next one. */
 export const THEME_ORDER: readonly ThemeMode[] = ['auto', 'light', 'dark'];
