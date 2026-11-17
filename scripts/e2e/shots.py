@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
     page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
     page.goto(BASE + '/')
-    page.wait_for_url('**/login')
+    page.wait_for_selector('.landing')   # a visitor stays on the start page: the description of the app and the sign-in box
     page.screenshot(path=f'{OUT}/00-login.png')
     page.fill('input[name=email]', EMAIL)
     page.fill('input[name=password]', PW)

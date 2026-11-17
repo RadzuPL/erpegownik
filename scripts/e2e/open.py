@@ -82,8 +82,8 @@ with sync_playwright() as pw:
     # the page behind the link, and "sign in to sign up" brings the visitor back to the list
     vis=b.new_context(viewport={'width':1280,'height':900}, locale='pl-PL'); vp=vis.new_page(); watch(vp)
     vp.goto(BASE+'/login'); vp.wait_for_selector('.guest-nav a:has-text("Otwarte sesje")')
-    # in the top bar next to Team dice, not inside the login card
-    expect(vp.locator('.guest-nav a')).to_have_text(['Kości z ekipą','Otwarte sesje']); expect(vp.locator('main a:has-text("Otwarte sesje")')).to_have_count(0)
+    # in the top bar next to Team dice, not inside the login card (the description of the app has a link of its own, further down)
+    expect(vp.locator('.guest-nav a')).to_have_text(['Kości z ekipą','Otwarte sesje']); expect(vp.locator('.landing-login a:has-text("Otwarte sesje")')).to_have_count(0)
     vp.click('.guest-nav a:has-text("Otwarte sesje")'); vp.wait_for_url('**/open'); expect(vp.locator('.guest-nav a.on')).to_have_text('Otwarte sesje')
     vp.wait_for_selector('ul[aria-label="Sesje z otwartymi zapisami"] .session-row')
     vrow=vp.locator('ul[aria-label="Sesje z otwartymi zapisami"] .session-row'); expect(vrow).to_have_count(1)

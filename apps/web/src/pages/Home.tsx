@@ -3,6 +3,7 @@ import { api, ApiError, type SessionItem, type SessionStatus } from '../api';
 import { useAuth } from '../auth';
 import { today } from '../dates';
 import { useI18n } from '../i18n';
+import { NewsBox } from '../news';
 import { Link } from '../router';
 import { SessionRow, useFetch } from '../ui';
 
@@ -91,6 +92,8 @@ export function Home() {
           ))}
         </ul>
       </section>
+
+      <NewsBox limit={3} />
 
       {!nothingYet && thisYear.data && (
         <p className="year-line">

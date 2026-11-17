@@ -4118,3 +4118,192 @@ html.print-page body {
 /* two rules of the sheets that a shared selector had hidden from the merge */
 .card-item { flex-wrap: wrap; }
 .members .badge { margin-left: 0.5rem; }
+
+/* ===== the start page of a visitor (Landing) and the news ===== */
+
+.landing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 2rem;
+  align-items: start;
+}
+.landing-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.8rem;
+  min-width: 0;
+}
+.landing-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  min-width: 0;
+}
+.landing-intro {
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+}
+.landing-mark {
+  display: block;
+  flex: none;
+  width: 150px;
+  height: auto;
+}
+.landing-intro h1 {
+  font-size: 2.1rem;
+  line-height: 1.15;
+  margin-bottom: 0.7rem;
+}
+.landing-lead {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  max-width: 62ch;
+}
+.landing-intro .muted {
+  margin: 0;
+}
+.landing-login {
+  margin: 0;
+}
+.landing-login > h2 {
+  margin-bottom: 1rem;
+}
+.landing-features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.feature {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+/* the stage is as dark as the top bar in both themes: the pictures are drawn in the colours of the logo */
+.feature-art {
+  background: var(--bar-panel);
+  border-bottom: 1px solid var(--bar-line);
+}
+.feature .art {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 11rem;
+}
+.feature h3 {
+  margin: 0.9rem 1rem 0.35rem;
+  font-size: 1.05rem;
+}
+.feature p {
+  margin: 0 1rem 1rem;
+  line-height: 1.5;
+}
+.feature p.feature-link {
+  margin-top: auto;
+  padding-top: 0;
+  font-weight: 600;
+}
+.feature h3 + p:not(.feature-link) {
+  margin-bottom: 0.7rem;
+}
+
+.news-box {
+  margin-top: 1.2rem;
+}
+.landing-side .news-box {
+  margin-top: 0;
+}
+.news-box > h2 {
+  margin-bottom: 0.8rem;
+}
+.news-item + .news-item {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.news-date {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.news-item h3 {
+  margin-bottom: 0.3rem;
+}
+.news-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.news-body.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.news-list .news-item {
+  margin-top: 1rem;
+  padding: 1rem 1.1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.news-admin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.news-admin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.news-admin-item .btn-row {
+  margin-top: 0.7rem;
+}
+
+/* a narrow screen: the introduction, the sign-in box, the features, the news */
+@media (max-width: 1020px) {
+  .landing {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+  .landing-main,
+  .landing-side {
+    display: contents;
+  }
+  .landing-intro {
+    order: 1;
+  }
+  .landing-login {
+    order: 2;
+  }
+  .landing-features {
+    order: 3;
+  }
+  .landing-side .news-box {
+    order: 4;
+  }
+}
+@media (max-width: 640px) {
+  .landing-intro {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .landing-mark {
+    width: 110px;
+  }
+  .landing-intro h1 {
+    font-size: 1.7rem;
+  }
+  .landing-features {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

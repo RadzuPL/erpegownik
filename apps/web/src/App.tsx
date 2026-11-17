@@ -5,16 +5,19 @@ import { I18nProvider, LangSwitch, useI18n } from './i18n';
 import { useCssHeight } from './measure';
 import { Account } from './pages/Account';
 import { AdminCards } from './pages/AdminCards';
+import { AdminNews } from './pages/AdminNews';
 import { AdminSettings } from './pages/AdminSettings';
 import { AdminUsers } from './pages/AdminUsers';
-import { Activate, Forgot, Login, Register, Reset } from './pages/auth';
+import { Activate, Forgot, Register, Reset } from './pages/auth';
 import { Calendar } from './pages/Calendar';
 import { CampaignPage } from './pages/CampaignPage';
 import { Campaigns } from './pages/Campaigns';
 import { Characters } from './pages/Characters';
 import { Home } from './pages/Home';
 import { Join } from './pages/Join';
+import { Landing } from './pages/Landing';
 import { NewCharacter } from './pages/NewCharacter';
+import { News } from './pages/News';
 import { Notifications } from './pages/Notifications';
 import { OpenList } from './pages/OpenList';
 import { OpenSession } from './pages/OpenSession';
@@ -36,13 +39,16 @@ import { safeBack } from './ui';
 const NEXT_KEY = 'chronomancer.next';
 
 const PUBLIC_PAGES: Record<string, () => ReactNode> = {
-  '/login': () => <Login />,
+  // the start page of a visitor (on '/') and the address that the links to protected pages send a visitor to
+  '/login': () => <Landing />,
   '/register': () => <Register />,
   '/activate': () => <Activate />,
   '/forgot': () => <Forgot />,
   '/reset': () => <Reset />,
   // open to everybody: no account is needed to roll with friends
   '/teamdice': () => <TeamDice />,
+  // the news are for everybody
+  '/news': () => <News />,
 };
 
 export function App() {
@@ -67,7 +73,9 @@ function Shell() {
   const isPublic = path in PUBLIC_PAGES;
   const open = match('/s/:token', path);
   // the list of open sessions is for visitors too; signing up on it is not
-  const isOpen = isPublic || poll !== null || open !== null || path === '/open';
+  // a visitor on the start page sees the description of the app and the sign-in box; a member sees their own start page there
+  const landing = !user && path === '/';
+  const isOpen = isPublic || poll !== null || open !== null || path === '/open' || landing;
   const isGuestOnly = path === '/login' || path === '/register';
 
   useEffect(() => {
@@ -105,6 +113,8 @@ function Shell() {
     page = <OpenSession key={open['token']} token={open['token']!} />;
   } else if (path === '/open') {
     page = <OpenList />;
+  } else if (landing) {
+    page = <Landing />;
   } else if (user) {
     const join = match('/join/:token', path);
     const session = match('/sessions/:id', path);
@@ -132,6 +142,7 @@ function Shell() {
     else if (path === '/admin' && user.role === 'admin') page = <AdminUsers />;
     else if (path === '/admin/users' && user.role === 'admin') page = <AdminUsers />;
     else if (path === '/admin/cards' && user.role === 'admin') page = <AdminCards />;
+    else if (path === '/admin/news' && user.role === 'admin') page = <AdminNews />;
     else if (path === '/admin/settings' && user.role === 'admin') page = <AdminSettings />;
     else page = <div className="center muted">{t('common.notFound')}</div>;
   }

@@ -90,7 +90,9 @@ with sync_playwright() as pw:
         gm.evaluate(f"localStorage.setItem('chronomancer.theme','{theme}')")
         gm.goto(BASE+'/c/'+card_id); gm.wait_for_selector('.sheet'); gm.screenshot(path=SHOTS+f'/sheet-{theme}.png')
     gm.evaluate("localStorage.removeItem('chronomancer.theme')")
-    ph=b.new_context(viewport={'width':390,'height':800}, locale='pl-PL').new_page(); watch(ph); login(ph,EMAIL,PW)
+    # the phone takes over the session of the first window: the login of one account is limited (10 in 15 minutes) and the whole suite shares it
+    ph=b.new_context(viewport={'width':390,'height':800}, locale='pl-PL', storage_state=gm.context.storage_state()).new_page(); watch(ph)
+    ph.goto(BASE+'/'); ph.wait_for_selector('.nav')
     ph.goto(BASE+'/c/'+card_id); ph.wait_for_selector('.sheet'); ph.screenshot(path=SHOTS+'/sheet-phone.png')
     ph.goto(BASE+'/cards'); ph.wait_for_selector('.card-item'); ph.screenshot(path=SHOTS+'/cards-phone.png', full_page=True)
     # no horizontal scroll on the phone

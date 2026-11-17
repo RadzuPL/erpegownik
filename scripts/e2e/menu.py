@@ -58,7 +58,7 @@ with sync_playwright() as pw:
     gap=page.evaluate("()=>{const f=document.querySelector('form.add-row').getBoundingClientRect(),l=document.querySelector('ul.session-list');return l?l.getBoundingClientRect().top-f.bottom:99}")
     assert gap>=8, gap
     page.click('.usermenu button.hdr-user'); page.click('.usermenu .menu a:has-text("Ustawienia administratora")'); page.wait_for_url('**/admin/users')
-    expect(page.locator('nav.subnav a')).to_have_text(['Użytkownicy','Wszystkie karty','Ustawienia'])
+    expect(page.locator('nav.subnav a')).to_have_text(['Użytkownicy','Wszystkie karty','Nowości','Ustawienia'])
     page.screenshot(path=SHOTS+'/53-admin-settings.png')
     page.click('nav.subnav a:has-text("Ustawienia")'); page.wait_for_url('**/admin/settings')
     page.goto(BASE+'/admin'); page.wait_for_selector('nav.subnav'); expect(page.locator('nav.subnav')).to_contain_text('Ustawienia administratora')

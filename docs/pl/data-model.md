@@ -61,6 +61,10 @@ Kto czyta kartę, rozstrzyga `apps/server/src/access.ts` (`accessTo`): właścic
 
 - `discord_webhooks`: `channel_id` (klucz główny), `webhook_id`, `token`, `created_at`. Webhook, który bot do rzutów zrobił na kanale, żeby rzut mógł iść imieniem i obrazkiem gracza. Jeden wiersz na kanał. **Token jest sekretem** (kto go ma, może pisać na tym kanale): czyta go tylko bot i nigdy nie ma go w odpowiedzi, logu ani eksporcie danych użytkownika. Nic innego nie wskazuje na tę tabelę, więc nie ma kaskady; wiersz, którego nikt już nie używa, jest nieszkodliwy i zostaje zastąpiony, gdy bot zrobi nowy webhook.
 
+## Nowości (migracja 12)
+
+- `news`: `id`, `title` (najwyżej 120 znaków), `body` (zwykły tekst, najwyżej 4000 znaków, może być pusty), `lang` (`all`, `pl` albo `en`: w jakim języku strony wpis się pokazuje), `published_at`, `updated_at`. Pisze je wyłącznie administrator, czyta **każdy**, zalogowany czy nie, przez `GET /api/news` (od najnowszej, filtr `lang` przepuszcza też `all`, od 1 do 50 wpisów, z limitem na adres IP). Tekst pokazuje się jako tekst, nigdy jako HTML. Wpis nie ma autora ani związku z kontem, więc nie trafia do eksportu danych użytkownika i nic się do niego nie kaskaduje. Edycja zachowuje `published_at`.
+
 ## Dokładane w kolejnych etapach (bez przebudowy)
 
 - Etap 4, dalej: eksport danych użytkownika.

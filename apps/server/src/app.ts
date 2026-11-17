@@ -24,6 +24,7 @@ import { registerGroupRoutes } from './routes/groups';
 import { registerMetaRoutes } from './routes/meta';
 import { registerFriendRoutes } from './routes/friends';
 import { registerInvitationRoutes } from './routes/invitations';
+import { registerNewsRoutes } from './routes/news';
 import { registerNotificationRoutes } from './routes/notifications';
 import { registerPollRoutes } from './routes/polls';
 import { registerSignupRoutes } from './routes/signups';
@@ -90,6 +91,7 @@ export function createApp(deps: AppDeps): RunningApp {
   registerSignupRoutes(router, app);
   registerExportRoutes(router, app);
   registerNotificationRoutes(router, app);
+  registerNewsRoutes(router, app);
   registerFriendRoutes(router, app);
   registerInvitationRoutes(router, app);
   registerCalendarRoutes(router, app);

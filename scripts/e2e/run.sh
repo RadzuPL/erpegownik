@@ -16,6 +16,7 @@ trap 'kill "$pid" 2>/dev/null || true; if [ -n "$fake_pid" ]; then kill "$fake_p
 for _ in $(seq 1 30); do curl -fsS "$CHRONO_URL/api/health" >/dev/null 2>&1 && break; sleep 1; done
 mkdir -p /tmp/chronomancer-shots
 python3 scripts/e2e/shots.py
+python3 scripts/e2e/news.py
 python3 scripts/e2e/flow.py
 python3 scripts/e2e/group.py
 python3 scripts/e2e/open.py

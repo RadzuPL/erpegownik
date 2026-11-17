@@ -61,6 +61,10 @@ Who reads a sheet is decided in `apps/server/src/access.ts` (`accessTo`): the ow
 
 - `discord_webhooks`: `channel_id` (primary key), `webhook_id`, `token`, `created_at`. The webhook the dice bot made in a channel, so that a roll can be posted under the player's name and picture. One row per channel. **The token is a secret** (whoever has it can post in that channel): it is read by the bot only and is never in a response, a log or the export of the user's data. Nothing else points at the table, so it needs no cascade; a row nobody uses any more is harmless and is replaced when the bot makes a new webhook.
 
+## News (migration 12)
+
+- `news`: `id`, `title` (120 characters at most), `body` (plain text, 4000 at most, may be empty), `lang` (`all`, `pl` or `en`: which language of the page shows it), `published_at`, `updated_at`. Written by an administrator only; read by **anybody**, signed in or not, through `GET /api/news` (newest first, a `lang` filter that also lets `all` through, 1 to 50 items, limited by IP address). The text is shown as text, never as HTML. An item has no author and no relation to an account, so it is not in the export of the user's data and nothing cascades into it. Editing keeps `published_at`.
+
 ## Added in later stages (without a rebuild)
 
 - Stage 4, later: an export of the user's data.

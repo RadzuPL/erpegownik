@@ -39,7 +39,7 @@ describe('mails', () => {
   it('the preview line for a mail list is a sentence, not decoration', () => {
     const m = resetMail('pl', 'ktos@example.test', LINK);
     const hidden = /display:none[^>]*>([^<]*)</.exec(m.html)?.[1] ?? '';
-    assert.ok(hidden.startsWith('Kliknij w link, aby ustawić nowe hasło.'), hidden.slice(0, 80));
+    assert.ok(hidden.startsWith('Kliknij link, aby ustawić nowe hasło.'), hidden.slice(0, 80));
   });
 
   it('what is typed in the address cannot become markup or a replace pattern', () => {

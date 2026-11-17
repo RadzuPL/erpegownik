@@ -80,7 +80,8 @@ function OAuthButtons(props: { google: boolean; discord: boolean; googleLabel: s
   );
 }
 
-export function Login() {
+/** The form with the sign-in buttons and the links under it: the start page puts it in its own box, next to the description of the app. */
+export function LoginForm() {
   const { t, err, lang } = useI18n();
   const { config, refresh } = useAuth();
   const [email, setEmail] = useState('');
@@ -120,7 +121,7 @@ export function Login() {
   }
 
   return (
-    <Panel title={t('auth.loginTitle')}>
+    <>
       <form onSubmit={submit} className="form">
         <FormField label={t('auth.email')} name="email" type="email" value={email} onChange={setEmail} autoComplete="username" />
         <FormField
@@ -156,7 +157,7 @@ export function Login() {
           </span>
         )}
       </p>
-    </Panel>
+    </>
   );
 }
 

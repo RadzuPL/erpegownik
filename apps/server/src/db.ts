@@ -380,6 +380,20 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE characters ADD COLUMN settings_rev INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE characters ADD COLUMN avatar_rev INTEGER NOT NULL DEFAULT 0;
   `,
+  // News for the start page. An administrator writes them and everybody reads them, also with no account, so nothing that
+  // belongs to a person goes in: no author, no link to a user. `lang` says which language the text is written in ('all' = shown
+  // in both), because a news item is free text and not a label that exists in both languages.
+  `
+  CREATE TABLE news (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    lang TEXT NOT NULL DEFAULT 'all' CHECK (lang IN ('all', 'pl', 'en')),
+    published_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX news_published ON news(published_at DESC);
+  `,
 ];
 
 export function openDb(file: string): DB {

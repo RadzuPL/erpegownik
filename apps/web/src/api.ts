@@ -69,6 +69,16 @@ export interface AppConfig {
   diceBotEnabled: boolean;
 }
 
+/** One news item of the start page: plain text, with the language it is written in (`all` = both). */
+export interface NewsItem {
+  id: string;
+  title: string;
+  body: string;
+  lang: 'all' | 'pl' | 'en';
+  publishedAt: string;
+  updatedAt: string;
+}
+
 export type SessionStatus = 'planned' | 'played' | 'cancelled';
 export type CampaignStatus = 'active' | 'paused' | 'finished';
 export type PersonRole = 'player' | 'gm';

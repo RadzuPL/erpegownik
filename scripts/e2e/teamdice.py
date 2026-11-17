@@ -18,7 +18,7 @@ with sync_playwright() as pw:
         ctx=b.new_context(viewport={'width':1200,'height':900}, locale='pl-PL', permissions=['clipboard-read','clipboard-write'], **kw); pg=ctx.new_page(); watch(pg); return pg
     A=person()
     # a guest: the link is in the bar, no sign-in, the room opens at once with no questions
-    A.goto(BASE+'/'); A.wait_for_url('**/login')
+    A.goto(BASE+'/'); A.wait_for_selector('.landing')   # a visitor stays on the start page
     link=A.locator('.guest-nav a:has-text("Kości z ekipą")'); expect(link).to_have_count(1)
     assert A.locator('.nav').count()==0, 'a visitor has no member menu'
     link.click(); A.wait_for_selector('input[name=room]')
