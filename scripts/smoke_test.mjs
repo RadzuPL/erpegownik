@@ -162,7 +162,9 @@ await step('an open session: link, a seat, the waiting list, the .ics', async ()
 
 await step('admin: the Settings page data and a hand-made account', async () => {
   const sys = (await admin.req('GET', '/api/admin/system')).json;
-  assert.ok(sys.users >= 1);
+  assert.ok(sys.stats.users >= 1);
+  assert.equal(sys.update.comparable, true, 'a release build can be compared with the latest release');
+  assert.ok(sys.uptimeSec >= 0 && sys.startedAt);
   const made = `made-${Date.now()}@example.com`;
   const created = await admin.req('POST', '/api/admin/users', { email: made, password: 'made-by-admin-pass-1' });
   assert.equal(created.status, 201);
