@@ -31,7 +31,7 @@ Change the matching sentence in the same commit when one of these changes.
 - IP addresses: only in memory for rate limits (`security.ts`); the server log has errors with method and URL, sign-in failure reasons, and, with no SMTP, the recipient and subject of a mail.
 - Who sees what: an administrator sees e-mails and sheets (not their notes) but no diary of others; a GM sees the sheets pinned to the campaign (no notes); visitors see numbers of open sessions, never names.
 - Mail: activation and password reset only; the only picture is the logo inside the message.
-- No analytics, ads, third-party scripts or fonts (Inter is served from `/fonts/`).
+- No analytics, ads, third-party scripts or fonts (Inter is served from `/fonts/`). The one outgoing request of the server that is not a mail, Discord or Google call is the update check (`UPDATE_CHECK`, `updates.ts`): an anonymous GET of the latest release of the repository from `api.github.com`, with the program's name and version and no user data. Not worth a sentence in the policy for that reason; if it ever carries anything about a person, it is.
 - Minimum age 16 (an operator's choice; the Polish age of digital consent is 16).
 
 ## Confirmed by the maintainer (2026-11-17), and what is still open

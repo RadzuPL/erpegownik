@@ -33,6 +33,7 @@ import { registerTeamdiceRoutes } from './routes/teamdice';
 import { RollBook } from './rollbook';
 import { RateLimiter } from './security';
 import { Rooms } from './teamdice';
+import { UpdateChecker } from './updates';
 import { LoadMonitor } from './sysload';
 
 /** An exported card with all its notes and its picture can be bigger than the 1 MB that every other request may be. */
@@ -48,6 +49,7 @@ export interface AppDeps {
   discord?: DiscordApi | null;
   dicebot?: DiceBotApi | null;
   load?: Pick<LoadMonitor, 'snapshot'>;
+  updates?: Pick<UpdateChecker, 'status' | 'checkNow'>;
   rolls?: RollBook;
   rng?: Rng;
   deliveryWaitMs?: number;
@@ -70,6 +72,7 @@ export function createApp(deps: AppDeps): RunningApp {
     discord: deps.discord ?? null,
     dicebot: deps.dicebot ?? null,
     load: deps.load ?? new LoadMonitor(),
+    updates: deps.updates ?? new UpdateChecker(deps.config.version, deps.config.updateCheck),
     rolls: deps.rolls ?? new RollBook(),
     rooms: new Rooms(),
     rng: deps.rng ?? createRng(),

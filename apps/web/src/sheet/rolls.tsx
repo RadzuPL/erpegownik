@@ -1066,7 +1066,7 @@ export function CardSettingsPanel({
     setGuild(settings.roll.guildId ?? '');
     setChannel(settings.roll.channelId ?? '');
   }, [settings.roll.mode, settings.roll.guildId, settings.roll.channelId]);
-  const usable = status?.enabled && status.allowed && !status.error;
+  const usable = status?.enabled && !status.error;
   // The lists are made for one person: they need his Discord account, which the bot asks about
   const ready = usable && status?.linked;
 
@@ -1184,7 +1184,6 @@ export function CardSettingsPanel({
         </label>
 
         {mode === 'discord' && status && !status.enabled && <p className="msg warn">{t('settings.noBot')}</p>}
-        {mode === 'discord' && status?.enabled && !status.allowed && <p className="msg warn">{t('settings.notAllowed')}</p>}
         {mode === 'discord' && status?.error && <p className="msg error">{err(status.error)}</p>}
 
         {mode === 'discord' && usable && !status?.linked && (

@@ -22,6 +22,8 @@ export interface Config {
   /** Where the sheet templates of the game systems are (TEMPLATES_DIR). */
   templatesDir: string;
   version: string;
+  /** Whether the server may ask GitHub for the latest release (UPDATE_CHECK, on by default). */
+  updateCheck: boolean;
   smtp: SmtpConfig | null;
   /** Sign in with Google (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, both); null = the button is not offered. */
   google: { clientId: string; clientSecret: string } | null;
@@ -133,6 +135,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     webDir: resolve(env.WEB_DIR || './dist/web'),
     templatesDir: resolve(env.TEMPLATES_DIR || './templates'),
     version: env.APP_VERSION || 'dev',
+    updateCheck: bool(env.UPDATE_CHECK, true),
     smtp,
     google: googleClient(env),
     discord: discordClient(env),

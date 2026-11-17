@@ -95,7 +95,7 @@ export function AdminNews() {
 
   const items = list.data?.news ?? [];
   return (
-    <div className="page narrow">
+    <div className="page wide">
       <AdminTabs />
       <div className="page-head">
         <h1>{t('adminNews.title')}</h1>

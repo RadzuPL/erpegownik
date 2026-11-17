@@ -296,7 +296,7 @@ describe('linking Discord to an account that is already signed in', () => {
   it('asks for who the person is and nothing else, and only from a signed-in browser', async () => {
     assert.equal((await app.client().get('/api/account/discord/link')).status, 401);
     const u = await app.user('laczy@example.com');
-    assert.deepEqual((await u.get('/api/discord')).json, { enabled: false, allowed: false, linked: false, canLink: true });
+    assert.deepEqual((await u.get('/api/discord')).json, { enabled: false, linked: false, canLink: true });
     const { to } = await link(u, 'laczenie1');
     assert.equal(to.origin, 'https://discord.test');
     assert.equal(to.searchParams.get('purpose'), 'link');

@@ -32,5 +32,6 @@ Open the address, log in with the admin account, done. Without `SMTP_*` variable
 | `APP_VERSION` | set by the build | Shown in the page footer and in `/api/health`. |
 | `DATA_DIR` | `/data` in the image | Folder with the SQLite database. |
 | `SESSION_DAYS` | `30` | Login lifetime. |
+| `UPDATE_CHECK` | `true` | Whether the server may ask GitHub whether a newer release exists (the *Version* tile of the administrator's Settings page; a first check 30 seconds after the start, then every 6 hours, and the *Check now* button). One anonymous request to `https://api.github.com/repos/RadzuPL/erpegownik/releases/latest`; nothing is downloaded or installed, and GitHub sees only the address of the server. `false` switches it off; a build without a release number (`dev`) never asks. |
 | `OPERATOR_NAME`, `CONTACT_EMAIL` | – | Optional: who runs this instance and the address for questions about personal data. Shown on the privacy policy (`/privacy`) and the terms (`/terms`); when empty, those pages say that the administrator has not given them yet. Set both before you open the instance to people you do not know. |
 | `PUID`, `PGID` | `99`, `100` | Owner of the files in `/data` (Unraid's nobody:users). The container starts as root only to apply this, then drops privileges. |

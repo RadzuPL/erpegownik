@@ -11,6 +11,7 @@ import type { RollBook } from './rollbook';
 import type { Rooms } from './teamdice';
 import type { RateLimiter } from './security';
 import type { LoadMonitor } from './sysload';
+import type { UpdateChecker } from './updates';
 
 export interface App {
   config: Config;
@@ -25,6 +26,8 @@ export interface App {
   discord: DiscordApi | null;
   /** The dice bot, or null when DISCORD_BOT_TOKEN is not set. It is the same Discord application as the sign-in above, but another credential. */
   dicebot: DiceBotApi | null;
+  /** Looks for a newer release (admin Settings page). */
+  updates: Pick<UpdateChecker, 'status' | 'checkNow'>;
   /** CPU and memory samples for the admin page. */
   load: Pick<LoadMonitor, 'snapshot'>;
   /** Failed rolls that can still be pushed or bought up. */

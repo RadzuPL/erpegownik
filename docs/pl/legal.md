@@ -31,7 +31,7 @@ Gdy któryś się zmieni, zmień odpowiednie zdanie w tym samym commicie.
 - Adresy IP: tylko w pamięci, do limitów (`security.ts`); dziennik serwera ma błędy z metodą i adresem, przyczyny nieudanych logowań oraz, bez SMTP, odbiorcę i temat wiadomości.
 - Kto co widzi: administrator widzi e-maile i karty (bez notatek), ale nie dziennik innych; prowadzący widzi karty przypięte do kampanii (bez notatek); odwiedzający widzą liczby miejsc, nigdy nazwisk.
 - Poczta: tylko aktywacja i reset hasła; jedyny obrazek to logo w treści wiadomości.
-- Brak analityki, reklam, cudzych skryptów i czcionek (Inter jest serwowany z `/fonts/`).
+- Brak analityki, reklam, cudzych skryptów i czcionek (Inter jest serwowany z `/fonts/`). Jedyne wychodzące zapytanie serwera, które nie jest pocztą ani wywołaniem Discorda czy Google, to sprawdzanie aktualizacji (`UPDATE_CHECK`, `updates.ts`): anonimowy GET z ostatnim wydaniem repozytorium z `api.github.com`, z nazwą i wersją programu, bez żadnych danych użytkowników. Dlatego nie wymaga zdania w polityce; gdyby kiedyś niosło cokolwiek o człowieku, wymagałoby.
 - Minimalny wiek 16 lat (wybór prowadzącego; polski wiek zgody cyfrowej to 16).
 
 ## Potwierdzone przez prowadzącego (2026-11-17) i co zostaje otwarte

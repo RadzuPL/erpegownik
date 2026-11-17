@@ -4,6 +4,7 @@ import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Link } from '../router';
 import { avatarUrl } from '../sheet/avatar';
+import { AdminTabs } from '../subnav';
 
 interface Row {
   id: string;
@@ -39,6 +40,7 @@ export function AdminCards() {
 
   return (
     <div className="page wide">
+      <AdminTabs />
       <div className="page-head">
         <h1>{t('adminCards.title')}</h1>
       </div>

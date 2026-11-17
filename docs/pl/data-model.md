@@ -49,7 +49,7 @@ Gość nie ma konta: ma podpis i token edycji (nagłówek `X-Guest-Token`, zapam
 
 ## Tabele etapu 5 (migracja 9)
 
-- `users.discord_allowed` (0 lub 1): kto może wysyłać rzuty karty na Discorda (administratorów migracja ustawiła na 1 i zawsze mogą).
+- (`users.discord_allowed` istniało od migracji 10, a migracja 14 je usunęła: kto może rzucać na Discordzie, rozstrzyga przy każdym rzucie to, co dana osoba ma wolno na serwerze i kanale, a nie przełącznik.)
 - `characters`: karta. `id`, `owner_id` (kaskada), `template_id`, `template_version`, `name` (wyliczane z wartości), `data` (JSON z **samym tym, co wpisał użytkownik**), `settings` (JSON: cel rzutów, zasady opcjonalne i domowe; zapisywane przy wyraźnej zmianie, osobno od wartości), `received_from` (kto przysłał ją jako kopię, inaczej puste), `rev` (liczy zapisane zmiany wartości; zapis ze starszym `rev` jest odrzucany kodem 409), `settings_rev` i `avatar_rev` (to samo dla ustawień i obrazka; migracja 11), `created_at`, `updated_at`.
 - `character_avatars`: `character_id` (klucz główny, kaskada), `mime`, `data` (BLOB), `updated_at`. Osobna tabela, żeby czytanie karty nigdy nie ciągnęło bajtów obrazka.
 - `character_notes`: `id`, `character_id` (kaskada), `title`, `body`, `rev` (liczy zmiany notatki; migracja 11), `created_at`, `updated_at`. Czyta i zapisuje tylko właściciel; administrator i MG dostają „nie znaleziono".

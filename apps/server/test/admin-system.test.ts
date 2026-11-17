@@ -135,8 +135,16 @@ describe('the admin Settings page', () => {
     });
     assert.equal(r.json.load.cpu, 12.5);
     assert.deepEqual(r.json.load.history.cpu, [1, 2]);
-    assert.ok(r.json.users >= 2);
-    assert.equal(r.json.cards, 0);
+    assert.ok(Date.parse(r.json.startedAt) <= Date.now());
+    assert.ok(r.json.stats.users >= 2);
+    assert.equal(r.json.stats.usersActive + r.json.stats.usersPending + r.json.stats.usersBlocked, r.json.stats.users);
+    assert.ok(r.json.stats.admins >= 1);
+    assert.equal(r.json.stats.cards, 0);
+    assert.equal(r.json.stats.rooms, 0);
+    assert.ok(r.json.stats.databaseMb >= 0);
+    // a build without a release number is never compared and never asks anybody
+    assert.equal(r.json.update.comparable, false);
+    assert.equal(r.json.update.available, false);
   });
 
   it('says why the bot is not running, and still offers the invite link made from the Application ID', async () => {
@@ -197,19 +205,17 @@ describe('adding a user by hand', () => {
     assert.equal(r.json.user.email, 'new.player@example.com');
     assert.equal(r.json.user.status, 'active');
     assert.equal(r.json.user.role, 'user');
-    assert.equal(r.json.user.discord_allowed, 0);
+    assert.ok(!('discord_allowed' in r.json.user), 'there is no per-user switch for Discord any more');
     const login = app.client();
     assert.equal((await login.post('/api/auth/login', { email: 'new.player@example.com', password: 'a-long-enough-password' })).status, 200);
     const list = (await admin.get('/api/admin/users')).json.users;
     assert.ok(list.some((u: any) => u.email === 'new.player@example.com' && u.status === 'active'));
   });
 
-  it('can switch Discord on and make an administrator', async () => {
-    const r = await admin.post('/api/admin/users', { email: 'second.admin@example.com', password: 'another-long-password', role: 'admin', discordAllowed: true });
+  it('can make an administrator', async () => {
+    const r = await admin.post('/api/admin/users', { email: 'second.admin@example.com', password: 'another-long-password', role: 'admin' });
     assert.equal(r.json.user.role, 'admin');
-    assert.equal(r.json.user.discord_allowed, 1);
-    const d = await admin.post('/api/admin/users', { email: 'discord.player@example.com', password: 'another-long-password', discordAllowed: true });
-    assert.equal(d.json.user.discord_allowed, 1);
+    const d = await admin.post('/api/admin/users', { email: 'plain.player@example.com', password: 'another-long-password' });
     assert.equal(d.json.user.role, 'user');
   });
 

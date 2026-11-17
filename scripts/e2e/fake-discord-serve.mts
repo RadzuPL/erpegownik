@@ -66,13 +66,10 @@ const app = await startApp({
   env: { WEB_DIR: join(fileURLToPath(new URL('.', import.meta.url)), '../../dist/web') },
 });
 base = app.url;
-const admin = await app.admin();
+await app.admin();
 const email = 'gracz-discord@example.test';
 const password = 'tymczasowe-haslo-d1';
 await app.user(email, password);
-const users = (await admin.get('/api/admin/users')).json.users as Array<{ id: string; email: string }>;
-const me = users.find((u) => u.email === email)!;
-if ((await admin.post(`/api/admin/users/${me.id}/discord`, { allowed: true })).status !== 200) throw new Error('could not allow Discord');
 writeFileSync(out, JSON.stringify({ url: app.url, email, password }));
 writeFileSync(`${out}.sent.json`, '[]');
 console.log(`fake Discord server at ${app.url}`);

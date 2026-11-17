@@ -22,7 +22,6 @@ export interface UserRow {
   /** 1 when other signed-in people may find the account by its name (migration 7). */
   searchable: 0 | 1;
   /** 1 when the user may send rolls of their cards to Discord (admins always may); migration 9. */
-  discord_allowed: number;
 }
 
 export interface CharacterRow {
@@ -401,6 +400,11 @@ export const MIGRATIONS: string[] = [
     token TEXT NOT NULL UNIQUE,
     created_at TEXT NOT NULL
   );
+  `,
+  // 14: who may send rolls to Discord is no longer a switch of the administrator: every person is checked against their own
+  // permissions on the server and the channel (migration 10 made that check), so the column goes
+  `
+  ALTER TABLE users DROP COLUMN discord_allowed;
   `,
 ];
 

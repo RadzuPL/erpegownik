@@ -25,7 +25,7 @@ export function AdminUsers() {
   const [links, setLinks] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [form, setForm] = useState({ email: '', password: '', admin: false, discord: false });
+  const [form, setForm] = useState({ email: '', password: '', admin: false });
   const [added, setAdded] = useState<string | null>(null);
 
   useEffect(() => {
@@ -64,12 +64,11 @@ export function AdminUsers() {
         email: form.email,
         password: form.password,
         role: form.admin ? 'admin' : 'user',
-        discordAllowed: form.discord,
         locale: lang,
       });
       setUsers((list) => [r.user, ...(list ?? [])]);
       setAdded(r.user.email);
-      setForm({ email: '', password: '', admin: false, discord: false });
+      setForm({ email: '', password: '', admin: false });
     } catch (e) {
       setError(err(e instanceof ApiError ? e.code : 'default'));
     } finally {
@@ -170,12 +169,6 @@ export function AdminUsers() {
               <input type="checkbox" name="new-admin" checked={form.admin} onChange={(e) => setForm({ ...form, admin: e.target.checked })} />
               <span>{t('admin.addAdmin')}</span>
             </label>
-            {config.diceBotEnabled && (
-              <label className="chk">
-                <input type="checkbox" name="new-discord" checked={form.discord || form.admin} disabled={form.admin} onChange={(e) => setForm({ ...form, discord: e.target.checked })} />
-                <span>{t('admin.addDiscord')}</span>
-              </label>
-            )}
             <button type="submit" className="btn primary" disabled={busy === 'new'}>
               {t('admin.addCreate')}
             </button>
@@ -199,7 +192,6 @@ export function AdminUsers() {
                 <th className="num">{t('admin.sessions')}</th>
                 <th className="num">{t('admin.campaigns')}</th>
                 <th className="num">{t('admin.cards')}</th>
-                {config.diceBotEnabled && <th>{t('admin.discord')}</th>}
                 <th>{t('admin.actions')}</th>
               </tr>
             </thead>
@@ -221,11 +213,6 @@ export function AdminUsers() {
                     <td className="num">{u.sessions}</td>
                     <td className="num">{u.campaigns}</td>
                     <td className="num">{u.characters}</td>
-                    {config.diceBotEnabled && (
-                      <td className="small" data-discord>
-                        {u.role === 'admin' ? t('admin.discordAlways') : u.discord_allowed ? t('admin.discordYes') : t('admin.discordNo')}
-                      </td>
-                    )}
                     <td>
                       <div className="row-actions">
                         {u.status === 'pending' && (
@@ -256,16 +243,6 @@ export function AdminUsers() {
                             onClick={() => void act(u.id, 'role', { role: u.role === 'admin' ? 'user' : 'admin' })}
                           >
                             {u.role === 'admin' ? t('admin.removeAdmin') : t('admin.makeAdmin')}
-                          </button>
-                        )}
-                        {config.diceBotEnabled && u.role !== 'admin' && (
-                          <button
-                            type="button"
-                            className="btn sm"
-                            disabled={disabled}
-                            onClick={() => void act(u.id, 'discord', { allowed: !u.discord_allowed })}
-                          >
-                            {u.discord_allowed ? t('admin.discordRevoke') : t('admin.discordAllow')}
                           </button>
                         )}
                         {u.status !== 'blocked' && (

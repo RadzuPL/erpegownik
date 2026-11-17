@@ -17,12 +17,7 @@ export interface PublicUser {
   hasPassword: boolean;
   /** Whether other signed-in people can find this account by its name (off until the user turns it on). */
   searchable: boolean;
-  /** Whether this account may send the rolls of its cards to Discord. */
-  discordAllowed: boolean;
 }
-
-/** Admins always may; other users when an admin switched it on for them. */
-export const canUseDiscord = (u: UserRow): boolean => u.role === 'admin' || u.discord_allowed === 1;
 
 export const publicUser = (u: UserRow): PublicUser => ({
   id: u.id,
@@ -33,7 +28,6 @@ export const publicUser = (u: UserRow): PublicUser => ({
   displayName: u.display_name,
   hasPassword: u.password_hash !== NO_PASSWORD,
   searchable: u.searchable === 1,
-  discordAllowed: canUseDiscord(u),
 });
 
 function cookie(app: App, value: string, maxAgeSec: number): string {

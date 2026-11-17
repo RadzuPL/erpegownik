@@ -14,6 +14,7 @@ import type { GoogleApi } from '../src/google';
 import type { MailMessage, Mailer } from '../src/mailer';
 import { RateLimiter } from '../src/security';
 import type { LoadMonitor } from '../src/sysload';
+import type { UpdateChecker } from '../src/updates';
 import type { Rng } from '@chronomancer/engine';
 
 export const TEMPLATES_DIR = join(fileURLToPath(new URL('.', import.meta.url)), '../../../templates');
@@ -98,7 +99,7 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
-export async function startApp(opts: { mail?: boolean; env?: Record<string, string>; google?: GoogleApi; discord?: DiscordApi; dicebot?: DiceBotApi; load?: Pick<LoadMonitor, 'snapshot'>; rng?: Rng; deliveryWaitMs?: number } = {}): Promise<TestApp> {
+export async function startApp(opts: { mail?: boolean; env?: Record<string, string>; google?: GoogleApi; discord?: DiscordApi; dicebot?: DiceBotApi; load?: Pick<LoadMonitor, 'snapshot'>; updates?: UpdateChecker; rng?: Rng; deliveryWaitMs?: number } = {}): Promise<TestApp> {
   const dir = mkdtempSync(join(tmpdir(), 'chronomancer-test-'));
   const webDir = join(dir, 'web');
   mkdirSync(join(webDir, 'assets'), { recursive: true });
@@ -128,6 +129,7 @@ export async function startApp(opts: { mail?: boolean; env?: Record<string, stri
     discord: opts.discord,
     dicebot: opts.dicebot,
     load: opts.load,
+    updates: opts.updates,
     rng: opts.rng,
     deliveryWaitMs: opts.deliveryWaitMs,
   });

@@ -5,13 +5,23 @@ import { HttpError, type Ctx, type Router } from '../http';
 import { requireAdmin } from '../session';
 import { HOUR, limit } from '../context';
 import { randomUUID } from 'node:crypto';
+import { statSync } from 'node:fs';
 import { welcome } from '../notify';
 import { hashPassword } from '../security';
 import { asLocale, issueToken, readEmail, readPassword, resetLink, sendActivation } from './auth';
 import { inviteFor } from './dicebot';
 
+/** Size of the database file in megabytes, with one decimal; 0 when it cannot be read. */
+function databaseMb(file: string): number {
+  try {
+    return Math.round((statSync(file).size / (1024 * 1024)) * 10) / 10;
+  } catch {
+    return 0;
+  }
+}
+
 const LIST_SQL = `
-  SELECT u.id, u.email, u.display_name, u.role, u.status, u.locale, u.created_at, u.activated_at, u.last_login_at, u.discord_allowed,
+  SELECT u.id, u.email, u.display_name, u.role, u.status, u.locale, u.created_at, u.activated_at, u.last_login_at,
          (SELECT COUNT(*) FROM sessions_log s WHERE s.owner_id = u.id) AS sessions,
          (SELECT COUNT(*) FROM campaigns c WHERE c.owner_id = u.id) AS campaigns,
          (SELECT COUNT(*) FROM characters c WHERE c.owner_id = u.id) AS characters
@@ -55,7 +65,7 @@ export function registerAdminRoutes(r: Router, app: App) {
   /** What the admin Settings page shows: the version, the uptime, the dice bot, the load of the container and a few numbers. */
   r.add('GET', '/api/admin/system', async (ctx) => {
     requireAdmin(app, ctx);
-    const count = (table: string) => one<{ n: number }>(app.db, `SELECT COUNT(*) AS n FROM ${table}`)?.n ?? 0;
+    const n = (sql: string) => one<{ n: number }>(app.db, sql)?.n ?? 0;
     let bot: { status: 'off' | 'ready' | 'unauthorized' | 'unavailable'; name?: string } = { status: 'off' };
     if (app.dicebot) {
       try {
@@ -66,14 +76,36 @@ export function registerAdminRoutes(r: Router, app: App) {
     }
     ctx.json(200, {
       version: app.config.version,
+      startedAt: new Date(Date.now() - Math.round(process.uptime()) * 1000).toISOString(),
       uptimeSec: Math.round(process.uptime()),
+      update: app.updates.status(),
       bot: { ...bot, inviteUrl: await inviteFor(app) },
       load: app.load.snapshot(),
-      users: count('users'),
-      campaigns: count('campaigns'),
-      sessions: count('sessions_log'),
-      cards: count('characters'),
+      stats: {
+        users: n('SELECT COUNT(*) AS n FROM users'),
+        usersActive: n("SELECT COUNT(*) AS n FROM users WHERE status = 'active'"),
+        usersPending: n("SELECT COUNT(*) AS n FROM users WHERE status = 'pending'"),
+        usersBlocked: n("SELECT COUNT(*) AS n FROM users WHERE status = 'blocked'"),
+        admins: n("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND status = 'active'"),
+        campaigns: n('SELECT COUNT(*) AS n FROM campaigns'),
+        sessions: n('SELECT COUNT(*) AS n FROM sessions_log'),
+        sessionsPlayed: n("SELECT COUNT(*) AS n FROM sessions_log WHERE status = 'played'"),
+        sessionsPlanned: n("SELECT COUNT(*) AS n FROM sessions_log WHERE status = 'planned'"),
+        polls: n('SELECT COUNT(*) AS n FROM polls'),
+        pollsOpen: n("SELECT COUNT(*) AS n FROM polls WHERE status = 'open'"),
+        cards: n('SELECT COUNT(*) AS n FROM characters'),
+        friendships: n("SELECT COUNT(*) AS n FROM friendships WHERE status = 'accepted'"),
+        rooms: app.rooms.size,
+        databaseMb: databaseMb(app.config.dbFile),
+      },
     });
+  });
+
+  /** The "check now" button on the Settings page. */
+  r.add('POST', '/api/admin/update-check', async (ctx) => {
+    const admin = requireAdmin(app, ctx);
+    limit(app, `update-check:${admin.id}`, 30, HOUR);
+    ctx.json(200, { update: await app.updates.checkNow() });
   });
 
   /** Creates an account by hand: active at once, no e-mail needed. The admin hands the password over. */
@@ -84,13 +116,12 @@ export function registerAdminRoutes(r: Router, app: App) {
     const password = readPassword(ctx);
     const body = ctx.object();
     const role = body['role'] === 'admin' ? 'admin' : 'user';
-    const discordAllowed = body['discordAllowed'] === true ? 1 : 0;
     if (one(app.db, 'SELECT 1 AS x FROM users WHERE email = ?', email)) throw new HttpError(409, 'email_taken');
     const id = randomUUID();
     const now = nowIso();
     run(
       app.db,
-      "INSERT INTO users (id, email, password_hash, role, status, locale, created_at, activated_at, discord_allowed) VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?)",
+      "INSERT INTO users (id, email, password_hash, role, status, locale, created_at, activated_at) VALUES (?, ?, ?, ?, 'active', ?, ?, ?)",
       id,
       email,
       await hashPassword(password),
@@ -98,7 +129,6 @@ export function registerAdminRoutes(r: Router, app: App) {
       asLocale(body['locale']),
       now,
       now,
-      discordAllowed,
     );
     welcome(app, id);
     ctx.json(201, { user: view(id) });
@@ -144,16 +174,6 @@ export function registerAdminRoutes(r: Router, app: App) {
     if (role !== 'user' && role !== 'admin') throw new HttpError(400, 'invalid_role');
     if (role === 'user' && t.role === 'admin' && !otherAdminExists(t.id)) throw new HttpError(409, 'last_admin');
     run(app.db, 'UPDATE users SET role = ? WHERE id = ?', role, t.id);
-    ctx.json(200, { user: view(t.id) });
-  });
-
-  /** Lets an account send the rolls of its cards to Discord (administrators always may). */
-  r.add('POST', '/api/admin/users/:id/discord', (ctx) => {
-    requireAdmin(app, ctx);
-    const t = target(ctx);
-    const allowed = ctx.object()['allowed'];
-    if (typeof allowed !== 'boolean') throw new HttpError(400, 'invalid_value');
-    run(app.db, 'UPDATE users SET discord_allowed = ? WHERE id = ?', allowed ? 1 : 0, t.id);
     ctx.json(200, { user: view(t.id) });
   });
 

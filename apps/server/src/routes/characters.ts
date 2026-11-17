@@ -22,7 +22,7 @@ import { limit, MIN, type App } from '../context';
 import { all, nowIso, one, run, tx, type CharacterRow, type UserRow } from '../db';
 import { DiceBotError, rollEmbed, testEmbed, type GuildAccess, type SendInfo } from '../dicebot';
 import { HttpError, type Ctx, type Router } from '../http';
-import { canUseDiscord, requireUser } from '../session';
+import { requireUser } from '../session';
 import { accessIn, diceBotFor, linkedDiscordId, viaDiceBot } from './dicebot';
 
 const MAX_CHARACTERS_PER_USER = 200;
@@ -175,7 +175,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
     if (!parsed.success) throw new HttpError(400, 'invalid_settings');
     const settings = parsed.data;
     if (settings.roll.mode === 'discord') {
-      const discord = diceBotFor(app, user);
+      const discord = diceBotFor(app);
       const { guildId, channelId } = settings.roll;
       if (!guildId || !channelId) throw new HttpError(400, 'no_target');
       linkedDiscordId(app, user);
@@ -216,7 +216,6 @@ export function registerCharacterRoutes(r: Router, app: App) {
     const target = storedSettings(card).roll;
     if (target.mode !== 'discord') return { posted: false };
     if (!app.dicebot) return { posted: false, error: 'discord_disabled' };
-    if (!canUseDiscord(user)) return { posted: false, error: 'discord_not_allowed' };
     if (!target.channelId || !target.guildId) return { posted: false, error: 'no_target' };
     // Every roll asks again whether this person may still write in that channel: a role taken away, a channel closed to
     // him or the bot being removed stops the message (the roll itself still counts). Answers are kept for half a minute.
@@ -515,7 +514,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
     const c = owned(ctx);
     const user = requireUser(app, ctx);
     limit(app, `discord-test:${user.id}`, 5, MIN);
-    const discord = diceBotFor(app, user);
+    const discord = diceBotFor(app);
     const target = storedSettings(c).roll;
     if (!target.channelId || !target.guildId) throw new HttpError(409, 'no_target');
     const discordId = linkedDiscordId(app, user);

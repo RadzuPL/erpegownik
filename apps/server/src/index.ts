@@ -9,6 +9,7 @@ import { createDiceBot } from './dicebot';
 import { createDiscord } from './discord';
 import { createGoogle } from './google';
 import { ConsoleMailer, SmtpMailer } from './mailer';
+import { UpdateChecker } from './updates';
 import { purgeExpired } from './routes/auth';
 import { purge as purgeOld } from './routes/polls';
 import { LoadMonitor } from './sysload';
@@ -54,7 +55,9 @@ async function main() {
   const dicebot = config.discordToken ? createDiceBot(config.discordToken, fetch, undefined, webhookStore(db)) : null;
   const load = new LoadMonitor();
   load.start();
-  const running = createApp({ config, db, catalog, mailer, google, discord, dicebot, load });
+  const updates = new UpdateChecker(config.version, config.updateCheck);
+  updates.start();
+  const running = createApp({ config, db, catalog, mailer, google, discord, dicebot, load, updates });
   purgeExpired(running.app);
   const purge = setInterval(() => purgeExpired(running.app), 60 * 60 * 1000);
   purge.unref();
@@ -69,6 +72,7 @@ async function main() {
         `registration ${config.registrationEnabled ? 'open' : 'closed'}, ` +
         `dice bot ${dicebot ? 'on' : 'off (rolls stay in the browser)'}, ` +
         `Google sign-in ${google ? 'on' : 'off'}, Discord sign-in ${discord ? 'on' : 'off'}, ` +
+        `update check ${updates.status().enabled && updates.status().comparable ? 'on' : 'off'}, ` +
         `${catalog.templates.size} template(s)`,
     );
   });

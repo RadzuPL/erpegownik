@@ -84,8 +84,9 @@ describe('migrations', () => {
 
       const db = openDb(file);
       db.exec('PRAGMA foreign_keys = ON');
-      const users = db.prepare('SELECT id, discord_allowed FROM users ORDER BY id').all() as { id: string; discord_allowed: number }[];
-      assert.deepEqual(users.map((u) => ({ ...u })), [{ id: 'u1', discord_allowed: 1 }, { id: 'u2', discord_allowed: 0 }], 'administrators may use the dice bot, others only when allowed');
+      const columns = (db.prepare('PRAGMA table_info(users)').all() as { name: string }[]).map((c) => c.name);
+      assert.ok(!columns.includes('discord_allowed'), 'the switch for Discord rolls is gone (migration 14)');
+      assert.deepEqual((db.prepare('SELECT id FROM users ORDER BY id').all() as { id: string }[]).map((u) => u.id), ['u1', 'u2']);
       assert.equal((db.prepare("SELECT character_id FROM campaign_members WHERE campaign_id = 'c1'").get() as { character_id: string | null }).character_id, null);
       // a card can be pinned, and dies with its owner while the member row stays
       db.exec(`INSERT INTO characters (id, owner_id, template_id, template_version, created_at, updated_at) VALUES ('k1', 'u2', 'coc7-modern', 1, '${now}', '${now}')`);

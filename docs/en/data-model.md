@@ -49,7 +49,7 @@ A guest has no account: a signature and an edit token (sent as the `X-Guest-Toke
 
 ## Tables of stage 5 (migration 9)
 
-- `users.discord_allowed` (0 or 1): who may send the rolls of a sheet to Discord (administrators were set to 1 by the migration and always may).
+- (`users.discord_allowed` existed from migration 10 and was dropped by migration 14: who may roll on Discord is decided per roll by the person's own permissions on the server and channel, not by a switch.)
 - `characters`: a sheet. `id`, `owner_id` (cascade), `template_id`, `template_version`, `name` (worked out from the values), `data` (JSON of **only what the user typed**), `settings` (JSON: rolls target, optional and house rules; saved on an explicit change, separate from the values), `received_from` (who sent it as a copy, else empty), `rev` (counts the saved changes of the values; a save with an older `rev` is refused with 409), `settings_rev` and `avatar_rev` (the same for the settings and for the picture; migration 11), `created_at`, `updated_at`.
 - `character_avatars`: `character_id` (primary key, cascade), `mime`, `data` (BLOB), `updated_at`. A table of its own so that reading a sheet never drags the bytes along.
 - `character_notes`: `id`, `character_id` (cascade), `title`, `body`, `rev` (counts the changes of the note; migration 11), `created_at`, `updated_at`. Read and written by the owner only; an administrator and a GM get "not found".

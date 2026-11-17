@@ -31,6 +31,7 @@ Otwórz adres, zaloguj się kontem admina i gotowe. Bez zmiennych `SMTP_*` poczt
 | `TEMPLATES_DIR` | `/app/templates` w obrazie | Folder z systemami gier i ich kartami ([templates.md](templates.md)). Podmontuj własny, żeby dodać system bez przebudowy obrazu. |
 | `APP_VERSION` | ustawia build | Widoczna w stopce strony i w `/api/health`. |
 | `DATA_DIR` | `/data` w obrazie | Folder z bazą SQLite. |
+| `UPDATE_CHECK` | `true` | Czy serwer może zapytać GitHuba, czy jest nowsze wydanie (kafelek *Wersja* na stronie Ustawienia administratora; pierwsze sprawdzenie 30 sekund po starcie, potem co 6 godzin i przycisk *Sprawdź teraz*). Jedno anonimowe zapytanie do `https://api.github.com/repos/RadzuPL/erpegownik/releases/latest`; nic się nie pobiera ani nie instaluje, a GitHub widzi tylko adres serwera. `false` wyłącza sprawdzanie; wersja bez numeru wydania (`dev`) nigdy nie pyta. |
 | `SESSION_DAYS` | `30` | Ważność logowania. |
 | `OPERATOR_NAME`, `CONTACT_EMAIL` | – | Opcjonalnie: kto prowadzi tę instancję i adres do pytań o dane osobowe. Widać je w Polityce prywatności (`/privacy`) i w Regulaminie (`/terms`); puste = strony informują, że administrator jeszcze ich nie podał. Ustaw oba, zanim otworzysz instancję dla obcych ludzi. |
 | `PUID`, `PGID` | `99`, `100` | Właściciel plików w `/data` (nobody:users z Unraida). Kontener startuje jako root tylko po to, by to ustawić, potem zrzuca uprawnienia. |

@@ -62,7 +62,7 @@ describe('without a bot token', () => {
 
   it('says so, and rolls stay local', async () => {
     const u = await app.user('nobot@example.com');
-    assert.deepEqual((await u.get('/api/discord')).json, { enabled: false, allowed: false, linked: false, canLink: false });
+    assert.deepEqual((await u.get('/api/discord')).json, { enabled: false, linked: false, canLink: false });
     const id = await newCard(u);
     assert.equal((await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } })).json.error, 'discord_disabled');
     // the server can still roll for a card in local mode (the browser normally rolls itself)
@@ -91,45 +91,38 @@ describe('with the bot', () => {
   after(() => app.close());
 
   let discordIds = 0;
-  /** Switches Discord rolls on or off for a user. Switching them on also connects a Discord account of its own, unless `link` is false. */
-  async function allow(email: string, allowed: boolean, link = true) {
-    if (allowed && link) {
-      try {
-        linkDiscord(app, email, `70000000000${String(++discordIds).padStart(7, '0')}`);
-      } catch {
-        /* already linked */
-      }
+  /** Connects a Discord account of its own to a user, as the "Connect Discord" flow does, unless `link` is false. */
+  async function connect(email: string, link = true) {
+    if (!link) return;
+    try {
+      linkDiscord(app, email, `70000000000${String(++discordIds).padStart(7, '0')}`);
+    } catch {
+      /* already linked */
     }
-    const user = (await admin.get('/api/admin/users')).json.users.find((x: any) => x.email === email);
-    const r = await admin.post(`/api/admin/users/${user.id}/discord`, { allowed });
-    assert.equal(r.status, 200);
-    return r.json.user;
   }
 
-  it('is for users an admin switched on; admins always may', async () => {
+  it('is open to every user; what they may do is decided by their own Discord permissions', async () => {
     const u = await app.user('player@example.com');
-    assert.deepEqual((await u.get('/api/discord')).json, { enabled: true, allowed: false, linked: false, canLink: false });
-    assert.equal((await u.get('/api/discord/guilds')).json.error, 'discord_not_allowed');
+    // no switch for an administrator to flip: the status has no `allowed`, and the old route is gone
+    assert.deepEqual((await u.get('/api/discord')).json.linked, false);
+    assert.ok(!('allowed' in (await u.get('/api/discord')).json));
     const id = await newCard(u);
-    assert.equal((await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } })).status, 403);
+    // before a Discord account is connected the lists say so, instead of refusing the person as such
+    assert.equal((await u.get('/api/discord/guilds')).json.error, 'discord_not_linked');
 
-    assert.equal((await allow('player@example.com', true)).discord_allowed, 1);
+    await connect('player@example.com');
     const status = (await u.get('/api/discord')).json;
-    assert.equal(status.allowed, true);
     assert.equal(status.bot, 'Erpegownik Dice');
     assert.match(status.inviteUrl, /^https:\/\/discord\.com\/oauth2\/authorize\?client_id=999999999999999999&scope=bot&permissions=536923136$/);
-
-    assert.equal((await admin.get('/api/discord')).json.allowed, true);
-    assert.equal((await admin.post(`/api/admin/users/x/discord`, { allowed: true })).status, 404);
-    assert.equal((await admin.post(`/api/admin/users/${(await admin.get('/api/admin/users')).json.users[0].id}/discord`, { allowed: 'yes' })).status, 400);
-    // a normal user cannot switch it on for themselves
-    const me = (await admin.get('/api/admin/users')).json.users.find((x: any) => x.email === 'player@example.com');
-    assert.equal((await u.post(`/api/admin/users/${me.id}/discord`, { allowed: true })).status, 403);
+    assert.ok(id);
+    assert.equal((await admin.get('/api/discord')).json.bot, 'Erpegownik Dice');
+    const someone = (await admin.get('/api/admin/users')).json.users[0];
+    assert.equal((await admin.post(`/api/admin/users/${someone.id}/discord`, { allowed: true })).status, 404, 'the route that switched it on is gone');
   });
 
   it('lists servers and channels, but only of servers the bot is in', async () => {
     const u = await app.user('lists@example.com');
-    await allow('lists@example.com', true);
+    await connect('lists@example.com');
     assert.deepEqual((await u.get('/api/discord/guilds')).json.guilds, [{ id: GUILD, name: 'Ekipa' }]);
     assert.deepEqual((await u.get(`/api/discord/guilds/${GUILD}/channels`)).json.channels, [{ id: CHANNEL, name: 'kostki' }]);
     assert.equal((await u.get(`/api/discord/guilds/${OTHER_GUILD}/channels`)).status, 404);
@@ -138,7 +131,7 @@ describe('with the bot', () => {
 
   it('saves the target with the card, takes the names from Discord, and keeps it when switching back to local', async () => {
     const u = await app.user('chooser@example.com');
-    await allow('chooser@example.com', true);
+    await connect('chooser@example.com');
     const id = await newCard(u);
     const saved = await u.put(`/api/characters/${id}/settings`, {
       settings: { roll: { ...target, guildName: 'Podrobiona nazwa', channelName: '<b>x</b>' } },
@@ -154,7 +147,7 @@ describe('with the bot', () => {
 
   it('refuses channels the bot does not know, and nonsense', async () => {
     const u = await app.user('picky@example.com');
-    await allow('picky@example.com', true);
+    await connect('picky@example.com');
     const id = await newCard(u);
     const put = (roll: unknown) => u.put(`/api/characters/${id}/settings`, { settings: { roll } });
     assert.equal((await put({ mode: 'discord', guildId: GUILD, channelId: '444444444444444444' })).json.error, 'invalid_target');
@@ -167,7 +160,7 @@ describe('with the bot', () => {
 
   it('posts a roll to the chosen channel, as an embed with the same text the sheet shows', async () => {
     const u = await app.user('roller@example.com');
-    await allow('roller@example.com', true);
+    await connect('roller@example.com');
     const id = await newCard(u, 'coc7-modern', 'Harvey Walters');
     await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });
     bot.sent.length = 0;
@@ -191,7 +184,7 @@ describe('with the bot', () => {
 
   it('rolls a Mage pool on the server', async () => {
     const u = await app.user('mage@example.com');
-    await allow('mage@example.com', true);
+    await connect('mage@example.com');
     const id = await newCard(u, 'mage-handbook', 'Rayan');
     await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });
     bot.sent.length = 0;
@@ -207,7 +200,7 @@ describe('with the bot', () => {
 
   it('rolls a Mroczny Graal test on the server and posts it with the same words as the sheet', async () => {
     const u = await app.user('graal@example.com');
-    await allow('graal@example.com', true);
+    await connect('graal@example.com');
     const id = await newCard(u, 'graal-sheet', 'Ysolda');
     await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });
     bot.sent.length = 0;
@@ -230,7 +223,7 @@ describe('with the bot', () => {
 
   it('keeps the roll when the message does not get through, and says why', async () => {
     const u = await app.user('unlucky@example.com');
-    await allow('unlucky@example.com', true);
+    await connect('unlucky@example.com');
     const id = await newCard(u);
     await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });
     for (const code of ['discord_forbidden', 'discord_rate_limited', 'discord_unavailable'] as const) {
@@ -242,16 +235,11 @@ describe('with the bot', () => {
       assert.ok(r.json.result.roll >= 1);
     }
     bot.fail = null;
-    // a user who lost the right in the meantime keeps the target but cannot post
-    await allow('unlucky@example.com', false);
-    const r = await u.post(`/api/characters/${id}/roll`, { request: spotHidden });
-    assert.equal(r.json.error, 'discord_not_allowed');
-    assert.equal(r.json.posted, false);
   });
 
   it('needs a connected Discord account before it lists or accepts anything', async () => {
     const u = await app.user('notlinked@example.com');
-    await allow('notlinked@example.com', true, false);
+    await connect('notlinked@example.com', false);
     assert.equal((await u.get('/api/discord')).json.linked, false);
     for (const path of ['/api/discord/guilds', `/api/discord/guilds/${GUILD}/channels`]) {
       const r = await u.get(path);
@@ -270,7 +258,7 @@ describe('with the bot', () => {
   it('shows each person only the servers and channels that are open to them', async () => {
     const u = await app.user('outsider@example.com');
     const DISCORD_ID = '700000000990000002';
-    await allow('outsider@example.com', true, false);
+    await connect('outsider@example.com', false);
     linkDiscord(app, 'outsider@example.com', DISCORD_ID);
     const id = await newCard(u);
 
@@ -296,7 +284,7 @@ describe('with the bot', () => {
 
   it('signs every message with the person who rolled, as Discord knows them', async () => {
     const u = await app.user('signed@example.com');
-    await allow('signed@example.com', true, false);
+    await connect('signed@example.com', false);
     linkDiscord(app, 'signed@example.com', '700000000990000003');
     const id = await newCard(u, 'coc7-modern', 'Harvey Walters');
     await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });
@@ -331,7 +319,7 @@ describe('with the bot', () => {
   it('asks again at every roll: a person who lost the channel keeps the roll but cannot post it', async () => {
     const u = await app.user('evicted@example.com');
     const DISCORD_ID = '700000000990000004';
-    await allow('evicted@example.com', true, false);
+    await connect('evicted@example.com', false);
     linkDiscord(app, 'evicted@example.com', DISCORD_ID);
     const id = await newCard(u);
     await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });
@@ -377,7 +365,7 @@ describe('with the bot', () => {
   it("nobody rolls for, tests, or configures another user's card", async () => {
     const owner = await app.user('owner@example.com');
     const other = await app.user('other@example.com');
-    await allow('other@example.com', true);
+    await connect('other@example.com');
     const id = await newCard(owner);
     assert.equal((await other.post(`/api/characters/${id}/roll`, { request: spotHidden })).status, 404);
     assert.equal((await other.put(`/api/characters/${id}/settings`, { settings: { roll: { mode: 'local' } } })).status, 404);
@@ -387,7 +375,7 @@ describe('with the bot', () => {
 
   it('sends a test message to the chosen channel, and wants a channel first', async () => {
     const u = await app.user('tester@example.com');
-    await allow('tester@example.com', true);
+    await connect('tester@example.com');
     const id = await newCard(u);
     assert.equal((await u.post(`/api/characters/${id}/discord-test`, {})).json.error, 'no_target');
     await u.put(`/api/characters/${id}/settings`, { settings: { roll: target } });

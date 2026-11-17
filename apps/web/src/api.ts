@@ -55,7 +55,6 @@ export interface User {
   /** Whether other signed-in people can find this account by its name. */
   searchable: boolean;
   /** Whether the rolls of this account's cards may go to Discord. */
-  discordAllowed: boolean;
 }
 
 export interface AppConfig {
@@ -263,7 +262,6 @@ export interface AdminUser {
   sessions: number;
   campaigns: number;
   characters: number;
-  discord_allowed: number;
 }
 
 export interface LoadSnapshot {
@@ -276,15 +274,41 @@ export interface LoadSnapshot {
   history: { cpu: number[]; memoryMb: number[] };
 }
 
+export interface UpdateStatus {
+  enabled: boolean;
+  current: string;
+  comparable: boolean;
+  latest: string | null;
+  available: boolean;
+  url: string | null;
+  checkedAt: string | null;
+  error: 'rate_limited' | 'unreachable' | 'bad_response' | null;
+}
+
 export interface AdminSystem {
   version: string;
+  startedAt: string;
   uptimeSec: number;
+  update: UpdateStatus;
   bot: { status: 'off' | 'ready' | 'unauthorized' | 'unavailable'; name?: string; inviteUrl: string | null };
   load: LoadSnapshot;
-  users: number;
-  campaigns: number;
-  sessions: number;
-  cards: number;
+  stats: {
+    users: number;
+    usersActive: number;
+    usersPending: number;
+    usersBlocked: number;
+    admins: number;
+    campaigns: number;
+    sessions: number;
+    sessionsPlayed: number;
+    sessionsPlanned: number;
+    polls: number;
+    pollsOpen: number;
+    cards: number;
+    friendships: number;
+    rooms: number;
+    databaseMb: number;
+  };
 }
 
 export type SignupStatus = 'confirmed' | 'waiting';
@@ -380,7 +404,6 @@ export interface NamedId {
 
 export interface DiscordStatus {
   enabled: boolean;
-  allowed: boolean;
   /** The account is connected to a Discord account (only its id is kept): the lists of servers and channels need it. */
   linked: boolean;
   /** This server can connect accounts (it has the OAuth2 client of the Discord application). */

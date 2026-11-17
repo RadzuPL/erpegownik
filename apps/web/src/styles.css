@@ -4428,3 +4428,41 @@ html.print-page body {
     display: none;
   }
 }
+
+/* ---------- admin Settings: six tiles, three to a row ---------- */
+.tiles.settings-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 900px) {
+  .tiles.settings-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .tiles.settings-tiles { grid-template-columns: minmax(0, 1fr); }
+}
+.tile .tile-note {
+  margin-top: auto;
+  padding-top: 0.6rem;
+  font-size: 0.78rem;
+}
+.tile .btn.small {
+  margin-top: 0.5rem;
+}
+.tile-stats {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.3rem 0 0;
+}
+.tile-stats > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  font-size: 0.9rem;
+}
+.tile-stats dt {
+  color: var(--muted);
+}
+.tile-stats dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
