@@ -24,6 +24,8 @@ const web = await build({
   target: ['es2022', 'chrome110', 'firefox110', 'safari16'],
   jsx: 'automatic',
   define: { 'process.env.NODE_ENV': '"production"' },
+  // the fonts are plain files next to index.html, named in the stylesheet by their address
+  external: ['/fonts/*'],
   metafile: true,
   logLevel: 'info',
 });
@@ -33,11 +35,11 @@ const js = outputs.find((f) => f.endsWith('.js'));
 const css = outputs.find((f) => f.endsWith('.css'));
 if (!js || !css) throw new Error(`web build produced unexpected files: ${outputs.join(', ')}`);
 
-const favicon =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0d1114"/>' +
-  '<circle cx="32" cy="32" r="18" fill="none" stroke="#a68d3c" stroke-width="6"/>' +
-  '<path d="M32 21v11l7 5" fill="none" stroke="#a68d3c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-writeFileSync(join(webOut, 'favicon.svg'), favicon);
+// The logo (a cardboard box with the things of a game) is the tab icon too; the lockups have the name drawn as outlines, so no font is needed
+for (const f of ['logo.svg', 'logo-ink.svg', 'logo-mark.svg']) copyFileSync(join(root, 'apps/web/public', f), join(webOut, f));
+copyFileSync(join(root, 'apps/web/public/logo-mark.svg'), join(webOut, 'favicon.svg'));
+mkdirSync(join(webOut, 'fonts'), { recursive: true });
+for (const f of readdirSync(join(root, 'apps/web/public/fonts'))) copyFileSync(join(root, 'apps/web/public/fonts', f), join(webOut, 'fonts', f));
 // The theme script is a plain file next to index.html: it must run before the page is drawn (the CSP has no inline scripts)
 copyFileSync(join(root, 'apps/web/public/theme.js'), join(webOut, 'theme.js'));
 

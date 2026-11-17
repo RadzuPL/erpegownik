@@ -30,7 +30,8 @@ Erpegownik to self-hostowany zestaw narzędzi dla grup RPG: dziennik sesji i kam
 | Bot do rzutów (tylko REST, bez gateway) | `apps/server/src/dicebot.ts` (`DiceBotApi`), `routes/dicebot.ts`, `rollbook.ts`; **nie** `discord.ts`, który jest logowaniem |
 | Administrator: stan bota, obciążenie kontenera | `apps/server/src/routes/admin.ts`, `sysload.ts`, `apps/web/src/pages/AdminSettings.tsx` |
 | Teksty (PL i EN, zgodność pilnuje TypeScript) | `apps/web/src/i18n.tsx` |
-| Kolory (zmienne w zestawie ciemnym i jasnym) | `apps/web/src/styles.css` |
+| Kolory (zmienne w zestawie ciemnym i jasnym; górny pasek ma własny zestaw `--bar-*`, taki sam w obu motywach) | `apps/web/src/styles.css` |
+| Logo (karton z rzeczami do gry), font (Inter, podzbiór) | `apps/web/public/logo-mark.svg` (karton, także ikona karty), `logo.svg` / `logo-ink.svg` (karton z napisem zamienionym na krzywe, na ciemną i na jasną stronę), `apps/web/public/fonts/` (z licencją); to samo logo trafia do maili jako `apps/server/src/mail-logo.ts`; wszystko odbudowuje `scripts/make_logo.py` |
 
 ## Jak to działa, w skrócie
 
@@ -50,6 +51,7 @@ Erpegownik to self-hostowany zestaw narzędzi dla grup RPG: dziennik sesji i kam
 - **Linki są uprawnieniami.** Token zaproszenia i token ankiety są zapisane wprost (prowadzący musi znów zobaczyć link); token edycji gościa jest zapisany tylko jako skrót. Linki zaproszeń wygasają po 14 dniach. `/p/<token>` działa bez logowania; przy wyłączonych gościach prosi o logowanie. Link, który wymaga logowania, jest zapamiętany w `sessionStorage` (`chronomancer.next`), a po zalogowaniu powłoka przenosi tam użytkownika.
 - Zamknięcie ankiety kampanii tworzy planowaną sesję kampanii na wybrany dzień; członkowie widzą ją wszędzie, gdzie widać sesje (lista, kalendarz, start).
 - Powiadomienia to wiersze w `notifications` (`channel` = `app`); `notify()` to jedyne miejsce, które je zapisuje. Dzwonek pyta `/api/notifications/count` co minutę i po przeczytaniu listy.
+- Górny pasek jest ciemny w obu motywach, z żółtą linią pod spodem; logo w nim to obrazek, więc nie potrzebuje fontu. Tekst to Inter (`/fonts/`, nasze własne pliki: żadnych zapytań do cudzych stron); w jasnym motywie waga tekstu to 500, bo ciemny tekst na jasnym tle wygląda cieniej niż jasny na ciemnym.
 - Akcent to przygaszony żółty: `--accent` i `--accent-text` w obu zestawach kolorów. Kolor wchodzi jako zmienna, nigdy jako hex w regule.
 - Bez skryptów i stylów inline (CSP to `script-src 'self'`); motyw to `public/theme.js`.
 - **Karty postaci** (przeniesione z Charmancera, zobacz [characters.md](characters.md), [rules.md](rules.md), [templates.md](templates.md), [export.md](export.md)). Reguły, które przeszły bez zmian: zapisuje się tylko to, co wpisał użytkownik, a wartości pochodne się przelicza; kartę zmienia tylko właściciel (`owned()` w `routes/characters.ts`), a czyta się ją tak, jak mówi `access.ts` (właściciel, administrator i MG tylko do odczytu, gracz tylko imię i obrazek, ktokolwiek inny 404, nigdy 403); zapis wartości pilnuje `rev` (409 `card_changed`, brak `rev` = zapis bezwarunkowy); kości pochodzą wyłącznie z `packages/engine/src/dice.ts` (`crypto.getRandomValues` z odrzucaniem, nigdy `Math.random`); reguły w nim mają numery stron w [rules.md](rules.md), a reguła, której nie ma w podręczniku, jest oznaczonym założeniem; **reguł RPG się nie zgaduje**: poproś opiekuna o stronę podręcznika (*Księga Strażnika*, *Mag: Wstąpienie*) i podawaj numery stron w dokumentacji.

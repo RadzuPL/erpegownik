@@ -143,8 +143,8 @@ function Shell() {
   return (
     <div className="app">
       <header className="top" ref={topRef}>
-        <Link to="/" className="brand">
-          Erpegownik
+        <Link to="/" className="brand" aria-label="Erpegownik">
+          <img src="/logo.svg" alt="Erpegownik" width="319" height="48" />
         </Link>
         <nav className={user ? 'nav' : 'guest-nav'}>
           {user && (

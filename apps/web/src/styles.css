@@ -1,3 +1,33 @@
+/* Inter (SIL Open Font License, see /fonts/OFL.txt): a subset with Latin and Latin Extended-A, so that the text looks the same everywhere. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/inter-400.woff') format('woff');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/inter-500.woff') format('woff');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/inter-600.woff') format('woff');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/inter-700.woff') format('woff');
+}
+
 :root {
   /* where the bars that stay in view start: under the menu of the app (it scrolls away on a narrow screen) */
   --stick-top: var(--top-h, 3.4rem);
@@ -21,7 +51,22 @@
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
   --radius: 8px;
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
-  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* dark text on a light page looks thinner than light text on a dark one: the light theme sets a heavier body weight */
+  --fw: 400;
+}
+
+/* The top bar is the same in both themes: dark, with the yellow line under it (and the same bar in the mails). */
+:root {
+  --bar-bg: #0d1114;
+  --bar-panel: #141a1f;
+  --bar-panel-2: #1a2229;
+  --bar-line: #28333b;
+  --bar-line-strong: #394753;
+  --bar-text: #e7e3d8;
+  --bar-muted: #a3aeb6;
+  --bar-accent: #a68d3c;
+  --bar-accent-text: #cdb45a;
 }
 
 /* The light theme: the same variables, set by /theme.js (data-theme). The dark one above is the fallback. */
@@ -30,10 +75,10 @@
   --bg: #f3f1ea;
   --panel: #ffffff;
   --panel-2: #f7f5ef;
-  --line: #dcd8cc;
-  --line-strong: #c3beaf;
-  --text: #1d2226;
-  --muted: #5f6b73;
+  --line: #d3cebf;
+  --line-strong: #b4ae9b;
+  --text: #161b1f;
+  --muted: #44515a;
   --accent: #8a6d12;
   --accent-ink: #ffffff;
   --accent-text: #6f5609;
@@ -44,6 +89,7 @@
   --ok: #2e7d32;
   --glow: rgba(138, 109, 18, 0.07);
   --shadow: 0 6px 24px rgba(40, 36, 20, 0.16);
+  --fw: 500;
 }
 
 * {
@@ -55,7 +101,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.45 var(--sans);
+  font: var(--fw) 15px/1.45 var(--sans);
 }
 
 body {
@@ -118,27 +164,71 @@ h3 {
   min-height: 100vh;
 }
 .top {
+  /* everything inside the bar (and its menus) reads the bar's colours, whatever the theme */
+  color-scheme: dark;
+  --bg: var(--bar-bg);
+  --panel: var(--bar-panel);
+  --panel-2: var(--bar-panel-2);
+  --line: var(--bar-line);
+  --line-strong: var(--bar-line-strong);
+  --text: var(--bar-text);
+  --muted: var(--bar-muted);
+  --accent: var(--bar-accent);
+  --accent-text: var(--bar-accent-text);
+  --accent-soft: color-mix(in srgb, var(--bar-accent) 16%, transparent);
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  --fw: 400;
+  font-weight: var(--fw);
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0.7rem 1.2rem;
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
-  backdrop-filter: blur(6px);
+  padding: 0.55rem 1.2rem;
+  border-bottom: 2px solid var(--accent);
+  background: var(--bg);
+  color: var(--text);
   position: sticky;
   top: 0;
   z-index: 20;
 }
 .brand {
-  font-family: var(--serif);
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--text);
-  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
 }
 .brand:hover {
   text-decoration: none;
-  color: var(--accent-text);
+}
+.brand img {
+  display: block;
+  height: 2.2rem;
+  width: auto;
+}
+.logo-ink {
+  display: none;
+}
+:root[data-theme='light'] .logo-ink {
+  display: block;
+}
+:root[data-theme='light'] .logo-light {
+  display: none;
+}
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 1.1rem;
+  text-align: center;
+}
+.hero img {
+  max-width: 100%;
+  height: 3.4rem;
+  width: auto;
+}
+.hero p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
 }
 .nav,
 .guest-nav {

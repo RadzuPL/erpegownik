@@ -4,9 +4,22 @@ import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Link, useQuery } from '../router';
 
+/** The big logo with the tagline, on a light or a dark page: two files, the stylesheet shows the one that reads well. */
+function Hero() {
+  const { t } = useI18n();
+  return (
+    <div className="hero">
+      <img className="logo-light" src="/logo.svg" alt="Erpegownik" width="319" height="48" />
+      <img className="logo-ink" src="/logo-ink.svg" alt="" width="319" height="48" />
+      <p>{t('auth.tagline')}</p>
+    </div>
+  );
+}
+
 function Panel(props: { title: string; children: ReactNode }) {
   return (
     <section className="panel auth">
+      <Hero />
       <h1>{props.title}</h1>
       {props.children}
     </section>

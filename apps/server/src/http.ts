@@ -217,6 +217,7 @@ const MIME: Record<string, string> = {
   '.map': 'application/json',
   '.txt': 'text/plain; charset=utf-8',
   '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
 };
 
 /** Serves the built web app. Unknown paths without a file extension fall back to index.html (SPA routing). */
@@ -276,7 +277,11 @@ export function serveStatic(webDir: string, ctx: Ctx): boolean {
   res.setHeader('Content-Length', stat.size);
   res.setHeader(
     'Cache-Control',
-    pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+    pathname.startsWith('/assets/')
+      ? 'public, max-age=31536000, immutable'
+      : pathname.startsWith('/fonts/')
+        ? 'public, max-age=604800'
+        : 'no-cache',
   );
   if (req.method === 'HEAD') {
     res.end();

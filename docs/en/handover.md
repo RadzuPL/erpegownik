@@ -30,7 +30,8 @@ Erpegownik is a self-hosted toolkit for tabletop RPG groups: a diary of sessions
 | The dice bot (REST only, no gateway) | `apps/server/src/dicebot.ts` (`DiceBotApi`), `routes/dicebot.ts`, `rollbook.ts`; **not** `discord.ts`, which is the sign-in |
 | Administrator: bot state, load of the container | `apps/server/src/routes/admin.ts`, `sysload.ts`, `apps/web/src/pages/AdminSettings.tsx` |
 | Texts (PL and EN, kept in step by TypeScript) | `apps/web/src/i18n.tsx` |
-| Colours (variables in the dark and the light set) | `apps/web/src/styles.css` |
+| Colours (variables in the dark and the light set; the top bar has its own `--bar-*` set, the same in both themes) | `apps/web/src/styles.css` |
+| The logo (a cardboard box with the things of a game), the font (Inter, a subset) | `apps/web/public/logo-mark.svg` (the box, also the tab icon), `logo.svg` / `logo-ink.svg` (the box with the name drawn as outlines, for a dark and for a light page), `apps/web/public/fonts/` (with the licence); the same logo goes into the mails as `apps/server/src/mail-logo.ts`; all rebuilt by `scripts/make_logo.py` |
 
 ## How it works, in short
 
@@ -50,6 +51,7 @@ Erpegownik is a self-hosted toolkit for tabletop RPG groups: a diary of sessions
 - **Links are capabilities.** The invitation token and the poll token are stored as they are (the organiser has to see the link again); a guest's edit token is stored only as a hash. Invitation links expire after 14 days. `/p/<token>` works without signing in; with guests off it asks for a sign-in. A link that needs a sign-in is remembered in `sessionStorage` (`chronomancer.next`) and the shell takes the user there after the login.
 - Closing a poll with a campaign makes a planned session of the campaign for the chosen date; the members see it everywhere a session shows (list, calendar, home).
 - Notifications are rows in `notifications` (`channel` is `app`); `notify()` is the one place that writes them. The bell asks `/api/notifications/count` every minute and when the list is read.
+- The top bar is dark in both themes, with a yellow line under it; the logo in it is a picture, so it needs no font. The body text is Inter (`/fonts/`, files of our own: no request to any other site); on the light theme the body weight is 500 because dark text on a light page looks thinner than light text on a dark one.
 - The accent is a muted yellow: `--accent` and `--accent-text` in both colour sets. A colour goes in as a variable, never as a hex in a rule.
 - No inline scripts or styles (the CSP is `script-src 'self'`); the theme is `public/theme.js`.
 - **Character sheets** (brought over from Charmancer, see [characters.md](characters.md), [rules.md](rules.md), [templates.md](templates.md), [export.md](export.md)). The rules that carried over unchanged: only what the user typed is stored and derived values are recalculated; a sheet is changed by its owner only (`owned()` in `routes/characters.ts`) and read as `access.ts` says (owner, administrator and GM read only, a player only name and picture, anyone else 404, never 403); saving the values is checked by `rev` (409 `card_changed`, no `rev` = unconditional); dice come from `packages/engine/src/dice.ts` only (`crypto.getRandomValues` with rejection sampling, never `Math.random`); the rules in it carry page numbers in [rules.md](rules.md) and a rule that is not in the book is a marked assumption; **RPG rules are never guessed**: ask the maintainer for the page of the book (*Księga Strażnika*, *Mag: Wstąpienie*) and give page numbers in the docs.
