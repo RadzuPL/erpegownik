@@ -17,7 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / 'apps/web/public'
 FONT = '/usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrepagella-bold.otf'
 NAME, SIZE, TRACK, HEIGHT, GAP = 'ERPEGOWNIK', 46, 5.5, 72, 14
-MARK_W, MARK_H = 160, 138  # the viewBox of logo-mark.svg
+MARK_W, MARK_H = 194, 138  # the viewBox of logo-mark.svg
 
 font = TTFont(FONT)
 glyphs, cmap, scale = font.getGlyphSet(), font.getBestCmap(), SIZE / font['head'].unitsPerEm

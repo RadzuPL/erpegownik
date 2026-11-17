@@ -9,8 +9,8 @@ function Hero() {
   const { t } = useI18n();
   return (
     <div className="hero">
-      <img className="logo-light" src="/logo.svg" alt="Erpegownik" width="319" height="48" />
-      <img className="logo-ink" src="/logo-ink.svg" alt="" width="319" height="48" />
+      <img className="logo-light" src="/logo.svg" alt="Erpegownik" width="331" height="48" />
+      <img className="logo-ink" src="/logo-ink.svg" alt="" width="331" height="48" />
       <p>{t('auth.tagline')}</p>
     </div>
   );
