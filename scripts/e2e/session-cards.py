@@ -48,7 +48,12 @@ with sync_playwright() as pw:
     assert call(guest, 'PUT', f'/api/characters/{card}', {'values': {'name': 'Harvey E2E', 'player': 'Gość Sesji'}})['status'] == 200
 
     # the friend: the session is on their list, with a panel for the characters, and a picker that works
-    guest.goto(BASE + f'/sessions/{sid}'); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    guest.goto(BASE + f'/sessions/{sid}')
+    # a session is on tabs: it opens on the details, the people are one click away (and one link: ?tab=people)
+    guest.wait_for_selector('.page-tabs')
+    expect(guest.locator('.page-tabs [aria-selected=true]')).to_have_text('Szczegóły')
+    assert guest.locator('#h-sess-cards').count() == 0, 'the characters are not on the details tab'
+    guest.click('.page-tabs [data-tab=people]'); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
     panel = guest.locator('section[aria-labelledby=h-sess-cards]')
     expect(panel.locator('tbody tr')).to_have_count(2)
     expect(panel.locator('tbody tr').nth(0)).to_contain_text('Prowadzący E2E')
@@ -57,16 +62,18 @@ with sync_playwright() as pw:
     guest.screenshot(path=OUT + '/70-session-cards-guest-empty.png', full_page=True)
     panel.locator('select[name=session-character]').select_option(label='Harvey E2E')
     expect(panel.locator('tbody tr', has_text='Gość Sesji').locator('strong, a').last).to_contain_text('Harvey E2E')
-    guest.reload(); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    guest.reload(); guest.wait_for_selector('.page-tabs'); guest.click('.page-tabs [data-tab=people]'); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
     expect(guest.locator('select[name=session-character]')).to_have_value(card)
     guest.screenshot(path=OUT + '/71-session-cards-guest.png', full_page=True)
     # a phone: nothing scrolls sideways
-    guest.set_viewport_size({'width': 390, 'height': 800}); guest.reload(); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    guest.set_viewport_size({'width': 390, 'height': 800}); guest.goto(BASE + f'/sessions/{sid}?tab=people'); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
     assert guest.evaluate('()=>document.documentElement.scrollWidth<=window.innerWidth'), 'the panel scrolls sideways on a phone'
     guest.screenshot(path=OUT + '/72-session-cards-phone.png', full_page=True)
 
     # the organiser sees who accepted and where the sheet is, and opens it
-    adm.goto(BASE + f'/sessions/{sid}'); adm.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    adm.goto(BASE + f'/sessions/{sid}')
+    adm.wait_for_selector('.page-tabs'); assert adm.locator('.page-tabs [data-tab]').count() == 4, 'details, people, sign-ups, announcements'
+    adm.click('.page-tabs [data-tab=people]'); adm.wait_for_selector('section[aria-labelledby=h-sess-cards]')
     apanel = adm.locator('section[aria-labelledby=h-sess-cards]')
     row = apanel.locator('tbody tr', has_text='Gość Sesji')
     expect(row).to_have_count(1)
@@ -75,14 +82,19 @@ with sync_playwright() as pw:
     assert adm.url.endswith('/c/' + card), adm.url
 
     # a game master of the session by the organiser's word: the friend then opens the sheets of the others (here: the organiser's own)
-    adm.goto(BASE + f'/sessions/{sid}'); adm.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    adm.goto(BASE + f'/sessions/{sid}?tab=people'); adm.wait_for_selector('section[aria-labelledby=h-sess-cards]')
     row = adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji')
     row.locator('button[data-set-role=gm]').click()
     expect(adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji').locator('button[data-set-role=player]')).to_have_count(1)
-    guest.set_viewport_size({'width': 1280, 'height': 900}); guest.reload(); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    guest.set_viewport_size({'width': 1280, 'height': 900}); guest.goto(BASE + f'/sessions/{sid}?tab=people'); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
     expect(guest.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji')).to_contain_text('MG')
     adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji').locator('button[data-set-role=player]').click()
     expect(adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji').locator('button[data-set-role=gm]')).to_have_count(1)
+
+    # the bell of the organiser says who accepted and opens the people tab
+    adm.goto(BASE + '/notifications'); adm.wait_for_selector('.notif-list li')
+    href = adm.locator('.notif-list li', has_text='przyjmuje zaproszenie').first.locator('a').get_attribute('href')
+    assert href.endswith(f'/sessions/{sid}?tab=people'), href
 
     # somebody who has nothing to do with the session sees no panel at all
     assert call(adm, 'GET', f'/api/sessions/{sid}/cards')['status'] == 200

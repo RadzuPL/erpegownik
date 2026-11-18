@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     s=post(org,'/api/sessions',{'date':'2027-04-10','time':'18:00','durationMin':180,'status':'planned','title':'Otwarta sesja','capacity':1,'description':'Przynieś kości.','myRole':'gm','people':[]})
     assert s['status']==201, s
     sid=s['body']['session']['id']
-    org.goto(BASE+'/sessions/'+sid); org.wait_for_selector('#h-signup')
+    org.goto(BASE+'/sessions/'+sid+'?tab=signups'); org.wait_for_selector('#h-signup')
     org.click('button:has-text("Otwórz zapisy")'); org.wait_for_selector('section[aria-labelledby=h-signup] .copy-field input')
     link=org.input_value('section[aria-labelledby=h-signup] .copy-field input'); assert '/s/' in link, link
     path=link.replace(BASE,'')
@@ -64,7 +64,7 @@ with sync_playwright() as pw:
     ap.screenshot(path=SHOTS+'/34-open-confirmed.png', full_page=True)
 
     # the organiser lists the session: every signed-in account finds it under "Otwarte sesje"
-    org.goto(BASE+'/sessions/'+sid); org.wait_for_selector('input[name=public]')
+    org.goto(BASE+'/sessions/'+sid+'?tab=signups'); org.wait_for_selector('input[name=public]')
     assert not org.is_checked('input[name=public]')
     org.check('input[name=public]'); org.wait_for_selector('section[aria-labelledby=h-signup] .copy-field input')
     org.reload(); org.wait_for_selector('input[name=public]'); assert org.is_checked('input[name=public]')
@@ -116,7 +116,7 @@ with sync_playwright() as pw:
     assert not ph.evaluate("document.documentElement.scrollWidth > window.innerWidth")
 
     # the organiser sees both, in order, and the bell says what happened
-    org.goto(BASE+'/sessions/'+sid); org.wait_for_selector('.signup-list li')
+    org.goto(BASE+'/sessions/'+sid+'?tab=signups'); org.wait_for_selector('.signup-list li')
     expect(org.locator('.signup-list li')).to_have_count(2)
     expect(org.locator('.signup-list li').nth(0)).to_contain_text('Ola')
     expect(org.locator('.signup-list li').nth(1)).to_contain_text('Bartek')
@@ -140,7 +140,7 @@ with sync_playwright() as pw:
     assert not ph.evaluate("document.documentElement.scrollWidth > window.innerWidth")
 
     # the organiser removes him: he loses the session and is told
-    org.goto(BASE+'/sessions/'+sid); org.wait_for_selector('.signup-list li')
+    org.goto(BASE+'/sessions/'+sid+'?tab=signups'); org.wait_for_selector('.signup-list li')
     expect(org.locator('.signup-list li')).to_have_count(1)
     org.click('.signup-list li button:has-text("Usuń z zapisów")'); org.click('.signup-list li button:has-text("Na pewno?")')
     expect(org.locator('.signup-list li')).to_have_count(0)
@@ -161,7 +161,7 @@ with sync_playwright() as pw:
 
     # light theme and the open page again (new link)
     org.evaluate("localStorage.setItem('erpegownik.theme','light')")
-    org.goto(BASE+'/sessions/'+sid); org.click('button:has-text("Otwórz zapisy")'); org.wait_for_selector('section[aria-labelledby=h-signup] .copy-field input')
+    org.goto(BASE+'/sessions/'+sid+'?tab=signups'); org.click('button:has-text("Otwórz zapisy")'); org.wait_for_selector('section[aria-labelledby=h-signup] .copy-field input')
     org.screenshot(path=SHOTS+'/41-signup-panel-light.png', full_page=True)
     link2=org.input_value('section[aria-labelledby=h-signup] .copy-field input').replace(BASE,'')
     ap.evaluate("localStorage.setItem('erpegownik.theme','light')")

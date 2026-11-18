@@ -36,9 +36,9 @@ function target(n: NotificationItem): string | null {
     case 'invited_session':
       return '/open';
     case 'invitation_accepted':
-      return d['sessionId'] ? `/sessions/${d['sessionId']}` : null;
+      return d['sessionId'] ? `/sessions/${d['sessionId']}?tab=people` : null;
     case 'announcement':
-      return d['sessionId'] ? `/sessions/${d['sessionId']}` : d['campaignId'] ? `/campaigns/${d['campaignId']}` : null;
+      return d['sessionId'] ? `/sessions/${d['sessionId']}?tab=announcements` : d['campaignId'] ? `/campaigns/${d['campaignId']}` : null;
   }
 }
 

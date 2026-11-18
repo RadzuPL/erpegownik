@@ -51,7 +51,7 @@ with sync_playwright() as pw:
 
     # a session: invite, decline
     sid=api(gm,'POST','/api/sessions',{'date':'2031-06-01','time':'18:00','status':'planned','title':'Sesja na zaproszenie'})['json']['session']['id']
-    gm.goto(BASE+'/sessions/'+sid); gm.wait_for_selector('select[name=friend]')
+    gm.goto(BASE+'/sessions/'+sid+'?tab=people'); gm.wait_for_selector('select[name=friend]')
     gm.select_option('select[name=friend]', label='Gość Zaproszony'); gm.click('button:has-text("Zaproś")')
     expect(gm.locator('section[aria-labelledby=h-invite-friends-session]')).to_contain_text('Czekają na odpowiedź')
     guest.goto(BASE+'/open'); inv=guest.locator('section[aria-labelledby=h-invitations]'); expect(inv).to_contain_text('Sesja na zaproszenie'); expect(inv).to_contain_text('zaprasza na sesję')

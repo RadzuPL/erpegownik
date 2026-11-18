@@ -7,6 +7,7 @@ import { InviteFriends } from '../invitations';
 import { SessionCards } from '../session-cards';
 import { AddToCalendar, SignupPanel } from '../signups';
 import { Announcements } from '../social';
+import { PageTabs, tabFromQuery } from '../tabs';
 import { DangerButton, PeopleEditor, safeBack, SystemSelect, useFetch } from '../ui';
 import { SessionView } from './SessionView';
 
@@ -24,6 +25,9 @@ interface Form {
   description: string;
 }
 
+const SESSION_TABS = ['details', 'people', 'signups', 'announcements'] as const;
+type SessionTab = (typeof SESSION_TABS)[number];
+
 /** Add a session (`id` empty) or change one. `?date=`, `?campaign=` and `?back=` come from the places that link here. */
 export function SessionForm({ id }: { id?: string }) {
   const { t, err } = useI18n();
@@ -34,6 +38,8 @@ export function SessionForm({ id }: { id?: string }) {
   const [form, setForm] = useState<Form | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // a saved session has its sections on tabs (one at a time, no long page to scroll); `?tab=` opens one, for the links of the notifications
+  const [tab, setTab] = useState<SessionTab>(() => tabFromQuery(q.get('tab'), SESSION_TABS, 'details'));
 
   // a new session starts from the query; a changed one from what the server has
   useEffect(() => {
@@ -127,11 +133,22 @@ export function SessionForm({ id }: { id?: string }) {
     }
   }
 
+  const saved = id ? existing.data : null;
+  const tabs: Array<{ id: SessionTab; label: string; badge?: number }> = [
+    { id: 'details', label: t('sessionTabs.details') },
+    { id: 'people', label: t('sessionTabs.people') },
+    ...(saved?.signup ? [{ id: 'signups' as const, label: t('sessionTabs.signups') }] : []),
+    { id: 'announcements', label: t('sessionTabs.announcements'), badge: saved?.announcements.length },
+  ];
+  const on: SessionTab = saved && tabs.some((x) => x.id === tab) ? tab : 'details';
+
   return (
     <div className="page narrow">
       <div className="page-head">
         <h1>{id ? t('session.titleEdit') : t('session.titleNew')}</h1>
       </div>
+      {saved && <PageTabs label={t('sessionTabs.label')} tabs={tabs} active={on} onChange={setTab} />}
+      {on === 'details' && (
       <form
         className="stack"
         onSubmit={(e) => {
@@ -238,18 +255,19 @@ export function SessionForm({ id }: { id?: string }) {
           {id && <DangerButton label={t('session.delete')} onConfirm={remove} />}
         </div>
       </form>
-      {id && existing.data && <SessionCards sessionId={id} />}
-      {id && existing.data?.signup && existing.data.session.status === 'planned' && <InviteFriends kind="session" id={id} />}
-      {id && existing.data?.signup && (
+      )}
+      {id && saved && on === 'details' && <AddToCalendar s={saved.session} />}
+      {id && saved && on === 'people' && <SessionCards sessionId={id} />}
+      {id && saved?.signup && on === 'people' && saved.session.status === 'planned' && <InviteFriends kind="session" id={id} />}
+      {id && saved?.signup && on === 'signups' && (
         <SignupPanel
           sessionId={id}
-          planned={existing.data.session.status === 'planned'}
-          info={existing.data.signup}
+          planned={saved.session.status === 'planned'}
+          info={saved.signup}
           onChange={(signup) => existing.setData({ ...existing.data!, signup })}
         />
       )}
-      {id && existing.data && <AddToCalendar s={existing.data.session} />}
-      {id && existing.data && (
+      {id && existing.data && on === 'announcements' && (
         <Announcements
           items={existing.data.announcements}
           post={`/api/sessions/${id}/announcements`}
