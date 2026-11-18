@@ -118,10 +118,22 @@ export function SignupPanel(props: { sessionId: string; planned: boolean; info: 
         </div>
       )}
       {!props.planned && !info.token && <p className="muted small">{t('signup.onlyPlanned')}</p>}
-      <p className="small signup-count" aria-live="polite">
-        {info.capacity === null ? t('signup.countFree', { n: info.confirmed }) : t('signup.count', { n: info.confirmed, max: info.capacity })}
-        {info.waiting > 0 ? ` · ${t('signup.waiting', { n: info.waiting })}` : ''}
-      </p>
+      <div className="limit-counters" aria-live="polite">
+        <div className="signup-count">
+          <span className="muted small">{t('signup.seatsTitle')}</span>
+          <strong>{info.seats === null ? t('signup.countFree', { n: info.confirmed }) : t('signup.count', { n: info.confirmed, max: info.seats })}</strong>
+          {info.waiting > 0 && <span className="muted small">{t('signup.waiting', { n: info.waiting })}</span>}
+        </div>
+        <div className="session-count">
+          <span className="muted small">{t('signup.sessionTitle')}</span>
+          <strong>{info.capacity === null ? t('signup.sessionCountFree', { n: info.players }) : t('signup.sessionCount', { n: info.players, max: info.capacity })}</strong>
+          {info.capacity !== null && info.players >= info.capacity && <span className="muted small">{t('signup.sessionFull')}</span>}
+        </div>
+      </div>
+      {info.signupCapacity !== null && info.seats !== null && info.seats < info.signupCapacity && (
+        <p className="msg warn small">{t('signup.seatsCut', { seats: info.seats, limit: info.signupCapacity })}</p>
+      )}
+      <p className="muted small">{t('signup.limitHint')}</p>
       {info.entries.length > 0 && (
         <ol className="signup-list">
           {info.entries.map((e) => (

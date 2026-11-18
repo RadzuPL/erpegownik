@@ -10,7 +10,8 @@ import { readText } from '../validate';
 /**
  * Sign-ups for a session. The organiser opens a link; a signed-in account takes a seat, or a place on the waiting list.
  * Who is confirmed is a function of the order of the sign-ups and of the capacity (the first `capacity` are confirmed),
- * so raising the capacity, lowering it, or somebody leaving all go through one function, `rebalance`.
+ * so raising the capacity, lowering it, or somebody leaving all go through one function, `rebalance`. The number of places is
+ * `signupSeats`: the limit of sign-ups of the session, and never more than the places of the session that nobody else has taken.
  * A confirmed account is a participant of the session (a row of `session_participants`), so the session shows in their
  * calendar and in their statistics like any other; a waiting one is not.
  */
@@ -29,6 +30,7 @@ interface SessionRow {
   duration_min: number | null;
   status: 'planned' | 'played' | 'cancelled';
   capacity: number | null;
+  signup_capacity: number | null;
   signup_token: string | null;
   visibility: string;
   updated_at: string;
@@ -36,7 +38,7 @@ interface SessionRow {
 }
 
 const SELECT = `SELECT s.id, s.owner_id, c.name AS campaign_name, s.title, s.description, sy.name AS system_name, s.date, s.time, s.duration_min,
-                       s.status, s.capacity, s.signup_token, s.visibility, s.updated_at, u.display_name AS owner_name
+                       s.status, s.capacity, s.signup_capacity, s.signup_token, s.visibility, s.updated_at, u.display_name AS owner_name
                 FROM sessions_log s
                 LEFT JOIN campaigns c ON c.id = s.campaign_id
                 LEFT JOIN systems sy ON sy.id = COALESCE(c.system_id, s.system_id)
@@ -69,6 +71,38 @@ const unseat = (app: App, sessionId: string, userId: string): void => {
   run(app.db, "DELETE FROM session_participants WHERE session_id = ? AND user_id = ? AND role = 'player'", sessionId, userId);
 };
 
+/** The players of a session that are not there through the sign-ups (invited, typed in, members of its campaign) and those who are. */
+export function playersOf(app: App, sessionId: string): { others: number; confirmed: number } {
+  const rows = one<{ n: number }>(
+    app.db,
+    `SELECT COUNT(*) AS n FROM session_participants p
+     WHERE p.session_id = ? AND p.role = 'player' AND (p.user_id IS NULL OR p.user_id NOT IN (SELECT user_id FROM session_signups WHERE session_id = p.session_id))`,
+    sessionId,
+  )?.n ?? 0;
+  // a member of the campaign is in each of its sessions, with no row of their own
+  const viaCampaign = one<{ n: number }>(
+    app.db,
+    `SELECT COUNT(*) AS n FROM campaign_members m JOIN sessions_log s ON s.campaign_id = m.campaign_id
+     WHERE s.id = ? AND m.role = 'player' AND m.user_id IS NOT NULL
+       AND m.user_id NOT IN (SELECT user_id FROM session_participants WHERE session_id = s.id AND user_id IS NOT NULL)
+       AND m.user_id NOT IN (SELECT user_id FROM session_signups WHERE session_id = s.id)`,
+    sessionId,
+  )?.n ?? 0;
+  const confirmed = one<{ n: number }>(app.db, "SELECT COUNT(*) AS n FROM session_signups WHERE session_id = ? AND status = 'confirmed'", sessionId)?.n ?? 0;
+  return { others: rows + viaCampaign, confirmed };
+}
+
+/**
+ * The places that sign-ups can take, null = no limit. With a limit of sign-ups of its own, that number, but no more than what is left
+ * of the limit of the session after the others (a session of 4 with 3 invited has one place for the link, whatever the limit says).
+ * With no limit of sign-ups the limit of the session counts for the sign-ups alone, as it did before there were two.
+ */
+export function signupSeats(app: App, s: { id: string; capacity: number | null; signup_capacity: number | null }): number | null {
+  if (s.signup_capacity === null) return s.capacity;
+  if (s.capacity === null) return s.signup_capacity;
+  return Math.max(0, Math.min(s.signup_capacity, s.capacity - playersOf(app, s.id).others));
+}
+
 /**
  * Makes the statuses agree with the order and the capacity, and tells the people whose place changed. Call it after a sign-up was
  * removed and after the capacity changed; a new sign-up is inserted with the right status and does not need it.
@@ -76,8 +110,9 @@ const unseat = (app: App, sessionId: string, userId: string): void => {
 export function rebalance(app: App, sessionId: string): void {
   const s = one<SessionRow>(app.db, `${SELECT} WHERE s.id = ?`, sessionId);
   if (!s) return;
+  const seats = signupSeats(app, s);
   signupsOf(app, sessionId).forEach((row, i) => {
-    const want: SignupStatus = s.capacity === null || i < s.capacity ? 'confirmed' : 'waiting';
+    const want: SignupStatus = seats === null || i < seats ? 'confirmed' : 'waiting';
     if (want === 'confirmed') seat(app, sessionId, row.user_id, row.name);
     else unseat(app, sessionId, row.user_id);
     if (want !== row.status) {
@@ -108,7 +143,14 @@ export interface SignupInfo {
   token: string | null;
   /** Listed on the page of open sessions, for every signed-in account (otherwise only people with the link get in). */
   public: boolean;
+  /** The limit of players of the session, as typed. */
   capacity: number | null;
+  /** The limit of sign-ups, as typed. */
+  signupCapacity: number | null;
+  /** The places sign-ups can really take now (`signupSeats`), null = no limit. */
+  seats: number | null;
+  /** Players of the session in all: those who came through the sign-ups and the others. */
+  players: number;
   confirmed: number;
   waiting: number;
   entries: { id: number; name: string; status: SignupStatus; createdAt: string }[];
@@ -116,12 +158,20 @@ export interface SignupInfo {
 
 /** What the organiser sees: the link and everybody who signed up, in order. */
 export function signupInfo(app: App, sessionId: string): SignupInfo {
-  const s = one<{ capacity: number | null; signup_token: string | null; visibility: string }>(app.db, 'SELECT capacity, signup_token, visibility FROM sessions_log WHERE id = ?', sessionId);
+  const s = one<{ id: string; capacity: number | null; signup_capacity: number | null; signup_token: string | null; visibility: string }>(
+    app.db,
+    'SELECT id, capacity, signup_capacity, signup_token, visibility FROM sessions_log WHERE id = ?',
+    sessionId,
+  );
   const rows = signupsOf(app, sessionId);
+  const { others, confirmed: seated } = playersOf(app, sessionId);
   return {
     token: s?.signup_token ?? null,
     public: s?.signup_token != null && s.visibility === 'public',
     capacity: s?.capacity ?? null,
+    signupCapacity: s?.signup_capacity ?? null,
+    seats: s ? signupSeats(app, s) : null,
+    players: others + seated,
     confirmed: rows.filter((x) => x.status === 'confirmed').length,
     waiting: rows.filter((x) => x.status === 'waiting').length,
     entries: rows.map((x) => ({ id: x.id, name: x.name, status: x.status, createdAt: x.created_at })),
@@ -229,7 +279,7 @@ export function registerSignupRoutes(r: Router, app: App) {
     const mine = !user ? [] : all<SessionRow & { signup_id: number; signup_status: SignupStatus }>(
       app.db,
       `SELECT s.id, s.owner_id, c.name AS campaign_name, s.title, s.description, sy.name AS system_name, s.date, s.time, s.duration_min,
-              s.status, s.capacity, s.signup_token, s.visibility, s.updated_at, u.display_name AS owner_name, g.id AS signup_id, g.status AS signup_status
+              s.status, s.capacity, s.signup_capacity, s.signup_token, s.visibility, s.updated_at, u.display_name AS owner_name, g.id AS signup_id, g.status AS signup_status
        FROM session_signups g
        JOIN sessions_log s ON s.id = g.session_id
        LEFT JOIN campaigns c ON c.id = s.campaign_id
@@ -258,7 +308,7 @@ export function registerSignupRoutes(r: Router, app: App) {
           organiser: s.owner_name ?? '',
           status: s.signup_status,
           position: s.signup_status === 'waiting' ? people.filter((x) => x.status === 'waiting' && x.id <= s.signup_id).length : null,
-          capacity: s.capacity,
+          capacity: signupSeats(app, s),
           confirmed,
         };
       }),
@@ -266,6 +316,7 @@ export function registerSignupRoutes(r: Router, app: App) {
         const people = signupsOf(app, s.id);
         const confirmed = people.filter((x) => x.status === 'confirmed').length;
         const mine = user ? people.find((x) => x.user_id === user.id) : undefined;
+        const seats = signupSeats(app, s);
         return {
           token: s.signup_token,
           campaignName: s.campaign_name,
@@ -275,10 +326,10 @@ export function registerSignupRoutes(r: Router, app: App) {
           time: s.time,
           durationMin: s.duration_min,
           organiser: s.owner_name ?? '',
-          capacity: s.capacity,
+          capacity: seats,
           confirmed,
           waiting: people.length - confirmed,
-          seatsLeft: s.capacity === null ? null : Math.max(0, s.capacity - confirmed),
+          seatsLeft: seats === null ? null : Math.max(0, seats - confirmed),
           own: user !== null && s.owner_id === user.id,
           mine: mine ? mine.status : null,
         };
@@ -300,6 +351,7 @@ export function registerSignupRoutes(r: Router, app: App) {
     const confirmed = rows.filter((x) => x.status === 'confirmed').length;
     const mine = viewer ? rows.find((x) => x.user_id === viewer.id) : undefined;
     const waitingPosition = mine?.status === 'waiting' ? rows.filter((x) => x.status === 'waiting' && x.id <= mine.id).length : null;
+    const seats = signupSeats(app, s);
     return {
       session: {
         campaignName: s.campaign_name,
@@ -310,13 +362,13 @@ export function registerSignupRoutes(r: Router, app: App) {
         time: s.time,
         durationMin: s.duration_min,
         status: s.status,
-        capacity: s.capacity,
+        capacity: seats,
         organiser: s.owner_name ?? '',
       },
       open: s.status === 'planned',
       confirmed,
       waiting: rows.length - confirmed,
-      seatsLeft: s.capacity === null ? null : Math.max(0, s.capacity - confirmed),
+      seatsLeft: seats === null ? null : Math.max(0, seats - confirmed),
       signedIn: viewer !== null,
       own: viewer?.id === s.owner_id,
       needsName: viewer !== null && displayName(viewer) === '',
@@ -342,7 +394,8 @@ export function registerSignupRoutes(r: Router, app: App) {
     tx(app.db, () => {
       if (one(app.db, 'SELECT 1 AS x FROM session_signups WHERE session_id = ? AND user_id = ?', s.id, user.id)) return;
       const taken = one<{ n: number }>(app.db, "SELECT COUNT(*) AS n FROM session_signups WHERE session_id = ? AND status = 'confirmed'", s.id)?.n ?? 0;
-      const status: SignupStatus = s.capacity === null || taken < s.capacity ? 'confirmed' : 'waiting';
+      const seats = signupSeats(app, s);
+      const status: SignupStatus = seats === null || taken < seats ? 'confirmed' : 'waiting';
       run(app.db, 'INSERT INTO session_signups (session_id, user_id, name, status, created_at) VALUES (?, ?, ?, ?, ?)', s.id, user.id, name, status, nowIso());
       if (status === 'confirmed') seat(app, s.id, user.id, name);
       notify(app, [s.owner_id], 'signup_new', { sessionId: s.id, session: sessionLabel(s), name, status });

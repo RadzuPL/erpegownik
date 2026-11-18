@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Announcement, type CampaignItem, type Person, type PersonRole, type SessionItem, type SessionStatus, type SignupInfo } from '../api';
 import { hoursToMinutes, minutesToHours, today } from '../dates';
 import { useI18n, type TKey } from '../i18n';
@@ -8,6 +8,7 @@ import { SessionCards } from '../session-cards';
 import { AddToCalendar, SignupPanel } from '../signups';
 import { Announcements } from '../social';
 import { PageTabs, tabFromQuery } from '../tabs';
+import { SaveBar, useUnsaved } from '../unsaved';
 import { DangerButton, PeopleEditor, safeBack, SystemSelect, useFetch } from '../ui';
 import { SessionView } from './SessionView';
 
@@ -22,6 +23,7 @@ interface Form {
   myRole: PersonRole;
   people: Person[];
   capacity: string;
+  signupCapacity: string;
   description: string;
 }
 
@@ -38,14 +40,21 @@ export function SessionForm({ id }: { id?: string }) {
   const [form, setForm] = useState<Form | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // what the form holds against what was saved: leaving with a difference asks first, and the save button follows the person down the page
+  const unsaved = useUnsaved(form);
   // a saved session has its sections on tabs (one at a time, no long page to scroll); `?tab=` opens one, for the links of the notifications
   const [tab, setTab] = useState<SessionTab>(() => tabFromQuery(q.get('tab'), SESSION_TABS, 'details'));
+
+  // the form is filled from what the server has, but never over changes that were not saved (a reload of the announcements must not eat them)
+  const dirtyNow = useRef(false);
+  dirtyNow.current = unsaved.dirty;
 
   // a new session starts from the query; a changed one from what the server has
   useEffect(() => {
     if (id) {
       const s = existing.data?.session;
-      if (s)
+      if (s && !dirtyNow.current) {
+        unsaved.rebase();
         setForm({
           campaignId: s.campaignId ?? '',
           systemId: s.systemId ?? '',
@@ -57,8 +66,10 @@ export function SessionForm({ id }: { id?: string }) {
           myRole: s.myRole,
           people: s.people,
           capacity: s.capacity === null ? '' : String(s.capacity),
+          signupCapacity: s.signupCapacity === null ? '' : String(s.signupCapacity),
           description: s.description,
         });
+      }
     } else if (campaigns.data) {
       const c = campaigns.data.campaigns.find((x) => x.id === q.get('campaign') && x.mine);
       const date = q.get('date') ?? today();
@@ -73,12 +84,13 @@ export function SessionForm({ id }: { id?: string }) {
         myRole: c?.myRole ?? 'player',
         people: c?.people ?? [],
         capacity: '',
+        signupCapacity: '',
         description: '',
       });
     }
-    // run once per loaded record, not on every keystroke
+    // run once per loaded record, not on every keystroke or every change of its sign-ups
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, existing.data, campaigns.data === null]);
+  }, [id, existing.data?.session, campaigns.data === null]);
 
   if (!form) return <div className="center muted">{existing.error ?? t('common.loading')}</div>;
   if (existing.data && !existing.data.session.mine) return <SessionView session={existing.data.session} announcements={existing.data.announcements} mySignup={existing.data.mySignup} back={back} onChanged={() => navigate(back)} />;
@@ -93,13 +105,21 @@ export function SessionForm({ id }: { id?: string }) {
     set(c ? { campaignId: cid, myRole: c.myRole, people: form!.people.length > 0 ? form!.people : c.people } : { campaignId: '' });
   }
 
+  const limit = (v: string): number | null | 'bad' => {
+    if (v.trim() === '') return null;
+    const n = Number(v);
+    return Number.isInteger(n) ? n : 'bad';
+  };
+
   async function save() {
     if (!form) return;
     setError(null);
     const durationMin = hoursToMinutes(form.hours);
     if (Number.isNaN(durationMin)) return setError(err('invalid_duration'));
-    const capacity = form.capacity.trim() === '' ? null : Number(form.capacity);
-    if (capacity !== null && !Number.isInteger(capacity)) return setError(err('invalid_capacity'));
+    const capacity = limit(form.capacity);
+    const signupCapacity = limit(form.signupCapacity);
+    if (capacity === 'bad' || signupCapacity === 'bad') return setError(err('invalid_capacity'));
+    if (capacity !== null && signupCapacity !== null && signupCapacity > capacity) return setError(err('signup_over_capacity'));
     const body = {
       campaignId: form.campaignId || null,
       systemId: form.systemId || null,
@@ -111,12 +131,14 @@ export function SessionForm({ id }: { id?: string }) {
       myRole: form.myRole,
       people: form.people.filter((p) => p.name.trim() !== ''),
       capacity,
+      signupCapacity,
       description: form.description,
     };
     setSaving(true);
     try {
       if (id) await api('PUT', `/api/sessions/${id}`, body);
       else await api('POST', '/api/sessions', body);
+      unsaved.markClean();
       navigate(back);
     } catch (e) {
       setError(err(e instanceof ApiError ? e.code : 'default'));
@@ -127,6 +149,7 @@ export function SessionForm({ id }: { id?: string }) {
   async function remove() {
     try {
       await api('DELETE', `/api/sessions/${id}`);
+      unsaved.markClean();
       navigate(back);
     } catch (e) {
       setError(err(e instanceof ApiError ? e.code : 'default'));
@@ -141,6 +164,13 @@ export function SessionForm({ id }: { id?: string }) {
     { id: 'announcements', label: t('sessionTabs.announcements'), badge: saved?.announcements.length },
   ];
   const on: SessionTab = saved && tabs.some((x) => x.id === tab) ? tab : 'details';
+  // the people typed in by hand are a field of the form; on a saved session they sit with the other participants
+  const typedPeople = (
+    <div className="form-field">
+      <span>{t('session.people')}</span>
+      <PeopleEditor value={form.people} onChange={(people) => set({ people })} hint={t('session.peopleHint')} />
+    </div>
+  );
 
   return (
     <div className="page narrow">
@@ -217,13 +247,23 @@ export function SessionForm({ id }: { id?: string }) {
               <option value="gm">{t('role.gm')}</option>
             </select>
           </label>
+        </div>
+
+        <div className="form-grid">
           <label className="form-field">
             <span>
               {t('session.capacity')} <span className="muted small">({t('common.optional')})</span>
             </span>
             <input type="number" name="capacity" min={1} max={200} value={form.capacity} onChange={(e) => set({ capacity: e.target.value })} />
           </label>
+          <label className="form-field">
+            <span>
+              {t('session.signupCapacity')} <span className="muted small">({t('common.optional')})</span>
+            </span>
+            <input type="number" name="signupCapacity" min={1} max={200} value={form.signupCapacity} onChange={(e) => set({ signupCapacity: e.target.value })} />
+          </label>
         </div>
+        <p className="muted small">{t('session.capacityHint')}</p>
 
         <label className="form-field">
           <span>
@@ -232,10 +272,7 @@ export function SessionForm({ id }: { id?: string }) {
           <input type="text" name="title" maxLength={120} value={form.title} placeholder={t('session.titlePlaceholder')} onChange={(e) => set({ title: e.target.value })} />
         </label>
 
-        <div className="form-field">
-          <span>{t('session.people')}</span>
-          <PeopleEditor value={form.people} onChange={(people) => set({ people })} hint={t('session.peopleHint')} />
-        </div>
+        {!saved && typedPeople}
 
         <label className="form-field">
           <span>
@@ -243,20 +280,23 @@ export function SessionForm({ id }: { id?: string }) {
           </span>
           <textarea name="description" rows={4} maxLength={4000} value={form.description} onChange={(e) => set({ description: e.target.value })} />
         </label>
-
-        {error && <p className="msg error" role="alert">{error}</p>}
-        <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={saving}>
-            {t('session.save')}
-          </button>
-          <button type="button" className="btn ghost" onClick={() => navigate(back)}>
-            {t('common.cancel')}
-          </button>
-          {id && <DangerButton label={t('session.delete')} onConfirm={remove} />}
-        </div>
       </form>
       )}
       {id && saved && on === 'details' && <AddToCalendar s={saved.session} />}
+      {id && saved && on === 'details' && (
+        <section className="panel-box danger-zone" aria-labelledby="h-sess-delete">
+          <h2 id="h-sess-delete">{t('session.delete')}</h2>
+          <div className="btn-row">
+            <DangerButton label={t('session.delete')} onConfirm={remove} />
+          </div>
+        </section>
+      )}
+      {id && saved && on === 'people' && (
+        <section className="panel-box" aria-labelledby="h-sess-typed">
+          <h2 id="h-sess-typed">{t('session.people')}</h2>
+          <PeopleEditor value={form.people} onChange={(people) => set({ people })} hint={t('session.peopleHintSaved')} />
+        </section>
+      )}
       {id && saved && on === 'people' && <SessionCards sessionId={id} />}
       {id && saved?.signup && on === 'people' && saved.session.status === 'planned' && <InviteFriends kind="session" id={id} />}
       {id && saved?.signup && on === 'signups' && (
@@ -274,6 +314,9 @@ export function SessionForm({ id }: { id?: string }) {
           onChange={(items) => existing.setData({ ...existing.data!, announcements: items })}
           onDeleted={existing.reload}
         />
+      )}
+      {(on === 'details' || on === 'people' || unsaved.dirty) && (
+        <SaveBar dirty={unsaved.dirty} saving={saving} saveLabel={t('session.save')} onSave={() => void save()} onCancel={() => navigate(back)} error={error} />
       )}
     </div>
   );

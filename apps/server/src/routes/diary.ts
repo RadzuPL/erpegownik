@@ -37,6 +37,7 @@ interface SessionRow {
   title: string;
   description: string;
   capacity: number | null;
+  signup_capacity: number | null;
 }
 
 interface PersonRow {
@@ -69,7 +70,7 @@ interface CampaignRow {
 
 const SESSION_SELECT = `
   SELECT s.id, s.owner_id, s.campaign_id, c.name AS campaign_name, COALESCE(c.system_id, s.system_id) AS system_id, sy.name AS system_name, s.date, s.time,
-         s.duration_min, s.status, s.title, s.description, s.capacity
+         s.duration_min, s.status, s.title, s.description, s.capacity, s.signup_capacity
   FROM sessions_log s
   LEFT JOIN campaigns c ON c.id = s.campaign_id
   LEFT JOIN systems sy ON sy.id = COALESCE(c.system_id, s.system_id)`;
@@ -342,6 +343,7 @@ export function registerDiaryRoutes(r: Router, app: App) {
         title: s.title,
         description: s.description,
         capacity: s.capacity,
+        signupCapacity: s.signup_capacity,
         myRole,
         people: p.people,
         members: p.members,
@@ -377,6 +379,10 @@ export function registerDiaryRoutes(r: Router, app: App) {
     if (myRole === undefined && campaign) {
       myRole = one<{ role: PersonRole }>(app.db, 'SELECT role FROM campaign_members WHERE campaign_id = ? AND user_id = ?', campaign.id, user.id)?.role;
     }
+    const capacity = readInt(b['capacity'], 1, 200, 'invalid_capacity');
+    const signupCapacity = readInt(b['signupCapacity'], 1, 200, 'invalid_capacity');
+    // the places offered to sign-ups are a part of the places of the session, never more
+    if (capacity !== null && signupCapacity !== null && signupCapacity > capacity) throw new HttpError(400, 'signup_over_capacity');
     return {
       campaignId: campaign?.id ?? null,
       systemId,
@@ -386,7 +392,8 @@ export function registerDiaryRoutes(r: Router, app: App) {
       status: readEnum(b['status'], SESSION_STATUSES, 'invalid_status', 'planned'),
       title: readText(b['title'], 120, 'invalid_title'),
       description: readText(b['description'], 4000, 'invalid_description', { multiline: true }),
-      capacity: readInt(b['capacity'], 1, 200, 'invalid_capacity'),
+      capacity,
+      signupCapacity,
       myRole: myRole ?? 'player',
       people: readPeople(b['people']),
     };
@@ -438,9 +445,9 @@ export function registerDiaryRoutes(r: Router, app: App) {
     tx(app.db, () => {
       run(
         app.db,
-        `INSERT INTO sessions_log (id, owner_id, campaign_id, system_id, date, time, duration_min, status, title, description, capacity, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        id, user.id, s.campaignId, s.systemId, s.date, s.time, s.durationMin, s.status, s.title, s.description, s.capacity, now, now,
+        `INSERT INTO sessions_log (id, owner_id, campaign_id, system_id, date, time, duration_min, status, title, description, capacity, signup_capacity, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id, user.id, s.campaignId, s.systemId, s.date, s.time, s.durationMin, s.status, s.title, s.description, s.capacity, s.signupCapacity, now, now,
       );
       replacePeople('session_participants', 'session_id', id, user, s.myRole, s.people);
     });
@@ -468,9 +475,9 @@ export function registerDiaryRoutes(r: Router, app: App) {
     tx(app.db, () => {
       run(
         app.db,
-        `UPDATE sessions_log SET campaign_id = ?, system_id = ?, date = ?, time = ?, duration_min = ?, status = ?, title = ?, description = ?, capacity = ?, updated_at = ?
+        `UPDATE sessions_log SET campaign_id = ?, system_id = ?, date = ?, time = ?, duration_min = ?, status = ?, title = ?, description = ?, capacity = ?, signup_capacity = ?, updated_at = ?
          WHERE id = ?`,
-        s.campaignId, s.systemId, s.date, s.time, s.durationMin, s.status, s.title, s.description, s.capacity, nowIso(), row.id,
+        s.campaignId, s.systemId, s.date, s.time, s.durationMin, s.status, s.title, s.description, s.capacity, s.signupCapacity, nowIso(), row.id,
       );
       replacePeople('session_participants', 'session_id', row.id, user, s.myRole, s.people);
       // a changed capacity moves people between the seats and the waiting list; the confirmed are seated again

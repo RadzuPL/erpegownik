@@ -92,12 +92,12 @@ export function SessionRow({ s, back, actions }: { s: SessionItem; back: string;
 }
 
 /** A button that asks "sure?" before it does the thing. */
-export function DangerButton(props: { label: string; onConfirm(): void | Promise<void>; disabled?: boolean }) {
+export function DangerButton(props: { label: string; onConfirm(): void | Promise<void>; disabled?: boolean; small?: boolean }) {
   const { t } = useI18n();
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <button type="button" className="btn danger" disabled={props.disabled} onClick={() => setAsking(true)}>
+      <button type="button" className={`btn danger${props.small ? ' sm' : ''}`} disabled={props.disabled} onClick={() => setAsking(true)}>
         {props.label}
       </button>
     );
@@ -106,7 +106,7 @@ export function DangerButton(props: { label: string; onConfirm(): void | Promise
     <span className="btn-row inline">
       <button
         type="button"
-        className="btn danger"
+        className={`btn danger${props.small ? ' sm' : ''}`}
         disabled={props.disabled}
         onClick={() => {
           setAsking(false);
@@ -115,7 +115,7 @@ export function DangerButton(props: { label: string; onConfirm(): void | Promise
       >
         {t('common.confirm')}
       </button>
-      <button type="button" className="btn ghost" onClick={() => setAsking(false)}>
+      <button type="button" className={`btn ghost${props.small ? ' sm' : ''}`} onClick={() => setAsking(false)}>
         {t('common.cancel')}
       </button>
     </span>

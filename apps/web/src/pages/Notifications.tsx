@@ -11,7 +11,7 @@ function target(n: NotificationItem): string | null {
   switch (n.kind) {
     case 'member_joined':
     case 'member_left':
-      return d['campaignId'] ? `/campaigns/${d['campaignId']}` : null;
+      return d['campaignId'] ? `/campaigns/${d['campaignId']}?tab=people` : null;
     case 'member_removed':
       return null;
     case 'poll_opened':
@@ -38,7 +38,7 @@ function target(n: NotificationItem): string | null {
     case 'invitation_accepted':
       return d['sessionId'] ? `/sessions/${d['sessionId']}?tab=people` : null;
     case 'announcement':
-      return d['sessionId'] ? `/sessions/${d['sessionId']}?tab=announcements` : d['campaignId'] ? `/campaigns/${d['campaignId']}` : null;
+      return d['sessionId'] ? `/sessions/${d['sessionId']}?tab=announcements` : d['campaignId'] ? `/campaigns/${d['campaignId']}?tab=announcements` : null;
   }
 }
 

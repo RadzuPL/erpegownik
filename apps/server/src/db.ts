@@ -451,6 +451,12 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE session_participants ADD COLUMN character_id TEXT REFERENCES characters(id) ON DELETE SET NULL;
   CREATE INDEX session_participants_character ON session_participants(character_id);
   `,
+  // 18: the sign-ups of a session have a limit of their own (the places offered to people who find the link), next to the limit of players of the
+  // session; a session whose sign-ups are open keeps working as before, because its old limit was the number of places for sign-ups
+  `
+  ALTER TABLE sessions_log ADD COLUMN signup_capacity INTEGER;
+  UPDATE sessions_log SET signup_capacity = capacity WHERE signup_token IS NOT NULL AND capacity IS NOT NULL;
+  `,
 ];
 
 export function openDb(file: string): DB {

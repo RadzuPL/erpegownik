@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Announcement, type CampaignItem, type Invite, type Member, type CampaignStatus, type Person, type PersonRole, type SessionItem } from '../api';
 import { useI18n, type TKey } from '../i18n';
-import { Link, navigate } from '../router';
+import { Link, navigate, useQuery } from '../router';
 import { CampaignCards } from '../campaign-cards';
 import { InviteFriends } from '../invitations';
 import { Announcements, CampaignPolls, InvitePanel, MembersList } from '../social';
+import { PageTabs, tabFromQuery } from '../tabs';
+import { SaveBar, useUnsaved } from '../unsaved';
 import { DangerButton, PeopleEditor, SessionRow, SystemSelect, useCurrentPath, useFetch } from '../ui';
 
 interface Form {
@@ -18,6 +20,9 @@ interface Form {
 
 const EMPTY: Form = { name: '', systemId: '', status: 'active', myRole: 'player', people: [], description: '' };
 
+const CAMPAIGN_TABS = ['details', 'people', 'sessions', 'announcements'] as const;
+type CampaignTab = (typeof CAMPAIGN_TABS)[number];
+
 /** A new campaign (`id` empty) or one that exists: its data and its sessions. */
 export function CampaignPage({ id }: { id?: string }) {
   const { t, err } = useI18n();
@@ -27,15 +32,26 @@ export function CampaignPage({ id }: { id?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const q = useQuery();
+  // a saved campaign has its sections on tabs, like a session; `?tab=` opens one
+  const [tab, setTab] = useState<CampaignTab>(() => tabFromQuery(q.get('tab'), CAMPAIGN_TABS, 'details'));
+  const unsaved = useUnsaved(form);
+  const dirtyNow = useRef(false);
+  dirtyNow.current = unsaved.dirty;
 
   useEffect(() => {
     const c = detail.data?.campaign;
-    if (c) setForm({ name: c.name, systemId: c.systemId ?? '', status: c.status, myRole: c.myRole, people: c.people, description: c.description });
-  }, [detail.data]);
+    // filled from the server, but never over changes that were not saved
+    if (c && !dirtyNow.current) {
+      unsaved.rebase();
+      setForm({ name: c.name, systemId: c.systemId ?? '', status: c.status, myRole: c.myRole, people: c.people, description: c.description });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detail.data?.campaign]);
 
   if (!form) return <div className="center muted">{detail.error ?? t('common.loading')}</div>;
   if (id && detail.data && !detail.data.campaign.mine) {
-    return <CampaignView campaign={detail.data.campaign} sessions={detail.data.sessions} announcements={detail.data.announcements} here={here} />;
+    return <CampaignView campaign={detail.data.campaign} sessions={detail.data.sessions} announcements={detail.data.announcements} here={here} initialTab={tabFromQuery(q.get('tab'), CAMPAIGN_TABS, 'details')} />;
   }
   const set = (patch: Partial<Form>) => {
     setForm({ ...form, ...patch });
@@ -50,10 +66,12 @@ export function CampaignPage({ id }: { id?: string }) {
     try {
       if (id) {
         await api('PUT', `/api/campaigns/${id}`, body);
+        unsaved.markClean();
         setSaved(true);
         detail.reload();
       } else {
         const r = await api<{ campaign: CampaignItem }>('POST', '/api/campaigns', body);
+        unsaved.markClean();
         navigate(`/campaigns/${r.campaign.id}`, true);
       }
     } catch (e) {
@@ -84,64 +102,87 @@ export function CampaignPage({ id }: { id?: string }) {
     }
   }
 
+  const tabs: Array<{ id: CampaignTab; label: string; badge?: number }> = [
+    { id: 'details', label: t('campaignTabs.details') },
+    { id: 'people', label: t('campaignTabs.people'), badge: members.length },
+    { id: 'sessions', label: t('campaignTabs.sessions') },
+    { id: 'announcements', label: t('campaignTabs.announcements'), badge: detail.data?.announcements.length },
+  ];
+  const on: CampaignTab = id ? tab : 'details';
+  const typedPeople = (
+    <div className="form-field">
+      <span>{t('campaign.people')}</span>
+      <PeopleEditor value={form.people} onChange={(people) => set({ people })} hint={t('campaign.peopleHint')} />
+    </div>
+  );
+
   return (
     <div className="page narrow">
       <div className="page-head">
         <h1>{id ? form.name || t('campaigns.title') : t('campaign.titleNew')}</h1>
       </div>
-      <form
-        className="stack"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void save();
-        }}
-      >
-        <label className="form-field">
-          <span>{t('campaign.name')}</span>
-          <input type="text" name="name" required maxLength={80} value={form.name} onChange={(e) => set({ name: e.target.value })} />
-        </label>
-        <div className="form-field">
-          <span>{t('campaign.system')}</span>
-          <SystemSelect value={form.systemId} onChange={(systemId) => set({ systemId })} emptyLabel={t('session.systemNone')} />
-        </div>
-        <div className="form-grid">
+      {id && <PageTabs label={t('campaignTabs.label')} tabs={tabs} active={on} onChange={setTab} />}
+      {on === 'details' && (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
           <label className="form-field">
-            <span>{t('campaign.status')}</span>
-            <select name="status" value={form.status} onChange={(e) => set({ status: e.target.value as CampaignStatus })}>
-              {(['active', 'paused', 'finished'] as const).map((s) => (
-                <option key={s} value={s}>
-                  {t(`cstatus.${s}` as TKey)}
-                </option>
-              ))}
-            </select>
+            <span>{t('campaign.name')}</span>
+            <input type="text" name="name" required maxLength={80} value={form.name} onChange={(e) => set({ name: e.target.value })} />
           </label>
+          <div className="form-field">
+            <span>{t('campaign.system')}</span>
+            <SystemSelect value={form.systemId} onChange={(systemId) => set({ systemId })} emptyLabel={t('session.systemNone')} />
+          </div>
+          <div className="form-grid">
+            <label className="form-field">
+              <span>{t('campaign.status')}</span>
+              <select name="status" value={form.status} onChange={(e) => set({ status: e.target.value as CampaignStatus })}>
+                {(['active', 'paused', 'finished'] as const).map((s) => (
+                  <option key={s} value={s}>
+                    {t(`cstatus.${s}` as TKey)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="form-field">
+              <span>{t('campaign.myRole')}</span>
+              <select name="myRole" value={form.myRole} onChange={(e) => set({ myRole: e.target.value as PersonRole })}>
+                <option value="player">{t('role.player')}</option>
+                <option value="gm">{t('role.gm')}</option>
+              </select>
+            </label>
+          </div>
+          {!id && typedPeople}
           <label className="form-field">
-            <span>{t('campaign.myRole')}</span>
-            <select name="myRole" value={form.myRole} onChange={(e) => set({ myRole: e.target.value as PersonRole })}>
-              <option value="player">{t('role.player')}</option>
-              <option value="gm">{t('role.gm')}</option>
-            </select>
+            <span>{t('campaign.description')}</span>
+            <textarea name="description" rows={4} maxLength={2000} value={form.description} onChange={(e) => set({ description: e.target.value })} />
           </label>
-        </div>
-        <div className="form-field">
-          <span>{t('campaign.people')}</span>
-          <PeopleEditor value={form.people} onChange={(people) => set({ people })} hint={t('campaign.peopleHint')} />
-        </div>
-        <label className="form-field">
-          <span>{t('campaign.description')}</span>
-          <textarea name="description" rows={4} maxLength={2000} value={form.description} onChange={(e) => set({ description: e.target.value })} />
-        </label>
-        {error && <p className="msg error" role="alert">{error}</p>}
-        <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={saving}>
-            {t('campaign.save')}
-          </button>
-          {saved && <span className="muted" role="status">{t('common.saved')}</span>}
-        </div>
-      </form>
+        </form>
+      )}
 
-      {id && (
+      {id && on === 'details' && (
+        <section className="panel-box danger-zone" aria-labelledby="h-camp-delete">
+          <h2 id="h-camp-delete">{t('campaign.delete')}</h2>
+          <p className="muted small">{t('campaign.deleteHint')}</p>
+          <div className="btn-row">
+            <DangerButton label={t('campaign.deleteKeep')} onConfirm={() => remove(false)} />
+            <DangerButton label={t('campaign.deleteAll')} onConfirm={() => remove(true)} />
+          </div>
+        </section>
+      )}
+
+      {id && on === 'people' && (
         <>
+          <section className="panel-box" aria-labelledby="h-camp-typed">
+            <h2 id="h-camp-typed">{t('campaign.people')}</h2>
+            <PeopleEditor value={form.people} onChange={(people) => set({ people })} hint={t('campaign.peopleHint')} />
+          </section>
+
           <section className="panel-box" aria-labelledby="h-camp-members">
             <h2 id="h-camp-members">{t('campaign.membersTitle')}</h2>
             <p className="muted small">{t('campaign.membersHint')}</p>
@@ -154,16 +195,11 @@ export function CampaignPage({ id }: { id?: string }) {
           <InviteFriends kind="campaign" id={id} />
 
           <InvitePanel campaignId={id} invite={detail.data?.invite ?? null} onChange={detail.reload} />
+        </>
+      )}
 
-          <Announcements
-            items={detail.data?.announcements ?? []}
-            post={`/api/campaigns/${id}/announcements`}
-            onChange={(items) => detail.data && detail.setData({ ...detail.data, announcements: items })}
-            onDeleted={detail.reload}
-          />
-
-          <CampaignPolls campaignId={id} canCreate />
-
+      {id && on === 'sessions' && (
+        <>
           <section className="panel-box" aria-labelledby="h-camp-sessions">
             <div className="page-head tight">
               <h2 id="h-camp-sessions">{t('campaign.sessions')}</h2>
@@ -179,23 +215,38 @@ export function CampaignPage({ id }: { id?: string }) {
             </ul>
           </section>
 
-          <section className="panel-box danger-zone" aria-labelledby="h-camp-delete">
-            <h2 id="h-camp-delete">{t('campaign.delete')}</h2>
-            <p className="muted small">{t('campaign.deleteHint')}</p>
-            <div className="btn-row">
-              <DangerButton label={t('campaign.deleteKeep')} onConfirm={() => remove(false)} />
-              <DangerButton label={t('campaign.deleteAll')} onConfirm={() => remove(true)} />
-            </div>
-          </section>
+          <CampaignPolls campaignId={id} canCreate />
         </>
+      )}
+
+      {id && on === 'announcements' && (
+        <Announcements
+          items={detail.data?.announcements ?? []}
+          post={`/api/campaigns/${id}/announcements`}
+          onChange={(items) => detail.data && detail.setData({ ...detail.data, announcements: items })}
+          onDeleted={detail.reload}
+        />
+      )}
+
+      {(on === 'details' || on === 'people' || unsaved.dirty) && (
+        <SaveBar
+          dirty={unsaved.dirty}
+          saving={saving}
+          saveLabel={t('campaign.save')}
+          saved={saved}
+          onSave={() => void save()}
+          onCancel={() => navigate('/campaigns')}
+          error={error}
+        />
       )}
     </div>
   );
 }
 
 /** A campaign somebody else runs: what the organiser has put in, who plays, the dates; and a way out. */
-function CampaignView(props: { campaign: CampaignItem; sessions: SessionItem[]; announcements: Announcement[]; here: string }) {
+function CampaignView(props: { campaign: CampaignItem; sessions: SessionItem[]; announcements: Announcement[]; here: string; initialTab: CampaignTab }) {
   const { t, err } = useI18n();
+  const [tab, setTab] = useState<CampaignTab>(props.initialTab);
   const c = props.campaign;
   const [error, setError] = useState<string | null>(null);
   const organiser = c.members.find((m) => m.owner);
@@ -216,10 +267,35 @@ function CampaignView(props: { campaign: CampaignItem; sessions: SessionItem[]; 
         <span className="badge">{t(`cstatus.${c.status}` as TKey)}</span>
       </div>
       <p className="msg warn">{t('campaign.readOnlyHint')}</p>
+      <PageTabs
+        label={t('campaignTabs.label')}
+        tabs={[
+          { id: 'details', label: t('campaignTabs.details') },
+          { id: 'people', label: t('campaignTabs.people') },
+          { id: 'sessions', label: t('campaignTabs.sessions') },
+          { id: 'announcements', label: t('campaignTabs.announcements'), badge: props.announcements.length },
+        ]}
+        active={tab}
+        onChange={setTab}
+      />
+      {tab === 'details' && (
+        <>
       <p className="muted">
         {[organiser ? t('campaign.organiser', { name: organiser.name || t('people.organiser') }) : null, c.systemName].filter(Boolean).join(' · ')}
       </p>
       {c.description && <p className="pre">{c.description}</p>}
+      <section className="panel-box danger-zone" aria-labelledby="h-cv-leave">
+        <h2 id="h-cv-leave">{t('campaign.leave')}</h2>
+        <p className="muted small">{t('campaign.leaveHint')}</p>
+        {error && <p className="msg error" role="alert">{error}</p>}
+        <div className="btn-row">
+          <DangerButton label={t('campaign.leave')} onConfirm={leave} />
+        </div>
+      </section>
+        </>
+      )}
+      {tab === 'people' && (
+        <>
       <section className="panel-box" aria-labelledby="h-cv-people">
         <h2 id="h-cv-people">{t('campaign.membersTitle')}</h2>
         <MembersList members={c.members} />
@@ -235,7 +311,11 @@ function CampaignView(props: { campaign: CampaignItem; sessions: SessionItem[]; 
         )}
       </section>
       <CampaignCards campaignId={c.id} />
-      <Announcements items={props.announcements} onChange={() => undefined} onDeleted={() => undefined} />
+        </>
+      )}
+      {tab === 'announcements' && <Announcements items={props.announcements} onChange={() => undefined} onDeleted={() => undefined} />}
+      {tab === 'sessions' && (
+        <>
       <CampaignPolls campaignId={c.id} canCreate={false} />
       <section className="panel-box" aria-labelledby="h-cv-sessions">
         <h2 id="h-cv-sessions">{t('campaign.sessions')}</h2>
@@ -246,14 +326,8 @@ function CampaignView(props: { campaign: CampaignItem; sessions: SessionItem[]; 
           ))}
         </ul>
       </section>
-      <section className="panel-box danger-zone" aria-labelledby="h-cv-leave">
-        <h2 id="h-cv-leave">{t('campaign.leave')}</h2>
-        <p className="muted small">{t('campaign.leaveHint')}</p>
-        {error && <p className="msg error" role="alert">{error}</p>}
-        <div className="btn-row">
-          <DangerButton label={t('campaign.leave')} onConfirm={leave} />
-        </div>
-      </section>
+        </>
+      )}
     </div>
   );
 }

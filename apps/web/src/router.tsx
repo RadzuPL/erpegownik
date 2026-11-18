@@ -1,14 +1,29 @@
 import { useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import { confirmLeave } from './guard';
 
 /** A very small History API router: enough for a handful of pages, no extra dependency. */
 
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
-if (typeof window !== 'undefined') window.addEventListener('popstate', notify);
+// where the page stands now, so that a Back the person did not mean (a form with unsaved changes) can be undone
+let settled = typeof window !== 'undefined' ? window.location.pathname + window.location.search : '';
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', () => {
+    if (!confirmLeave()) {
+      window.history.pushState(null, '', settled);
+      return;
+    }
+    settled = window.location.pathname + window.location.search;
+    notify();
+  });
+}
 
 export function navigate(to: string, replace = false): void {
   if (to === window.location.pathname + window.location.search) return;
+  if (!confirmLeave()) return;
+  settled = to;
   if (replace) window.history.replaceState(null, '', to);
   else window.history.pushState(null, '', to);
   notify();

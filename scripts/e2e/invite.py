@@ -32,7 +32,7 @@ with sync_playwright() as pw:
 
     # a campaign: the invitation from the organiser's page
     cid=api(gm,'POST','/api/campaigns',{'name':'Kampania na zaproszenie'})['json']['campaign']['id']
-    gm.goto(BASE+'/campaigns/'+cid); gm.wait_for_selector('select[name=friend]')
+    gm.goto(BASE+'/campaigns/'+cid+'?tab=people'); gm.wait_for_selector('select[name=friend]')
     gm.select_option('select[name=friend]', label='Gość Zaproszony'); gm.click('button:has-text("Zaproś")')
     expect(gm.locator('section[aria-labelledby=h-invite-friends-campaign]')).to_contain_text('Czekają na odpowiedź')
     expect(gm.locator('section[aria-labelledby=h-invite-friends-campaign] .session-row')).to_contain_text('Gość Zaproszony')

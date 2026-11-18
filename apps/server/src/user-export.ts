@@ -30,10 +30,10 @@ export function buildUserExport(app: App, user: UserRow) {
   );
   const sessions = q<{
     id: string; campaign_id: string | null; system_name: string | null; date: string; time: string | null; duration_min: number | null; status: string;
-    title: string; description: string; visibility: string; capacity: number | null; created_at: string; updated_at: string;
+    title: string; description: string; visibility: string; capacity: number | null; signup_capacity: number | null; created_at: string; updated_at: string;
   }>(
     `SELECT s.id, s.campaign_id, COALESCE(sy.name, csy.name) AS system_name, s.date, s.time, s.duration_min, s.status, s.title, s.description,
-            s.visibility, s.capacity, s.created_at, s.updated_at
+            s.visibility, s.capacity, s.signup_capacity, s.created_at, s.updated_at
      FROM sessions_log s LEFT JOIN systems sy ON sy.id = s.system_id
      LEFT JOIN campaigns c ON c.id = s.campaign_id LEFT JOIN systems csy ON csy.id = c.system_id
      WHERE s.owner_id = ? ORDER BY s.date, COALESCE(s.time, ''), s.id`,
@@ -125,6 +125,7 @@ export function buildUserExport(app: App, user: UserRow) {
       title: s.title,
       description: s.description,
       capacity: s.capacity,
+      signupCapacity: s.signup_capacity,
       createdAt: s.created_at,
       updatedAt: s.updated_at,
       participants: (peopleOf.get(s.id) ?? []).map(person),

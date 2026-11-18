@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     # the organiser: a campaign with a person typed in by hand, then the invitation link
     r=post(org,'/api/campaigns',{'name':'Grupa testowa','systemId':None,'status':'active','myRole':'gm','people':[{'name':'Kasia','role':'player'}],'description':'Opis dla grupy'})
     cid=r['body']['campaign']['id']
-    org.goto(BASE+'/campaigns/'+cid); org.wait_for_selector('#h-invite')
+    org.goto(BASE+'/campaigns/'+cid+'?tab=people'); org.wait_for_selector('#h-invite')
     org.click('text=Utwórz link'); org.wait_for_selector('.copy-field input')
     invite=org.input_value('.copy-field input'); assert '/join/' in invite, invite
     path=invite.replace(BASE,'')
@@ -39,7 +39,7 @@ with sync_playwright() as pw:
     assert pl.locator('text=Opuść kampanię').count()>=1
     pl.screenshot(path=SHOTS+'/campaign-member.png', full_page=True)
     # announcement by the organiser -> bell of the member
-    org.goto(BASE+'/campaigns/'+cid); org.wait_for_selector('textarea[name=announcement]')
+    org.goto(BASE+'/campaigns/'+cid+'?tab=announcements'); org.wait_for_selector('textarea[name=announcement]')
     org.fill('textarea[name=announcement]','W piątek gramy o 18:00'); org.click('text=Dodaj ogłoszenie'); org.wait_for_selector('.announce-list li')
     pl.goto(BASE+'/'); pl.wait_for_selector('.bell-n'); print('bell:', pl.inner_text('.bell-n'))
     pl.click('a.bell'); pl.wait_for_selector('.notif-list li'); pl.screenshot(path=SHOTS+'/notifications.png')
@@ -83,7 +83,7 @@ with sync_playwright() as pw:
     pl.goto(BASE+'/campaigns/'+cid); pl.click('text=Opuść kampanię >> nth=1'); pl.click('text=Na pewno?'); pl.wait_for_url('**/campaigns')
     pl.goto(BASE+'/campaigns/'+cid); pl.wait_for_selector('text=Nie znaleziono'); 
     # dark and light
-    org.goto(BASE+'/campaigns/'+cid); org.wait_for_selector('#h-invite')
+    org.goto(BASE+'/campaigns/'+cid+'?tab=people'); org.wait_for_selector('#h-invite')
     org.evaluate("document.documentElement.setAttribute('data-theme','dark')"); org.screenshot(path=SHOTS+'/campaign-owner-dark.png', full_page=True)
     org.goto(poll_url); org.wait_for_selector('.poll-table'); org.evaluate("document.documentElement.setAttribute('data-theme','dark')"); org.screenshot(path=SHOTS+'/poll-dark.png', full_page=True)
     print('group ok; errors:', errs)

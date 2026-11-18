@@ -195,6 +195,8 @@ export interface SessionItem {
   title: string;
   description: string;
   capacity: number | null;
+  /** The places for people who sign up through the link (null: the limit of the session counts, or none). */
+  signupCapacity: number | null;
   myRole: PersonRole;
   people: Person[];
   members: Member[];
@@ -323,7 +325,14 @@ export type SignupStatus = 'confirmed' | 'waiting';
 export interface SignupInfo {
   token: string | null;
   public: boolean;
+  /** The limit of players of the session. */
   capacity: number | null;
+  /** The limit of sign-ups, as typed. */
+  signupCapacity: number | null;
+  /** The places sign-ups can take now (never more than what the other players left of the session); null = no limit. */
+  seats: number | null;
+  /** All players of the session, those from the sign-ups included. */
+  players: number;
   confirmed: number;
   waiting: number;
   entries: { id: number; name: string; status: SignupStatus; createdAt: string }[];
@@ -467,5 +476,9 @@ export interface SessionCardMember {
   canPick: boolean;
   /** The organiser may make this person a game master of the session, or a player again. */
   canSetRole: boolean;
+  /** The organiser may take this account out of the session. */
+  canRemove: boolean;
+  /** The person is a member of the campaign of the session (and so stays in it even when taken out of the session itself). */
+  inCampaign: boolean;
   character: { id: string; name: string; templateId: string | null; avatarVersion: string | null; fromCampaign: boolean; canOpen: boolean } | null;
 }

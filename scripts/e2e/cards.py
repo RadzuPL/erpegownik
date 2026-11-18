@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     r=call(gm,'POST','/api/campaigns',{'name':'Kampania kart','systemId':None,'status':'active','myRole':'gm','people':[],'description':''})
     cid=r['body']['campaign']['id']
     call(gm,'POST','/api/admin/users',{'email':'gracz3@example.test','password':'tymczasowe-haslo-3','role':'user','locale':'pl'})
-    gm.goto(BASE+'/campaigns/'+cid); gm.wait_for_selector('#h-invite'); gm.click('text=Utwórz link'); gm.wait_for_selector('.copy-field input')
+    gm.goto(BASE+'/campaigns/'+cid+'?tab=people'); gm.wait_for_selector('#h-invite'); gm.click('text=Utwórz link'); gm.wait_for_selector('.copy-field input')
     invite=gm.input_value('.copy-field input').replace(BASE,'')
     pl=b.new_context(viewport={'width':1280,'height':900}, locale='pl-PL').new_page(); watch(pl)
     login(pl,'gracz3@example.test','tymczasowe-haslo-3')
@@ -54,9 +54,9 @@ with sync_playwright() as pw:
     pl.goto(BASE+invite); pl.wait_for_selector('text=Dołącz do kampanii'); pl.click('text=Dołącz do kampanii'); pl.wait_for_url('**/campaigns/'+cid)
     made=call(pl,'POST','/api/characters',{'templateId':'coc7-modern'}); pid=made['body']['character']['id']
     saved=call(pl,'PUT','/api/characters/'+pid,{'values':{'name':'Wanda Kowalska','player':'Gracz Trzeci'}}); assert saved['status']==200, saved
-    pl.reload(); pl.wait_for_selector('#h-camp-cards')
+    pl.goto(BASE+'/campaigns/'+cid+'?tab=people'); pl.wait_for_selector('#h-camp-cards')
     pl.select_option('select[name=my-character]', label='Wanda Kowalska'); pl.wait_for_selector('.members a, .members strong >> text=Wanda Kowalska')
-    gm.goto(BASE+'/campaigns/'+cid); gm.wait_for_selector('#h-camp-cards'); gm.select_option('select[name=my-character]', label='Edgar Pickman')
+    gm.goto(BASE+'/campaigns/'+cid+'?tab=people'); gm.wait_for_selector('#h-camp-cards'); gm.select_option('select[name=my-character]', label='Edgar Pickman')
     gm.wait_for_selector('.members tr[data-member]:nth-child(2)')
     # the GM opens the player's whole card (read only), the player sees the other card by name only
     link=gm.locator('.members a', has_text='Wanda Kowalska'); expect(link).to_have_count(1)

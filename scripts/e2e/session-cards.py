@@ -96,6 +96,42 @@ with sync_playwright() as pw:
     href = adm.locator('.notif-list li', has_text='przyjmuje zaproszenie').first.locator('a').get_attribute('href')
     assert href.endswith(f'/sessions/{sid}?tab=people'), href
 
+    # an organiser who edits and walks away is asked first, and the save button is in view without scrolling
+    adm.goto(BASE + f'/sessions/{sid}'); adm.wait_for_selector('input[name=title]')
+    expect(adm.locator('.save-state.dirty')).to_have_count(0)
+    adm.fill('input[name=title]', 'Zmieniony tytuł')
+    expect(adm.locator('.save-state.dirty')).to_have_text('Niezapisane zmiany')
+    box = adm.locator('.save-bar').bounding_box(); assert box['y'] + box['height'] <= 901, box
+    asked = []
+    adm.once('dialog', lambda d: (asked.append(d.message), d.dismiss()))
+    adm.locator('.top a', has_text='Start').first.click(); adm.wait_for_timeout(300)
+    assert asked and 'niezapisane' in asked[0].lower(), asked
+    assert f'/sessions/{sid}' in adm.url, adm.url
+    # a tab is not a way out: what was typed is still there on the other tab and back
+    adm.click('.page-tabs [data-tab=people]'); adm.click('.page-tabs [data-tab=details]')
+    expect(adm.locator('input[name=title]')).to_have_value('Zmieniony tytuł')
+    adm.once('dialog', lambda d: d.accept())
+    adm.locator('.top a', has_text='Start').first.click(); adm.wait_for_url(BASE + '/')
+
+    # two limits: the players of the session and the places for the sign-up link; the second cannot be the larger
+    adm.goto(BASE + f'/sessions/{sid}'); adm.wait_for_selector('input[name=capacity]')
+    adm.fill('input[name=capacity]', '4'); adm.fill('input[name=signupCapacity]', '5')
+    adm.click('.save-bar button.primary'); expect(adm.locator('.save-bar .msg.error')).to_contain_text('nie może być większy')
+    adm.fill('input[name=signupCapacity]', '2'); adm.click('.save-bar button.primary'); adm.wait_for_url('**/sessions')
+    adm.goto(BASE + f'/sessions/{sid}?tab=signups'); adm.wait_for_selector('section[aria-labelledby=h-signup]')
+    adm.click('button:has-text("Otwórz zapisy")'); adm.wait_for_selector('.limit-counters')
+    expect(adm.locator('.limit-counters .signup-count')).to_contain_text('Zajęte miejsca: 0 z 2')
+    expect(adm.locator('.limit-counters .session-count')).to_contain_text('Graczy na sesji: 1 z 4')
+    adm.screenshot(path=OUT + '/74-session-signup-counters.png', full_page=True)
+
+    # taking somebody out of the session: the friend loses the session, the organiser can invite again
+    adm.goto(BASE + f'/sessions/{sid}?tab=people'); adm.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    row = adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji')
+    row.get_by_role('button', name='Usuń z sesji').click(); row.get_by_role('button', name='Na pewno?').click()
+    expect(adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji')).to_have_count(0)
+    assert call(guest, 'GET', f'/api/sessions/{sid}')['status'] == 404
+    adm.screenshot(path=OUT + '/75-session-participant-removed.png', full_page=True)
+
     # somebody who has nothing to do with the session sees no panel at all
     assert call(adm, 'GET', f'/api/sessions/{sid}/cards')['status'] == 200
     anon = browser.new_context(locale='pl-PL').new_page(); anon.goto(BASE + '/')

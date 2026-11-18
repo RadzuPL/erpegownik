@@ -1,7 +1,9 @@
 import { HOUR, limit, type App } from '../context';
-import { all, one, run, type UserRow } from '../db';
+import { all, one, run, tx, type UserRow } from '../db';
 import { HttpError, type Ctx, type Router } from '../http';
 import { requireUser } from '../session';
+import { notify } from '../notify';
+import { rebalance, sessionLabel } from './signups';
 import { ROLE_IN_SESSION, roleParams, VISIBLE_SESSION, visibleParams } from '../access';
 
 interface SessionBrief {
@@ -105,6 +107,9 @@ export function registerSessionCardRoutes(r: Router, app: App) {
         )
       : [];
 
+    const memberOfCampaign = new Set(
+      s.campaign_id ? all<{ user_id: string }>(app.db, 'SELECT user_id FROM campaign_members WHERE campaign_id = ? AND user_id IS NOT NULL', s.campaign_id).map((m) => m.user_id) : [],
+    );
     const entries = [...own, ...viaCampaign].map((e) => {
       const fromSession = characterOf(e.pick, e.user_id);
       const ch = fromSession ?? characterOf(e.camp_pick, e.user_id);
@@ -119,6 +124,9 @@ export function registerSessionCardRoutes(r: Router, app: App) {
         // an account with a row of its own chooses on the session page; the others choose in the campaign
         canPick: you && e.row_id !== null,
         canSetRole: isOwner && e.row_id !== null && e.user_id !== s.owner_id,
+        // the organiser can take an account out of the session; a member of its campaign is there through the campaign, which is changed on the campaign's page
+        canRemove: isOwner && e.row_id !== null && e.user_id !== s.owner_id,
+        inCampaign: s.campaign_id !== null && (e.row_id === null || memberOfCampaign.has(e.user_id)),
         character: ch
           ? {
               id: ch.id,
@@ -167,6 +175,39 @@ export function registerSessionCardRoutes(r: Router, app: App) {
     // only an account, and never the organiser's own row (that role is changed in the form of the session)
     if (!row || row.user_id === null || row.user_id === s.owner_id) throw new HttpError(404, 'not_found');
     run(app.db, 'UPDATE session_participants SET role = ? WHERE id = ?', role, row.id);
+    ctx.json(200, { ok: true });
+  });
+
+  /**
+   * The organiser takes an account out of the session (somebody invited by mistake). The card they brought goes with the row, a sign-up of theirs
+   * is cancelled and the next in line moves up. A friend who was invited can be invited again. Never the organiser's own row, and no
+   * member of the campaign of the session: those are in it through the campaign.
+   */
+  r.add('DELETE', '/api/sessions/:id/participants/:rowId', (ctx) => {
+    const user = requireUser(app, ctx);
+    write(user);
+    const s = visible(user, ctx);
+    if (s.owner_id !== user.id) throw new HttpError(404, 'not_found');
+    const n = Number(ctx.params['rowId']);
+    const row = Number.isInteger(n)
+      ? one<{ id: number; user_id: string | null }>(app.db, 'SELECT id, user_id FROM session_participants WHERE id = ? AND session_id = ?', n, s.id)
+      : undefined;
+    if (!row || row.user_id === null || row.user_id === s.owner_id) throw new HttpError(404, 'not_found');
+    const userId = row.user_id;
+    tx(app.db, () => {
+      const signup = one<{ id: number }>(app.db, 'SELECT id FROM session_signups WHERE session_id = ? AND user_id = ?', s.id, userId);
+      run(app.db, 'DELETE FROM session_participants WHERE id = ?', row.id);
+      if (signup) {
+        run(app.db, 'DELETE FROM session_signups WHERE id = ?', signup.id);
+        rebalance(app, s.id);
+        const info = one<{ campaign_name: string | null; title: string; date: string; time: string | null }>(
+          app.db,
+          'SELECT c.name AS campaign_name, s.title, s.date, s.time FROM sessions_log s LEFT JOIN campaigns c ON c.id = s.campaign_id WHERE s.id = ?',
+          s.id,
+        );
+        if (info) notify(app, [userId], 'signup_removed', { sessionId: s.id, session: sessionLabel(info), date: info.date, time: info.time });
+      }
+    });
     ctx.json(200, { ok: true });
   });
 }

@@ -3,6 +3,7 @@ import { api, ApiError, type CharacterSummary, type SessionCardMember } from './
 import { useI18n } from './i18n';
 import { Link } from './router';
 import { avatarUrl } from './sheet/avatar';
+import { DangerButton } from './ui';
 
 /**
  * Who plays what in one session: every account that is in it with the card they bring, a picker for one's own card, a link to the
@@ -34,7 +35,7 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
     api<{ characters: CharacterSummary[] }>('GET', '/api/characters').then((r) => setMine(r.characters), () => undefined);
   }, [load]);
 
-  async function call(method: 'PUT', path: string, body: unknown) {
+  async function call(method: 'PUT' | 'DELETE', path: string, body?: unknown) {
     setError(null);
     try {
       await api(method, path, body);
@@ -108,6 +109,10 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
                       {m.role === 'gm' ? t('sessionCards.makePlayer') : t('sessionCards.makeGm')}
                     </button>
                   )}
+                  {m.inCampaign && !m.organiser && <span className="muted small"> {t('sessionCards.viaCampaign')}</span>}
+                  {m.canRemove && m.rowId !== null && (
+                    <DangerButton small label={t('sessionCards.remove')} onConfirm={() => call('DELETE', `/api/sessions/${sessionId}/participants/${m.rowId}`)} />
+                  )}
                 </td>
                 <td>
                   {m.character ? (
@@ -132,6 +137,7 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
         </table>
       )}
       {isOrganiser && <p className="muted small">{t('sessionCards.roleHint')}</p>}
+      {isOrganiser && campaignId && <p className="muted small">{t('sessionCards.viaCampaignHint')}</p>}
     </section>
   );
 }

@@ -4501,3 +4501,49 @@ html.print-page body {
   border: 1px solid var(--line);
   border-radius: 6px;
 }
+
+/* The save button of a long form stays at the bottom of the window (`unsaved.tsx`), with a word when something is not saved. */
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 1.2rem -0.5rem 0;
+  padding: 0.7rem 0.5rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+  border-top: 1px solid var(--line-strong);
+}
+.save-bar .msg {
+  margin: 0 0 0.5rem;
+}
+.save-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.save-state {
+  flex: 1 1 10rem;
+  min-height: 1.2rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.save-state.dirty {
+  color: var(--warn);
+  font-weight: 600;
+}
+.limit-counters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.6rem;
+  margin: 0.4rem 0 0.8rem;
+}
+.limit-counters > div {
+  padding: 0.6rem 0.8rem;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.limit-counters strong {
+  display: block;
+  font-size: 1.15rem;
+}
