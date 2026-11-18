@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     expect(page.locator('.usermenu .menu [role=menuitem]')).to_have_text(['Ustawienia konta','Ustawienia administratora','Wyloguj'])
     page.screenshot(path=SHOTS+'/51-menu-user.png')
     page.click('.usermenu .menu a:has-text("Ustawienia konta")'); page.wait_for_url('**/account')
-    tabs=page.locator('nav.subnav a'); expect(tabs).to_have_text(['Konto','Znajomi','Moje systemy'])
+    tabs=page.locator('nav.subnav a'); expect(tabs).to_have_text(['Konto','Znajomi','Moje systemy','Agenci AI'])
     page.screenshot(path=SHOTS+'/52-account-settings.png')
     page.click('nav.subnav a:has-text("Moje systemy")'); page.wait_for_url('**/systems'); expect(page.locator('nav.subnav')).to_contain_text('Ustawienia konta')
     page.fill('input[name=new-system]','Przykładowy system'); page.screenshot(path=SHOTS+'/56-systems-add-row.png')

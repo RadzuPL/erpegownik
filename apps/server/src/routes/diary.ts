@@ -21,7 +21,7 @@ import {
 } from '../validate';
 
 /** Caps that keep an open registration from filling the disk (a long-running table of one user is far below them). */
-const MAX = { systems: 100, campaigns: 500, sessions: 20000 };
+export const MAX = { systems: 100, campaigns: 500, sessions: 20000 };
 
 interface SessionRow {
   id: string;

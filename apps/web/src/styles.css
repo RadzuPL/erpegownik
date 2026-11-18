@@ -4484,3 +4484,20 @@ html.print-page body {
 .send-copy .pick[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .send-copy .pick-find { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .send-copy .pick-go { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; }
+
+/* ---------- AI agents (account) ---------- */
+.agents-page section + section {
+  margin-top: 1.8rem;
+}
+.agents-page .member-list li {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.agents-page pre.pre {
+  overflow-x: auto;
+  white-space: pre;
+  margin: 0;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}

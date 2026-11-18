@@ -31,6 +31,7 @@ export function AccountTabs() {
         { to: '/account', label: t('account.title') },
         { to: '/friends', label: t('friends.title') },
         { to: '/systems', label: t('systems.title') },
+        { to: '/agents', label: t('agents.title') },
       ]}
     />
   );

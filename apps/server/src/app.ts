@@ -27,6 +27,8 @@ import { registerInvitationRoutes } from './routes/invitations';
 import { registerNewsRoutes } from './routes/news';
 import { registerNotificationRoutes } from './routes/notifications';
 import { registerPollRoutes } from './routes/polls';
+import { registerAgentRoutes } from './routes/agents';
+import { handleMcp } from './mcp';
 import { registerSignupRoutes } from './routes/signups';
 import { registerStatsRoutes } from './routes/stats';
 import { registerTeamdiceRoutes } from './routes/teamdice';
@@ -100,6 +102,7 @@ export function createApp(deps: AppDeps): RunningApp {
   registerCalendarRoutes(router, app);
   registerStatsRoutes(router, app);
   registerTeamdiceRoutes(router, app);
+  registerAgentRoutes(router, app);
   registerAdminRoutes(router, app);
 
   const server = createServer((req, res) => {
@@ -111,6 +114,11 @@ export function createApp(deps: AppDeps): RunningApp {
     try {
       securityHeaders(res, app.config.secureCookies);
       const { pathname } = ctx.url;
+
+      if (pathname === '/mcp') {
+        await handleMcp(app, ctx);
+        return;
+      }
 
       if (!pathname.startsWith('/api/')) {
         serveStatic(app.config.webDir, ctx);

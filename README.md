@@ -34,6 +34,7 @@ Status: stages 1 to 5 are built (stage 5 = the character sheets brought over fro
 | A friend link (`/f/<token>`): send it to anybody and they become your friend with one click, also when your profile is hidden; a new account is told to set a display name and to decide whether it can be found / Link do znajomych (`/f/<token>`): wyślij go komukolwiek, a ta osoba jednym kliknięciem zostanie Twoim znajomym, także gdy profil jest ukryty; nowe konto dostaje powiadomienie, żeby ustawić nazwę wyświetlaną i zdecydować, czy można je znaleźć | 5 |
 | A start page for visitors: what Erpegownik does, with small pictures, the sign-in box beside it, and the latest news written by an administrator (a public list at `/news`, per language of the page) / Strona główna dla gości: co robi Erpegownik, z małymi obrazkami, okienko logowania obok i najnowsze nowości pisane przez administratora (publiczna lista pod `/news`, według języka strony) | 5 |
 | A question about cookies with a real choice (necessary only, or also remember language, theme and recent rooms on this device), a public Privacy policy (`/privacy`) and Terms (`/terms`) in Polish and English, naming the controller you set in `OPERATOR_NAME` and `CONTACT_EMAIL` / Pytanie o cookies z prawdziwym wyborem (tylko niezbędne albo także zapamiętywanie języka, motywu i ostatnich pokoi na tym urządzeniu), publiczna Polityka prywatności (`/privacy`) i Regulamin (`/terms`) po polsku i angielsku, z administratorem ustawionym w `OPERATOR_NAME` i `CONTACT_EMAIL` | 4 |
+| Connect your own AI agent (MCP): a personal token and one address; the agent adds already played sessions with a preview and an undo, and can read the diary, never delete / Podłącz własnego agenta AI (MCP): osobisty token i jeden adres; agent dodaje odbyte sesje z podglądem i cofnięciem oraz czyta dziennik, niczego nie kasuje | 4 |
 | Administrator: all sheets (read only), users, news, and a Settings page with the version and a check for a newer release, uptime, state of the dice bot, load of the container and statistics / Administrator: wszystkie karty (tylko do odczytu), użytkownicy, nowości oraz strona Ustawienia z wersją i sprawdzaniem nowszego wydania, czasem działania, stanem bota, obciążeniem kontenera i statystykami | 5 |
 
 ## Documentation / Dokumentacja
@@ -42,6 +43,7 @@ Status: stages 1 to 5 are built (stage 5 = the character sheets brought over fro
 |---|---|---|
 | Założenia / Concept | [docs/pl/concept.md](docs/pl/concept.md) | [docs/en/concept.md](docs/en/concept.md) |
 | Etapy / Roadmap | [docs/pl/roadmap.md](docs/pl/roadmap.md) | [docs/en/roadmap.md](docs/en/roadmap.md) |
+| Agenci AI (MCP) / AI agents (MCP) | [docs/pl/mcp.md](docs/pl/mcp.md) | [docs/en/mcp.md](docs/en/mcp.md) |
 | Model danych / Data model | [docs/pl/data-model.md](docs/pl/data-model.md) | [docs/en/data-model.md](docs/en/data-model.md) |
 | Postacie i kampanie / Characters and campaigns | [docs/pl/characters.md](docs/pl/characters.md) | [docs/en/characters.md](docs/en/characters.md) |
 | Szablony systemów / Templates | [docs/pl/templates.md](docs/pl/templates.md) | [docs/en/templates.md](docs/en/templates.md) |

@@ -5,6 +5,7 @@ import { CookieBanner } from './cookies';
 import { I18nProvider, LangSwitch, useI18n } from './i18n';
 import { useCssHeight } from './measure';
 import { Account } from './pages/Account';
+import { Agents } from './pages/Agents';
 import { AdminCards } from './pages/AdminCards';
 import { AdminNews } from './pages/AdminNews';
 import { AdminSettings } from './pages/AdminSettings';
@@ -146,6 +147,7 @@ function Shell() {
     else if (path === '/stats') page = <Stats />;
     else if (path === '/systems') page = <Systems />;
     else if (path === '/friends') page = <Friends />;
+    else if (path === '/agents') page = <Agents />;
     else if (path === '/account') page = <Account />;
     else if (path === '/admin' && user.role === 'admin') page = <AdminUsers />;
     else if (path === '/admin/users' && user.role === 'admin') page = <AdminUsers />;

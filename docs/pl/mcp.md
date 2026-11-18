@@ -1,0 +1,74 @@
+# Agenci AI (MCP)
+
+🇬🇧 [English version](../en/mcp.md)
+
+Każde konto może podłączyć Erpegownik do **własnego agenta AI**: Claude'a, programu działającego na komputerze danej osoby, agenta innego dostawcy. Agent działa wyłącznie na tym koncie. Do czego służy w pierwszej kolejności: **wstawianie sesji, które już się odbyły** (kto ma lata datowanych notatek, nie powinien wklikiwać ich po jednej).
+
+Stan: **etap 1 zbudowany** (tokeny, narzędzia dziennika, import z podglądem i cofnięciem). **Jeszcze nie:** logowanie przez OAuth, którego potrzebują niektóre programy (niżej), i odczyt kart postaci. Nic z tego nie było jeszcze próbowane z prawdziwym Claude'em, ChatGPT ani Cloudflare; testy idą przez zwykłego klienta HTTP (`apps/server/test/mcp.test.ts`, `scripts/e2e/agents.py`).
+
+## Jak agent się łączy
+
+- **Adres:** `https://<Twój host>/mcp` (strona *Ustawienia konta → Agenci AI* pokazuje go gotowego do skopiowania). Jeden adres dla wszystkich; to token mówi, czyje to dane.
+- **Logowanie:** `Authorization: Bearer erp_...`, czyli **token**, który osoba tworzy na tej samej stronie. Widać go raz; w bazie jest tylko jego SHA-256. Ma nazwę, uprawnienie (**odczyt** albo **odczyt i zapis**) i ważność (30 dni, 90 dni, rok albo bez końca), i można go odwołać od razu. Najwyżej 10 na konto.
+- **Protokół:** MCP przez Streamable HTTP, napisany ręcznie na `node:http` (bez SDK). `POST /mcp`, JSON-RPC 2.0, odpowiedzi zwykłym JSON-em (bez SSE), **bez sesji**: każde żądanie stoi samo, więc obsługiwana jest i bezstanowa wersja protokołu (2026-07-28), i starsze, które zaczynają od `initialize` (serwer odpowiada wersją, którą zna: 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05). `GET` i `DELETE` dają 405. Zachowanie z 2026-07-28 przeczytano w jej changelogu, nie sprawdzono z żadnym klientem.
+- **Otwiera go tylko token.** Ciasteczko zalogowanej przeglądarki nie, więc strona w przeglądarce nie wykona wywołań agenta. Zwykłej kontroli nagłówka `Origin` na `/mcp` z tego powodu nie ma (agenty nie są przeglądarkami).
+
+Jak który program przyjmuje token:
+
+| Program | Jak |
+|---|---|
+| Claude | Konektor niestandardowy z adresem; uwierzytelnianie „bez logowania”; w nagłówkach żądania nagłówek `authorization` o wartości `Bearer ` i token (tak dodaje się pozostałe konektory właściciela). |
+| Agent na własnym komputerze | Większość programów przyjmuje blok JSON z `url` i `headers`; strona pokazuje taki. Układ zależy od programu. |
+| ChatGPT | Wg opisów osób trzecich (nie sprawdzaliśmy) formularz łączników przyjmuje tylko OAuth albo brak logowania, bez pola na token. Potrzebny jest więc **OAuth 2.1 z PKCE i dynamiczną rejestracją klienta**, czyli **etap 2**. |
+| API OpenAI (Responses) | Przyjmuje dowolne nagłówki, więc token działa. |
+
+## Co agent widzi i może
+
+Działa jako to konto, tymi samymi regułami co strony: cudza sesja, kampania czy karta daje „nie znaleziono”, nigdy „zabronione”, a adresy e-mail nie wychodzą nigdy. Widzi to, co właściciel widzi w aplikacji (także kampanie, do których został zaproszony, tylko do odczytu), nic ze znajomych, powiadomień, zaproszeń ani tokenów i nic z notatek kart.
+
+Dane ogólne (takie same dla wszystkich): `sheet_systems`, czyli systemy gier mające szablony kart.
+
+| Narzędzie | Wymaga | Co robi |
+|---|---|---|
+| `list_systems` | odczyt | systemy gier osoby |
+| `sheet_systems` | odczyt | systemy z szablonami kart (dane ogólne) |
+| `list_campaigns` | odczyt | kampanie, z liczbą odbytych sesji i datą pierwszej i ostatniej |
+| `list_sessions` | odczyt | sesje, filtrowane po kampanii, datach i statusie; notatki obcięte do 300 znaków; najwyżej 500 |
+| `get_session` | odczyt | jedna sesja z pełnymi notatkami |
+| `create_campaign` | zapis | zakłada kampanię (kampania o tej samej nazwie jest zwracana, nie dublowana); system po nazwie lub id, dopisany do listy osoby, gdy nowy |
+| `import_sessions` | zapis | do 200 dawnych sesji naraz (niżej) |
+| `update_session` | zapis | tytuł, notatki (zastąp albo dopisz), godzina i długość własnej sesji; nigdy data ani status |
+
+**Niczego nie ma do kasowania**, celowo. Pomyłkę cofa osoba: import jednym kliknięciem.
+
+### `import_sessions`
+
+Każdy wiersz: `date` (wymagana, `YYYY-MM-DD`), `time`, `title`, `notes`, `duration_min`, `status` (domyślnie `played`, albo `cancelled`), `campaign` (id albo dokładna nazwa; albo jedna na górze), `players` (imiona), `gm` (imię). Daty i teksty zapisują się tak, jak podano, bez strefy czasowej.
+
+1. **`dry_run` jest domyślnie włączony.** Odpowiedź to plan dla każdego wiersza: `create`, `duplicate` (ta sama kampania, data i tytuł, bez względu na wielkość liter: pomijany) albo `error` (z polem i podpowiedzią). Nic się nie zapisuje. Instrukcje, które serwer wysyła przy `initialize`, każą agentowi pokazać plan osobie i zapisać dopiero po jej zgodzie.
+2. Przy `dry_run=false` **wszystkie wiersze zapisują się razem albo żaden**: jeden zły wiersz odrzuca całość.
+3. Powtórzenie zapisanego importu niczego nie dodaje (duplikaty są pomijane). Kampania musi już istnieć i być własna; cudza albo nieistniejąca to `unknown_campaign`.
+4. Tylko sesje, które już się odbyły: data późniejsza niż jutro (UTC) jest odrzucana. Właściciel dostaje wiersz uczestnika z rolą, jaką ma w kampanii.
+5. Każdy zapisany import ma **identyfikator partii** (`import_batches`, `sessions_log.import_batch`). Na stronie konta *Importy, które możesz cofnąć* je wypisuje; *Cofnij import* usuwa sesje tego jednego importu (także zmienione potem) i nic poza tym.
+
+## Limity i co widzi osoba
+
+- 120 wywołań na minutę na token; zapisy dzielą 600 na godzinę ze stronami; najwyżej 20 zapisanych importów na godzinę; najwyżej 200 wierszy i 1 MB na wywołanie; obowiązują limity liczby sesji i kampanii ze stron.
+- Zły token kosztuje wołającego: po 20 w 15 minut z jednego adresu odpowiedź to 429 (prawdziwy token osoby nie jest tym blokowany).
+- Strona konta pokazuje tokeny (ostatnie użycie), **co zrobili agenci** (ostatnie 200 wpisów: „38 sessions saved to ...”; po angielsku) i importy.
+- Konto zablokowane lub usunięte, token wygasły lub odwołany: od razu 401.
+- Tokeny, dziennik i partie **nie** są w eksporcie danych konta (to klucz, a dziennik dotyczy agentów); test sprawdza, że żaden token tam nie trafia.
+
+## Uwagi o bezpieczeństwie
+
+- To, co agent czyta z dziennika (tytuły, notatki), to własny tekst osoby. Serwer każe agentowi traktować go jako dane; to tylko rada dla modelu, więc token dawaj agentowi, któremu ufasz. Tekst jest wyświetlany przez React jako tekst, nigdy jako HTML.
+- To, co trafia do agenta, trafia do dostawcy, który go uruchamia. Polityka prywatności to mówi.
+- Token to hasło: nie trafia do logów ani eksportu, w bazie jest tylko skrót. Wyciekły odwołujesz na stronie konta. Przedrostek `erp_` jest po to, żeby wyciekły token dało się rozpoznać.
+
+## Wystawienie `/mcp` (Cloudflare)
+
+Wcześniejsze konektory właściciela są otwarte tylko dla zakresu adresów Anthropic (reguły 1 i 5 strefy, patrz jego notatki w Outline, kolekcja *Cloudflare*). Tu to nie pasuje: agent na czyimś komputerze albo agent OpenAI przychodzi z innego adresu, a reguła 2 strefy (tylko PL i GB) i reguła 3 (boty) zatrzymałyby go przed aplikacją. Dlatego **ścieżka `/mcp` hosta Erpegownika jest przepuszczana ze wszystkich miejsc**; ochroną jest token (256 losowych bitów) i limity powyżej. Reguły 5 się nie rusza. Gdy dojdzie OAuth, to samo będzie potrzebne dla `/.well-known/` i `/oauth/`. Dokładne wyrażenie powstanie przy wpisywaniu go do strefy, ze stanu panelu z tego dnia. Nie sprawdzone przez prawdziwy tunel.
+
+## Dalej (etap 2)
+
+OAuth 2.1 (PKCE, dynamiczna rejestracja klienta, strona zgody, odświeżanie), żeby dało się użyć łączników, które oferują tylko OAuth; odczyt kart postaci (tylko do odczytu, bez notatek); dziennik działań agenta w języku osoby.

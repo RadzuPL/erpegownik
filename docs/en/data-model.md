@@ -74,6 +74,13 @@ Who reads a sheet is decided in `apps/server/src/access.ts` (`accessTo`): the ow
 
 - Stage 4, later: an export of the user's data.
 
+## Tables of the AI agents (migration 16)
+
+- `api_tokens`: `id`, `user_id` (cascade), `name`, `token_hash` (SHA-256, unique; the token itself is never stored), `prefix` (first characters, to tell tokens apart), `scope` (`read` or `write`), `created_at`, `expires_at` (NULL = none), `last_used_at`. At most 10 per account.
+- `api_events`: `user_id` (cascade), `token_id`, `tool`, `summary`, `created_at`. What an agent wrote; the last 200 per account are kept, only the owner reads them.
+- `import_batches`: `id`, `user_id` (cascade), `campaign_id`, `created_at`, `count`. `sessions_log.import_batch` points at it (NULL for everything else): *Take the import back* deletes the sessions with that value and the batch row.
+- None of the three is in the export of the user's data. See [mcp.md](mcp.md).
+
 ## Account deletion
 
 The user's account is deleted, and everything that belongs only to them (campaigns and sessions with no other accounts, busy slots, logins) goes. Participation rows in other people's campaigns and sessions stay as anonymous: `user_id` becomes NULL and `name` becomes "deleted user". A campaign owned by the deleted user that has other members with accounts passes to the first of them (stage 2). In stage 1 participants are manual entries, so deleting the account deletes everything the user entered.

@@ -74,6 +74,13 @@ Kto czyta kartę, rozstrzyga `apps/server/src/access.ts` (`accessTo`): właścic
 
 - Etap 4, dalej: eksport danych użytkownika.
 
+## Tabele agentów AI (migracja 16)
+
+- `api_tokens`: `id`, `user_id` (kaskada), `name`, `token_hash` (SHA-256, unikalny; samego tokenu nie zapisuje się nigdy), `prefix` (pierwsze znaki, do rozróżniania), `scope` (`read` albo `write`), `created_at`, `expires_at` (NULL = bez końca), `last_used_at`. Najwyżej 10 na konto.
+- `api_events`: `user_id` (kaskada), `token_id`, `tool`, `summary`, `created_at`. Co zapisał agent; trzymane ostatnie 200 na konto, czyta je tylko właściciel.
+- `import_batches`: `id`, `user_id` (kaskada), `campaign_id`, `created_at`, `count`. Wskazuje na nią `sessions_log.import_batch` (NULL dla całej reszty): *Cofnij import* usuwa sesje z tą wartością i wiersz partii.
+- Żadna z trzech nie jest w eksporcie danych użytkownika. Patrz [mcp.md](mcp.md).
+
 ## Usuwanie konta
 
 Konto użytkownika jest usuwane, a wszystko, co należy tylko do niego (kampanie i sesje bez innych kont, zajęte terminy, logowania), znika. Wiersze uczestnictwa w cudzych kampaniach i sesjach zostają jako anonimowe: `user_id` przechodzi w NULL, a `name` w „usunięty użytkownik". Kampania, której właścicielem był usuwany użytkownik i która ma innych członków z kontami, przechodzi na pierwszego z nich (etap 2). W etapie 1 uczestnicy są wpisami ręcznymi, więc usunięcie konta usuwa wszystko, co użytkownik wpisał.

@@ -411,6 +411,41 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE users ADD COLUMN ui TEXT NOT NULL DEFAULT '{}';
   `,
+  // 16: an AI agent of one's own (MCP, stage 1). A token is a key: only its SHA-256 is stored, the person sees it once.
+  // The events are what the agent did, kept for the person only (the last 200 per account) and never in the export of a key.
+  // A batch is one run of import_sessions: the sessions carry its id so that the whole import can be taken back.
+  `
+  CREATE TABLE api_tokens (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    prefix TEXT NOT NULL,
+    scope TEXT NOT NULL CHECK (scope IN ('read','write')),
+    created_at TEXT NOT NULL,
+    expires_at TEXT,
+    last_used_at TEXT
+  );
+  CREATE INDEX api_tokens_user ON api_tokens(user_id);
+  CREATE TABLE api_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_name TEXT NOT NULL,
+    at TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    summary TEXT NOT NULL
+  );
+  CREATE INDEX api_events_user ON api_events(user_id, id);
+  CREATE TABLE import_batches (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_name TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX import_batches_user ON import_batches(user_id);
+  ALTER TABLE sessions_log ADD COLUMN import_batch TEXT REFERENCES import_batches(id) ON DELETE SET NULL;
+  CREATE INDEX sessions_log_batch ON sessions_log(import_batch);
+  `,
 ];
 
 export function openDb(file: string): DB {

@@ -20,6 +20,7 @@ export PYTHONPATH="$PWD/scripts/e2e/hooks${PYTHONPATH:+:$PYTHONPATH}"
 python3 scripts/e2e/shots.py
 python3 scripts/e2e/consent.py
 python3 scripts/e2e/news.py
+python3 scripts/e2e/agents.py
 python3 scripts/e2e/admin.py
 python3 scripts/e2e/flow.py
 python3 scripts/e2e/group.py
