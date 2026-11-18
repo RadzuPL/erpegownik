@@ -226,13 +226,16 @@ export interface BusySlot {
 }
 
 export interface Stats {
-  year: number;
+  /** null = all years together */
+  year: number | null;
   years: number[];
   totals: {
     played: number;
     planned: number;
     cancelled: number;
     hours: number;
+    avgSessionHours: number | null;
+    busiestMonth: { month: string; sessions: number } | null;
     withoutDuration: number;
     asGm: number;
     asPlayer: number;
@@ -244,10 +247,12 @@ export interface Stats {
     lastSession: string | null;
   };
   bySystem: { systemId: string | null; name: string | null; sessions: number; campaigns: number; hours: number }[];
+  byYear: { year: number; sessions: number; hours: number }[];
   byMonth: number[];
   byWeekday: number[];
   campaigns: { id: string; name: string; system: string | null; inYear: number; allTime: number; first: string; last: string }[];
   coPlayers: { name: string; sessions: number }[];
+  gms: { name: string; sessions: number }[];
 }
 
 export interface AdminUser {

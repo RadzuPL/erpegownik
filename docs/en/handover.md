@@ -41,7 +41,7 @@ Erpegownik is a self-hosted toolkit for tabletop RPG groups: a diary of sessions
 
 - Dates and times are stored as typed (`YYYY-MM-DD`, `HH:MM`), with no time zones: a session at 18:00 is at 18:00 for everybody.
 - A participant of a session or a campaign is an account **or** a name typed in by hand (`user_id` is empty); the owner always has a participant row of their own. That is what later stages build on.
-- The statistics are computed on request from the user's played sessions; nothing is stored.
+- The statistics are computed on request from the user's played sessions; nothing is stored. `GET /api/stats?year=all` adds every year together (`Stats.year` is then `null`, and the page hides what belongs to one year only).
 - Someone else's data always answers 404, never 403. Everything that writes goes through the owner's checks in `diary.ts`.
 - Deleting an account removes the user's own data and renames the user in what is shared (`deleted user`).
 - **Every account has its own list of systems** (`systems.created_by`); there is no shared list. A new account starts with none and adds systems while creating a campaign or a session, or on `/systems`, where they can also be renamed and deleted (`POST`/`PUT`/`DELETE /api/systems`); a system in use cannot be deleted. Names are unique within one list, case-insensitive; two users may both have "D&D 5e". Migration 4 removed the starting list: whoever used one of its systems got their own copy. A canonical key to link a system with a Erpegownik template can be added later as a nullable column, with no change for existing data.

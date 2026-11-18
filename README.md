@@ -14,7 +14,7 @@ Status: stages 1 to 5 are built (stage 5 = the character sheets brought over fro
 | Sessions and campaigns, as a player or a GM, past ones too / Sesje i kampanie, jako gracz lub MG, także wsteczne | 1 |
 | Your own list of RPG systems, editable / Własna lista systemów RPG, z edycją | 1 |
 | Month calendar with busy times / Kalendarz miesięczny z zajętymi terminami | 1 |
-| Yearly statistics / Statystyki roczne | 1 |
+| Statistics for a year or for all years / Statystyki dla roku albo wszystkich lat | 1 |
 | PL/EN, light and dark theme / PL/EN, motyw jasny i ciemny | 1 |
 | Invitations to a campaign by link, members with a read-only view / Zaproszenia do kampanii linkiem, członkowie z widokiem tylko do odczytu | 2 |
 | Date polls with a link, guests can vote; the chosen date becomes a session / Ankiety terminów z linkiem, głosują też goście; wybrany termin staje się sesją | 2 |

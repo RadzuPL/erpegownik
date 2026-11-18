@@ -95,5 +95,70 @@ describe('yearly statistics', () => {
   it('shows nothing of another user', async () => {
     const other = await app.user('stats-other@example.com');
     assert.equal((await other.get('/api/stats?year=2026')).json.totals.played, 0);
+    const all = (await other.get('/api/stats?year=all')).json;
+    assert.equal(all.totals.played, 0);
+    assert.deepEqual(all.byYear, []);
+    assert.deepEqual(all.gms, []);
+  });
+
+  it('adds up every year with year=all', async () => {
+    const res = await c.get('/api/stats?year=all');
+    assert.equal(res.status, 200);
+    const s = res.json;
+    assert.equal(s.year, null);
+    assert.deepEqual(s.years, [2026, 2025]); // no extra year is invented for "all"
+    assert.equal(s.totals.played, 6); // 5 in 2026 + 1 in 2025
+    assert.equal(s.totals.planned, 1);
+    assert.equal(s.totals.cancelled, 1);
+    assert.equal(s.totals.hours, 10);
+    assert.equal(s.totals.withoutDuration, 2); // 14 Mar 2026 and 2 Nov 2025
+    assert.equal(s.totals.asGm, 1);
+    assert.equal(s.totals.oneShots, 1);
+    assert.equal(s.totals.campaigns, 2);
+    assert.equal(s.totals.firstSession, '2025-11-02');
+    assert.equal(s.totals.lastSession, '2026-12-31');
+    // with every year in, "this year" and "whole life" are the same thing
+    assert.equal(s.totals.avgPerCampaignInYear, 2.5); // (6 - 1 one-shot) / 2 campaigns
+    assert.equal(s.totals.avgPerCampaignAllTime, 2.5);
+    const druga = s.campaigns.find((x: { name: string }) => x.name === 'Druga');
+    assert.equal(druga.inYear, 4);
+    assert.equal(druga.allTime, 4);
+    assert.equal(s.byMonth[10], 1); // November 2025
+    assert.equal(s.byMonth.reduce((a: number, b: number) => a + b, 0), 6);
+  });
+
+  it('lists every year side by side, whatever year is chosen', async () => {
+    const expected = [
+      { year: 2025, sessions: 1, hours: 0 },
+      { year: 2026, sessions: 5, hours: 10 },
+    ];
+    assert.deepEqual((await c.get('/api/stats?year=all')).json.byYear, expected);
+    assert.deepEqual((await c.get('/api/stats?year=2026')).json.byYear, expected);
+    assert.deepEqual((await c.get('/api/stats?year=2024')).json.byYear, expected);
+  });
+
+  it('works out the average length of a session and the busiest month', async () => {
+    const s = (await c.get('/api/stats?year=2026')).json;
+    assert.equal(s.totals.avgSessionHours, 2.5); // 600 minutes over the 4 sessions that have a length
+    assert.deepEqual(s.totals.busiestMonth, { month: '2026-03', sessions: 2 });
+    const all = (await c.get('/api/stats?year=all')).json;
+    assert.equal(all.totals.avgSessionHours, 2.5);
+    assert.deepEqual(all.totals.busiestMonth, { month: '2026-03', sessions: 2 });
+    const empty = (await c.get('/api/stats?year=2024')).json;
+    assert.equal(empty.totals.avgSessionHours, null);
+    assert.equal(empty.totals.busiestMonth, null);
+  });
+
+  it('lists the game masters typed in by name, and only them', async () => {
+    const s = (await c.get('/api/stats?year=2026')).json;
+    assert.deepEqual(s.gms, [{ name: 'Marek', sessions: 2 }]); // Kasia was a player
+    assert.deepEqual((await c.get('/api/stats?year=all')).json.gms, [{ name: 'Marek', sessions: 2 }]);
+    assert.deepEqual((await c.get('/api/stats?year=2024')).json.gms, []);
+  });
+
+  it('refuses anything but a year or "all"', async () => {
+    assert.equal((await c.get('/api/stats?year=ALL')).status, 400);
+    assert.equal((await c.get('/api/stats?year=1800')).status, 400);
+    assert.equal((await c.get('/api/stats?year=2026.5')).status, 400);
   });
 });

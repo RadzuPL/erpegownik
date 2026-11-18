@@ -87,4 +87,4 @@ Konto użytkownika jest usuwane, a wszystko, co należy tylko do niego (kampanie
 
 ## Statystyki
 
-Liczone na żądanie zapytaniami SQL po `session_participants` użytkownika dla sesji ze statusem `played` w wybranym roku. Nic nie jest zapisywane osobno, więc poprawka danych poprawia też statystyki.
+Liczone na żądanie zapytaniami SQL po `session_participants` użytkownika dla sesji ze statusem `played` w wybranym roku albo we wszystkich latach razem (`GET /api/stats?year=all`; bez `year` jest to bieżący rok). Obok sum, podziału na systemy, miesiące i dni tygodnia, kampanii i współgraczy odpowiedź ma sesje i godziny każdego roku (`byYear`, zawsze ze wszystkich lat), średnią długość sesji, najbardziej zajęty miesiąc i prowadzących wpisanych z imienia (`gms`, ta sama zasada co przy współgraczach: konta się nie liczą). Przy wszystkich latach średnia sesji kampanii „w tym roku” i „w całym życiu” to ta sama liczba. Nic nie jest zapisywane osobno, więc poprawka danych poprawia też statystyki.

@@ -18,6 +18,7 @@ mkdir -p /tmp/chronomancer-shots
 # every context starts as one that agreed to keep its settings, so that the cookie card does not sit on top of the buttons (see hooks/sitecustomize.py)
 export PYTHONPATH="$PWD/scripts/e2e/hooks${PYTHONPATH:+:$PYTHONPATH}"
 python3 scripts/e2e/shots.py
+python3 scripts/e2e/stats.py
 python3 scripts/e2e/consent.py
 python3 scripts/e2e/news.py
 python3 scripts/e2e/agents.py

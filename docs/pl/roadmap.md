@@ -10,7 +10,7 @@ Kolejność: najpierw rzecz, która działa przy jednym użytkowniku i od razu d
 - Kampanie (jako gracz albo MG): system, MG, opis, status, uczestnicy wpisani ręcznie.
 - Sesje: z kampanią albo bez, data, godzina, czas trwania, system, uczestnicy (ręcznie), status, opis. Dopisywanie wstecz.
 - Kalendarz miesięczny z „+": nowa sesja albo zajęty termin.
-- Statystyki roczne (wybór roku).
+- Statystyki: jeden rok albo wszystkie lata razem (wybór *Wszystkie lata* pokazuje lata obok siebie), ze średnią długością sesji, najbardziej zajętym miesiącem i tym, kto najczęściej prowadzi dla Ciebie.
 - Panel administratora: użytkownicy (aktywacja, blokada).
 - PL/EN, jasny i ciemny motyw, przygaszony żółty akcent.
 - Wdrożenie: obraz w GHCR, szablon Unraid, dokumentacja.

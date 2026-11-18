@@ -53,9 +53,13 @@ function HBars(props: { rows: { label: string; value: number; extra: string }[];
 
 export function Stats() {
   const { t, lang } = useI18n();
-  const [year, setYear] = useState<number | null>(null);
+  const [year, setYear] = useState<number | 'all' | null>(null);
   const stats = useFetch<StatsData>(`/api/stats${year === null ? '' : `?year=${year}`}`);
   const s = stats.data;
+  // the server answers year null for "all years together"
+  const allYears = s?.year === null;
+  const yearOptions = !s ? [] : s.year === null || s.years.includes(s.year) ? s.years : [s.year, ...s.years];
+  const busiest = s?.totals.busiestMonth ?? null;
 
   return (
     <div className="page">
@@ -64,8 +68,9 @@ export function Stats() {
         {s && (
           <label className="form-field inline">
             <span>{t('stats.year')}</span>
-            <select name="year" value={s.year} onChange={(e) => setYear(Number(e.target.value))}>
-              {(s.years.includes(s.year) ? s.years : [s.year, ...s.years]).map((y) => (
+            <select name="year" value={s.year === null ? 'all' : s.year} onChange={(e) => setYear(e.target.value === 'all' ? 'all' : Number(e.target.value))}>
+              <option value="all">{t('stats.allYears')}</option>
+              {yearOptions.map((y) => (
                 <option key={y} value={y}>
                   {y}
                 </option>
@@ -78,7 +83,7 @@ export function Stats() {
 
       {s && s.totals.played === 0 && (
         <div className="panel-box">
-          <p className="muted">{t('stats.empty', { year: s.year })}</p>
+          <p className="muted">{s.year === null ? t('stats.emptyAll') : t('stats.empty', { year: s.year })}</p>
           <Link to="/sessions/new?back=/stats" className="btn primary">
             {t('sessions.add')}
           </Link>
@@ -101,10 +106,12 @@ export function Stats() {
               <span className="tile-n">{s.totals.campaigns}</span>
               <span className="tile-l">{t('stats.campaigns')}</span>
             </div>
-            <div className="tile">
-              <span className="tile-n">{num(s.totals.avgPerCampaignInYear, lang)}</span>
-              <span className="tile-l">{t('stats.avgYear')}</span>
-            </div>
+            {!allYears && (
+              <div className="tile">
+                <span className="tile-n">{num(s.totals.avgPerCampaignInYear, lang)}</span>
+                <span className="tile-l">{t('stats.avgYear')}</span>
+              </div>
+            )}
             <div className="tile">
               <span className="tile-n">{num(s.totals.avgPerCampaignAllTime, lang)}</span>
               <span className="tile-l">{t('stats.avgAll')}</span>
@@ -121,17 +128,37 @@ export function Stats() {
               <span className="tile-n">{s.totals.oneShots}</span>
               <span className="tile-l">{t('stats.oneShots')}</span>
             </div>
+            <div className="tile">
+              <span className="tile-n">{num(s.totals.avgSessionHours, lang)}</span>
+              <span className="tile-l">{t('stats.avgHours')}</span>
+            </div>
+            {busiest && (
+              <div className="tile">
+                <span className="tile-n">
+                  {monthNames(lang)[Number(busiest.month.slice(5, 7)) - 1]} {busiest.month.slice(0, 4)}
+                </span>
+                <span className="tile-l">{t('stats.busiest')}</span>
+                <span className="tile-note muted small">{t('stats.busiestN', { n: busiest.sessions })}</span>
+              </div>
+            )}
           </div>
           <p className="muted small facts">
             {[
-              s.totals.firstSession ? `${t('stats.first')}: ${fmtDate(s.totals.firstSession, lang)}` : null,
-              s.totals.lastSession ? `${t('stats.last')}: ${fmtDate(s.totals.lastSession, lang)}` : null,
+              s.totals.firstSession ? `${t(allYears ? 'stats.firstAll' : 'stats.first')}: ${fmtDate(s.totals.firstSession, lang)}` : null,
+              s.totals.lastSession ? `${t(allYears ? 'stats.lastAll' : 'stats.last')}: ${fmtDate(s.totals.lastSession, lang)}` : null,
               s.totals.planned > 0 ? `${t('stats.planned')}: ${s.totals.planned}` : null,
               s.totals.cancelled > 0 ? `${t('stats.cancelled')}: ${s.totals.cancelled}` : null,
             ]
               .filter(Boolean)
               .join(' · ')}
           </p>
+
+          {allYears && s.byYear.length > 1 && (
+            <section className="panel-box" aria-labelledby="h-year">
+              <h2 id="h-year">{t('stats.byYear')}</h2>
+              <Columns title={t('stats.byYear')} labels={s.byYear.map((y) => String(y.year))} values={s.byYear.map((y) => y.sessions)} tip={(l, n) => t('stats.tip', { label: l, n })} />
+            </section>
+          )}
 
           <section className="panel-box" aria-labelledby="h-month">
             <h2 id="h-month">{t('stats.byMonth')}</h2>
@@ -157,14 +184,14 @@ export function Stats() {
 
           {s.campaigns.length > 0 && (
             <section className="panel-box" aria-labelledby="h-camps">
-              <h2 id="h-camps">{t('stats.campaignsTable')}</h2>
+              <h2 id="h-camps">{t(allYears ? 'stats.campaignsTableAll' : 'stats.campaignsTable')}</h2>
               <div className="table-wrap">
                 <table className="data">
                   <thead>
                     <tr>
                       <th>{t('stats.colCampaign')}</th>
                       <th>{t('stats.colSystem')}</th>
-                      <th className="num">{t('stats.colYear')}</th>
+                      {!allYears && <th className="num">{t('stats.colYear')}</th>}
                       <th className="num">{t('stats.colAll')}</th>
                       <th>{t('stats.colRange')}</th>
                     </tr>
@@ -176,7 +203,7 @@ export function Stats() {
                           <Link to={`/campaigns/${c.id}`}>{c.name}</Link>
                         </td>
                         <td>{c.system ?? '–'}</td>
-                        <td className="num">{c.inYear}</td>
+                        {!allYears && <td className="num">{c.inYear}</td>}
                         <td className="num">{c.allTime}</td>
                         <td className="small">
                           {fmtDate(c.first, lang)} – {fmtDate(c.last, lang)}
@@ -196,9 +223,37 @@ export function Stats() {
             </section>
           )}
 
+          {s.gms.length > 0 && (
+            <section className="panel-box" aria-labelledby="h-gms">
+              <h2 id="h-gms">{t('stats.gms')}</h2>
+              <HBars rows={s.gms.map((p) => ({ label: p.name, value: p.sessions, extra: '' }))} tip={(l, n) => t('stats.tip', { label: l, n })} />
+            </section>
+          )}
+
           <details className="panel-box table-view">
             <summary>{t('stats.tableView')}</summary>
             <div className="table-wrap">
+              {allYears && (
+                <table className="data">
+                  <caption className="sr-only">{t('stats.byYear')}</caption>
+                  <thead>
+                    <tr>
+                      <th>{t('stats.year')}</th>
+                      <th className="num">{t('stats.colSessions')}</th>
+                      <th className="num">{t('stats.colHours')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {s.byYear.map((y) => (
+                      <tr key={y.year}>
+                        <td>{y.year}</td>
+                        <td className="num">{y.sessions}</td>
+                        <td className="num">{num(y.hours, lang)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
               <table className="data">
                 <caption className="sr-only">{t('stats.byMonth')}</caption>
                 <thead>

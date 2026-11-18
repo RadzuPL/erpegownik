@@ -10,7 +10,7 @@ The order: first the thing that works with one user and is useful at once (the l
 - Campaigns (as a player or as a GM): system, GM, description, status, participants typed in by hand.
 - Sessions: with or without a campaign, date, time, duration, system, participants (typed in), status, description. Entering past sessions.
 - A month calendar with "+": a new session or a busy slot.
-- Yearly statistics (choice of year).
+- Statistics: one year or all years together (the choice *All years* shows the years side by side), with the average length of a session, the busiest month and who runs the most games for you.
 - Administrator panel: users (activate, block).
 - PL/EN, light and dark theme, a muted yellow accent.
 - Deployment: an image in GHCR, an Unraid template, documentation.

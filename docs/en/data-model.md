@@ -87,4 +87,4 @@ The user's account is deleted, and everything that belongs only to them (campaig
 
 ## Statistics
 
-Computed on request with SQL over the user's `session_participants` for sessions with the status `played` in the chosen year. Nothing is stored separately, so fixing the data fixes the statistics too.
+Computed on request with SQL over the user's `session_participants` for sessions with the status `played` in the chosen year, or in all years together (`GET /api/stats?year=all`; no `year` means the current one). Beside the totals, the split by system, month and weekday, the campaigns and the co-players, the answer has the sessions and hours of every year (`byYear`, always over all years), the average length of a session, the busiest month and the game masters typed in by name (`gms`, the same rule as for co-players: accounts are not listed). With all years the "this year" and "whole life" averages of a campaign are the same number. Nothing is stored separately, so fixing the data fixes the statistics too.

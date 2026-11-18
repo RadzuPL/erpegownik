@@ -41,7 +41,7 @@ Erpegownik to self-hostowany zestaw narzędzi dla grup RPG: dziennik sesji i kam
 
 - Daty i godziny są trzymane tak, jak wpisano (`RRRR-MM-DD`, `GG:MM`), bez stref czasowych: sesja o 18:00 jest o 18:00 dla wszystkich.
 - Uczestnik sesji lub kampanii to konto **albo** imię wpisane ręcznie (`user_id` puste); właściciel zawsze ma własny wiersz uczestnika. Na tym budują kolejne etapy.
-- Statystyki liczą się na żądanie z odbytych sesji użytkownika; nic nie jest przechowywane.
+- Statystyki liczą się na żądanie z odbytych sesji użytkownika; nic nie jest przechowywane. `GET /api/stats?year=all` dodaje wszystkie lata razem (`Stats.year` jest wtedy `null`, a strona ukrywa to, co dotyczy tylko jednego roku).
 - Cudze dane zawsze odpowiadają 404, nigdy 403. Wszystko, co zapisuje, przechodzi przez sprawdzanie właściciela w `diary.ts`.
 - Usunięcie konta kasuje własne dane użytkownika, a we współdzielonych zamienia go na `deleted user`.
 - **Każde konto ma własną listę systemów** (`systems.created_by`); wspólnej listy nie ma. Nowe konto zaczyna bez systemów i dodaje je przy tworzeniu kampanii lub sesji albo na `/systems`, gdzie też je przemianowuje i usuwa (`POST`/`PUT`/`DELETE /api/systems`); system w użyciu nie da się usunąć. Nazwy są unikalne w obrębie jednej listy, bez rozróżniania wielkości liter; dwie osoby mogą mieć „D&D 5e”. Migracja 4 usunęła listę startową: kto używał któregoś z jej systemów, dostał własną kopię. Klucz kanoniczny do powiązania systemu z szablonem Erpegownika można dodać później jako kolumnę, która może być pusta, bez zmian w istniejących danych.
