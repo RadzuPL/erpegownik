@@ -1,0 +1,94 @@
+# Characters in a session: a friend invited to a planned session accepts, brings a sheet of their own on the page of the session, the
+# organiser sees who is there and opens the sheet (read only), makes the friend a game master of the session and a player again.
+# Runs after news.py, which saves the administrator's session (the login of one account is limited, see run.sh).
+from playwright.sync_api import sync_playwright, expect
+import os
+BASE = os.environ.get('CHRONO_URL', 'http://127.0.0.1:8099')
+OUT = '/tmp/chronomancer-shots'
+PW = 'tymczasowe-haslo-4'
+errors = []
+
+
+def watch(page):
+    page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
+    page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+
+
+def call(page, method, path, body=None):
+    return page.evaluate(
+        """async([m,p,b])=>{const r=await fetch(p,{method:m,headers:b===null?{}:{'Content-Type':'application/json'},body:b===null?undefined:JSON.stringify(b)});return {status:r.status,body:await r.json().catch(()=>null)}}""",
+        [method, path, body],
+    )
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    adm_ctx = browser.new_context(viewport={'width': 1280, 'height': 900}, locale='pl-PL', storage_state=OUT + '/admin-state.json')
+    adm = adm_ctx.new_page(); watch(adm)
+    adm.goto(BASE + '/'); adm.wait_for_selector('.nav')
+    r = call(adm, 'PATCH', '/api/auth/me', {'displayName': 'Prowadzący E2E'}); assert r['status'] == 200, r
+    r = call(adm, 'POST', '/api/admin/users', {'email': 'gosc-sesji@example.test', 'password': PW, 'role': 'user', 'locale': 'pl'}); assert r['status'] in (201, 409), r
+
+    guest_ctx = browser.new_context(viewport={'width': 1280, 'height': 900}, locale='pl-PL')
+    guest = guest_ctx.new_page(); watch(guest)
+    guest.goto(BASE + '/login'); guest.fill('input[name=email]', 'gosc-sesji@example.test'); guest.fill('input[name=password]', PW)
+    guest.click('button[type=submit]'); guest.wait_for_selector('.nav')
+    assert call(guest, 'PATCH', '/api/auth/me', {'displayName': 'Gość Sesji', 'searchable': True})['status'] == 200
+    guest_id = call(guest, 'GET', '/api/auth/me')['body']['user']['id']
+    assert call(adm, 'POST', '/api/friends/requests', {'userId': guest_id})['status'] == 201
+    fid = call(guest, 'GET', '/api/friends')['body']['incoming'][0]['friendshipId']
+    assert call(guest, 'POST', f'/api/friends/{fid}/accept', {})['status'] == 200
+
+    # a planned one-shot; the organiser invites the friend, the friend accepts
+    sid = call(adm, 'POST', '/api/sessions', {'date': '2031-07-01', 'time': '18:00', 'status': 'planned', 'title': 'Sesja kart E2E', 'myRole': 'gm'})['body']['session']['id']
+    assert call(adm, 'POST', f'/api/sessions/{sid}/invitations', {'userId': guest_id})['status'] == 201
+    inv = call(guest, 'GET', '/api/invitations')['body']['invitations'][0]['id']
+    assert call(guest, 'POST', f'/api/invitations/{inv}/accept', {})['status'] == 200
+    card = call(guest, 'POST', '/api/characters', {'templateId': 'coc7-modern'})['body']['character']['id']
+    assert call(guest, 'PUT', f'/api/characters/{card}', {'values': {'name': 'Harvey E2E', 'player': 'Gość Sesji'}})['status'] == 200
+
+    # the friend: the session is on their list, with a panel for the characters, and a picker that works
+    guest.goto(BASE + f'/sessions/{sid}'); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    panel = guest.locator('section[aria-labelledby=h-sess-cards]')
+    expect(panel.locator('tbody tr')).to_have_count(2)
+    expect(panel.locator('tbody tr').nth(0)).to_contain_text('Prowadzący E2E')
+    expect(panel.locator('tbody tr').nth(0)).to_contain_text('MG')
+    expect(panel).to_contain_text('jeszcze nie wybrano postaci')
+    guest.screenshot(path=OUT + '/70-session-cards-guest-empty.png', full_page=True)
+    panel.locator('select[name=session-character]').select_option(label='Harvey E2E')
+    expect(panel.locator('tbody tr', has_text='Gość Sesji').locator('strong, a').last).to_contain_text('Harvey E2E')
+    guest.reload(); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    expect(guest.locator('select[name=session-character]')).to_have_value(card)
+    guest.screenshot(path=OUT + '/71-session-cards-guest.png', full_page=True)
+    # a phone: nothing scrolls sideways
+    guest.set_viewport_size({'width': 390, 'height': 800}); guest.reload(); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    assert guest.evaluate('()=>document.documentElement.scrollWidth<=window.innerWidth'), 'the panel scrolls sideways on a phone'
+    guest.screenshot(path=OUT + '/72-session-cards-phone.png', full_page=True)
+
+    # the organiser sees who accepted and where the sheet is, and opens it
+    adm.goto(BASE + f'/sessions/{sid}'); adm.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    apanel = adm.locator('section[aria-labelledby=h-sess-cards]')
+    row = apanel.locator('tbody tr', has_text='Gość Sesji')
+    expect(row).to_have_count(1)
+    adm.screenshot(path=OUT + '/73-session-cards-organiser.png', full_page=True)
+    row.locator('a', has_text='Harvey E2E').click(); adm.wait_for_url('**/c/*'); adm.wait_for_selector('.sheet')
+    assert adm.url.endswith('/c/' + card), adm.url
+
+    # a game master of the session by the organiser's word: the friend then opens the sheets of the others (here: the organiser's own)
+    adm.goto(BASE + f'/sessions/{sid}'); adm.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    row = adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji')
+    row.locator('button[data-set-role=gm]').click()
+    expect(adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji').locator('button[data-set-role=player]')).to_have_count(1)
+    guest.set_viewport_size({'width': 1280, 'height': 900}); guest.reload(); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    expect(guest.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji')).to_contain_text('MG')
+    adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji').locator('button[data-set-role=player]').click()
+    expect(adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji').locator('button[data-set-role=gm]')).to_have_count(1)
+
+    # somebody who has nothing to do with the session sees no panel at all
+    assert call(adm, 'GET', f'/api/sessions/{sid}/cards')['status'] == 200
+    anon = browser.new_context(locale='pl-PL').new_page(); anon.goto(BASE + '/')
+    assert call(anon, 'GET', f'/api/sessions/{sid}/cards')['status'] in (401, 404)
+
+    assert errors == [], errors
+    print('session cards ok')
+    browser.close()

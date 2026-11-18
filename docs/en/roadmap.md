@@ -80,7 +80,7 @@ Next, from the former Charmancer, not started:
 2. **Mage, next steps:** the creation wizard (the point budgets and the cost tables are in the notes of [rules.md](rules.md)), the Tradition's Sphere.
 3. **Mroczny Graal, next steps:** the effects of the Wind of Corruption shown beside it, the creation helper that counts the six dice.
 4. **Wizard** for character creation (the button is already on the screen, greyed out).
-5. **Campaigns, further**: the rest of the public profile of a character for the co-players, the log of rolls of the whole campaign for everybody in it.
+5. **Campaigns, further** (the sheets of a session are done: see *A character in a session* in the feature table of the README): the rest of the public profile of a character for the co-players, the log of rolls of the whole campaign for everybody in it.
 6. Dice, further: Sanity-loss rolls written as `1/1D6`, raising a success with Luck, Willpower spent for a success and the extended and resisted actions in Mage (pp. 81–82), opposed rolls between two sheets, a roll history kept on the server.
 7. More optional and house rules per sheet; D&D 3.5e (check the engine against its stacking bonuses first); Roll20 / Foundry output; reading character sheets through the MCP connector (see [mcp.md](mcp.md)).
 

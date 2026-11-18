@@ -33,6 +33,7 @@ python3 scripts/e2e/cards.py
 python3 scripts/e2e/conflicts.py
 python3 scripts/e2e/graal.py
 python3 scripts/e2e/teamdice.py
+python3 scripts/e2e/session-cards.py   # last of the suites that share the instance: it makes the administrator a friend of a new account, which the send-a-copy picker of cards.py would list
 # Discord against a pretend Discord: a second server of its own, started here
 export CHRONO_FAKE="$data/fake.json"
 npx tsx scripts/e2e/fake-discord-serve.mts "$CHRONO_FAKE" >"$data/fake.log" 2>&1 &

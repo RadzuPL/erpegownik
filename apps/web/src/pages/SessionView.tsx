@@ -1,6 +1,7 @@
 import type { Announcement, SessionItem } from '../api';
 import { fmtDate, fmtDuration } from '../dates';
 import { useI18n } from '../i18n';
+import { SessionCards } from '../session-cards';
 import { AddToCalendar, MySignup } from '../signups';
 import { Announcements, MembersList } from '../social';
 import { Link } from '../router';
@@ -68,6 +69,7 @@ export function SessionView(props: { session: SessionItem; announcements: Announ
           )}
         </section>
       )}
+      <SessionCards sessionId={s.id} />
       {props.mySignup && <MySignup sessionId={s.id} status={props.mySignup.status} onGone={props.onChanged} />}
       <AddToCalendar s={s} />
       <Announcements items={props.announcements} onChange={() => undefined} onDeleted={() => undefined} />

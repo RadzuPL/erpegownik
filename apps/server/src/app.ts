@@ -15,6 +15,7 @@ import { registerAuthRoutes } from './routes/auth';
 import { registerCalendarRoutes } from './routes/calendar';
 import { registerDiaryRoutes } from './routes/diary';
 import { registerCampaignCardRoutes } from './routes/campaign-cards';
+import { registerSessionCardRoutes } from './routes/session-cards';
 import { registerCharacterRoutes } from './routes/characters';
 import { registerDiceBotRoutes } from './routes/dicebot';
 import { registerDiscordRoutes } from './routes/discord';
@@ -92,6 +93,7 @@ export function createApp(deps: AppDeps): RunningApp {
   registerDiaryRoutes(router, app);
   registerGroupRoutes(router, app);
   registerCampaignCardRoutes(router, app);
+  registerSessionCardRoutes(router, app);
   registerPollRoutes(router, app);
   registerSignupRoutes(router, app);
   registerExportRoutes(router, app);

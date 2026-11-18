@@ -78,7 +78,7 @@ function privacyPl(who: string, mail: string): LegalDoc {
           [
             'Inni użytkownicy — widzą Twoją nazwę wyświetlaną, a treści tylko wtedy, gdy je z nimi dzielisz: jako uczestnik sesji lub członek kampanii, osoba z linkiem do ankiety lub zapisów, znajomy. Cudzych adresów e-mail użytkownicy nigdy nie widzą. Link do ankiety, zapisów lub zaproszenia działa jak klucz: każdy, kto go ma, ma dostęp do tego, co ten link otwiera.',
             'Administrator serwisu — widzi adresy e-mail i listę kont oraz może przeglądać karty postaci (bez ich notatek). Nie ma wglądu w dziennik sesji ani kampanie innych osób.',
-            'Prowadzący kampanię — widzi karty postaci graczy przypiętych do swojej kampanii (bez notatek).',
+            'Prowadzący kampanię albo sesję — widzi karty postaci graczy przypiętych do swojej kampanii albo przyniesionych na jego sesję (bez notatek). Prowadzącym sesji jest jej organizator, jeśli ma tam rolę MG, albo konto, które organizator wskaże jako MG sesji.',
             'Odwiedzający bez konta — widzi publiczną listę otwartych sesji (liczby miejsc i nazwę organizatora, nigdy nazw zapisanych osób) oraz Nowości.',
           ],
         ],
@@ -212,7 +212,7 @@ function privacyEn(who: string, mail: string): LegalDoc {
           [
             'Other users — see your display name, and your content only where you share it: as a participant of a session or a member of a campaign, a person with the link to a poll or sign-ups, a friend. Users never see another person’s e-mail address. The link to a poll, sign-ups or an invitation works like a key: anyone who has it can open what it opens.',
             'The administrator of the service — sees e-mail addresses and the list of accounts and can look at character sheets (without their notes). They cannot see other people’s diary of sessions or campaigns.',
-            'The game master of a campaign — sees the sheets of the players pinned to their campaign (without notes).',
+            'The game master of a campaign or a session — sees the sheets of the players pinned to their campaign or brought to their session (without notes). The game master of a session is its organiser, when they have the GM role there, or an account the organiser names a GM of the session.',
             'A visitor without an account — sees the public list of open sessions (the number of places and the name of the organiser, never the names of those signed up) and the News.',
           ],
         ],

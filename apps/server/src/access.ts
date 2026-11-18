@@ -26,8 +26,9 @@ export const MEMBER_CAMPAIGN = `c.id IN (SELECT campaign_id FROM campaign_member
  * Who may see what of a card.
  *  - owner: everything, and the only one who changes anything;
  *  - admin: everything, read only;
- *  - gm: everything, read only, for a card that a member of a campaign of theirs put in;
- *  - member: a player of such a campaign: the name of the character, the name of the player and the picture, nothing else.
+ *  - gm: everything, read only, for a card that a member of a campaign of theirs put in, or a participant of a session of theirs
+ *    brought (the game master of the session: its role, or the role in its campaign);
+ *  - member: a player of such a campaign or session: the name of the character, the name of the player and the picture, nothing else.
  */
 export type Access = 'owner' | 'admin' | 'gm' | 'member';
 
@@ -46,8 +47,20 @@ export function accessTo(app: App, user: UserRow, cardId: string): { card: Chara
     cardId,
     user.id,
   );
-  if (mine.length === 0) return undefined;
-  return { card, access: mine.some((m) => m.role === 'gm') ? 'gm' : 'member' };
+  // a card a participant brought to a session (migration 17): read by the people of that session, the whole of it by its GMs
+  const inSessions = all<{ role: string }>(
+    app.db,
+    `SELECT ${ROLE_IN_SESSION} AS role
+     FROM session_participants pin JOIN sessions_log s ON s.id = pin.session_id
+     WHERE pin.character_id = ? AND pin.user_id = ? AND ${VISIBLE_SESSION}`,
+    ...roleParams(user.id),
+    cardId,
+    card.owner_id,
+    ...visibleParams(user.id),
+  );
+  const roles = [...mine, ...inSessions];
+  if (roles.length === 0) return undefined;
+  return { card, access: roles.some((m) => m.role === 'gm') ? 'gm' : 'member' };
 }
 
 /** The card as a whole (not just its public profile) may be read. */

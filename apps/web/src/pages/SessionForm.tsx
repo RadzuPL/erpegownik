@@ -4,6 +4,7 @@ import { hoursToMinutes, minutesToHours, today } from '../dates';
 import { useI18n, type TKey } from '../i18n';
 import { navigate, useQuery } from '../router';
 import { InviteFriends } from '../invitations';
+import { SessionCards } from '../session-cards';
 import { AddToCalendar, SignupPanel } from '../signups';
 import { Announcements } from '../social';
 import { DangerButton, PeopleEditor, safeBack, SystemSelect, useFetch } from '../ui';
@@ -237,6 +238,7 @@ export function SessionForm({ id }: { id?: string }) {
           {id && <DangerButton label={t('session.delete')} onConfirm={remove} />}
         </div>
       </form>
+      {id && existing.data && <SessionCards sessionId={id} />}
       {id && existing.data?.signup && existing.data.session.status === 'planned' && <InviteFriends kind="session" id={id} />}
       {id && existing.data?.signup && (
         <SignupPanel

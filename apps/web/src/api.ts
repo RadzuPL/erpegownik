@@ -453,3 +453,19 @@ export interface CampaignCardMember {
   playerName: string;
   character: { id: string; name: string; templateId: string | null; avatarVersion: string | null; canOpen: boolean } | null;
 }
+
+/** A person of a session with the card they bring to it (or the one of their campaign), as the viewer may see it. */
+export interface SessionCardMember {
+  userId: string;
+  /** The row of the account in the session; none for a member of its campaign who has no row of their own. */
+  rowId: number | null;
+  role: 'player' | 'gm';
+  you: boolean;
+  organiser: boolean;
+  playerName: string;
+  /** The viewer may choose this person's card here: it is their own row. */
+  canPick: boolean;
+  /** The organiser may make this person a game master of the session, or a player again. */
+  canSetRole: boolean;
+  character: { id: string; name: string; templateId: string | null; avatarVersion: string | null; fromCampaign: boolean; canOpen: boolean } | null;
+}

@@ -446,6 +446,11 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE sessions_log ADD COLUMN import_batch TEXT REFERENCES import_batches(id) ON DELETE SET NULL;
   CREATE INDEX sessions_log_batch ON sessions_log(import_batch);
   `,
+  // 17: a participant of a session can bring a character sheet of their own to it (the card is read like one pinned in a campaign)
+  `
+  ALTER TABLE session_participants ADD COLUMN character_id TEXT REFERENCES characters(id) ON DELETE SET NULL;
+  CREATE INDEX session_participants_character ON session_participants(character_id);
+  `,
 ];
 
 export function openDb(file: string): DB {

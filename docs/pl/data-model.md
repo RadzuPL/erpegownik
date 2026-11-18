@@ -55,6 +55,7 @@ Gość nie ma konta: ma podpis i token edycji (nagłówek `X-Guest-Token`, zapam
 - `character_avatars`: `character_id` (klucz główny, kaskada), `mime`, `data` (BLOB), `updated_at`. Osobna tabela, żeby czytanie karty nigdy nie ciągnęło bajtów obrazka.
 - `character_notes`: `id`, `character_id` (kaskada), `title`, `body`, `rev` (liczy zmiany notatki; migracja 11), `created_at`, `updated_at`. Czyta i zapisuje tylko właściciel; administrator i MG dostają „nie znaleziono".
 - `campaign_members.character_id` (SET NULL, gdy karta znika): karta, którą uczestnik wstawił do kampanii. Można wstawić tylko własną kartę; jedna na uczestnika i kampanię.
+- `session_participants.character_id` (SET NULL, gdy karta znika; migracja 17): karta, którą konto przyniosło na jedną sesję. Można wstawić tylko własną kartę uczestnika. Dla tej sesji wygrywa z kartą z kampanii; członek kampanii, który nie ma w sesji własnego wiersza, używa karty z kampanii i wybiera ją w kampanii (`409 pick_in_campaign` na sesji). Kartę w sesji czyta się jak kartę w kampanii (`accessTo`): ludzie z sesji widzą imię postaci, gracza i obrazek; uczestnik z rolą `gm` (a dla kogoś bez wiersza: z rolą `gm` w kampanii) czyta całą kartę tylko do odczytu, nigdy notatek.
 
 Kto czyta kartę, rozstrzyga `apps/server/src/access.ts` (`accessTo`): właściciel; administrator (tylko do odczytu); uczestnik kampanii, w której karta jest (MG czyta całą kartę tylko do odczytu, gracz tylko imię postaci, gracza i obrazek). Cała reszta to „nie znaleziono". Szczegóły: [characters.md](characters.md).
 
