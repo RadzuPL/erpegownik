@@ -326,6 +326,12 @@ export function registerDiaryRoutes(r: Router, app: App) {
         ...campaignIds,
       )) campaignRoles.set(m.campaign_id, m.role);
     }
+    // the sessions the viewer was away from (they stay on the list, marked)
+    const away = new Set(
+      rows.length === 0
+        ? []
+        : all<{ session_id: string }>(app.db, `SELECT session_id FROM session_absences WHERE user_id = ? AND session_id IN (${rows.map(() => '?').join(',')})`, user.id, ...rows.map((s) => s.id)).map((a) => a.session_id),
+    );
     return rows.map((s) => {
       const p = people.get(s.id)!;
       const myRole = p.hasMe ? p.myRole : (campaignRoles.get(s.campaign_id ?? '') ?? 'player');
@@ -344,6 +350,7 @@ export function registerDiaryRoutes(r: Router, app: App) {
         description: s.description,
         capacity: s.capacity,
         signupCapacity: s.signup_capacity,
+        absent: away.has(s.id),
         myRole,
         people: p.people,
         members: p.members,

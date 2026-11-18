@@ -132,6 +132,29 @@ with sync_playwright() as pw:
     assert call(guest, 'GET', f'/api/sessions/{sid}')['status'] == 404
     adm.screenshot(path=OUT + '/75-session-participant-removed.png', full_page=True)
 
+    # a member of a campaign who was away from a session that took place: the organiser marks it, it drops out of their statistics
+    cid = call(adm, 'POST', '/api/campaigns', {'name': 'Kampania nieobecności E2E', 'myRole': 'gm', 'people': []})['body']['campaign']['id']
+    tok = call(adm, 'POST', f'/api/campaigns/{cid}/invite')['body']['invite']['token']
+    assert call(guest, 'POST', f'/api/invites/{tok}/accept', {})['body']['joined'] is True
+    away = call(adm, 'POST', '/api/sessions', {'campaignId': cid, 'date': '2026-03-07', 'time': '18:00', 'status': 'played', 'durationMin': 180})['body']['session']['id']
+    call(adm, 'POST', '/api/sessions', {'campaignId': cid, 'date': '2026-03-14', 'time': '18:00', 'status': 'played', 'durationMin': 120})
+    before = call(guest, 'GET', '/api/stats?year=2026')['body']['totals']['played']
+    adm.goto(BASE + f'/sessions/{away}?tab=people'); adm.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    row = adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji')
+    assert row.get_by_role('button', name='Usuń z sesji').count() == 0, 'a member of the campaign cannot be removed from one session'
+    row.get_by_role('button', name='Oznacz jako nieobecnego').click()
+    expect(row.locator('.badge.absent')).to_have_text('nieobecny')
+    expect(row.get_by_role('button', name='Przywróć obecność')).to_be_visible()
+    assert call(guest, 'GET', '/api/stats?year=2026')['body']['totals']['played'] == before - 1
+    guest.goto(BASE + f'/sessions/{away}'); guest.wait_for_selector('.session-badges .badge.absent')
+    guest.goto(BASE + f'/sessions/{away}?tab=people'); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
+    mine = guest.locator('section[aria-labelledby=h-sess-cards] tbody tr[data-absent="1"]')
+    expect(mine.get_by_role('button', name='Cofnij nieobecność')).to_be_visible()
+    adm.screenshot(path=OUT + '/76-session-member-absent.png', full_page=True)
+    mine.get_by_role('button', name='Cofnij nieobecność').click()
+    expect(guest.locator('section[aria-labelledby=h-sess-cards] tbody tr[data-absent="1"]')).to_have_count(0)
+    assert call(guest, 'GET', '/api/stats?year=2026')['body']['totals']['played'] == before
+
     # somebody who has nothing to do with the session sees no panel at all
     assert call(adm, 'GET', f'/api/sessions/{sid}/cards')['status'] == 200
     anon = browser.new_context(locale='pl-PL').new_page(); anon.goto(BASE + '/')

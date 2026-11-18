@@ -110,6 +110,7 @@ export function registerSessionCardRoutes(r: Router, app: App) {
     const memberOfCampaign = new Set(
       s.campaign_id ? all<{ user_id: string }>(app.db, 'SELECT user_id FROM campaign_members WHERE campaign_id = ? AND user_id IS NOT NULL', s.campaign_id).map((m) => m.user_id) : [],
     );
+    const away = new Set(all<{ user_id: string }>(app.db, 'SELECT user_id FROM session_absences WHERE session_id = ?', s.id).map((a) => a.user_id));
     const entries = [...own, ...viaCampaign].map((e) => {
       const fromSession = characterOf(e.pick, e.user_id);
       const ch = fromSession ?? characterOf(e.camp_pick, e.user_id);
@@ -126,6 +127,9 @@ export function registerSessionCardRoutes(r: Router, app: App) {
         canSetRole: isOwner && e.row_id !== null && e.user_id !== s.owner_id,
         // the organiser can take an account out of the session; a member of its campaign is there through the campaign, which is changed on the campaign's page
         canRemove: isOwner && e.row_id !== null && e.user_id !== s.owner_id,
+        // away from this session: it does not count for them. The organiser marks it for anybody, a person for themselves; never the organiser's own row
+        absent: away.has(e.user_id),
+        canMarkAbsent: (isOwner || you) && e.user_id !== s.owner_id,
         inCampaign: s.campaign_id !== null && (e.row_id === null || memberOfCampaign.has(e.user_id)),
         character: ch
           ? {
@@ -140,8 +144,8 @@ export function registerSessionCardRoutes(r: Router, app: App) {
           : null,
       };
     });
-    // the game masters first, then the order in which they came
-    entries.sort((a, b) => Number(b.role === 'gm') - Number(a.role === 'gm'));
+    // the game masters first, then the order in which they came, and those who were away last
+    entries.sort((a, b) => Number(a.absent) - Number(b.absent) || Number(b.role === 'gm') - Number(a.role === 'gm'));
     ctx.json(200, { myRole, campaignId: s.campaign_id, members: entries });
   });
 
@@ -175,6 +179,33 @@ export function registerSessionCardRoutes(r: Router, app: App) {
     // only an account, and never the organiser's own row (that role is changed in the form of the session)
     if (!row || row.user_id === null || row.user_id === s.owner_id) throw new HttpError(404, 'not_found');
     run(app.db, 'UPDATE session_participants SET role = ? WHERE id = ?', role, row.id);
+    ctx.json(200, { ok: true });
+  });
+
+  /**
+   * Marks an account as away from the session (it took place without them), or takes the mark back. The organiser may do it for anybody in
+   * the session, an account for itself; the session stays on their list but no longer counts in their statistics. Never for the organiser,
+   * and only for somebody who is in the session: a participant of it or a member of its campaign.
+   */
+  r.add('PUT', '/api/sessions/:id/absence', (ctx) => {
+    const user = requireUser(app, ctx);
+    write(user);
+    const s = visible(user, ctx);
+    const b = ctx.object();
+    if (typeof b['userId'] !== 'string' || typeof b['absent'] !== 'boolean') throw new HttpError(400, 'invalid_body');
+    const target: string = b['userId'];
+    if (s.owner_id !== user.id && target !== user.id) throw new HttpError(404, 'not_found');
+    const inSession = one(
+      app.db,
+      `SELECT 1 AS x FROM session_participants WHERE session_id = ?1 AND user_id = ?2
+       UNION SELECT 1 FROM campaign_members WHERE campaign_id = ?3 AND user_id = ?2`,
+      s.id,
+      target,
+      s.campaign_id ?? '',
+    );
+    if (!inSession || target === s.owner_id) throw new HttpError(404, 'not_found');
+    if (b['absent']) run(app.db, 'INSERT OR IGNORE INTO session_absences (session_id, user_id, created_at) VALUES (?, ?, ?)', s.id, target, new Date().toISOString());
+    else run(app.db, 'DELETE FROM session_absences WHERE session_id = ? AND user_id = ?', s.id, target);
     ctx.json(200, { ok: true });
   });
 

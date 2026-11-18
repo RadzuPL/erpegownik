@@ -12,6 +12,14 @@ export const VISIBLE_SESSION = `(s.owner_id = ? OR s.campaign_id IN (SELECT camp
 
 export const visibleParams = (userId: string): string[] => [userId, userId, userId];
 
+/**
+ * The sessions that count for the user (statistics): the visible ones, except those where they were marked absent (`session_absences`).
+ * The organiser or the person themselves marks it; the session stays on their list and in their calendar. Four `?`, see `countedParams`.
+ */
+export const COUNTED_SESSION = `(${VISIBLE_SESSION} AND s.id NOT IN (SELECT session_id FROM session_absences WHERE user_id = ?))`;
+
+export const countedParams = (userId: string): string[] => [...visibleParams(userId), userId];
+
 /** The role of the user in session `s`: their own row of the session, else their role in the campaign, else a player. Two `?`. */
 export const ROLE_IN_SESSION = `COALESCE((SELECT role FROM session_participants WHERE session_id = s.id AND user_id = ?), (SELECT role FROM campaign_members WHERE campaign_id = s.campaign_id AND user_id = ?), 'player')`;
 

@@ -49,6 +49,16 @@ export function StatusBadge({ status }: { status: SessionStatus }) {
   return <span className={`badge st-${status}`}>{t(`status.${status}` as TKey)}</span>;
 }
 
+/** The viewer was away from this session: it stays on their list but does not count in their statistics. */
+export function AbsentBadge() {
+  const { t } = useI18n();
+  return (
+    <span className="badge absent" title={t('sessionCards.absentHint')}>
+      {t('sessionCards.absent')}
+    </span>
+  );
+}
+
 export function RoleBadge({ role }: { role: PersonRole }) {
   const { t } = useI18n();
   return <span className={`badge ${role}`}>{t(`role.${role}` as TKey)}</span>;
@@ -84,6 +94,7 @@ export function SessionRow({ s, back, actions }: { s: SessionItem; back: string;
       </Link>
       <span className="session-badges">
         <RoleBadge role={s.myRole} />
+        {s.absent && <AbsentBadge />}
         <StatusBadge status={s.status} />
       </span>
       {actions}

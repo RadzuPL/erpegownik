@@ -7,7 +7,7 @@ import { AddToCalendar, MySignup } from '../signups';
 import { Announcements, MembersList } from '../social';
 import { Link, useQuery } from '../router';
 import { PageTabs, tabFromQuery } from '../tabs';
-import { RoleBadge, sessionName, StatusBadge } from '../ui';
+import { AbsentBadge, RoleBadge, sessionName, StatusBadge } from '../ui';
 
 const VIEW_TABS = ['details', 'people', 'announcements'] as const;
 type ViewTab = (typeof VIEW_TABS)[number];
@@ -24,6 +24,7 @@ export function SessionView(props: { session: SessionItem; announcements: Announ
         <h1>{sessionName(s, t('sessions.oneShot'))}</h1>
         <span className="session-badges">
           <RoleBadge role={s.myRole} />
+          {s.absent && <AbsentBadge />}
           <StatusBadge status={s.status} />
         </span>
       </div>

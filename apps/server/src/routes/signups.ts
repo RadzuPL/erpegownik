@@ -76,7 +76,9 @@ export function playersOf(app: App, sessionId: string): { others: number; confir
   const rows = one<{ n: number }>(
     app.db,
     `SELECT COUNT(*) AS n FROM session_participants p
-     WHERE p.session_id = ? AND p.role = 'player' AND (p.user_id IS NULL OR p.user_id NOT IN (SELECT user_id FROM session_signups WHERE session_id = p.session_id))`,
+     WHERE p.session_id = ? AND p.role = 'player'
+       AND (p.user_id IS NULL OR (p.user_id NOT IN (SELECT user_id FROM session_signups WHERE session_id = p.session_id)
+                                  AND p.user_id NOT IN (SELECT user_id FROM session_absences WHERE session_id = p.session_id)))`,
     sessionId,
   )?.n ?? 0;
   // a member of the campaign is in each of its sessions, with no row of their own
@@ -85,7 +87,8 @@ export function playersOf(app: App, sessionId: string): { others: number; confir
     `SELECT COUNT(*) AS n FROM campaign_members m JOIN sessions_log s ON s.campaign_id = m.campaign_id
      WHERE s.id = ? AND m.role = 'player' AND m.user_id IS NOT NULL
        AND m.user_id NOT IN (SELECT user_id FROM session_participants WHERE session_id = s.id AND user_id IS NOT NULL)
-       AND m.user_id NOT IN (SELECT user_id FROM session_signups WHERE session_id = s.id)`,
+       AND m.user_id NOT IN (SELECT user_id FROM session_signups WHERE session_id = s.id)
+       AND m.user_id NOT IN (SELECT user_id FROM session_absences WHERE session_id = s.id)`,
     sessionId,
   )?.n ?? 0;
   const confirmed = one<{ n: number }>(app.db, "SELECT COUNT(*) AS n FROM session_signups WHERE session_id = ? AND status = 'confirmed'", sessionId)?.n ?? 0;

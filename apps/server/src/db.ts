@@ -457,6 +457,16 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE sessions_log ADD COLUMN signup_capacity INTEGER;
   UPDATE sessions_log SET signup_capacity = capacity WHERE signup_token IS NOT NULL AND capacity IS NOT NULL;
   `,
+  // 19: an account that was away from a session of its campaign (the session is not counted for it: not in its statistics, not against the limit of players)
+  `
+  CREATE TABLE session_absences (
+    session_id TEXT NOT NULL REFERENCES sessions_log(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (session_id, user_id)
+  );
+  CREATE INDEX session_absences_user ON session_absences(user_id);
+  `,
 ];
 
 export function openDb(file: string): DB {

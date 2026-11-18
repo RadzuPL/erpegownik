@@ -179,6 +179,11 @@ export function buildUserExport(app: App, user: UserRow) {
          LEFT JOIN campaigns c ON c.id = s.campaign_id WHERE g.user_id = ? ORDER BY s.date, g.id`,
         user.id,
       ).map((s) => ({ title: s.title, campaign: s.campaign, date: s.date, time: s.time, status: s.status, signedUpAt: s.created_at })),
+      absences: q<{ title: string; campaign: string | null; date: string; time: string | null; created_at: string }>(
+        `SELECT s.title, c.name AS campaign, s.date, s.time, a.created_at FROM session_absences a JOIN sessions_log s ON s.id = a.session_id
+         LEFT JOIN campaigns c ON c.id = s.campaign_id WHERE a.user_id = ? ORDER BY s.date, COALESCE(s.time, ''), s.id`,
+        user.id,
+      ).map((s) => ({ title: s.title, campaign: s.campaign, date: s.date, time: s.time, markedAt: s.created_at })),
       pollVotes: q<{ title: string; date: string; time: string | null; answer: string }>(
         `SELECT p.title, o.date, o.time, a.answer FROM poll_votes v JOIN polls p ON p.id = v.poll_id JOIN poll_answers a ON a.vote_id = v.id
          JOIN poll_options o ON o.id = a.option_id WHERE v.user_id = ? AND p.owner_id <> ? ORDER BY p.created_at, p.id, o.position`,

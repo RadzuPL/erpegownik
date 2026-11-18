@@ -945,6 +945,13 @@ td.num {
   color: var(--ok);
   border-color: color-mix(in srgb, var(--ok) 50%, transparent);
 }
+.badge.absent {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 50%, transparent);
+}
+.members tr.is-absent td {
+  opacity: 0.72;
+}
 .badge.st-cancelled {
   color: var(--muted);
   text-decoration: line-through;

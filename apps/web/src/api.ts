@@ -197,6 +197,8 @@ export interface SessionItem {
   capacity: number | null;
   /** The places for people who sign up through the link (null: the limit of the session counts, or none). */
   signupCapacity: number | null;
+  /** The viewer was marked as away from this session: it stays on their list but does not count in their statistics. */
+  absent: boolean;
   myRole: PersonRole;
   people: Person[];
   members: Member[];
@@ -480,5 +482,9 @@ export interface SessionCardMember {
   canRemove: boolean;
   /** The person is a member of the campaign of the session (and so stays in it even when taken out of the session itself). */
   inCampaign: boolean;
+  /** Marked as away: the session took place without them and does not count in their statistics. */
+  absent: boolean;
+  /** The viewer may mark this person as away (the organiser anybody but themselves, a person themselves) or take the mark back. */
+  canMarkAbsent: boolean;
   character: { id: string; name: string; templateId: string | null; avatarVersion: string | null; fromCampaign: boolean; canOpen: boolean } | null;
 }

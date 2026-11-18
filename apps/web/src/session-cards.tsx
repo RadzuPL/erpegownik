@@ -95,7 +95,7 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
           </thead>
           <tbody>
             {members.map((m) => (
-              <tr key={m.userId} data-member={m.userId}>
+              <tr key={m.userId} data-member={m.userId} data-absent={m.absent ? '1' : undefined} className={m.absent ? 'is-absent' : undefined}>
                 <td>
                   <strong>{m.playerName || t('campaign.noName')}</strong> {m.you && <span className="muted">{t('campaign.you')}</span>}
                   <span className={`badge ${m.role}`}>{m.role === 'gm' ? t('campaign.role.gm') : t('campaign.role.player')}</span>
@@ -110,7 +110,19 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
                     </button>
                   )}
                   {m.inCampaign && !m.organiser && <span className="muted small"> {t('sessionCards.viaCampaign')}</span>}
-                  {m.canRemove && m.rowId !== null && (
+                  {m.absent && <span className="badge absent">{t('sessionCards.absent')}</span>}
+                  {m.canMarkAbsent && (m.inCampaign || m.absent || m.you) && (
+                    <button
+                      type="button"
+                      className="btn ghost sm"
+                      data-absent-toggle={m.absent ? 'back' : 'away'}
+                      title={m.absent ? t('sessionCards.presentHint') : t('sessionCards.absentHint')}
+                      onClick={() => void call('PUT', `/api/sessions/${sessionId}/absence`, { userId: m.userId, absent: !m.absent })}
+                    >
+                      {m.absent ? (m.you ? t('sessionCards.imPresent') : t('sessionCards.markPresent')) : m.you ? t('sessionCards.imAbsent') : t('sessionCards.markAbsent')}
+                    </button>
+                  )}
+                  {m.canRemove && m.rowId !== null && !m.inCampaign && (
                     <DangerButton small label={t('sessionCards.remove')} onConfirm={() => call('DELETE', `/api/sessions/${sessionId}/participants/${m.rowId}`)} />
                   )}
                 </td>
