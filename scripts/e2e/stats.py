@@ -1,4 +1,4 @@
-# The statistics page with "All years" (see scripts/e2e/run.sh). Runs after shots.py, which seeds 2026; this adds 2025.
+# The statistics page with "All years" (see scripts/e2e/run.sh). Runs after shots.py (seeds 2026) and news.py (saves the administrator's session); this adds 2025.
 import os
 from playwright.sync_api import sync_playwright, expect
 
@@ -20,14 +20,12 @@ def call(page, method, path, body=None):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch()
-    ctx = browser.new_context(viewport={'width': 1280, 'height': 900}, locale='pl-PL')
+    # the session saved by news.py: the administrator's login is limited (10 per 15 minutes for all suites together)
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 900}, locale='pl-PL', storage_state=OUT + '/admin-state.json')
     page = ctx.new_page()
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
     page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
     page.goto(BASE + '/')
-    page.fill('input[name=email]', EMAIL)
-    page.fill('input[name=password]', PW)
-    page.click('button[type=submit]')
     page.wait_for_selector('.nav')
 
     # 2025: three one-shots run by a game master typed in by name
