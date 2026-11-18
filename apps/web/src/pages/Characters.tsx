@@ -4,6 +4,11 @@ import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Link } from '../router';
 
+interface Person {
+  id: string;
+  name: string;
+}
+
 export function Characters() {
   const { t, err, lang, date } = useI18n();
   const { catalog: systems } = useAuth();
@@ -12,6 +17,10 @@ export function Characters() {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [sending, setSending] = useState<string | null>(null);
   const [recipient, setRecipient] = useState('');
+  const [pick, setPick] = useState<Person | null>(null);
+  const [people, setPeople] = useState<{ friends: Person[]; campaigns: Person[] } | null>(null);
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<Person[] | null>(null);
   const [sentOk, setSentOk] = useState<string | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
   const [withNotes, setWithNotes] = useState(false);
@@ -43,12 +52,49 @@ export function Characters() {
     }
   }
 
+  /** Opens or closes the panel for sending a copy; the lists of people are read when it opens. */
+  function toggleSend(id: string) {
+    const open = sending !== id;
+    setSending(open ? id : null);
+    setExporting(null);
+    setSentOk(null);
+    setError(null);
+    setPick(null);
+    setRecipient('');
+    setQuery('');
+    setFound(null);
+    if (open && !people) {
+      api<{ friends: Person[]; campaigns: Person[] }>('GET', '/api/characters/recipients').then(setPeople, (e) => setError(err(e instanceof ApiError ? e.code : 'default')));
+    }
+  }
+
+  // somebody who agreed to be found, by a part of the name (three letters at least)
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3) {
+      setFound(null);
+      return;
+    }
+    let live = true;
+    const timer = setTimeout(() => {
+      api<{ people: Person[] }>('GET', `/api/friends/search?q=${encodeURIComponent(q)}`).then(
+        (r) => live && setFound(r.people),
+        () => live && setFound([]),
+      );
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
   async function send(id: string) {
     setError(null);
     try {
-      await api('POST', `/api/characters/${id}/send`, { email: recipient });
-      setSentOk(id);
+      const r = await api<{ name: string }>('POST', `/api/characters/${id}/send`, pick ? { userId: pick.id } : { email: recipient });
+      setSentOk(r.name || pick?.name || recipient);
       setRecipient('');
+      setPick(null);
     } catch (e) {
       setError(err(e instanceof ApiError ? e.code : 'default'));
     }
@@ -136,7 +182,7 @@ export function Characters() {
                   <button type="button" className="btn ghost" onClick={() => { setExporting(exporting === c.id ? null : c.id); setSending(null); setError(null); }}>
                     {t('cards.export')}
                   </button>
-                  <button type="button" className="btn ghost" onClick={() => { setSending(sending === c.id ? null : c.id); setExporting(null); setSentOk(null); setError(null); }}>
+                  <button type="button" className="btn ghost" onClick={() => toggleSend(c.id)}>
                     {t('cards.send')}
                   </button>
                   <button type="button" className="btn ghost" onClick={() => setConfirming(c.id)}>
@@ -170,17 +216,60 @@ export function Characters() {
                 }}
               >
                 <strong>{t('cards.sendTitle', { name: c.name || t('cards.unnamed') })}</strong>
-                <input type="email" name="send-email" value={recipient} placeholder={t('cards.sendEmail')} aria-label={t('cards.sendEmail')} onChange={(e) => setRecipient(e.target.value)} />
-                <button type="submit" className="btn primary sm" disabled={recipient.trim() === ''}>
-                  {t('cards.sendGo')}
-                </button>
+                {people && people.friends.length > 0 && (
+                  <PickList title={t('cards.sendFriends')} list={people.friends} pick={pick} onPick={(p) => { setPick(p); setRecipient(''); setSentOk(null); }} />
+                )}
+                {people && people.campaigns.length > 0 && (
+                  <PickList title={t('cards.sendCampaigns')} list={people.campaigns} pick={pick} onPick={(p) => { setPick(p); setRecipient(''); setSentOk(null); }} />
+                )}
+                {people && people.friends.length === 0 && people.campaigns.length === 0 && <span className="muted small block">{t('cards.sendNoPeople')}</span>}
+                <div className="pick-find">
+                  <input type="search" name="send-search" value={query} placeholder={t('cards.sendSearch')} aria-label={t('cards.sendSearch')} onChange={(e) => setQuery(e.target.value)} />
+                  {found && found.length === 0 && <span className="muted small">{t('cards.sendNobody')}</span>}
+                </div>
+                {found && found.length > 0 && <PickList title={t('cards.sendFound')} list={found} pick={pick} onPick={(p) => { setPick(p); setRecipient(''); setSentOk(null); }} />}
+                <div className="pick-find">
+                  <input
+                    type="email"
+                    name="send-email"
+                    value={recipient}
+                    placeholder={t('cards.sendEmail')}
+                    aria-label={t('cards.sendEmail')}
+                    onChange={(e) => {
+                      setRecipient(e.target.value);
+                      setPick(null);
+                      setSentOk(null);
+                    }}
+                  />
+                </div>
+                <div className="pick-go">
+                  <button type="submit" className="btn primary sm" disabled={!pick && recipient.trim() === ''}>
+                    {pick ? t('cards.sendTo', { name: pick.name }) : t('cards.sendGo')}
+                  </button>
+                  {sentOk && <span className="ok" role="status">{t('cards.sentTo', { name: sentOk })}</span>}
+                </div>
                 <span className="muted small block">{t('cards.sendHint')}</span>
-                {sentOk === c.id && <span className="ok" role="status">{t('cards.sent')}</span>}
               </form>
             )}
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** A row of people to choose one of; the chosen one is pressed. */
+function PickList({ title, list, pick, onPick }: { title: string; list: Person[]; pick: Person | null; onPick: (p: Person) => void }) {
+  return (
+    <div className="pick-group">
+      <span className="pick-title">{title}</span>
+      <div className="pick-list">
+        {list.map((p) => (
+          <button key={p.id} type="button" className="pick" aria-pressed={pick?.id === p.id} data-person={p.id} onClick={() => onPick(p)}>
+            {p.name}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

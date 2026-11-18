@@ -7,6 +7,7 @@ import { accountNameTaken } from '../names';
 import { welcome } from '../notify';
 import { hashPassword, newToken, NO_PASSWORD, sha256, verifyDummy, verifyPassword } from '../security';
 import { COOKIE, endSession, publicUser, requireUser, sessionUser, startSession } from '../session';
+import { applyUiPatch, parseUi } from '../ui-prefs';
 import { leaveAll } from './signups';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -198,6 +199,13 @@ export function registerAuthRoutes(r: Router, app: App) {
       if (body['searchable'] && next.display_name === '') throw new HttpError(400, 'profile_name_required');
       run(app.db, 'UPDATE users SET searchable = ? WHERE id = ?', body['searchable'] ? 1 : 0, user.id);
       next = { ...next, searchable: body['searchable'] ? 1 : 0 };
+    }
+    // How tall the text areas are: a change is merged into what is stored (a browser saves one area at a time)
+    if (body['ui'] !== undefined) {
+      limit(app, `ui:${user.id}`, 600, HOUR);
+      const ui = JSON.stringify(applyUiPatch(parseUi(user.ui), body['ui']));
+      run(app.db, 'UPDATE users SET ui = ? WHERE id = ?', ui, user.id);
+      next = { ...next, ui };
     }
     ctx.json(200, { user: publicUser(next) });
   });

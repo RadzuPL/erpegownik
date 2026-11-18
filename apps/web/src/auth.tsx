@@ -11,6 +11,8 @@ interface AuthState {
   /** The game systems that have sheet templates. */
   catalog: CatalogSystem[];
   refresh(): Promise<void>;
+  /** Remembers how tall a text area is (in lines), with the account, so that it is the same on every device. */
+  setAreaRows(where: string, rows: number): void;
   reloadSystems(): Promise<void>;
   logout(): Promise<void>;
 }
@@ -73,6 +75,12 @@ export function AuthProvider(props: { children: ReactNode }) {
     }
   }, [lang, user]);
 
+  const setAreaRows = useCallback((where: string, rows: number) => {
+    setUser((u) => (u ? { ...u, ui: { areas: { ...u.ui.areas, [where]: rows } } } : u));
+    // a failure leaves the height as it is on this screen; the next change tries again
+    api('PATCH', '/api/auth/me', { ui: { areas: { [where]: rows } } }).catch(() => undefined);
+  }, []);
+
   const logout = useCallback(async () => {
     await api('POST', '/api/auth/logout').catch(() => undefined);
     setUser(null);
@@ -80,7 +88,7 @@ export function AuthProvider(props: { children: ReactNode }) {
     setCatalog([]);
   }, []);
 
-  return <Ctx.Provider value={{ ready, user, config, systems, catalog, refresh, reloadSystems, logout }}>{props.children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ready, user, config, systems, catalog, refresh, setAreaRows, reloadSystems, logout }}>{props.children}</Ctx.Provider>;
 }
 
 export function useAuth(): AuthState {

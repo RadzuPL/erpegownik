@@ -25,7 +25,7 @@ The two answers are buttons of the same kind side by side, neither pushed; the f
 
 Change the matching sentence in the same commit when one of these changes.
 
-- Stored for an account: e-mail, scrypt hash, display name, language, dates, `searchable`; sessions hold a token hash, dates and the User-Agent (no IP); identities hold the provider's id and the e-mail (Google's name is never stored; scopes `openid email profile`, Discord `identify email`, and `identify` for linking).
+- Stored for an account: e-mail, scrypt hash, display name, language, dates, `searchable`, `ui` (the height, in lines, of the text areas the person dragged: nothing else, and the server does not use it for anything); sessions hold a token hash, dates and the User-Agent (no IP); identities hold the provider's id and the e-mail (Google's name is never stored; scopes `openid email profile`, Discord `identify email`, and `identify` for linking).
 - Retention: sessions `SESSION_DAYS` (30), cleaned hourly; activation 24 h, reset 1 h, invitations 14 days; guest votes 30 days after a poll closes; read notifications 90 days; team dice rooms in memory only (empty 2 h, a person 5 min after the stream ends, last 100 rolls). `purgeExpired` in `routes/auth.ts`, `purge` in `routes/polls.ts`.
 - Unconfirmed accounts: deleted after 7 days when the instance has e-mail.
 - IP addresses: only in memory for rate limits (`security.ts`); the server log has errors with method and URL, sign-in failure reasons, and, with no SMTP, the recipient and subject of a mail.

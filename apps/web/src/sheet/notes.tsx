@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Area } from '../area';
 import { api, ApiError } from '../api';
 import { useI18n } from '../i18n';
 
@@ -163,7 +164,7 @@ function NoteCard({ cardId, note, onDelete }: { cardId: string; note: Note; onDe
           {t('notes.gone')}
         </p>
       )}
-      <textarea name="note-body" className="note-body" rows={6} maxLength={50000} value={body} aria-label={t('notes.body')} placeholder={t('notes.body')} onChange={(e) => edit({ body: e.target.value })} />
+      <Area where="note" name="note-body" className="note-body" rows={6} maxLength={50000} value={body} aria-label={t('notes.body')} placeholder={t('notes.body')} onChange={(e) => edit({ body: e.target.value })} />
       <small className="muted">{t('notes.created', { date: date(note.createdAt) })}</small>
     </li>
   );

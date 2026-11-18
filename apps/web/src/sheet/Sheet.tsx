@@ -26,6 +26,7 @@ import {
   type Values,
 } from '@chronomancer/engine';
 import { api, ApiError, type LoadedTemplate } from '../api';
+import { Area } from '../area';
 import { useAuth } from '../auth';
 import { useI18n, type TKey } from '../i18n';
 import { useCssHeight } from '../measure';
@@ -48,6 +49,8 @@ interface SheetApi {
   /** The full name with the abbreviation: "Siła (S)"; just the label when there is no full name. */
   name(id: string): string;
   set(id: string, value: unknown): void;
+  /** The template of the card: part of where a text area is, so that its height is remembered per system. */
+  tpl: string;
   /** The card is somebody else's (an administrator or a GM looks at it): nothing can be changed. */
   readOnly: boolean;
   /** The name of the owner's account: what the "Player" field shows until something is typed in it. */
@@ -264,9 +267,9 @@ export function Sheet(props: { id: string }) {
   const api_: SheetApi | null = useMemo(
     () =>
       ev
-        ? { ev, values, labels, lang, t, L: (key: string) => labels[key] ?? key, name: (id: string) => nameOf(labels, id), set, readOnly, ownerName: owner.displayName, rolls: template?.roll && !readOnly ? rolls : null, rollKind: template?.roll, dev: devSkills.length > 0 && !readOnly ? dev : null }
+        ? { ev, values, labels, lang, t, tpl: templateId, L: (key: string) => labels[key] ?? key, name: (id: string) => nameOf(labels, id), set, readOnly, ownerName: owner.displayName, rolls: template?.roll && !readOnly ? rolls : null, rollKind: template?.roll, dev: devSkills.length > 0 && !readOnly ? dev : null }
         : null,
-    [ev, values, labels, lang, t, set, rolls, template, dev, devSkills, readOnly, owner.displayName],
+    [ev, values, labels, lang, t, templateId, set, rolls, template, dev, devSkills, readOnly, owner.displayName],
   );
 
   const name = str(values['name']).trim();
@@ -615,7 +618,8 @@ function FieldView({ f, sectionSize }: { f: Field; sectionSize: number }) {
       return (
         <label className="fld area">
           <span>{s.L(f.id)}</span>
-          <textarea
+          <Area
+            where={`${s.tpl}:${f.id}`}
             name={f.id}
             rows={f.rows ?? 4}
             maxLength={20000}
@@ -1028,7 +1032,7 @@ function LevelsFld({ f }: { f: LevelsField & { type: 'levels' } }) {
           <span className="level-title">
             {(s.labels[`${f.id}.level`] ?? s.t('sheet.levelN', { n: '{n}' })).replace('{n}', String(n))} <span className="level-dots">{'●'.repeat(n)}</span>
           </span>
-          <textarea name={`${f.id}_${n}`} rows={3} maxLength={5000} placeholder={s.labels[`${f.id}.placeholder`] ?? s.t('sheet.levelPlaceholder')} value={texts[n - 1] ?? ''} onChange={(e) => setText(n - 1, e.target.value)} />
+          <Area where={`${s.tpl}:${f.id}.level`} name={`${f.id}_${n}`} rows={3} maxLength={5000} placeholder={s.labels[`${f.id}.placeholder`] ?? s.t('sheet.levelPlaceholder')} value={texts[n - 1] ?? ''} onChange={(e) => setText(n - 1, e.target.value)} />
         </label>
       ))}
       {above.length > 0 && <small className="muted">{(s.labels[`${f.id}.hidden`] ?? s.t('sheet.levelsHidden', { levels: '{levels}' })).replace('{levels}', above.join(', '))}</small>}
@@ -1240,7 +1244,8 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
                 {longCols.map((c) => (
                   <tr key={c.id} className="row-extra">
                     <td colSpan={cols.length + 1}>
-                      <textarea
+                      <Area
+                        where={`${s.tpl}:${f.id}.${c.id}`}
                         rows={2}
                         maxLength={5000}
                         aria-label={colLabel(c.id)}

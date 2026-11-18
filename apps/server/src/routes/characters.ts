@@ -23,6 +23,7 @@ import { all, nowIso, one, run, tx, type CharacterRow, type UserRow } from '../d
 import { DiceBotError, rollEmbed, testEmbed, type GuildAccess, type SendInfo } from '../dicebot';
 import { HttpError, type Ctx, type Router } from '../http';
 import { requireUser } from '../session';
+import { areFriends } from './friends';
 import { accessIn, diceBotFor, linkedDiscordId, viaDiceBot } from './dicebot';
 
 const MAX_CHARACTERS_PER_USER = 200;
@@ -59,6 +60,10 @@ const summary = (c: Omit<CharacterRow, 'data'>) => ({
 
 
 export function registerCharacterRoutes(r: Router, app: App) {
+  /** May `user` hand a copy to `to` by id: a friend, somebody from a shared campaign, or a person who agreed to be found. */
+  const canReceiveFrom = (user: UserRow, to: UserRow): boolean =>
+    areFriends(app, user.id, to.id) || shareCampaign(app, user.id, to.id) || (to.searchable === 1 && to.display_name !== '');
+
   const owned = (ctx: Ctx): CharacterRow => {
     const user = requireUser(app, ctx);
     const c = one<CharacterRow>(
@@ -105,6 +110,40 @@ export function registerCharacterRoutes(r: Router, app: App) {
   });
 
   /** A card as its owner, an administrator or a GM sees it: the same card, but only the owner may change it. */
+  /**
+   * Who a copy of a card can be sent to, for the picker on *My sheets*: friends first, then people from the sender's campaigns.
+   * Only names and ids (the same a friend list or a campaign shows). Anybody else is found through the search of people who
+   * agreed to be found (`GET /api/friends/search`) or by an exact e-mail address.
+   */
+  r.add('GET', '/api/characters/recipients', (ctx) => {
+    const user = requireUser(app, ctx);
+    const friends = all<{ id: string; display_name: string }>(
+      app.db,
+      `SELECT u.id, u.display_name FROM friendships f
+       JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
+       WHERE f.status = 'accepted' AND (f.requester_id = ? OR f.addressee_id = ?) AND u.status = 'active' AND u.display_name <> ''
+       ORDER BY u.display_name COLLATE NOCASE, u.id`,
+      user.id,
+      user.id,
+      user.id,
+    );
+    const friendIds = new Set(friends.map((f) => f.id));
+    const mates = all<{ id: string; display_name: string }>(
+      app.db,
+      `SELECT DISTINCT u.id, u.display_name FROM campaign_members y
+       JOIN campaign_members x ON x.campaign_id = y.campaign_id
+       JOIN users u ON u.id = y.user_id
+       WHERE x.user_id = ? AND y.user_id <> ? AND u.status = 'active' AND u.display_name <> ''
+       ORDER BY u.display_name COLLATE NOCASE, u.id`,
+      user.id,
+      user.id,
+    ).filter((m) => !friendIds.has(m.id));
+    ctx.json(200, {
+      friends: friends.map((p) => ({ id: p.id, name: p.display_name })),
+      campaigns: mates.map((p) => ({ id: p.id, name: p.display_name })),
+    });
+  });
+
   r.add('GET', '/api/characters/:id', (ctx) => {
     const user = requireUser(app, ctx);
     const found = accessTo(app, user, ctx.params['id'] ?? '');
@@ -385,7 +424,8 @@ export function registerCharacterRoutes(r: Router, app: App) {
   /**
    * A copy of the card for somebody else (a GM hands a finished character to a player): a new card in their list, with the
    * values and the picture, and nothing of where the rolls of this card go. The "Player" field is left empty, so it
-   * shows the name of the new owner. Found by the exact e-mail address, or by id for someone in one of the sender's campaigns.
+   * shows the name of the new owner. Found by the exact e-mail address, or by id for a friend, someone in one of the sender's
+   * campaigns, or a person who agreed to be found (`searchable`, with a name): what the picker on *My sheets* offers.
    */
   r.add('POST', '/api/characters/:id/send', (ctx) => {
     const c = owned(ctx);
@@ -395,7 +435,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
     let to: UserRow | undefined;
     if (typeof body['userId'] === 'string') {
       to = one<UserRow>(app.db, "SELECT * FROM users WHERE id = ? AND status = 'active'", body['userId']);
-      if (to && to.id !== user.id && user.role !== 'admin' && !shareCampaign(app, user.id, to.id)) to = undefined;
+      if (to && to.id !== user.id && user.role !== 'admin' && !canReceiveFrom(user, to)) to = undefined;
     } else if (typeof body['email'] === 'string') {
       to = one<UserRow>(app.db, "SELECT * FROM users WHERE email = ? AND status = 'active'", body['email'].trim().toLowerCase());
     } else throw new HttpError(400, 'invalid_body');
@@ -428,7 +468,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
       now,
       c.id,
     );
-    ctx.json(200, { ok: true });
+    ctx.json(200, { ok: true, name: to.display_name || to.email });
   });
 
   // ---- notes of the card: only the owner reads or writes them (an administrator and a GM do not see them)

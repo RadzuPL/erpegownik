@@ -54,7 +54,8 @@ export interface User {
   hasPassword: boolean;
   /** Whether other signed-in people can find this account by its name. */
   searchable: boolean;
-  /** Whether the rolls of this account's cards may go to Discord. */
+  /** How the person likes the screen laid out: the height of the text areas, in lines, by where they are. */
+  ui: { areas: Record<string, number> };
 }
 
 export interface AppConfig {

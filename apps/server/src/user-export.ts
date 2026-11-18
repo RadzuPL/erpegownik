@@ -1,3 +1,4 @@
+import { parseUi } from './ui-prefs';
 import { makeCardFile, parseSettings } from '@chronomancer/engine';
 import type { App } from './context';
 import { all, type UserRow } from './db';
@@ -96,6 +97,7 @@ export function buildUserExport(app: App, user: UserRow) {
       language: user.locale,
       createdAt: user.created_at,
       findableByName: user.searchable === 1,
+      screen: parseUi(user.ui),
       signIn: {
         password: user.password_hash !== NO_PASSWORD,
         providers: q<{ provider: string }>('SELECT provider FROM identities WHERE user_id = ? ORDER BY provider', user.id).map((i) => i.provider),

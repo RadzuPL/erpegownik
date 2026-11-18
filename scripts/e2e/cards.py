@@ -90,6 +90,39 @@ with sync_playwright() as pw:
         gm.evaluate(f"localStorage.setItem('erpegownik.theme','{theme}')")
         gm.goto(BASE+'/c/'+card_id); gm.wait_for_selector('.sheet'); gm.screenshot(path=SHOTS+f'/sheet-{theme}.png')
     gm.evaluate("localStorage.removeItem('erpegownik.theme')")
+    # sending a copy: the picker offers the people of the campaign (here "Gracz Trzeci"), a click picks one, the copy arrives in their list
+    gm.goto(BASE+'/cards'); gm.wait_for_selector('.card-item')
+    gm.click('.card-item:has-text("Edgar Pickman") button:has-text("Wyślij kopię")'); gm.wait_for_selector('.send-copy .pick')
+    expect(gm.locator('.send-copy .pick-title')).to_contain_text(['Z Twoich kampanii'])
+    expect(gm.locator('.send-copy button.pick')).to_have_text(['Gracz Trzeci'])
+    expect(gm.locator('.send-copy button[type=submit]')).to_be_disabled()
+    gm.click('.send-copy button.pick'); expect(gm.locator('.send-copy button.pick')).to_have_attribute('aria-pressed','true')
+    expect(gm.locator('.send-copy button[type=submit]')).to_have_text('Wyślij do: Gracz Trzeci')
+    gm.screenshot(path=SHOTS+'/cards-send-picker.png', full_page=True)
+    gm.click('.send-copy button[type=submit]'); expect(gm.locator('.send-copy .ok')).to_contain_text('Gracz Trzeci')
+    got=call(pl,'GET','/api/characters')['body']['characters']
+    assert any(c['name']=='Edgar Pickman' and c.get('receivedFrom') for c in got), got
+    # typing an e-mail address still works and clears the pick
+    gm.fill('.send-copy input[name=send-email]','gracz3@example.test'); expect(gm.locator('.send-copy button.pick[aria-pressed=true]')).to_have_count(0)
+    expect(gm.locator('.send-copy button[type=submit]')).to_have_text('Wyślij')
+
+    # the height of a text area that was dragged stays: on another tab and back, after a reload, and on the phone (it is kept with the account)
+    gm.goto(BASE+'/c/'+card_id); gm.wait_for_selector('.sheet'); gm.click('[role=tab]:has-text("Historia")'); gm.wait_for_selector('textarea[name=description]')
+    area=gm.locator('textarea[name=description]'); start=area.evaluate('e=>e.offsetHeight'); assert area.get_attribute('rows')=='4'
+    box=area.bounding_box(); gm.mouse.move(box['x']+box['width']-5, box['y']+box['height']-5); gm.mouse.down(); gm.mouse.move(box['x']+box['width']-5, box['y']+box['height']+195, steps=8); gm.mouse.up()
+    tall=area.evaluate('e=>e.offsetHeight'); assert tall>start+100, (start, tall)
+    gm.wait_for_timeout(1500)
+    rows=int(call(gm,'GET','/api/auth/me')['body']['user']['ui']['areas']['coc7-modern:description']); assert rows>=10, rows
+    gm.click('[role=tab]:has-text("Postać")'); gm.click('[role=tab]:has-text("Historia")'); gm.wait_for_selector('textarea[name=description]')
+    assert abs(gm.locator('textarea[name=description]').evaluate('e=>e.offsetHeight')-tall)<=24, 'collapsed after a tab change'
+    gm.screenshot(path=SHOTS+'/sheet-tall-area.png')
+    gm.reload(); gm.wait_for_selector('.sheet'); gm.click('[role=tab]:has-text("Historia")'); gm.wait_for_selector('textarea[name=description]')
+    assert abs(gm.locator('textarea[name=description]').evaluate('e=>e.offsetHeight')-tall)<=24, 'collapsed after a reload'
+    assert gm.locator('textarea[name=ideology]').get_attribute('rows')=='4', 'only the dragged one changes'
+    dv=b.new_context(viewport={'width':390,'height':800}, locale='pl-PL', storage_state=gm.context.storage_state()).new_page(); watch(dv)
+    dv.goto(BASE+'/c/'+card_id); dv.wait_for_selector('.sheet'); dv.click('[role=tab]:has-text("Historia")'); dv.wait_for_selector('textarea[name=description]')
+    assert dv.locator('textarea[name=description]').get_attribute('rows')==str(rows), 'the other device starts with the saved height'
+
     # the phone takes over the session of the first window: the login of one account is limited (10 in 15 minutes) and the whole suite shares it
     ph=b.new_context(viewport={'width':390,'height':800}, locale='pl-PL', storage_state=gm.context.storage_state()).new_page(); watch(ph)
     ph.goto(BASE+'/'); ph.wait_for_selector('.nav')

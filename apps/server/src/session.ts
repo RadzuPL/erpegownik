@@ -1,3 +1,4 @@
+import { parseUi, type UiPrefs } from './ui-prefs';
 import type { App } from './context';
 import { nowIso, one, run, type Locale, type UserRow } from './db';
 import { HttpError, type Ctx } from './http';
@@ -17,6 +18,8 @@ export interface PublicUser {
   hasPassword: boolean;
   /** Whether other signed-in people can find this account by its name (off until the user turns it on). */
   searchable: boolean;
+  /** How the person likes the screen laid out (the height of the text areas of the sheets). */
+  ui: UiPrefs;
 }
 
 export const publicUser = (u: UserRow): PublicUser => ({
@@ -28,6 +31,7 @@ export const publicUser = (u: UserRow): PublicUser => ({
   displayName: u.display_name,
   hasPassword: u.password_hash !== NO_PASSWORD,
   searchable: u.searchable === 1,
+  ui: parseUi(u.ui),
 });
 
 function cookie(app: App, value: string, maxAgeSec: number): string {

@@ -4466,3 +4466,21 @@ html.print-page body {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- sending a copy of a sheet: pick a person ---------- */
+.send-copy .pick-group { flex-basis: 100%; display: flex; flex-direction: column; gap: 0.3rem; }
+.send-copy .pick-title { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.send-copy .pick-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.send-copy .pick {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.send-copy .pick:hover { border-color: var(--accent); }
+.send-copy .pick[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.send-copy .pick-find { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.send-copy .pick-go { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; }

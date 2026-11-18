@@ -21,7 +21,8 @@ export interface UserRow {
   display_name: string;
   /** 1 when other signed-in people may find the account by its name (migration 7). */
   searchable: 0 | 1;
-  /** 1 when the user may send rolls of their cards to Discord (admins always may); migration 9. */
+  /** JSON, see UiPrefs: how the person likes the screen laid out (migration 15). */
+  ui: string;
 }
 
 export interface CharacterRow {
@@ -405,6 +406,10 @@ export const MIGRATIONS: string[] = [
   // permissions on the server and the channel (migration 10 made that check), so the column goes
   `
   ALTER TABLE users DROP COLUMN discord_allowed;
+  `,
+  // 15: how tall the text areas of the sheets are, per account, so that it is the same on every device
+  `
+  ALTER TABLE users ADD COLUMN ui TEXT NOT NULL DEFAULT '{}';
   `,
 ];
 

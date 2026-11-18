@@ -25,7 +25,7 @@ Obie odpowiedzi to takie same przyciski obok siebie, żaden nie jest wyróżnion
 
 Gdy któryś się zmieni, zmień odpowiednie zdanie w tym samym commicie.
 
-- Dla konta zapisujemy: e-mail, skrót scrypt, nazwę wyświetlaną, język, daty, `searchable`; sesje: skrót klucza, daty i User-Agent (bez IP); tożsamości: identyfikator dostawcy i e-mail (imię z Google nigdy nie jest zapisywane; zakresy `openid email profile`, Discord `identify email`, a do powiązania `identify`).
+- Dla konta zapisujemy: e-mail, skrót scrypt, nazwę wyświetlaną, język, daty, `searchable`, `ui` (wysokość w wierszach pól tekstowych, które człowiek rozciągnął: nic więcej, a serwer do niczego tego nie używa); sesje: skrót klucza, daty i User-Agent (bez IP); tożsamości: identyfikator dostawcy i e-mail (imię z Google nigdy nie jest zapisywane; zakresy `openid email profile`, Discord `identify email`, a do powiązania `identify`).
 - Przechowywanie: sesje `SESSION_DAYS` (30), czyszczone co godzinę; aktywacja 24 h, reset 1 h, zaproszenia 14 dni; głosy gości 30 dni po zamknięciu ankiety; przeczytane powiadomienia 90 dni; pokoje kości tylko w pamięci (pusty 2 h, osoba 5 min po zamknięciu strumienia, ostatnie 100 rzutów). `purgeExpired` w `routes/auth.ts`, `purge` w `routes/polls.ts`.
 - Niepotwierdzone konta: usuwane po 7 dniach, gdy instancja ma pocztę.
 - Adresy IP: tylko w pamięci, do limitów (`security.ts`); dziennik serwera ma błędy z metodą i adresem, przyczyny nieudanych logowań oraz, bez SMTP, odbiorcę i temat wiadomości.
