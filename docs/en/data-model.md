@@ -8,7 +8,7 @@ The overriding rule: **a participant is an account or a manual entry**. That mak
 
 - `users`, `sessions` (logins), `tokens`, `identities`: accounts, sign-in, activation, password reset, Google. The account code was brought over from Charmancer.
 - `systems`: `id`, `name`, `created_by` (the owner of the system; every account has its own list, there is no shared one).
-- `campaigns`: `id`, `owner_id`, `name`, `system_id`, `description`, `status` (`active`, `paused`, `finished`), `visibility`, `created_at`.
+- `campaigns`: `id`, `owner_id`, `name`, `system_id`, `description`, `status` (`active`, `paused`, `finished`), `visibility`, `created_at`, `transfer_to` (migration 20: the account the owner offered the campaign to and who has not answered; cleared when they answer, leave, are removed or are deleted; never in the export, as it is another account's id).
 - `campaign_members`: `campaign_id`, `user_id` (NULL for a manual entry), `name` (for a manual entry), `role` (`player`, `gm`). The owner always has a row of their own.
 - `sessions_log`: a session. `id`, `owner_id`, `campaign_id` (NULL = a one-shot), `system_id` (when the campaign has a system, that one wins and is kept in step), `date`, `time`, `duration_min`, `status` (`planned`, `played`, `cancelled`), `title`, `description`, `visibility` (`private`, `link`, `friends`, `public`), `capacity` (NULL = no limit), `created_at`.
 - `session_participants`: `session_id`, `user_id` / `name` (as above), `role` (`player`, `gm`). The owner always has a row of their own; statistics count the sessions in which the user has such a row.
@@ -85,7 +85,7 @@ Who reads a sheet is decided in `apps/server/src/access.ts` (`accessTo`): the ow
 
 ## Account deletion
 
-The user's account is deleted, and everything that belongs only to them (campaigns and sessions with no other accounts, busy slots, logins) goes. Participation rows in other people's campaigns and sessions stay as anonymous: `user_id` becomes NULL and `name` becomes "deleted user". A campaign owned by the deleted user that has other members with accounts passes to the first of them (stage 2). In stage 1 participants are manual entries, so deleting the account deletes everything the user entered.
+The user's account is deleted, and everything that belongs only to them (campaigns and sessions with no other accounts, busy slots, logins) goes. Participation rows in other people's campaigns and sessions stay as anonymous: `user_id` becomes NULL and `name` becomes "deleted user". A campaign owned by the deleted user goes with the account, **with all its sessions and polls**, whoever else is a member of it: it does not pass to anybody on its own. An owner who wants it to stay hands it over first (see *Handing a campaign over* in [handover.md](handover.md)).
 
 ## Statistics
 

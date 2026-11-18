@@ -1488,6 +1488,24 @@ table.data th {
 .member-name {
   font-weight: 600;
 }
+.member-admin li {
+  padding: 0.5rem 0.7rem;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.member-admin .role-select {
+  width: auto;
+}
+.transfer-note {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.transfer-offer {
+  border-color: var(--accent);
+}
 .announce-list li,
 .notif-list li {
   padding: 0.6rem 0.8rem;

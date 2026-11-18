@@ -36,7 +36,7 @@ export function SessionForm({ id }: { id?: string }) {
   const q = useQuery();
   const back = safeBack(q.get('back'), '/sessions');
   const campaigns = useFetch<{ campaigns: CampaignItem[] }>('/api/campaigns');
-  const existing = useFetch<{ session: SessionItem; announcements: Announcement[]; signup: SignupInfo | null; mySignup: { status: 'confirmed' | 'waiting' } | null }>(id ? `/api/sessions/${id}` : null);
+  const existing = useFetch<{ session: SessionItem; announcements: Announcement[]; canAnnounce: boolean; signup: SignupInfo | null; mySignup: { status: 'confirmed' | 'waiting' } | null }>(id ? `/api/sessions/${id}` : null);
   const [form, setForm] = useState<Form | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -93,7 +93,18 @@ export function SessionForm({ id }: { id?: string }) {
   }, [id, existing.data?.session, campaigns.data === null]);
 
   if (!form) return <div className="center muted">{existing.error ?? t('common.loading')}</div>;
-  if (existing.data && !existing.data.session.mine) return <SessionView session={existing.data.session} announcements={existing.data.announcements} mySignup={existing.data.mySignup} back={back} onChanged={() => navigate(back)} />;
+  if (existing.data && !existing.data.session.mine) return (
+      <SessionView
+        session={existing.data.session}
+        announcements={existing.data.announcements}
+        canAnnounce={existing.data.canAnnounce}
+        onAnnouncements={(items) => existing.data && existing.setData({ ...existing.data, announcements: items })}
+        onReload={existing.reload}
+        mySignup={existing.data.mySignup}
+        back={back}
+        onChanged={() => navigate(back)}
+      />
+    );
 
   const set = (patch: Partial<Form>) => setForm({ ...form, ...patch });
   const ownCampaigns = (campaigns.data?.campaigns ?? []).filter((c) => c.mine);

@@ -13,7 +13,17 @@ const VIEW_TABS = ['details', 'people', 'announcements'] as const;
 type ViewTab = (typeof VIEW_TABS)[number];
 
 /** A session of somebody else's campaign: everything the organiser has put in, read only, on tabs (`?tab=` opens one). */
-export function SessionView(props: { session: SessionItem; announcements: Announcement[]; mySignup: { status: 'confirmed' | 'waiting' } | null; back: string; onChanged(): void }) {
+export function SessionView(props: {
+  session: SessionItem;
+  announcements: Announcement[];
+  /** The viewer is a game master of the session (or of its campaign) and may write announcements. */
+  canAnnounce: boolean;
+  onAnnouncements(items: Announcement[]): void;
+  onReload(): void;
+  mySignup: { status: 'confirmed' | 'waiting' } | null;
+  back: string;
+  onChanged(): void;
+}) {
   const { t, lang } = useI18n();
   const q = useQuery();
   const [tab, setTab] = useState<ViewTab>(() => tabFromQuery(q.get('tab'), VIEW_TABS, 'details'));
@@ -98,7 +108,14 @@ export function SessionView(props: { session: SessionItem; announcements: Announ
       <SessionCards sessionId={s.id} />
         </>
       )}
-      {tab === 'announcements' && <Announcements items={props.announcements} onChange={() => undefined} onDeleted={() => undefined} />}
+      {tab === 'announcements' && (
+        <Announcements
+          items={props.announcements}
+          post={props.canAnnounce ? `/api/sessions/${s.id}/announcements` : undefined}
+          onChange={props.onAnnouncements}
+          onDeleted={props.onReload}
+        />
+      )}
       <div className="btn-row">
         <Link to={props.back} className="btn ghost">
           {t('sessionView.back')}

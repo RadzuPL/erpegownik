@@ -111,6 +111,8 @@ export interface Announcement {
   author: string;
   campaignId: string | null;
   sessionId: string | null;
+  /** The viewer may delete it (its author, the owner of the campaign or session). */
+  canDelete: boolean;
 }
 
 export interface Invite {
@@ -174,7 +176,11 @@ export interface NotificationItem {
     | 'signup_waitlisted'
     | 'friend_joined'
     | 'welcome_profile'
-    | 'welcome_friends';
+    | 'welcome_friends'
+    | 'transfer_offered'
+    | 'transfer_accepted'
+    | 'transfer_declined'
+    | 'campaign_role';
   data: Record<string, string | number | null>;
   createdAt: string;
   read: boolean;
@@ -213,6 +219,12 @@ export interface CampaignItem {
   description: string;
   status: CampaignStatus;
   myRole: PersonRole;
+  /** The owner or a GM of the campaign: may write announcements. */
+  canRun: boolean;
+  /** For the owner: the member row the campaign was offered to, if an offer is waiting. */
+  transferTo: number | null;
+  /** The campaign was offered to the viewer, who has to answer. */
+  offeredToMe: boolean;
   people: Person[];
   members: Member[];
   played: number;

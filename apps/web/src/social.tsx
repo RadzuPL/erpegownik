@@ -109,7 +109,7 @@ export function InvitePanel(props: { campaignId: string; invite: Invite | null; 
   );
 }
 
-/** Announcements of the organiser on a campaign or a session. Only the organiser writes and deletes. */
+/** Announcements on a campaign or a session. The organiser and a game master write (`post` is given to them); a person deletes their own, the organiser any. */
 export function Announcements(props: { items: Announcement[]; post?: string; onChange(items: Announcement[]): void; onDeleted(): void }) {
   const { t, err, date } = useI18n();
   const [text, setText] = useState('');
@@ -161,7 +161,7 @@ export function Announcements(props: { items: Announcement[]; post?: string; onC
             <p className="announce-text">{a.text}</p>
             <p className="muted small">
               {t('announce.by', { name: a.author || t('people.owner'), date: date(a.createdAt) })}
-              {props.post && (
+              {a.canDelete && (
                 <>
                   {' '}
                   <button type="button" className="btn ghost sm" onClick={() => void remove(a.id)}>

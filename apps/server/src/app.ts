@@ -22,6 +22,7 @@ import { registerDiscordRoutes } from './routes/discord';
 import { registerExportRoutes } from './routes/export';
 import { registerGoogleRoutes } from './routes/google';
 import { registerGroupRoutes } from './routes/groups';
+import { registerTransferRoutes } from './routes/transfer';
 import { registerMetaRoutes } from './routes/meta';
 import { registerFriendRoutes } from './routes/friends';
 import { registerInvitationRoutes } from './routes/invitations';
@@ -92,6 +93,7 @@ export function createApp(deps: AppDeps): RunningApp {
   registerCharacterRoutes(router, app);
   registerDiaryRoutes(router, app);
   registerGroupRoutes(router, app);
+  registerTransferRoutes(router, app);
   registerCampaignCardRoutes(router, app);
   registerSessionCardRoutes(router, app);
   registerPollRoutes(router, app);

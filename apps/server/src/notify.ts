@@ -2,7 +2,8 @@ import type { App } from './context';
 import { nowIso, run } from './db';
 
 export type NotificationKind = 'member_joined' | 'member_left' | 'member_removed' | 'poll_opened' | 'date_chosen' | 'announcement'
-  | 'invited_campaign' | 'invited_session' | 'invitation_accepted' | 'friend_request' | 'friend_accepted' | 'signup_new' | 'signup_cancelled' | 'signup_removed' | 'signup_promoted' | 'signup_waitlisted' | 'friend_joined' | 'welcome_profile' | 'welcome_friends';
+  | 'invited_campaign' | 'invited_session' | 'invitation_accepted' | 'friend_request' | 'friend_accepted' | 'signup_new' | 'signup_cancelled' | 'signup_removed' | 'signup_promoted' | 'signup_waitlisted' | 'friend_joined' | 'welcome_profile' | 'welcome_friends'
+  | 'transfer_offered' | 'transfer_accepted' | 'transfer_declined' | 'campaign_role';
 
 /**
  * An event for somebody, kept in a table with a channel. Only `app` exists now; an e-mail or Discord channel would read the same rows,

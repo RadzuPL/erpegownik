@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { HOUR, limit, type App } from '../context';
-import { MEMBER_CAMPAIGN, VISIBLE_SESSION, visibleParams } from '../access';
+import { MEMBER_CAMPAIGN, runsSession, VISIBLE_SESSION, visibleParams } from '../access';
 import { all, nowIso, one, run, tx, type UserRow } from '../db';
 import { HttpError, type Ctx, type Router } from '../http';
 import { requireUser } from '../session';
@@ -66,6 +66,7 @@ interface CampaignRow {
   description: string;
   status: 'active' | 'paused' | 'finished';
   created_at: string;
+  transfer_to: string | null;
 }
 
 const SESSION_SELECT = `
@@ -202,6 +203,15 @@ export function registerDiaryRoutes(r: Router, app: App) {
         ...rows.map((c) => c.id),
       ).map((o) => [o.campaign_id, o.id]),
     );
+    // an offer to hand the campaign over: the owner sees to whom (the member's row), the one it is offered to sees that it is theirs to answer
+    const offered = new Map(
+      all<{ campaign_id: string; id: number }>(
+        app.db,
+        `SELECT m.campaign_id, m.id FROM campaign_members m JOIN campaigns c ON c.id = m.campaign_id AND c.transfer_to = m.user_id
+         WHERE m.campaign_id IN (${rows.map(() => '?').join(',') || "''"})`,
+        ...rows.map((c) => c.id),
+      ).map((o) => [o.campaign_id, o.id]),
+    );
     return rows.map((c) => {
       const p = people.get(c.id)!;
       const t = totals.get(c.id);
@@ -214,6 +224,10 @@ export function registerDiaryRoutes(r: Router, app: App) {
         status: c.status,
         mine: c.owner_id === user.id,
         myRole: p.myRole,
+        // the owner and the game masters write announcements; the game masters read the sheets of the players
+        canRun: c.owner_id === user.id || p.myRole === 'gm',
+        transferTo: c.owner_id === user.id ? (offered.get(c.id) ?? null) : null,
+        offeredToMe: c.transfer_to === user.id,
         people: p.people,
         members: p.members.map((m) => ({ ...m, owner: m.id === ownerRows.get(c.id) })),
         played: t?.played ?? 0,
@@ -226,7 +240,7 @@ export function registerDiaryRoutes(r: Router, app: App) {
   };
 
   const CAMPAIGN_SELECT = `
-    SELECT c.id, c.owner_id, c.name, c.system_id, sy.name AS system_name, c.description, c.status, c.created_at
+    SELECT c.id, c.owner_id, c.name, c.system_id, sy.name AS system_name, c.description, c.status, c.created_at, c.transfer_to
     FROM campaigns c LEFT JOIN systems sy ON sy.id = c.system_id`;
 
   const ownedCampaign = (user: UserRow, id: string): CampaignRow => {
@@ -280,7 +294,7 @@ export function registerDiaryRoutes(r: Router, app: App) {
     ctx.json(200, {
       campaign: campaignView(user, [row])[0],
       sessions: sessionView(user, sessions),
-      announcements: announcementsOf(app, 'campaign_id', row.id),
+      announcements: announcementsOf(app, 'campaign_id', row.id, user.id),
       invite: row.owner_id === user.id ? inviteOf(app, row.id) : null,
     });
   });
@@ -467,7 +481,8 @@ export function registerDiaryRoutes(r: Router, app: App) {
     const mine = one<{ status: string }>(app.db, 'SELECT status FROM session_signups WHERE session_id = ? AND user_id = ?', row.id, user.id);
     ctx.json(200, {
       session: sessionView(user, [row])[0],
-      announcements: announcementsOf(app, 'session_id', row.id),
+      announcements: announcementsOf(app, 'session_id', row.id, user.id),
+      canAnnounce: runsSession(app, user.id, row.id),
       // the list of those who signed up is the organiser's alone
       signup: row.owner_id === user.id ? signupInfo(app, row.id) : null,
       mySignup: mine ? { status: mine.status } : null,

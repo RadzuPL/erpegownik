@@ -5,6 +5,7 @@ import { Link, navigate, useQuery } from '../router';
 import { CampaignCards } from '../campaign-cards';
 import { InviteFriends } from '../invitations';
 import { Announcements, CampaignPolls, InvitePanel, MembersList } from '../social';
+import { MemberAdmin, TransferOffer } from '../transfer';
 import { PageTabs, tabFromQuery } from '../tabs';
 import { SaveBar, useUnsaved } from '../unsaved';
 import { DangerButton, PeopleEditor, SessionRow, SystemSelect, useCurrentPath, useFetch } from '../ui';
@@ -51,7 +52,17 @@ export function CampaignPage({ id }: { id?: string }) {
 
   if (!form) return <div className="center muted">{detail.error ?? t('common.loading')}</div>;
   if (id && detail.data && !detail.data.campaign.mine) {
-    return <CampaignView campaign={detail.data.campaign} sessions={detail.data.sessions} announcements={detail.data.announcements} here={here} initialTab={tabFromQuery(q.get('tab'), CAMPAIGN_TABS, 'details')} />;
+    return (
+      <CampaignView
+        campaign={detail.data.campaign}
+        sessions={detail.data.sessions}
+        announcements={detail.data.announcements}
+        here={here}
+        initialTab={tabFromQuery(q.get('tab'), CAMPAIGN_TABS, 'details')}
+        onChanged={detail.reload}
+        onAnnouncements={(items) => detail.data && detail.setData({ ...detail.data, announcements: items })}
+      />
+    );
   }
   const set = (patch: Partial<Form>) => {
     setForm({ ...form, ...patch });
@@ -187,7 +198,9 @@ export function CampaignPage({ id }: { id?: string }) {
             <h2 id="h-camp-members">{t('campaign.membersTitle')}</h2>
             <p className="muted small">{t('campaign.membersHint')}</p>
             {members.length === 0 && <p className="muted">{t('campaign.membersEmpty')}</p>}
-            <MembersList members={members} onRemove={removeMember} />
+            {members.length > 0 && <p className="muted small">{t('campaign.gmHint')}</p>}
+            {members.length > 0 && <p className="muted small">{t('transfer.hint')}</p>}
+            {detail.data && <MemberAdmin campaign={detail.data.campaign} members={members} onRemove={removeMember} onChanged={detail.reload} />}
           </section>
 
           <CampaignCards campaignId={id} />
@@ -244,7 +257,15 @@ export function CampaignPage({ id }: { id?: string }) {
 }
 
 /** A campaign somebody else runs: what the organiser has put in, who plays, the dates; and a way out. */
-function CampaignView(props: { campaign: CampaignItem; sessions: SessionItem[]; announcements: Announcement[]; here: string; initialTab: CampaignTab }) {
+function CampaignView(props: {
+  campaign: CampaignItem;
+  sessions: SessionItem[];
+  announcements: Announcement[];
+  here: string;
+  initialTab: CampaignTab;
+  onChanged(): void;
+  onAnnouncements(items: Announcement[]): void;
+}) {
   const { t, err } = useI18n();
   const [tab, setTab] = useState<CampaignTab>(props.initialTab);
   const c = props.campaign;
@@ -266,7 +287,8 @@ function CampaignView(props: { campaign: CampaignItem; sessions: SessionItem[]; 
         <h1>{c.name}</h1>
         <span className="badge">{t(`cstatus.${c.status}` as TKey)}</span>
       </div>
-      <p className="msg warn">{t('campaign.readOnlyHint')}</p>
+      {c.offeredToMe && <TransferOffer campaign={c} onAnswered={props.onChanged} />}
+      <p className="msg warn">{t(c.canRun ? 'campaign.readOnlyGmHint' : 'campaign.readOnlyHint')}</p>
       <PageTabs
         label={t('campaignTabs.label')}
         tabs={[
@@ -313,7 +335,14 @@ function CampaignView(props: { campaign: CampaignItem; sessions: SessionItem[]; 
       <CampaignCards campaignId={c.id} />
         </>
       )}
-      {tab === 'announcements' && <Announcements items={props.announcements} onChange={() => undefined} onDeleted={() => undefined} />}
+      {tab === 'announcements' && (
+        <Announcements
+          items={props.announcements}
+          post={c.canRun ? `/api/campaigns/${c.id}/announcements` : undefined}
+          onChange={props.onAnnouncements}
+          onDeleted={props.onChanged}
+        />
+      )}
       {tab === 'sessions' && (
         <>
       <CampaignPolls campaignId={c.id} canCreate={false} />

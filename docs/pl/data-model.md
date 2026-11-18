@@ -8,7 +8,7 @@ Zasada nadrzędna: **uczestnik to konto albo wpis ręczny**. Dzięki temu da si�
 
 - `users`, `sessions` (logowania), `tokens`, `identities`: konta, logowanie, aktywacja, reset hasła, Google. Kod kont przeniesiony z Charmancera.
 - `systems`: `id`, `name`, `created_by` (właściciel systemu; każde konto ma własną listę, wspólnej nie ma).
-- `campaigns`: `id`, `owner_id`, `name`, `system_id`, `description`, `status` (`active`, `paused`, `finished`), `visibility`, `created_at`.
+- `campaigns`: `id`, `owner_id`, `name`, `system_id`, `description`, `status` (`active`, `paused`, `finished`), `visibility`, `created_at`, `transfer_to` (migracja 20: konto, któremu właściciel zaproponował kampanię i które jeszcze nie odpowiedziało; czyszczone, gdy odpowie, odejdzie, zostanie usunięte z kampanii lub usunięte; nigdy w eksporcie, bo to id cudzego konta).
 - `campaign_members`: `campaign_id`, `user_id` (NULL dla wpisu ręcznego), `name` (dla wpisu ręcznego), `role` (`player`, `gm`). Właściciel ma zawsze własny wiersz.
 - `sessions_log`: sesja. `id`, `owner_id`, `campaign_id` (NULL = sesja jednorazowa), `system_id` (gdy kampania ma system, wygrywa jej system i jest z nim zsynchronizowany), `date`, `time`, `duration_min`, `status` (`planned`, `played`, `cancelled`), `title`, `description`, `visibility` (`private`, `link`, `friends`, `public`), `capacity` (NULL = bez limitu), `created_at`.
 - `session_participants`: `session_id`, `user_id` / `name` (jak wyżej), `role` (`player`, `gm`). Właściciel ma zawsze własny wiersz; statystyki liczą sesje, w których użytkownik ma taki wiersz.
@@ -85,7 +85,7 @@ Kto czyta kartę, rozstrzyga `apps/server/src/access.ts` (`accessTo`): właścic
 
 ## Usuwanie konta
 
-Konto użytkownika jest usuwane, a wszystko, co należy tylko do niego (kampanie i sesje bez innych kont, zajęte terminy, logowania), znika. Wiersze uczestnictwa w cudzych kampaniach i sesjach zostają jako anonimowe: `user_id` przechodzi w NULL, a `name` w „usunięty użytkownik". Kampania, której właścicielem był usuwany użytkownik i która ma innych członków z kontami, przechodzi na pierwszego z nich (etap 2). W etapie 1 uczestnicy są wpisami ręcznymi, więc usunięcie konta usuwa wszystko, co użytkownik wpisał.
+Konto użytkownika jest usuwane, a wszystko, co należy tylko do niego (kampanie i sesje bez innych kont, zajęte terminy, logowania), znika. Wiersze uczestnictwa w cudzych kampaniach i sesjach zostają jako anonimowe: `user_id` przechodzi w NULL, a `name` w „usunięty użytkownik". Kampania, której właścicielem był usuwany użytkownik, znika razem z kontem, **razem ze wszystkimi sesjami i ankietami**, choćby miała innych członków: sama nikomu nie przechodzi. Kto chce ją zachować, najpierw ją przekazuje (zob. *Przekazanie kampanii* w [handover.md](handover.md)).
 
 ## Statystyki
 

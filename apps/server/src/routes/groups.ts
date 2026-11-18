@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { HOUR, limit, type App } from '../context';
 import { all, nowIso, one, run, tx, type UserRow } from '../db';
+import { runsCampaign, runsSession } from '../access';
 import { HttpError, type Router } from '../http';
 import { notify } from '../notify';
 import { newToken } from '../security';
@@ -20,17 +21,28 @@ export interface Announcement {
   author: string;
   campaignId: string | null;
   sessionId: string | null;
+  /** The viewer may delete it: its author, and the owner of the campaign or of the session it is on. */
+  canDelete: boolean;
 }
 
-export function announcementsOf(app: App, column: 'campaign_id' | 'session_id', id: string): Announcement[] {
-  return all<{ id: string; text: string; created_at: string; author: string; campaign_id: string | null; session_id: string | null }>(
+export function announcementsOf(app: App, column: 'campaign_id' | 'session_id', id: string, viewerId: string): Announcement[] {
+  return all<{ id: string; text: string; created_at: string; author: string; campaign_id: string | null; session_id: string | null; author_id: string | null; camp_owner: string | null; sess_owner: string | null }>(
     app.db,
-    `SELECT a.id, a.text, a.created_at, a.campaign_id, a.session_id,
+    `SELECT a.id, a.text, a.created_at, a.campaign_id, a.session_id, a.author_id, c.owner_id AS camp_owner, s.owner_id AS sess_owner,
             COALESCE(NULLIF((SELECT cm.name FROM campaign_members cm WHERE cm.campaign_id = a.campaign_id AND cm.user_id = a.author_id), ''), NULLIF(u.display_name, ''), '') AS author
      FROM announcements a LEFT JOIN users u ON u.id = a.author_id
+     LEFT JOIN campaigns c ON c.id = a.campaign_id LEFT JOIN sessions_log s ON s.id = a.session_id
      WHERE a.${column} = ? ORDER BY a.created_at DESC, a.rowid DESC LIMIT 50`,
     id,
-  ).map((a) => ({ id: a.id, text: a.text, createdAt: a.created_at, author: a.author, campaignId: a.campaign_id, sessionId: a.session_id }));
+  ).map((a) => ({
+    id: a.id,
+    text: a.text,
+    createdAt: a.created_at,
+    author: a.author,
+    campaignId: a.campaign_id,
+    sessionId: a.session_id,
+    canDelete: a.author_id === viewerId || a.camp_owner === viewerId || a.sess_owner === viewerId,
+  }));
 }
 
 /** The invitation link of a campaign, for its owner: the token (it is the secret of the link) and when it stops working. */
@@ -167,6 +179,7 @@ export function registerGroupRoutes(r: Router, app: App) {
     tx(app.db, () => {
       const mine = one<{ name: string }>(app.db, 'SELECT name FROM campaign_members WHERE campaign_id = ? AND user_id = ?', row.id, user.id);
       run(app.db, 'DELETE FROM campaign_members WHERE campaign_id = ? AND user_id = ?', row.id, user.id);
+      run(app.db, 'UPDATE campaigns SET transfer_to = NULL WHERE id = ? AND transfer_to = ?', row.id, user.id);
       notify(app, [row.owner_id], 'member_left', { campaignId: row.id, campaign: row.name, name: mine?.name || displayName(user) });
     });
     ctx.empty();
@@ -186,9 +199,39 @@ export function registerGroupRoutes(r: Router, app: App) {
     if (!member) throw new HttpError(404, 'not_found');
     tx(app.db, () => {
       run(app.db, 'DELETE FROM campaign_members WHERE id = ?', member.id);
+      run(app.db, 'UPDATE campaigns SET transfer_to = NULL WHERE id = ? AND transfer_to = ?', c.id, member.user_id);
       notify(app, [member.user_id], 'member_removed', { campaignId: null, campaign: c.name });
     });
     ctx.empty();
+  });
+
+  /**
+   * The owner makes an account of the campaign a game master of it, or a player again. A game master reads the sheets of the players and
+   * writes announcements; nothing else of the administration. It is a role of the campaign, not of the owner: the owner may be a player,
+   * and the game master an account that does not own anything. The owner's own role is changed in the form of the campaign. A role in a
+   * session's own row (`session_participants`) still beats this one, and the played sessions are not rewritten: the history stays as it was.
+   */
+  r.add('PUT', '/api/campaigns/:id/members/:memberId/role', (ctx) => {
+    const user = requireUser(app, ctx);
+    write(user);
+    const c = ownedCampaign(user, ctx.params['id'] ?? '');
+    const role = ctx.object()['role'];
+    if (role !== 'player' && role !== 'gm') throw new HttpError(400, 'invalid_body');
+    const member = one<{ id: number; user_id: string; role: string }>(
+      app.db,
+      'SELECT id, user_id, role FROM campaign_members WHERE id = ? AND campaign_id = ? AND user_id IS NOT NULL AND user_id <> ?',
+      Number(ctx.params['memberId']),
+      c.id,
+      user.id,
+    );
+    if (!member) throw new HttpError(404, 'not_found');
+    if (member.role !== role) {
+      tx(app.db, () => {
+        run(app.db, 'UPDATE campaign_members SET role = ? WHERE id = ?', role, member.id);
+        notify(app, [member.user_id], 'campaign_role', { campaignId: c.id, campaign: c.name, role });
+      });
+    }
+    ctx.json(200, { ok: true });
   });
 
   // ---------- announcements ----------
@@ -196,10 +239,17 @@ export function registerGroupRoutes(r: Router, app: App) {
   const readAnnouncement = (ctx: import('../http').Ctx): string => readText(ctx.object()['text'], 1000, 'invalid_text', { required: true, multiline: true });
   const excerpt = (text: string): string => (text.length > 80 ? `${text.slice(0, 79)}…` : text);
 
+  /** A campaign the user may announce in: its owner or a game master of it; anybody else gets 404. */
+  const runCampaign = (user: UserRow, id: string): { id: string; name: string } => {
+    const row = one<{ id: string; name: string }>(app.db, 'SELECT id, name FROM campaigns WHERE id = ?', id);
+    if (!row || !runsCampaign(app, user.id, row.id)) throw new HttpError(404, 'not_found');
+    return row;
+  };
+
   r.add('POST', '/api/campaigns/:id/announcements', (ctx) => {
     const user = requireUser(app, ctx);
     write(user);
-    const c = ownedCampaign(user, ctx.params['id'] ?? '');
+    const c = runCampaign(user, ctx.params['id'] ?? '');
     const text = readAnnouncement(ctx);
     if ((one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM announcements WHERE campaign_id = ?', c.id)?.n ?? 0) >= MAX_ANNOUNCEMENTS) throw new HttpError(409, 'too_many');
     const id = randomUUID();
@@ -207,7 +257,7 @@ export function registerGroupRoutes(r: Router, app: App) {
       run(app.db, 'INSERT INTO announcements (id, campaign_id, session_id, author_id, text, created_at) VALUES (?, ?, NULL, ?, ?, ?)', id, c.id, user.id, text, nowIso());
       notify(app, memberIds(c.id, user.id), 'announcement', { campaignId: c.id, sessionId: null, where: c.name, text: excerpt(text) });
     });
-    ctx.json(201, { announcements: announcementsOf(app, 'campaign_id', c.id) });
+    ctx.json(201, { announcements: announcementsOf(app, 'campaign_id', c.id, user.id) });
   });
 
   r.add('POST', '/api/sessions/:id/announcements', (ctx) => {
@@ -215,11 +265,11 @@ export function registerGroupRoutes(r: Router, app: App) {
     write(user);
     const s = one<{ id: string; campaign_id: string | null; title: string; campaign_name: string | null; date: string }>(
       app.db,
-      'SELECT s.id, s.campaign_id, s.title, c.name AS campaign_name, s.date FROM sessions_log s LEFT JOIN campaigns c ON c.id = s.campaign_id WHERE s.id = ? AND s.owner_id = ?',
+      'SELECT s.id, s.campaign_id, s.title, c.name AS campaign_name, s.date FROM sessions_log s LEFT JOIN campaigns c ON c.id = s.campaign_id WHERE s.id = ?',
       ctx.params['id'] ?? '',
-      user.id,
     );
-    if (!s) throw new HttpError(404, 'not_found');
+    // the organiser of the session or its game master (the role in the session, else in its campaign)
+    if (!s || !runsSession(app, user.id, s.id)) throw new HttpError(404, 'not_found');
     const text = readAnnouncement(ctx);
     if ((one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM announcements WHERE session_id = ?', s.id)?.n ?? 0) >= MAX_ANNOUNCEMENTS) throw new HttpError(409, 'too_many');
     const id = randomUUID();
@@ -231,7 +281,7 @@ export function registerGroupRoutes(r: Router, app: App) {
       const label = [s.campaign_name, s.title].filter(Boolean).join(': ') || s.date;
       notify(app, to, 'announcement', { campaignId: s.campaign_id, sessionId: s.id, where: label, text: excerpt(text) });
     });
-    ctx.json(201, { announcements: announcementsOf(app, 'session_id', s.id) });
+    ctx.json(201, { announcements: announcementsOf(app, 'session_id', s.id, user.id) });
   });
 
   r.add('DELETE', '/api/announcements/:id', (ctx) => {
@@ -240,8 +290,9 @@ export function registerGroupRoutes(r: Router, app: App) {
     const row = one<{ id: string }>(
       app.db,
       `SELECT a.id FROM announcements a LEFT JOIN campaigns c ON c.id = a.campaign_id LEFT JOIN sessions_log s ON s.id = a.session_id
-       WHERE a.id = ? AND (c.owner_id = ? OR s.owner_id = ?)`,
+       WHERE a.id = ? AND (c.owner_id = ? OR s.owner_id = ? OR a.author_id = ?)`,
       ctx.params['id'] ?? '',
+      user.id,
       user.id,
       user.id,
     );

@@ -467,6 +467,12 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX session_absences_user ON session_absences(user_id);
   `,
+  // 20: handing a campaign over. The owner offers it to one of its members (an account); the offer lives in this column until the
+  // member accepts (the campaign, its sessions and polls then change owner) or declines, or the owner takes it back. Nobody is given a
+  // campaign without saying yes. The column is cleared when the offered account leaves the campaign, is removed from it or is deleted.
+  `
+  ALTER TABLE campaigns ADD COLUMN transfer_to TEXT REFERENCES users(id) ON DELETE SET NULL;
+  `,
 ];
 
 export function openDb(file: string): DB {

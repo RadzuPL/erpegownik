@@ -14,6 +14,12 @@ function target(n: NotificationItem): string | null {
       return d['campaignId'] ? `/campaigns/${d['campaignId']}?tab=people` : null;
     case 'member_removed':
       return null;
+    case 'transfer_offered':
+    case 'transfer_accepted':
+    case 'campaign_role':
+      return d['campaignId'] ? `/campaigns/${d['campaignId']}` : null;
+    case 'transfer_declined':
+      return d['campaignId'] ? `/campaigns/${d['campaignId']}?tab=people` : null;
     case 'poll_opened':
       return d['token'] ? `/p/${d['token']}` : null;
     case 'date_chosen':
@@ -66,6 +72,8 @@ export function Notifications() {
       vars['when'] = `${fmtDate(String(d['date']), lang)}${d['time'] ? ` · ${String(d['time'])}` : ''}`;
     }
     if (n.kind === 'member_joined' || n.kind === 'member_left') vars['name'] = String(d['name'] || t('people.unnamed'));
+    if (n.kind === 'campaign_role') vars['role'] = t(d['role'] === 'gm' ? 'role.gm' : 'role.player');
+    if (n.kind === 'transfer_offered' || n.kind === 'transfer_accepted' || n.kind === 'transfer_declined') vars['name'] = String(d['name'] || t('people.unnamed'));
     if (n.kind === 'poll_opened') vars['campaign'] = String(d['campaign'] ?? '');
     return t(`notif.${n.kind}` as TKey, vars);
   }

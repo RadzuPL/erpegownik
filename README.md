@@ -19,6 +19,7 @@ Status: stages 1 to 5 are built (stage 5 = the character sheets brought over fro
 | Invitations to a campaign by link, members with a read-only view / Zaproszenia do kampanii linkiem, członkowie z widokiem tylko do odczytu | 2 |
 | Date polls with a link, guests can vote; the chosen date becomes a session / Ankiety terminów z linkiem, głosują też goście; wybrany termin staje się sesją | 2 |
 | Announcements on a campaign and a session, in-app notifications / Zapowiedzi przy kampanii i sesji, powiadomienia w aplikacji | 2 |
+| Handing a campaign over to a member (an offer they accept), the GM as a role of the campaign who reads the sheets and writes announcements without owning it / Przekazanie kampanii członkowi (propozycja, którą przyjmuje), MG jako rola w kampanii, który czyta karty i pisze ogłoszenia, nie będąc właścicielem | 4 |
 | Open sessions: sign-up link, seats and a waiting list, an optional public list of open sessions, visible without an account (signing up needs one) / Sesje otwarte: link do zapisów, miejsca i lista oczekujących, opcjonalna publiczna lista otwartych sesji, widoczna bez konta (zapis wymaga konta) | 3 |
 | .ics export and an "add to Google Calendar" link (no import) / Eksport .ics i link „dodaj do Kalendarza Google” (bez importu) | 3 |
 | Sign in with Discord / Logowanie przez Discorda | 3 |

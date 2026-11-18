@@ -28,6 +28,37 @@ export const roleParams = (userId: string): string[] => [userId, userId];
 /** The campaigns the user belongs to (the owner always has a row of their own). `c` is `campaigns`; one `?`. */
 export const MEMBER_CAMPAIGN = `c.id IN (SELECT campaign_id FROM campaign_members WHERE user_id = ?)`;
 
+/**
+ * Who runs a campaign: its owner (all of the administration) and the game masters of it (a member whose role is `gm`: the
+ * announcements, the sheets of the players). An account is a game master of a campaign without owning it.
+ */
+export function runsCampaign(app: App, userId: string, campaignId: string): boolean {
+  return (
+    one(
+      app.db,
+      `SELECT 1 AS x FROM campaigns c
+       WHERE c.id = ? AND (c.owner_id = ? OR EXISTS (SELECT 1 FROM campaign_members m WHERE m.campaign_id = c.id AND m.user_id = ? AND m.role = 'gm'))`,
+      campaignId,
+      userId,
+      userId,
+    ) !== undefined
+  );
+}
+
+/** May speak in a session (announcements): the person can see it and is its organiser or its game master (`ROLE_IN_SESSION`). */
+export function runsSession(app: App, userId: string, sessionId: string): boolean {
+  return (
+    one(
+      app.db,
+      `SELECT 1 AS x FROM sessions_log s WHERE s.id = ? AND ${VISIBLE_SESSION} AND (s.owner_id = ? OR ${ROLE_IN_SESSION} = 'gm')`,
+      sessionId,
+      ...visibleParams(userId),
+      userId,
+      ...roleParams(userId),
+    ) !== undefined
+  );
+}
+
 // ---------- character sheets ----------
 
 /**
