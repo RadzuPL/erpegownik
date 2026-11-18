@@ -43,11 +43,11 @@ Dane ogólne (takie same dla wszystkich): `sheet_systems`, czyli systemy gier ma
 
 ### `import_sessions`
 
-Każdy wiersz: `date` (wymagana, `YYYY-MM-DD`), `time`, `title`, `notes`, `duration_min`, `status` (domyślnie `played`, albo `cancelled`), `campaign` (id albo dokładna nazwa; albo jedna na górze), `players` (imiona), `gm` (imię). Daty i teksty zapisują się tak, jak podano, bez strefy czasowej.
+Każdy wiersz: `date` (wymagana, `YYYY-MM-DD`), `time`, `title`, `notes`, `duration_min`, `status` (domyślnie `played`, albo `cancelled`), `campaign` (id albo dokładna nazwa; albo jedna na górze), `one_shot` (`true`: sesja bez kampanii; można też ustawić na górze dla wszystkich wierszy bez kampanii), `system` (nazwa lub id systemu gry, dla jednostrzału albo kampanii bez systemu; nazwa spoza listy osoby jest dopisywana do niej, raz, przy zapisie importu; system kampanii ma pierwszeństwo, a wiersz dostaje ostrzeżenie), `my_role` (`player` albo `gm`; domyślnie `player` w jednostrzale, a poza nim rola w kampanii), `players` (imiona), `gm` (imię). Daty i teksty zapisują się tak, jak podano, bez strefy czasowej.
 
 1. **`dry_run` jest domyślnie włączony.** Odpowiedź to plan dla każdego wiersza: `create`, `duplicate` (ta sama kampania, data i tytuł, bez względu na wielkość liter: pomijany) albo `error` (z polem i podpowiedzią). Nic się nie zapisuje. Instrukcje, które serwer wysyła przy `initialize`, każą agentowi pokazać plan osobie i zapisać dopiero po jej zgodzie.
 2. Przy `dry_run=false` **wszystkie wiersze zapisują się razem albo żaden**: jeden zły wiersz odrzuca całość.
-3. Powtórzenie zapisanego importu niczego nie dodaje (duplikaty są pomijane). Kampania musi już istnieć i być własna; cudza albo nieistniejąca to `unknown_campaign`.
+3. Powtórzenie zapisanego importu niczego nie dodaje (duplikaty są pomijane). Kampania musi już istnieć i być własna; cudza albo nieistniejąca to `unknown_campaign`. Wiersz bez kampanii jest odrzucany (`missing_campaign`), chyba że to `one_shot`; wiersz nie może jednocześnie wskazywać kampanii i być jednostrzałem. Jednostrzał jest duplikatem, gdy data i tytuł są takie same jak u innego jednostrzału.
 4. Tylko sesje, które już się odbyły: data późniejsza niż jutro (UTC) jest odrzucana. Właściciel dostaje wiersz uczestnika z rolą, jaką ma w kampanii.
 5. Każdy zapisany import ma **identyfikator partii** (`import_batches`, `sessions_log.import_batch`). Na stronie konta *Importy, które możesz cofnąć* je wypisuje; *Cofnij import* usuwa sesje tego jednego importu (także zmienione potem) i nic poza tym.
 

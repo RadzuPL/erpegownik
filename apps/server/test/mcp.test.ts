@@ -306,6 +306,109 @@ describe('importing past sessions', () => {
   });
 });
 
+describe('importing one-shots (sessions of no campaign)', () => {
+  let c: Client;
+  let a: Agent;
+  before(async () => {
+    c = await app.user('oneshot1@example.com');
+    a = new Agent((await makeToken(c)).token);
+  });
+  const sessionsOf = async () => (await c.get('/api/sessions')).json.sessions as any[];
+  const systemNames = async () => ((await a.tool('list_systems')).data.systems as any[]).map((s) => s.name);
+
+  const rows = [
+    { date: '2025-10-10', time: '19:00', duration_min: 225, title: 'Atomic Trailer Park Boys', notes: 'Rawski Weekend RPG 25.', system: 'Fallout 2d20', gm: 'Hubstern', players: ['Lenka'] },
+    { date: '2025-10-11', time: '10:00', title: 'VR MMO RPG', system: 'fallout 2D20', gm: 'Hirtus' },
+    { date: '2025-10-11', time: '19:00', title: 'Masz mój głos', system: 'Kult', my_role: 'gm' },
+  ];
+
+  it('still wants a campaign unless the row or the call says it is a one-shot', async () => {
+    const r = await a.tool('import_sessions', { sessions: rows });
+    assert.equal(r.data.errors, 3);
+    assert.match(r.data.rows[0].problems[0], /missing_campaign/);
+    assert.match(r.data.rows[0].problems[0], /one_shot/);
+  });
+
+  it('shows the plan with the game systems that would be added, and writes nothing', async () => {
+    const r = await a.tool('import_sessions', { one_shot: true, sessions: rows });
+    assert.equal(r.isError, false);
+    assert.equal(r.data.dryRun, true);
+    assert.equal(r.data.wouldCreate, 3);
+    assert.equal(r.data.errors, 0);
+    assert.equal(r.data.rows[0].campaign, '(one-shot)');
+    assert.equal(r.data.rows[0].system, 'Fallout 2d20');
+    assert.equal(r.data.rows[0].newSystem, true);
+    assert.deepEqual([...r.data.newGameSystems].sort(), ['Fallout 2d20', 'Kult']);
+    assert.equal((await sessionsOf()).length, 0);
+    assert.deepEqual(await systemNames(), []);
+  });
+
+  it('saves them with no campaign, the system given (added once) and the right roles', async () => {
+    const r = await a.tool('import_sessions', { one_shot: true, dry_run: false, sessions: rows });
+    assert.equal(r.data.saved, 3, JSON.stringify(r.data));
+    assert.deepEqual([...(await systemNames())].sort(), ['Fallout 2d20', 'Kult']);
+    const list = await sessionsOf();
+    assert.equal(list.length, 3);
+    assert.ok(list.every((s) => s.campaignId === null));
+    const first = list.find((s) => s.title === 'Atomic Trailer Park Boys');
+    assert.equal(first.systemName, 'Fallout 2d20');
+    assert.equal(first.time, '19:00');
+    assert.equal(first.durationMin, 225);
+    assert.equal(first.myRole, 'player');
+    assert.deepEqual(first.people.map((p: any) => `${p.name}:${p.role}`).sort(), ['Hubstern:gm', 'Lenka:player']);
+    assert.equal(list.find((s) => s.title === 'VR MMO RPG').systemName, 'Fallout 2d20');
+    assert.equal(list.find((s) => s.title === 'Masz mój głos').myRole, 'gm');
+    const events = (await c.get('/api/agents')).json.events as any[];
+    assert.ok(events.some((e) => e.tool === 'import_sessions' && /3 sessions saved to no campaign/.test(e.summary) && /2 new game systems/.test(e.summary)));
+  });
+
+  it('adds nothing twice (same date and title, capitals ignored) and finds the system it already has', async () => {
+    const again = await a.tool('import_sessions', { one_shot: true, dry_run: false, sessions: rows });
+    assert.equal(again.data.saved, 0);
+    assert.equal(again.data.duplicates, 3);
+    const more = await a.tool('import_sessions', {
+      one_shot: true,
+      dry_run: false,
+      sessions: [{ date: '2025-10-10', title: 'ATOMIC TRAILER PARK BOYS', system: 'Kult' }, { date: '2025-10-12', title: 'Nowa', system: 'KULT' }],
+    });
+    assert.equal(more.data.saved, 1);
+    assert.equal(more.data.duplicates, 1);
+    assert.deepEqual([...(await systemNames())].sort(), ['Fallout 2d20', 'Kult']);
+  });
+
+  it('keeps a campaign and a one-shot apart, and a row cannot be both', async () => {
+    await a.tool('create_campaign', { name: 'Smoczy szlak', system: 'D&D 3.5e' });
+    const r = await a.tool('import_sessions', {
+      one_shot: true,
+      sessions: [
+        { date: '2025-10-10', title: 'Atomic Trailer Park Boys', campaign: 'Smoczy szlak', system: 'Kult' },
+        { date: '2025-10-13', title: 'Oba', campaign: 'Smoczy szlak', one_shot: true },
+        { date: '2025-10-14', title: 'Zły znacznik', one_shot: 'tak' },
+        { date: '2025-10-15', title: 'Bez systemu', one_shot: true },
+      ],
+    });
+    assert.equal(r.data.rows[0].result, 'create', 'the same title in a campaign is another session');
+    assert.equal(r.data.rows[0].campaign, 'Smoczy szlak');
+    assert.match(r.data.rows[0].warnings[0], /system ignored/);
+    assert.equal(r.data.rows[0].system, undefined);
+    assert.match(r.data.rows[1].problems[0], /campaign_and_one_shot/);
+    assert.equal(r.data.rows[2].result, 'error');
+    assert.equal(r.data.rows[3].result, 'create');
+    assert.equal(r.data.rows[3].system, undefined);
+  });
+
+  it('can be taken back, and then only the sessions of that import go', async () => {
+    const before = await sessionsOf();
+    const saved = await a.tool('import_sessions', { one_shot: true, dry_run: false, sessions: [{ date: '2025-11-01', title: 'Do cofnięcia', system: 'Mrok' }] });
+    assert.equal(saved.data.saved, 1);
+    const batch = ((await c.get('/api/agents')).json.imports as any[]).find((b) => b.id === saved.data.batchId);
+    assert.ok(batch);
+    const undo = await c.del(`/api/agents/imports/${batch.id}`);
+    assert.equal(undo.status, 200, undo.text);
+    assert.equal((await sessionsOf()).length, before.length);
+  });
+});
+
 describe('what an agent can never reach', () => {
   it('sees only the data of its own account, and the answer for another’s is “not found”', async () => {
     const owner = await app.user('iso1@example.com');

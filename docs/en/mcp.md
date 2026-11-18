@@ -43,11 +43,11 @@ General data (the same for everybody): `sheet_systems`, the game systems that ha
 
 ### `import_sessions`
 
-Each row: `date` (required, `YYYY-MM-DD`), `time`, `title`, `notes`, `duration_min`, `status` (`played` by default, or `cancelled`), `campaign` (id or exact name; or one at the top level), `players` (names), `gm` (a name). Dates and texts are stored as given, with no time zone.
+Each row: `date` (required, `YYYY-MM-DD`), `time`, `title`, `notes`, `duration_min`, `status` (`played` by default, or `cancelled`), `campaign` (id or exact name; or one at the top level), `one_shot` (`true`: a session that belongs to no campaign; also settable at the top level for all rows that name no campaign), `system` (name or id of a game system, for a one-shot or a campaign with no system; a name not in the person's list is added to it, once, when the import is saved; a campaign that has a system wins and the row gets a warning), `my_role` (`player` or `gm`; by default `player` in a one-shot and the role in the campaign otherwise), `players` (names), `gm` (a name). Dates and texts are stored as given, with no time zone.
 
 1. **`dry_run` is on by default.** The answer is a plan per row: `create`, `duplicate` (the same campaign, date and title, case ignored: skipped) or `error` (with the field and a hint). Nothing is written. The instructions the server sends at `initialize` tell the agent to show the plan to the person and save only after they agree.
 2. With `dry_run=false` **all rows are saved together or none**: one wrong row refuses the whole batch.
-3. Repeating a saved import adds nothing (duplicates are skipped). A campaign must already exist and be the person's own; a campaign somebody else owns, or that does not exist, is `unknown_campaign`.
+3. Repeating a saved import adds nothing (duplicates are skipped). A campaign must already exist and be the person's own; a campaign somebody else owns, or that does not exist, is `unknown_campaign`. A row with no campaign is refused (`missing_campaign`) unless it is a `one_shot`; a row cannot name a campaign and be a one-shot. A one-shot is a duplicate when the date and the title are the same as another one-shot's.
 4. Only sessions that already happened: a date after tomorrow (UTC) is refused. The owner gets a participant row with the role they have in the campaign.
 5. Every saved import has a **batch id** (`import_batches`, `sessions_log.import_batch`). On the account page, *Imports you can take back* lists them; *Take the import back* deletes the sessions of that one import (also those edited since) and nothing else.
 
