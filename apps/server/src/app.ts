@@ -133,7 +133,7 @@ export function createApp(deps: AppDeps): RunningApp {
       }
 
       if (!pathname.startsWith('/api/')) {
-        // a snapshot of a sheet is for whoever has the link, not for a search engine
+        // a view of a sheet (snapshot or live) is for whoever has the link, not for a search engine
         if (pathname.startsWith('/v/')) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         serveStatic(app.config.webDir, ctx);
         return;

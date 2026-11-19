@@ -59,7 +59,7 @@ Wbudowane w aplikację. Zdarzenia zapisywane są w tabeli z polem „kanał", wi
 - Importu zewnętrznych kalendarzy.
 - Publicznej wyszukiwarki ludzi i sesji (do czasu, aż będzie potrzebna i będzie moderacja).
 - Własnego Discorda z botem do powiadomień (furtka zostaje w modelu). Bot do rzutów wysyła wyłącznie rzuty z kart postaci.
-- Wyjścia do Roll20 ani Foundry; kreatora tworzenia kart; linku do udostępnienia karty tylko do odczytu (zobacz [roadmapę](roadmap.md)).
+- Wyjścia do Roll20 ani Foundry; kreatora tworzenia kart (zobacz [roadmapę](roadmap.md)).
 
 ## Wdrożenie
 

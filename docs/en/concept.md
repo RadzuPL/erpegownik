@@ -59,7 +59,7 @@ Built into the app. Events are stored in a table with a "channel" field, so addi
 - Import of external calendars.
 - A public search of people and sessions (until it is needed and there is moderation).
 - A Discord bot for notifications (the door stays open in the model). The dice bot only posts the rolls of character sheets.
-- Roll20 or Foundry output; a creation wizard for sheets; a read-only share link of a sheet (see [roadmap](roadmap.md)).
+- Roll20 or Foundry output; a creation wizard for sheets (see [roadmap](roadmap.md)).
 
 ## Deployment
 

@@ -36,7 +36,7 @@ import { Systems } from './pages/Systems';
 import { NotificationBell } from './social';
 import { Link, match, navigate, pathOf, useLocation } from './router';
 import { TeamDice } from './pages/TeamDice';
-import { PrintCard, SharedCard } from './sheet/print';
+import { PrintCard } from './sheet/print';
 import { Sheet } from './sheet/Sheet';
 import { safeBack } from './ui';
 
@@ -79,7 +79,7 @@ function Shell() {
   const poll = match('/p/:token', path);
   const isPublic = path in PUBLIC_PAGES;
   const open = match('/s/:token', path);
-  // a read-only snapshot of a sheet: anybody with the link, signed in or not
+  // a read-only view of a sheet (a snapshot or a live one): anybody with the link, signed in or not
   const shared = match('/v/:token', path);
   // the list of open sessions is for visitors too; signing up on it is not
   // a visitor on the start page sees the description of the app and the sign-in box; a member sees their own start page there
@@ -113,11 +113,10 @@ function Shell() {
 
   if (!ready) return <div className="center muted">{t('common.loading')}</div>;
 
-  // like the print version, the snapshot has no menu and no footer: only the sheet
-  if (shared) return <SharedCard key={shared['token']} token={shared['token']!} />;
-
   let page: ReactNode = null;
-  if (isPublic) {
+  if (shared) {
+    page = <Sheet key={shared['token']} token={shared['token']!} />;
+  } else if (isPublic) {
     page = !user || !isGuestOnly ? PUBLIC_PAGES[path]!() : null;
   } else if (poll) {
     page = <PollPage key={poll['token']} token={poll['token']!} />;
@@ -223,7 +222,7 @@ function Shell() {
           <UserMenu />
         </div>
       </header>
-      <main className={`main${match('/c/:id', path) ? ' main-sheet' : ''}`}>{page}</main>
+      <main className={`main${match('/c/:id', path) || shared ? ' main-sheet' : ''}`}>{page}</main>
       <SiteFooter version={config.version} />
       <CookieBanner />
     </div>

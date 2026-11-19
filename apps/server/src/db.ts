@@ -503,6 +503,25 @@ export const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL
   );
   `,
+  // 24: two kinds of link to a sheet, both read only and both shown as the sheet the GM sees: a `snapshot` (the typed values taken when the
+  // link is made or refreshed, `data`) and a `live` one (always the sheet as it is now, no `data`). One of each kind per sheet at most.
+  // The tokens are keys, stored as they are, never in the export. The rows of migration 23 become snapshots with the same tokens.
+  `
+  CREATE TABLE character_links (
+    token TEXT PRIMARY KEY,
+    character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('snapshot', 'live')),
+    template_id TEXT,
+    template_version INTEGER,
+    data TEXT,
+    taken_at TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE (character_id, kind)
+  );
+  INSERT INTO character_links (token, character_id, kind, template_id, template_version, data, taken_at, created_at)
+    SELECT token, character_id, 'snapshot', template_id, template_version, data, taken_at, created_at FROM character_shares;
+  DROP TABLE character_shares;
+  `,
 ];
 
 export function openDb(file: string): DB {

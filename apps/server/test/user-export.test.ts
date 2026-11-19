@@ -29,6 +29,7 @@ describe('the export of an account’s data', () => {
   let signupToken: string;
   let friendLinkToken: string;
   let shareToken: string;
+  let liveToken: string;
 
   before(async () => {
     gm = await named('gm9@example.com', 'Mistrz Eksportu');
@@ -53,7 +54,8 @@ describe('the export of an account’s data', () => {
     const card = (await gm.post('/api/characters', { templateId: 'coc7-modern' })).json.character.id as string;
     await gm.put(`/api/characters/${card}`, { values: { name: 'Harvey Eksportu', str: 55 } });
     await gm.post(`/api/characters/${card}/notes`, { title: 'Pierwsza sesja', body: 'Notatka właściciela' });
-    shareToken = (await gm.post(`/api/characters/${card}/share`, {})).json.share.token;
+    shareToken = (await gm.post(`/api/characters/${card}/links`, { kind: 'snapshot' })).json.links.snapshot.token;
+    liveToken = (await gm.post(`/api/characters/${card}/links`, { kind: 'live' })).json.links.live.token;
     // a friendship, for the list of friends
     await friend.req('PATCH', '/api/auth/me', { searchable: true });
     await gm.post('/api/friends/requests', { userId: await idOf(friend) });
@@ -122,7 +124,7 @@ describe('the export of an account’s data', () => {
   it('never holds a secret, a link, or another account’s e-mail address or id', async () => {
     for (const who of [gm, player, friend]) {
       const text = (await who.get('/api/account/export')).text;
-      for (const secret of [pollToken, inviteToken, signupToken, friendLinkToken, shareToken]) assert.ok(!text.includes(secret), 'a link that works as a key');
+      for (const secret of [pollToken, inviteToken, signupToken, friendLinkToken, shareToken, liveToken]) assert.ok(!text.includes(secret), 'a link that works as a key');
       assert.ok(!/scrypt|password_hash|token_hash/i.test(text));
       for (const other of ['gm9@', 'player9@', 'friend9@']) {
         const own = who === gm ? 'gm9@' : who === player ? 'player9@' : 'friend9@';

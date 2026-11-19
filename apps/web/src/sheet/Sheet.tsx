@@ -80,9 +80,21 @@ function newRowId(): string {
   return Array.from(b, (x) => x.toString(36).padStart(2, '0')).join('').slice(0, 10);
 }
 
-export function Sheet(props: { id: string }) {
-  const { id } = props;
-  const { t, err, lang } = useI18n();
+/** What a public link brings besides the values: how it was made and the system's names (a visitor cannot read the catalog). */
+interface SharedInfo {
+  live: boolean;
+  takenAt: string | null;
+  system: { name: Record<string, string>; variant: Record<string, string> } | null;
+}
+
+/**
+ * The sheet. With `id` it is a sheet of the signed-in person (their own, or somebody else's that they may read); with `token` it is the
+ * sheet behind a public link (`/v/<token>`): the same page as a GM sees, read only, with no notes, no settings and no rolls.
+ */
+export function Sheet(props: { id: string; token?: undefined } | { id?: undefined; token: string }) {
+  const token = props.token;
+  const id = props.id ?? token!;
+  const { t, err, lang, date } = useI18n();
   const { catalog: systems } = useAuth();
 
   const [loaded, setLoaded] = useState<LoadedTemplate | null>(null);
@@ -96,7 +108,8 @@ export function Sheet(props: { id: string }) {
   /** The numbers of the last change of the settings and of the picture that this window knows of (the server refuses an older one). */
   const [settingsRev, setSettingsRev] = useState<number | undefined>(undefined);
   const [avatarRev, setAvatarRev] = useState<number | undefined>(undefined);
-  const [access, setAccess] = useState<'owner' | 'admin' | 'gm'>('owner');
+  const [access, setAccess] = useState<'owner' | 'admin' | 'gm' | 'shared'>(token ? 'shared' : 'owner');
+  const [sharedInfo, setSharedInfo] = useState<SharedInfo | null>(null);
   const [owner, setOwner] = useState<{ displayName: string; email?: string }>({ displayName: '' });
   const readOnly = access !== 'owner';
   const readOnlyRef = useRef(false);
@@ -116,6 +129,17 @@ export function Sheet(props: { id: string }) {
     let alive = true;
     (async () => {
       try {
+        if (token) {
+          const c = await api<{ character: { templateId: string; values: Values; avatarVersion: string | null; live: boolean; takenAt: string | null } } & LoadedTemplate & { system: SharedInfo['system'] }>('GET', `/api/shared/${encodeURIComponent(token)}`);
+          if (!alive) return;
+          valuesRef.current = c.character.values ?? {};
+          setValues(valuesRef.current);
+          setAvatarVersion(c.character.avatarVersion);
+          setSharedInfo({ live: c.character.live, takenAt: c.character.takenAt, system: c.system });
+          setTemplateId(c.character.templateId);
+          setLoaded({ template: c.template, labels: c.labels });
+          return;
+        }
         const c = await api<{ character: { templateId: string; values: Values; rev?: number; settings?: unknown; avatarVersion?: string | null; settingsRev?: number; avatarRev?: number; access?: 'owner' | 'admin' | 'gm'; owner?: { displayName: string; email?: string } } }>('GET', `/api/characters/${id}`);
         const tpl = await api<LoadedTemplate>('GET', `/api/templates/${c.character.templateId}`);
         if (!alive) return;
@@ -140,7 +164,7 @@ export function Sheet(props: { id: string }) {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, token]);
 
   const flush = useCallback(async (): Promise<void> => {
     window.clearTimeout(timer.current);
@@ -273,6 +297,7 @@ export function Sheet(props: { id: string }) {
   );
 
   const name = str(values['name']).trim();
+  const pictureSrc = token ? (avatarVersion ? `/api/shared/${encodeURIComponent(token)}/avatar?v=${encodeURIComponent(avatarVersion)}` : null) : avatarUrl(id, avatarVersion);
   useEffect(() => {
     document.title = `${name || t('sheet.untitled')} – Erpegownik`;
     return () => {
@@ -280,12 +305,13 @@ export function Sheet(props: { id: string }) {
     };
   }, [name, t]);
 
-  if (missing) return <div className="center muted">{t('common.notFound')}</div>;
+  if (missing) return <div className="center muted">{token ? t('shared.notFound') : t('common.notFound')}</div>;
   if (loadError) return <p className="msg error">{loadError}</p>;
   if (!loaded || !template || !api_) return <div className="center muted">{t('common.loading')}</div>;
 
   let variantLabel = templateId;
-  for (const s of systems) {
+  if (sharedInfo?.system) variantLabel = `${sharedInfo.system.name[lang] ?? ''} · ${sharedInfo.system.variant[lang] ?? ''}`;
+  else for (const s of systems) {
     const v = s.variants.find((x) => x.templateId === templateId);
     if (v) variantLabel = `${s.name[lang] ?? s.id} · ${v.name[lang] ?? v.id}`;
   }
@@ -302,15 +328,17 @@ export function Sheet(props: { id: string }) {
     <SheetCtx.Provider value={api_}>
       <div className="sheet">
         <div className="sheet-bar" ref={barRef}>
-          <Link
-            to="/cards"
-            className="btn ghost sm"
-            title={t('common.back')}
-          >
-            ← {t('common.back')}
-          </Link>
+          {!token && (
+            <Link
+              to="/cards"
+              className="btn ghost sm"
+              title={t('common.back')}
+            >
+              ← {t('common.back')}
+            </Link>
+          )}
           {readOnly ? (
-            avatarUrl(id, avatarVersion) && <img className="avatar-static" src={avatarUrl(id, avatarVersion)!} alt="" />
+            pictureSrc && <img className="avatar-static" src={pictureSrc} alt="" />
           ) : (
             <AvatarPicker
               cardId={id}
@@ -328,12 +356,16 @@ export function Sheet(props: { id: string }) {
             <span className="muted small">{variantLabel}</span>
           </div>
           <div className="spacer" />
-          <a className="btn ghost sm" href={`/c/${encodeURIComponent(id)}/print`} target="_blank" rel="noopener">
-            {t('sheet.print')}
-          </a>
-          <span className={`save ${status}`} role="status" aria-live="polite">
-            {t(statusText[status])}
-          </span>
+          {!token && (
+            <>
+              <a className="btn ghost sm" href={`/c/${encodeURIComponent(id)}/print`} target="_blank" rel="noopener">
+                {t('sheet.print')}
+              </a>
+              <span className={`save ${status}`} role="status" aria-live="polite">
+                {t(statusText[status])}
+              </span>
+            </>
+          )}
         </div>
         {status === 'conflict' && (
           <div className="msg warn conflict-note" role="alert">
@@ -350,7 +382,11 @@ export function Sheet(props: { id: string }) {
         )}
         {readOnly && (
           <p className="readonly-note" role="note">
-            {t(access === 'admin' ? 'sheet.readonlyAdmin' : 'sheet.readonlyGm', { player: owner.displayName || t('campaign.noName'), email: owner.email ?? '' })}
+            {token
+              ? sharedInfo?.live
+                ? t('sheet.readonlyLive')
+                : t('sheet.readonlySnapshot', { date: sharedInfo?.takenAt ? date(sharedInfo.takenAt) : '' })
+              : t(access === 'admin' ? 'sheet.readonlyAdmin' : 'sheet.readonlyGm', { player: owner.displayName || t('campaign.noName'), email: owner.email ?? '' })}
           </p>
         )}
         <SheetTabs
@@ -363,7 +399,7 @@ export function Sheet(props: { id: string }) {
             setSettingsRev(rev);
           }}
           onSettingsConflict={reloadExtras}
-          avatar={avatarUrl(id, avatarVersion)} readOnly={readOnly} />
+          avatar={pictureSrc} readOnly={readOnly} />
       </div>
     </SheetCtx.Provider>
   );
