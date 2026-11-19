@@ -18,6 +18,7 @@ import { registerDiaryRoutes } from './routes/diary';
 import { registerCampaignCardRoutes } from './routes/campaign-cards';
 import { registerSessionCardRoutes } from './routes/session-cards';
 import { registerCharacterRoutes } from './routes/characters';
+import { registerCharacterShareRoutes } from './routes/character-share';
 import { registerDiceBotRoutes } from './routes/dicebot';
 import { registerDiscordRoutes } from './routes/discord';
 import { registerAccountAvatarRoutes } from './routes/account-avatar';
@@ -97,6 +98,7 @@ export function createApp(deps: AppDeps): RunningApp {
   registerAccountAvatarRoutes(router, app);
   registerDiceBotRoutes(router, app);
   registerCharacterRoutes(router, app);
+  registerCharacterShareRoutes(router, app);
   registerDiaryRoutes(router, app);
   registerGroupRoutes(router, app);
   registerTransferRoutes(router, app);
@@ -131,6 +133,8 @@ export function createApp(deps: AppDeps): RunningApp {
       }
 
       if (!pathname.startsWith('/api/')) {
+        // a snapshot of a sheet is for whoever has the link, not for a search engine
+        if (pathname.startsWith('/v/')) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         serveStatic(app.config.webDir, ctx);
         return;
       }

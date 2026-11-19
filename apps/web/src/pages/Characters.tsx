@@ -3,6 +3,7 @@ import { api, ApiError, type CharacterSummary } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Link } from '../router';
+import { SharePanel } from '../sheet/share';
 
 interface Person {
   id: string;
@@ -23,6 +24,7 @@ export function Characters() {
   const [found, setFound] = useState<Person[] | null>(null);
   const [sentOk, setSentOk] = useState<string | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<string | null>(null);
   const [withNotes, setWithNotes] = useState(false);
   const [imported, setImported] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -57,6 +59,7 @@ export function Characters() {
     const open = sending !== id;
     setSending(open ? id : null);
     setExporting(null);
+    setSharing(null);
     setSentOk(null);
     setError(null);
     setPick(null);
@@ -179,11 +182,14 @@ export function Characters() {
                 </>
               ) : (
                 <>
-                  <button type="button" className="btn" onClick={() => { setExporting(exporting === c.id ? null : c.id); setSending(null); setError(null); }}>
+                  <button type="button" className="btn" onClick={() => { setExporting(exporting === c.id ? null : c.id); setSending(null); setSharing(null); setError(null); }}>
                     {t('cards.export')}
                   </button>
                   <button type="button" className="btn" onClick={() => toggleSend(c.id)}>
                     {t('cards.send')}
+                  </button>
+                  <button type="button" className="btn" onClick={() => { setSharing(sharing === c.id ? null : c.id); setSending(null); setExporting(null); setError(null); }}>
+                    {t('share.button')}
                   </button>
                   <button type="button" className="btn" onClick={() => setConfirming(c.id)}>
                     {t('common.delete')}
@@ -207,6 +213,7 @@ export function Characters() {
                 <span className="muted small block">{t('cards.exportHint')}</span>
               </div>
             )}
+            {sharing === c.id && <SharePanel cardId={c.id} name={c.name} />}
             {sending === c.id && (
               <form
                 className="send-copy"

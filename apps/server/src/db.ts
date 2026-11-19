@@ -489,6 +489,20 @@ export const MIGRATIONS: string[] = [
     data BLOB NOT NULL
   );
   `,
+  // 23: a link to a read-only snapshot of a sheet (one per sheet, made and turned off by its owner). The snapshot is a copy of the typed
+  // values taken when the link is made or refreshed, so later changes and the notes are never shown; the token is a key and is stored
+  // as it is (the owner has to be able to show the link again), never in the export.
+  `
+  CREATE TABLE character_shares (
+    character_id TEXT PRIMARY KEY REFERENCES characters(id) ON DELETE CASCADE,
+    token TEXT NOT NULL UNIQUE,
+    template_id TEXT NOT NULL,
+    template_version INTEGER NOT NULL,
+    data TEXT NOT NULL,
+    taken_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export function openDb(file: string): DB {

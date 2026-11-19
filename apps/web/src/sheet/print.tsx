@@ -19,7 +19,7 @@ import {
   type Values,
 } from '@chronomancer/engine';
 import { api, ApiError, type LoadedTemplate } from '../api';
-import { useI18n, type TKey } from '../i18n';
+import { LangSwitch, useI18n, type TKey } from '../i18n';
 import { Link } from '../router';
 import { nameOf } from './tips';
 
@@ -505,6 +505,91 @@ export function PrintCard({ id }: { id: string }) {
               ))}
             </section>
           )}
+        </div>
+      </article>
+    </div>
+  );
+}
+
+/**
+ * The page behind a link to a snapshot (`/v/<token>`): the same paper as the print version, read only, for anybody with the link. It
+ * brings its own template (a visitor may not read `/api/templates`), shows no name of an account and no notes, and has no menu: a
+ * small bar with the language, the print button and a link to the app. On a phone the paper is enlarged and has one column.
+ */
+export function SharedCard({ token }: { token: string }) {
+  const { t, lang, date } = useI18n();
+  const [data, setData] = useState<{ character: { name: string; values: Values; takenAt: string }; template: LoadedTemplate['template']; labels: LoadedTemplate['labels'] } | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    api<NonNullable<typeof data>>('GET', `/api/shared/${encodeURIComponent(token)}`)
+      .then((r) => alive && setData(r))
+      .catch((e) => {
+        if (!alive) return;
+        if (e instanceof ApiError && e.status === 404) setMissing(true);
+        else setFailed(e instanceof ApiError ? e.code : 'default');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [token]);
+
+  useEffect(() => {
+    document.documentElement.classList.add('print-page');
+    return () => document.documentElement.classList.remove('print-page');
+  }, []);
+
+  const c: PrintCtx | null = useMemo(
+    () => (data ? { ev: new CardEvaluator(data.template, data.character.values), values: data.character.values, labels: data.labels[lang] ?? {}, lang, t, ownerName: '' } : null),
+    [data, lang, t],
+  );
+  const name = data?.character.name ?? '';
+  useEffect(() => {
+    if (!data) return;
+    const old = document.title;
+    document.title = name || t('sheet.untitled');
+    return () => {
+      document.title = old;
+    };
+  }, [data, name, t]);
+
+  const bar = (
+    <div className="p-toolbar">
+      <Link to="/" className="btn ghost sm">
+        {t('shared.brand')}
+      </Link>
+      {data && <span className="muted small">{t('shared.taken', { date: date(data.character.takenAt) })}</span>}
+      <span className="spacer" />
+      <LangSwitch />
+      {data && (
+        <button type="button" className="btn primary sm" onClick={() => window.print()}>
+          {t('print.print')}
+        </button>
+      )}
+    </div>
+  );
+  if (missing || failed) {
+    return (
+      <div className="print-root shared">
+        {bar}
+        <p className="msg error p-error" role="alert">{missing ? t('shared.notFound') : t('err.default')}</p>
+      </div>
+    );
+  }
+  if (!data || !c) return <div className="center muted">{t('common.loading')}</div>;
+  return (
+    <div className="print-root shared">
+      {bar}
+      <article className="p-page" data-template={data.template.id}>
+        <header className="p-head">
+          <h1>{name || t('sheet.untitled')}</h1>
+        </header>
+        <div className="p-cols">
+          {data.template.sections.map((sec) => (
+            <PSection key={sec.id} sec={sec} c={c} />
+          ))}
         </div>
       </article>
     </div>

@@ -36,7 +36,7 @@ import { Systems } from './pages/Systems';
 import { NotificationBell } from './social';
 import { Link, match, navigate, pathOf, useLocation } from './router';
 import { TeamDice } from './pages/TeamDice';
-import { PrintCard } from './sheet/print';
+import { PrintCard, SharedCard } from './sheet/print';
 import { Sheet } from './sheet/Sheet';
 import { safeBack } from './ui';
 
@@ -79,10 +79,12 @@ function Shell() {
   const poll = match('/p/:token', path);
   const isPublic = path in PUBLIC_PAGES;
   const open = match('/s/:token', path);
+  // a read-only snapshot of a sheet: anybody with the link, signed in or not
+  const shared = match('/v/:token', path);
   // the list of open sessions is for visitors too; signing up on it is not
   // a visitor on the start page sees the description of the app and the sign-in box; a member sees their own start page there
   const landing = !user && path === '/';
-  const isOpen = isPublic || poll !== null || open !== null || path === '/open' || landing;
+  const isOpen = isPublic || poll !== null || open !== null || shared !== null || path === '/open' || landing;
   const isGuestOnly = path === '/login' || path === '/register';
 
   useEffect(() => {
@@ -110,6 +112,9 @@ function Shell() {
   }, [ready, user, isOpen, isGuestOnly, path, location]);
 
   if (!ready) return <div className="center muted">{t('common.loading')}</div>;
+
+  // like the print version, the snapshot has no menu and no footer: only the sheet
+  if (shared) return <SharedCard key={shared['token']} token={shared['token']!} />;
 
   let page: ReactNode = null;
   if (isPublic) {

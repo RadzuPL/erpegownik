@@ -41,6 +41,16 @@ On **My sheets**, **Send a copy** on a sheet, then the **e-mail address of the r
 - An unknown address answers "there is no active account with that address": whoever is logged in can find out whether an address has an account here. That is the price of saying plainly why nothing was sent.
 - A recipient who already has 200 sheets does not get another.
 
+## A link to a read-only view
+
+On **My sheets**, **Share** on a sheet, then **Create a link**. The link (`https://<host>/v/<token>`) opens the sheet **read only for anybody who has it, signed in or not**, laid out like the print version (white paper, every section one after the other; on a phone one column, enlarged, a wide table scrolls inside its section).
+
+- **It is a snapshot.** The link shows the typed values as they were when it was made or last refreshed. Later changes stay hidden until the owner presses **Refresh the snapshot** (the link stays the same); the panel says when the sheet has changed since. A snapshot is a copy kept apart (`character_shares`), so it does not move by accident and deleting the sheet takes it away.
+- **What is in it:** the typed values (checked like a save) and the template. **What never is:** the notes, the settings (where the rolls go, the optional rules), the picture, the e-mail address and the name of the account (the *Player* field shows only what was typed in it).
+- **One link per sheet.** **Turn the link off** asks twice and kills it for good; a new link is a new address, the old one stays dead. A deleted sheet or account takes its link with it.
+- **The token is a key** (43 characters, stored as it is so that the owner can see the link again, never in the data export). Whoever has it can read the view, so it is to be sent only to people the owner wants to show the sheet to. An unknown, turned-off or deleted link answers *not found*; the answers are limited per address (300 an hour), carry `X-Robots-Tag: noindex` (the page as well), and the API is never cached.
+- API: `GET`, `POST`, `PUT`, `DELETE /api/characters/:id/share` (owner only, someone else's sheet answers 404; `POST` answers 409 `already_shared` when there is a link, `PUT` refreshes) and the public `GET /api/shared/:token`, which brings its own template because a visitor may not read `/api/templates`. Code: `apps/server/src/routes/character-share.ts`, `apps/web/src/sheet/share.tsx` (the panel), `SharedCard` in `apps/web/src/sheet/print.tsx` (the page). Tests: `apps/server/test/character-share.test.ts`, `scripts/e2e/share.py`.
+
 ## Two windows on one sheet
 
 Everything a sheet keeps carries a counter, so a window that has been open for a while cannot silently overwrite what another window or device saved. The server refuses a change that names an older number (409) and writes nothing; without a number the last change wins, as before.

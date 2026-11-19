@@ -4095,6 +4095,24 @@ html.print-page body {
   margin-top: 1mm;
 }
 
+/* the page behind a link to a snapshot (SharedCard): the paper, made readable on a screen */
+.print-root.shared .p-toolbar .spacer {
+  flex: 1;
+}
+@media screen and (max-width: 760px) {
+  .print-root.shared .p-page {
+    zoom: 1.45;
+    padding: 4mm;
+  }
+  .print-root.shared .p-cols {
+    column-count: 1;
+  }
+  /* a wide table (the weapons) scrolls inside its own section instead of widening the whole page */
+  .print-root.shared .p-sec {
+    overflow-x: auto;
+  }
+}
+
 @media print {
   @page {
     size: A4;

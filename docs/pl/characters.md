@@ -41,6 +41,16 @@ W **Moich kartach** przycisk **Wyślij kopię** przy karcie, potem **adres e-mai
 - Nieznany adres daje odpowiedź „nie ma aktywnego konta z takim adresem”: każdy zalogowany może więc sprawdzić, czy adres ma tu konto. To cena za to, że wiadomo, dlaczego nic nie poszło.
 - Odbiorca, który ma już 200 kart, nie dostanie kolejnej.
 
+## Link do podglądu tylko do odczytu
+
+Na **Moje karty** przycisk **Udostępnij** przy karcie, potem **Utwórz link**. Link (`https://<host>/v/<token>`) otwiera kartę **tylko do odczytu dla każdego, kto go ma, zalogowanego lub nie**, w układzie wersji do druku (biała kartka, wszystkie sekcje jedna po drugiej; na telefonie jedna kolumna, powiększona, a szeroka tabela przewija się w swojej sekcji).
+
+- **To migawka.** Link pokazuje wpisane wartości z chwili utworzenia linku albo ostatniego odświeżenia. Późniejsze zmiany są niewidoczne, dopóki właściciel nie naciśnie **Odśwież migawkę** (link zostaje ten sam); panel mówi, że karta zmieniła się od migawki. Migawka to osobna kopia (`character_shares`), więc nie przesuwa się przypadkiem, a usunięcie karty ją zabiera.
+- **Co w niej jest:** wpisane wartości (sprawdzane jak przy zapisie) i szablon. **Czego nigdy nie ma:** notatek, ustawień (dokąd idą rzuty, reguły opcjonalne), obrazka, adresu e-mail i nazwy konta (pole *Gracz* pokazuje tylko to, co w nim wpisano).
+- **Jeden link na kartę.** **Wyłącz link** pyta dwa razy i zabija go na zawsze; nowy link to nowy adres, stary pozostaje martwy. Usunięta karta albo konto zabiera swój link.
+- **Token jest kluczem** (43 znaki, zapisany jak jest, żeby właściciel mógł zobaczyć link ponownie, nigdy w pliku z danymi). Kto go ma, może czytać podgląd, więc wysyła się go tylko tym, którym chce się pokazać kartę. Nieznany, wyłączony albo usunięty link odpowiada *nie znaleziono*; odpowiedzi są ograniczone na adres (300 na godzinę), mają `X-Robots-Tag: noindex` (strona również), a API nigdy nie jest buforowane.
+- API: `GET`, `POST`, `PUT`, `DELETE /api/characters/:id/share` (tylko właściciel, cudza karta odpowiada 404; `POST` daje 409 `already_shared`, gdy link już jest, `PUT` odświeża) oraz publiczne `GET /api/shared/:token`, które samo niesie szablon, bo odwiedzający nie może czytać `/api/templates`. Kod: `apps/server/src/routes/character-share.ts`, `apps/web/src/sheet/share.tsx` (panel), `SharedCard` w `apps/web/src/sheet/print.tsx` (strona). Testy: `apps/server/test/character-share.test.ts`, `scripts/e2e/share.py`.
+
 ## Dwa okna na jednej karcie
 
 Wszystko, co karta trzyma, ma licznik, więc okno otwarte od dawna nie nadpisze po cichu tego, co zapisało inne okno albo urządzenie. Serwer odmawia zmiany, która podaje starszy numer (409), i niczego nie zapisuje; bez numeru wygrywa ostatnia zmiana, jak dawniej.
