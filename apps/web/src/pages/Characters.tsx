@@ -179,13 +179,13 @@ export function Characters() {
                 </>
               ) : (
                 <>
-                  <button type="button" className="btn ghost" onClick={() => { setExporting(exporting === c.id ? null : c.id); setSending(null); setError(null); }}>
+                  <button type="button" className="btn" onClick={() => { setExporting(exporting === c.id ? null : c.id); setSending(null); setError(null); }}>
                     {t('cards.export')}
                   </button>
-                  <button type="button" className="btn ghost" onClick={() => toggleSend(c.id)}>
+                  <button type="button" className="btn" onClick={() => toggleSend(c.id)}>
                     {t('cards.send')}
                   </button>
-                  <button type="button" className="btn ghost" onClick={() => setConfirming(c.id)}>
+                  <button type="button" className="btn" onClick={() => setConfirming(c.id)}>
                     {t('common.delete')}
                   </button>
                 </>

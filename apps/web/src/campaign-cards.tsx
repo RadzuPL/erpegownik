@@ -94,29 +94,28 @@ function CampaignPerson(props: {
   // the owner's page reloads the campaign after a change, the cards of the people are loaded apart: the role the owner just set wins
   const role = account?.role ?? m.role;
   const characterName = m.character ? m.character.name || t('cards.unnamed') : '';
+  // the second line is the same for everybody: the character as a link to its sheet, or that none is chosen; one's own row also has the picker
+  const link = m.character ? <Link to={`/c/${m.character.id}`} title={t('campaign.open')}>{characterName}</Link> : undefined;
   let sub;
   let aside;
-  if (m.you) {
-    if (mine.length === 0) sub = <span className="muted">{t('campaign.noCards')}</span>;
-    else
-      aside = (
-        <select className="inline-select" name="my-character" aria-label={t('campaign.myCharacter')} value={m.character?.id ?? ''} onChange={(e) => void props.onPick(e.target.value)}>
-          <option value="">{t('campaign.pick')}</option>
-          {mine.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name || t('cards.unnamed')}
-            </option>
-          ))}
-        </select>
-      );
-  } else if (m.character) {
-    sub = <CharacterTag name={characterName} link={m.character.canOpen ? <Link to={`/c/${m.character.id}`} title={t('campaign.open')}>{characterName}</Link> : undefined} />;
-  } else {
-    sub = <span className="muted">{t('campaign.noCharacter')}</span>;
+  if (m.character) sub = <CharacterTag name={characterName} link={m.character.canOpen ? link : undefined} />;
+  else sub = <span className="muted">{m.you && mine.length === 0 ? t('campaign.noCards') : t('campaign.noCharacter')}</span>;
+  if (m.you && mine.length > 0) {
+    aside = (
+      <select className="inline-select" name="my-character" aria-label={t('campaign.myCharacter')} value={m.character?.id ?? ''} onChange={(e) => void props.onPick(e.target.value)}>
+        <option value="">{t('campaign.pick')}</option>
+        {mine.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name || t('cards.unnamed')}
+          </option>
+        ))}
+      </select>
+    );
   }
   return (
     <PersonRow
       name={m.playerName || t('campaign.noName')}
+      avatarName={m.playerName}
       attrs={{ 'data-member': m.userId, 'data-member-name': m.playerName }}
       badges={
         <>

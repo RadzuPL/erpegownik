@@ -107,7 +107,7 @@ export function OpenSession({ token }: { token: string }) {
             {v.mine.status === 'confirmed' ? t('signup.mineConfirmed') : t('open.mineWaiting', { n: v.mine.position ?? 1 })}
           </p>
           <div className="btn-row inline">
-            <button type="button" className="btn ghost" disabled={busy} onClick={() => void act('DELETE')}>
+            <button type="button" className="btn" disabled={busy} onClick={() => void act('DELETE')}>
               {t('signup.cancel')}
             </button>
           </div>

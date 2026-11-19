@@ -141,7 +141,7 @@ function NoteCard({ cardId, note, onDelete }: { cardId: string; note: Note; onDe
             </button>
           </>
         ) : (
-          <button type="button" className="btn ghost sm" onClick={() => setConfirming(true)}>
+          <button type="button" className="btn sm" onClick={() => setConfirming(true)}>
             {t('common.delete')}
           </button>
         )}

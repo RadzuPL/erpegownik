@@ -259,7 +259,7 @@ export function PollPage({ token }: { token: string }) {
                 {t('poll.save')}
               </button>
               {mineVote && (
-                <button type="button" className="btn ghost" onClick={() => void removeVote()}>
+                <button type="button" className="btn" onClick={() => void removeVote()}>
                   {t('poll.removeVote')}
                 </button>
               )}

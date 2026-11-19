@@ -261,7 +261,7 @@ export function AdminUsers() {
                               </button>
                             </>
                           ) : (
-                            <button type="button" className="btn ghost sm" onClick={() => setConfirming(u.id)}>
+                            <button type="button" className="btn sm" onClick={() => setConfirming(u.id)}>
                               {t('common.delete')}
                             </button>
                           ))}

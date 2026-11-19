@@ -18,17 +18,21 @@ export interface Announcement {
   id: string;
   text: string;
   createdAt: string;
+  /** When its author last corrected it; null when it never was. */
+  editedAt: string | null;
   author: string;
   campaignId: string | null;
   sessionId: string | null;
   /** The viewer may delete it: its author, and the owner of the campaign or of the session it is on. */
   canDelete: boolean;
+  /** The viewer may correct it: its author, for as long as they may still announce there. */
+  canEdit: boolean;
 }
 
 export function announcementsOf(app: App, column: 'campaign_id' | 'session_id', id: string, viewerId: string): Announcement[] {
-  return all<{ id: string; text: string; created_at: string; author: string; campaign_id: string | null; session_id: string | null; author_id: string | null; camp_owner: string | null; sess_owner: string | null }>(
+  return all<{ id: string; text: string; created_at: string; edited_at: string | null; author: string; campaign_id: string | null; session_id: string | null; author_id: string | null; camp_owner: string | null; sess_owner: string | null }>(
     app.db,
-    `SELECT a.id, a.text, a.created_at, a.campaign_id, a.session_id, a.author_id, c.owner_id AS camp_owner, s.owner_id AS sess_owner,
+    `SELECT a.id, a.text, a.created_at, a.edited_at, a.campaign_id, a.session_id, a.author_id, c.owner_id AS camp_owner, s.owner_id AS sess_owner,
             COALESCE(NULLIF((SELECT cm.name FROM campaign_members cm WHERE cm.campaign_id = a.campaign_id AND cm.user_id = a.author_id), ''), NULLIF(u.display_name, ''), '') AS author
      FROM announcements a LEFT JOIN users u ON u.id = a.author_id
      LEFT JOIN campaigns c ON c.id = a.campaign_id LEFT JOIN sessions_log s ON s.id = a.session_id
@@ -38,10 +42,12 @@ export function announcementsOf(app: App, column: 'campaign_id' | 'session_id', 
     id: a.id,
     text: a.text,
     createdAt: a.created_at,
+    editedAt: a.edited_at,
     author: a.author,
     campaignId: a.campaign_id,
     sessionId: a.session_id,
     canDelete: a.author_id === viewerId || a.camp_owner === viewerId || a.sess_owner === viewerId,
+    canEdit: a.author_id === viewerId && (a.campaign_id ? runsCampaign(app, viewerId, a.campaign_id) : a.session_id ? runsSession(app, viewerId, a.session_id) : false),
   }));
 }
 
@@ -282,6 +288,22 @@ export function registerGroupRoutes(r: Router, app: App) {
       notify(app, to, 'announcement', { campaignId: s.campaign_id, sessionId: s.id, where: label, text: excerpt(text) });
     });
     ctx.json(201, { announcements: announcementsOf(app, 'session_id', s.id, user.id) });
+  });
+
+  /** A correction of the text: only its author, and only while they may still announce there. Nobody is notified again. */
+  r.add('PUT', '/api/announcements/:id', (ctx) => {
+    const user = requireUser(app, ctx);
+    write(user);
+    const row = one<{ id: string; campaign_id: string | null; session_id: string | null; author_id: string | null }>(
+      app.db,
+      'SELECT id, campaign_id, session_id, author_id FROM announcements WHERE id = ?',
+      ctx.params['id'] ?? '',
+    );
+    const allowed = row && row.author_id === user.id && (row.campaign_id ? runsCampaign(app, user.id, row.campaign_id) : row.session_id ? runsSession(app, user.id, row.session_id) : false);
+    if (!row || !allowed) throw new HttpError(404, 'not_found');
+    const text = readAnnouncement(ctx);
+    run(app.db, 'UPDATE announcements SET text = ?, edited_at = ? WHERE id = ?', text, nowIso(), row.id);
+    ctx.json(200, row.campaign_id ? { announcements: announcementsOf(app, 'campaign_id', row.campaign_id, user.id) } : { announcements: announcementsOf(app, 'session_id', row.session_id!, user.id) });
   });
 
   r.add('DELETE', '/api/announcements/:id', (ctx) => {

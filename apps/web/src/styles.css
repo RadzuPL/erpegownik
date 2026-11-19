@@ -1693,6 +1693,18 @@ table.data th {
 .transfer-offer {
   border-color: var(--accent);
 }
+.announce-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  margin-top: 0.4rem;
+}
+.announce-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+}
 .announce-list li,
 .notif-list li {
   padding: 0.6rem 0.8rem;
@@ -1881,13 +1893,6 @@ table.data th {
   }
 }
 
-.signup-count {
-  margin: 0.8rem 0 0;
-  font-weight: 600;
-}
-.signup-list li > .muted {
-  margin-left: auto;
-}
 .list-title {
   margin-top: 1.6rem;
 }
@@ -4762,6 +4767,9 @@ html.print-page body {
     border-left: 0;
     border-top: 1px solid var(--line);
   }
+}
+.stack > .panel-box {
+  margin-top: 0;
 }
 .panel-box.stack {
   display: flex;

@@ -90,7 +90,7 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
   }
 
   function characterOf(m: SessionCardMember) {
-    if (m.canPick) return mine.length === 0 ? <span className="muted">{t('campaign.noCards')}</span> : undefined;
+    if (m.canPick && !m.character && mine.length === 0) return <span className="muted">{t('campaign.noCards')}</span>;
     if (!m.character) {
       return (
         <span className="muted">
@@ -142,6 +142,7 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
             <PersonRow
               key={m.userId}
               name={m.playerName || t('campaign.noName')}
+              avatarName={m.playerName}
               absent={m.absent}
               attrs={{ 'data-member': m.userId, 'data-absent': m.absent ? '1' : undefined }}
               badges={

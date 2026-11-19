@@ -473,6 +473,10 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE campaigns ADD COLUMN transfer_to TEXT REFERENCES users(id) ON DELETE SET NULL;
   `,
+  // 21: an announcement can be corrected by its author (a typo); the time of the last correction is shown next to it.
+  `
+  ALTER TABLE announcements ADD COLUMN edited_at TEXT;
+  `,
 ];
 
 export function openDb(file: string): DB {

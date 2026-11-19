@@ -109,10 +109,14 @@ export interface Announcement {
   text: string;
   createdAt: string;
   author: string;
+  /** When the author last corrected it. */
+  editedAt: string | null;
   campaignId: string | null;
   sessionId: string | null;
   /** The viewer may delete it (its author, the owner of the campaign or session). */
   canDelete: boolean;
+  /** The viewer may correct it (its author). */
+  canEdit: boolean;
 }
 
 export interface Invite {

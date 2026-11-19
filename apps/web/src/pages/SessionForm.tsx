@@ -210,102 +210,114 @@ export function SessionForm({ id }: { id?: string }) {
           void save();
         }}
       >
-        <label className="form-field">
-          <span>{t('session.campaign')}</span>
-          <select name="campaign" value={form.campaignId} onChange={(e) => pickCampaign(e.target.value)}>
-            <option value="">{t('sessions.oneShot')}</option>
-            {ownCampaigns.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {campaign?.systemName ? (
-          <div className="form-field">
-            <span>{t('session.systemFixed')}</span>
-            <p className="fixed-value">{campaign.systemName}</p>
-            <p className="muted small">{t('session.systemFixedHint')}</p>
-          </div>
-        ) : (
-          <div className="form-field">
-            <span>{t('session.system')}</span>
-            <SystemSelect value={form.systemId} onChange={(sid) => set({ systemId: sid })} emptyLabel={t('session.systemNone')} />
-          </div>
-        )}
-
-        <div className="form-grid">
+        <section className="panel-box stack" aria-labelledby="h-sess-general">
+          <h2 id="h-sess-general">{t('session.panelGeneral')}</h2>
           <label className="form-field">
-            <span>{t('session.date')}</span>
-            <input type="date" name="date" required value={form.date} min="1990-01-01" max="2100-12-31" onChange={(e) => set({ date: e.target.value })} />
-          </label>
-          <label className="form-field">
-            <span>
-              {t('session.time')} <span className="muted small">({t('common.optional')})</span>
-            </span>
-            <input type="time" name="time" step={300} value={form.time} onChange={(e) => set({ time: e.target.value })} />
-          </label>
-          <label className="form-field">
-            <span>
-              {t('session.duration')}
-              <Hint text={t('session.durationHint')} />
-            </span>
-            <input type="text" inputMode="decimal" name="hours" value={form.hours} placeholder="4" onChange={(e) => set({ hours: e.target.value })} />
-          </label>
-        </div>
-
-        <div className="form-grid">
-          <label className="form-field">
-            <span>{t('session.status')}</span>
-            <select name="status" value={form.status} onChange={(e) => set({ status: e.target.value as SessionStatus })}>
-              {(['planned', 'played', 'cancelled'] as const).map((s) => (
-                <option key={s} value={s}>
-                  {t(`status.${s}` as TKey)}
+            <span>{t('session.campaign')}</span>
+            <select name="campaign" value={form.campaignId} onChange={(e) => pickCampaign(e.target.value)}>
+              <option value="">{t('sessions.oneShot')}</option>
+              {ownCampaigns.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
                 </option>
               ))}
             </select>
           </label>
-          <label className="form-field">
-            <span>{t('session.myRole')}</span>
-            <select name="myRole" value={form.myRole} onChange={(e) => set({ myRole: e.target.value as PersonRole })}>
-              <option value="player">{t('role.player')}</option>
-              <option value="gm">{t('role.gm')}</option>
-            </select>
-          </label>
-        </div>
 
-        <div className="form-grid">
+          {campaign?.systemName ? (
+            <div className="form-field">
+              <span>
+                {t('session.systemFixed')}
+                <Hint text={t('session.systemFixedHint')} />
+              </span>
+              <p className="fixed-value">{campaign.systemName}</p>
+            </div>
+          ) : (
+            <div className="form-field">
+              <span>{t('session.system')}</span>
+              <SystemSelect value={form.systemId} onChange={(sid) => set({ systemId: sid })} emptyLabel={t('session.systemNone')} />
+            </div>
+          )}
+
           <label className="form-field">
             <span>
-              {t('session.capacity')} <span className="muted small">({t('common.optional')})</span>
-              <Hint text={t('session.capacityHint')} />
+              {t('session.title')} <span className="muted small">({t('common.optional')})</span>
             </span>
-            <input type="number" name="capacity" min={1} max={200} value={form.capacity} onChange={(e) => set({ capacity: e.target.value })} />
+            <input type="text" name="title" maxLength={120} value={form.title} placeholder={t('session.titlePlaceholder')} onChange={(e) => set({ title: e.target.value })} />
           </label>
-          <label className="form-field">
-            <span>
-              {t('session.signupCapacity')} <span className="muted small">({t('common.optional')})</span>
-            </span>
-            <input type="number" name="signupCapacity" min={1} max={200} value={form.signupCapacity} onChange={(e) => set({ signupCapacity: e.target.value })} />
-          </label>
-        </div>
+        </section>
 
-        <label className="form-field">
-          <span>
-            {t('session.title')} <span className="muted small">({t('common.optional')})</span>
-          </span>
-          <input type="text" name="title" maxLength={120} value={form.title} placeholder={t('session.titlePlaceholder')} onChange={(e) => set({ title: e.target.value })} />
-        </label>
+        <section className="panel-box stack" aria-labelledby="h-sess-when">
+          <h2 id="h-sess-when">{t('session.panelWhen')}</h2>
+          <div className="form-grid">
+            <label className="form-field">
+              <span>{t('session.date')}</span>
+              <input type="date" name="date" required value={form.date} min="1990-01-01" max="2100-12-31" onChange={(e) => set({ date: e.target.value })} />
+            </label>
+            <label className="form-field">
+              <span>
+                {t('session.time')} <span className="muted small">({t('common.optional')})</span>
+              </span>
+              <input type="time" name="time" step={300} value={form.time} onChange={(e) => set({ time: e.target.value })} />
+            </label>
+            <label className="form-field">
+              <span>
+                {t('session.duration')}
+                <Hint text={t('session.durationHint')} />
+              </span>
+              <input type="text" inputMode="decimal" name="hours" value={form.hours} placeholder="4" onChange={(e) => set({ hours: e.target.value })} />
+            </label>
+          </div>
+          <div className="form-grid">
+            <label className="form-field">
+              <span>{t('session.status')}</span>
+              <select name="status" value={form.status} onChange={(e) => set({ status: e.target.value as SessionStatus })}>
+                {(['planned', 'played', 'cancelled'] as const).map((s) => (
+                  <option key={s} value={s}>
+                    {t(`status.${s}` as TKey)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="form-field">
+              <span>{t('session.myRole')}</span>
+              <select name="myRole" value={form.myRole} onChange={(e) => set({ myRole: e.target.value as PersonRole })}>
+                <option value="player">{t('role.player')}</option>
+                <option value="gm">{t('role.gm')}</option>
+              </select>
+            </label>
+          </div>
+        </section>
 
-        {!saved && typedPeople}
+        <section className="panel-box stack" aria-labelledby="h-sess-limits">
+          <h2 id="h-sess-limits">
+            {t('session.panelLimits')}
+            <Hint text={t('session.capacityHint')} />
+          </h2>
+          <div className="form-grid">
+            <label className="form-field">
+              <span>
+                {t('session.capacity')} <span className="muted small">({t('common.optional')})</span>
+              </span>
+              <input type="number" name="capacity" min={1} max={200} value={form.capacity} onChange={(e) => set({ capacity: e.target.value })} />
+            </label>
+            <label className="form-field">
+              <span>
+                {t('session.signupCapacity')} <span className="muted small">({t('common.optional')})</span>
+              </span>
+              <input type="number" name="signupCapacity" min={1} max={200} value={form.signupCapacity} onChange={(e) => set({ signupCapacity: e.target.value })} />
+            </label>
+          </div>
+        </section>
 
-        <label className="form-field">
-          <span>
+        {!saved && <section className="panel-box stack">{typedPeople}</section>}
+
+        <section className="panel-box stack" aria-labelledby="h-sess-desc">
+          <h2 id="h-sess-desc">
             {t('session.description')} <span className="muted small">({t('common.optional')})</span>
-          </span>
-          <textarea name="description" rows={4} maxLength={4000} value={form.description} onChange={(e) => set({ description: e.target.value })} />
-        </label>
+          </h2>
+          <textarea name="description" rows={4} maxLength={4000} aria-label={t('session.description')} value={form.description} onChange={(e) => set({ description: e.target.value })} />
+        </section>
       </form>
       )}
       {id && saved && on === 'details' && <AddToCalendar s={saved.session} />}

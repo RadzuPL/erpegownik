@@ -94,7 +94,7 @@ export function InvitePanel(props: { campaignId: string; invite: Invite | null; 
             <button type="button" className="btn sm" onClick={() => void make()}>
               {t('invite.renew')}
             </button>
-            <button type="button" className="btn sm ghost" onClick={() => void off()}>
+            <button type="button" className="btn sm" onClick={() => void off()}>
               {t('invite.disable')}
             </button>
           </div>
@@ -111,11 +111,16 @@ export function InvitePanel(props: { campaignId: string; invite: Invite | null; 
   );
 }
 
-/** Announcements on a campaign or a session. The organiser and a game master write (`post` is given to them); a person deletes their own, the organiser any. */
+/**
+ * Announcements on a campaign or a session. The organiser and a game master write (`post` is given to them); the author corrects a typo,
+ * and a person deletes their own, the organiser any.
+ */
 export function Announcements(props: { items: Announcement[]; post?: string; onChange(items: Announcement[]): void; onDeleted(): void }) {
   const { t, err, date } = useI18n();
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
 
   async function post() {
     setError(null);
@@ -123,6 +128,16 @@ export function Announcements(props: { items: Announcement[]; post?: string; onC
       const r = await api<{ announcements: Announcement[] }>('POST', props.post!, { text });
       props.onChange(r.announcements);
       setText('');
+    } catch (e) {
+      setError(err(e instanceof ApiError ? e.code : 'default'));
+    }
+  }
+  async function save(id: string) {
+    setError(null);
+    try {
+      const r = await api<{ announcements: Announcement[] }>('PUT', `/api/announcements/${id}`, { text: draft });
+      props.onChange(r.announcements);
+      setEditing(null);
     } catch (e) {
       setError(err(e instanceof ApiError ? e.code : 'default'));
     }
@@ -137,8 +152,11 @@ export function Announcements(props: { items: Announcement[]; post?: string; onC
   }
 
   return (
-    <section className="panel-box" aria-labelledby={`h-ann-${props.post ?? 'ro'}`}>
-      <h2 id={`h-ann-${props.post ?? 'ro'}`}>{t('announce.title')}</h2>
+    <section className="panel-box stack" aria-labelledby={`h-ann-${props.post ?? 'ro'}`}>
+      <h2 id={`h-ann-${props.post ?? 'ro'}`}>
+        {t('announce.title')}
+        <Hint text={t('announce.hint')} />
+      </h2>
       {props.post && (
         <form
           className="stack"
@@ -159,19 +177,47 @@ export function Announcements(props: { items: Announcement[]; post?: string; onC
       {props.items.length === 0 && <p className="muted">{t('announce.empty')}</p>}
       <ul className="announce-list">
         {props.items.map((a) => (
-          <li key={a.id}>
-            <p className="announce-text">{a.text}</p>
-            <p className="muted small">
-              {t('announce.by', { name: a.author || t('people.owner'), date: date(a.createdAt) })}
-              {a.canDelete && (
-                <>
-                  {' '}
-                  <button type="button" className="btn ghost sm" onClick={() => void remove(a.id)}>
-                    {t('common.delete')}
+          <li key={a.id} data-announcement={a.id}>
+            {editing === a.id ? (
+              <div className="stack">
+                <textarea name="announcement-edit" rows={3} maxLength={1000} aria-label={t('announce.title')} value={draft} onChange={(e) => setDraft(e.target.value)} />
+                <div className="btn-row inline">
+                  <button type="button" className="btn primary sm" disabled={draft.trim() === '' || draft === a.text} onClick={() => void save(a.id)}>
+                    {t('common.save')}
                   </button>
-                </>
-              )}
-            </p>
+                  <button type="button" className="btn ghost sm" onClick={() => setEditing(null)}>
+                    {t('common.cancel')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <p className="announce-text">{a.text}</p>
+                <div className="announce-foot">
+                  <span className="muted small">
+                    {t('announce.by', { name: a.author || t('people.owner'), date: date(a.createdAt) })}
+                    {a.editedAt && ` · ${t('announce.edited', { date: date(a.editedAt) })}`}
+                  </span>
+                  {(a.canEdit || a.canDelete) && (
+                    <span className="announce-actions">
+                      {a.canEdit && (
+                        <button
+                          type="button"
+                          className="btn sm"
+                          onClick={() => {
+                            setEditing(a.id);
+                            setDraft(a.text);
+                          }}
+                        >
+                          {t('common.edit')}
+                        </button>
+                      )}
+                      {a.canDelete && <DangerButton label={t('common.delete')} onConfirm={() => remove(a.id)} small />}
+                    </span>
+                  )}
+                </div>
+              </>
+            )}
           </li>
         ))}
       </ul>

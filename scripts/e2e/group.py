@@ -41,9 +41,21 @@ with sync_playwright() as pw:
     # announcement by the organiser -> bell of the member
     org.goto(BASE+'/campaigns/'+cid+'?tab=announcements'); org.wait_for_selector('textarea[name=announcement]')
     org.fill('textarea[name=announcement]','W piątek gramy o 18:00'); org.click('text=Dodaj ogłoszenie'); org.wait_for_selector('.announce-list li')
+    # the author corrects a typo: the text changes, a mark says so, and the page stays on the announcements
+    org.locator('.announce-list li').first.get_by_role('button', name='Edytuj').click()
+    org.fill('textarea[name=announcement-edit]','W piątek gramy o 18:30'); org.locator('.announce-list li').first.get_by_role('button', name='Zapisz').click()
+    expect(org.locator('.announce-list li').first).to_contain_text('W piątek gramy o 18:30'); expect(org.locator('.announce-list li').first).to_contain_text('poprawione')
+    org.screenshot(path=SHOTS+'/announcements-edited.png', full_page=True)
     pl.goto(BASE+'/'); pl.wait_for_selector('.bell-n'); print('bell:', pl.inner_text('.bell-n'))
     pl.click('a.bell'); pl.wait_for_selector('.notif-list li'); pl.screenshot(path=SHOTS+'/notifications.png')
-    expect(pl.locator('.bell-n')).to_have_count(0)
+    # looking at the list reads nothing; opening one reads that one; the button reads the rest
+    n_unread = int(pl.inner_text('.bell-n')); assert n_unread >= 2, n_unread
+    expect(pl.locator('.notif-list li.unread')).to_have_count(n_unread)
+    pl.locator('.notif-list li.unread a').first.click(); pl.wait_for_selector('.page-tabs, .page')
+    pl.goto(BASE+'/notifications'); pl.wait_for_selector('.notif-list li')
+    expect(pl.locator('.notif-list li.unread')).to_have_count(n_unread - 1)
+    pl.click('button:has-text("Oznacz wszystkie jako przeczytane")')
+    expect(pl.locator('.bell-n')).to_have_count(0); expect(pl.locator('.notif-list li.unread')).to_have_count(0)
     # the organiser got "joined" too
     org.goto(BASE+'/notifications'); org.wait_for_selector('.notif-list li')
     # a poll of the campaign; the member votes, a guest votes

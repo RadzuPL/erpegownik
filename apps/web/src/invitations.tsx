@@ -89,7 +89,7 @@ export function InviteFriends(props: { kind: 'campaign' | 'session'; id: string 
             {d.invitations.map((i) => (
               <li key={i.id} className="session-row">
                 <strong className="session-main">{i.name || t('people.unnamed')}</strong>
-                <button type="button" className="btn ghost sm" onClick={() => void takeBack(i.id)}>
+                <button type="button" className="btn sm" onClick={() => void takeBack(i.id)}>
                   {t('invFriends.takeBack')}
                 </button>
               </li>

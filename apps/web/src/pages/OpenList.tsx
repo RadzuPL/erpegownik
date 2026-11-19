@@ -78,7 +78,7 @@ export function OpenList() {
                   <button type="button" className="btn primary sm" onClick={() => void answer(i, true)}>
                     {t('friends.accept')}
                   </button>
-                  <button type="button" className="btn ghost sm" onClick={() => void answer(i, false)}>
+                  <button type="button" className="btn sm" onClick={() => void answer(i, false)}>
                     {t('friends.decline')}
                   </button>
                 </span>

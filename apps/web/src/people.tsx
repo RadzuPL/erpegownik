@@ -7,9 +7,9 @@ import { useI18n } from './i18n';
  * of these and not of its own buttons.
  */
 
-/** One or two letters from a name: two words give the first letters of both, one word its first letter. */
+/** One or two letters from a name: two words give the first letters of both, one word its first letter; a name with no letters gives "?". */
 export function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
+  const words = name.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? [];
   if (words.length === 0) return '?';
   const first = [...words[0]!][0]!;
   const second = words.length > 1 ? [...words[1]!][0]! : '';
@@ -113,6 +113,8 @@ export function ActionMenu(props: { label: string; actions: MenuAction[] }) {
  */
 export function PersonRow(props: {
   name: string;
+  /** What the letters of the circle are made of when the name shown is a stand-in ("no name"): the real name, which may be empty. */
+  avatarName?: string;
   /** The picture of the character in the row, when it has one: it wins over the picture of the account, which wins over the letters. */
   characterSrc?: string | null;
   /** The picture of the account (none is kept yet; the row is ready for one). */
@@ -132,7 +134,7 @@ export function PersonRow(props: {
   const { t } = useI18n();
   return (
     <li className={`person${props.absent ? ' is-absent' : ''}`} {...props.attrs}>
-      <Avatar name={props.name} src={props.characterSrc ?? props.accountSrc} />
+      <Avatar name={props.avatarName ?? props.name} src={props.characterSrc ?? props.accountSrc} />
       <div className="person-main">
         <div className="person-name">
           <strong>{props.name}</strong>

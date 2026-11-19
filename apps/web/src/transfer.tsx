@@ -48,7 +48,7 @@ export function useMemberActions(props: { campaign: CampaignItem; member: Member
       {offered && (
         <span className="transfer-note">
           <span className="badge gm">{t('transfer.pending', { name })}</span>
-          <button type="button" className="btn ghost sm" disabled={busy} onClick={() => void withdraw()}>
+          <button type="button" className="btn sm" disabled={busy} onClick={() => void withdraw()}>
             {t('transfer.withdraw')}
           </button>
         </span>
@@ -117,7 +117,7 @@ export function TransferOffer(props: { campaign: CampaignItem; onAnswered(): voi
         <button type="button" className="btn primary" disabled={busy} onClick={() => void accept()}>
           {t('transferOffer.accept')}
         </button>
-        <button type="button" className="btn ghost" disabled={busy} onClick={() => void decline()}>
+        <button type="button" className="btn" disabled={busy} onClick={() => void decline()}>
           {t('transferOffer.decline')}
         </button>
       </div>

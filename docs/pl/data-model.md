@@ -22,7 +22,7 @@ Zasada nadrzędna: **uczestnik to konto albo wpis ręczny**. Dzięki temu da si�
 - `poll_options`: `id`, `poll_id`, `date`, `time` (opcjonalnie), `position`.
 - `poll_votes`: `id`, `poll_id`, `user_id` (konto) **albo** `guest_name` + `guest_token_hash` (gość; trzymany jest tylko skrót tokenu edycji). Jeden głos na konto i ankietę.
 - `poll_answers`: `vote_id`, `option_id`, `answer` (`yes`, `maybe`, `no`).
-- `announcements`: `id`, `campaign_id` **albo** `session_id` (dokładnie jedno), `author_id`, `text`, `created_at`.
+- `announcements`: `id`, `campaign_id` **albo** `session_id` (dokładnie jedno), `author_id`, `text`, `created_at`, `edited_at` (ustawiane, gdy autor poprawi wpis; migracja 21).
 - `notifications`: `id`, `user_id`, `kind`, `data` (tekst JSON: identyfikatory i imiona potrzebne do pokazania i podlinkowania wpisu), `channel` (`app`), `created_at`, `read_at`.
 
 ### Kto co czyta

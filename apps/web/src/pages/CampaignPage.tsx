@@ -144,38 +144,41 @@ export function CampaignPage({ id }: { id?: string }) {
             void save();
           }}
         >
-          <label className="form-field">
-            <span>{t('campaign.name')}</span>
-            <input type="text" name="name" required maxLength={80} value={form.name} onChange={(e) => set({ name: e.target.value })} />
-          </label>
-          <div className="form-field">
-            <span>{t('campaign.system')}</span>
-            <SystemSelect value={form.systemId} onChange={(systemId) => set({ systemId })} emptyLabel={t('session.systemNone')} />
-          </div>
-          <div className="form-grid">
+          <section className="panel-box stack" aria-labelledby="h-camp-general">
+            <h2 id="h-camp-general">{t('session.panelGeneral')}</h2>
             <label className="form-field">
-              <span>{t('campaign.status')}</span>
-              <select name="status" value={form.status} onChange={(e) => set({ status: e.target.value as CampaignStatus })}>
-                {(['active', 'paused', 'finished'] as const).map((s) => (
-                  <option key={s} value={s}>
-                    {t(`cstatus.${s}` as TKey)}
-                  </option>
-                ))}
-              </select>
+              <span>{t('campaign.name')}</span>
+              <input type="text" name="name" required maxLength={80} value={form.name} onChange={(e) => set({ name: e.target.value })} />
             </label>
-            <label className="form-field">
-              <span>{t('campaign.myRole')}</span>
-              <select name="myRole" value={form.myRole} onChange={(e) => set({ myRole: e.target.value as PersonRole })}>
-                <option value="player">{t('role.player')}</option>
-                <option value="gm">{t('role.gm')}</option>
-              </select>
-            </label>
-          </div>
-          {!id && typedPeople}
-          <label className="form-field">
-            <span>{t('campaign.description')}</span>
-            <textarea name="description" rows={4} maxLength={2000} value={form.description} onChange={(e) => set({ description: e.target.value })} />
-          </label>
+            <div className="form-field">
+              <span>{t('campaign.system')}</span>
+              <SystemSelect value={form.systemId} onChange={(systemId) => set({ systemId })} emptyLabel={t('session.systemNone')} />
+            </div>
+            <div className="form-grid">
+              <label className="form-field">
+                <span>{t('campaign.status')}</span>
+                <select name="status" value={form.status} onChange={(e) => set({ status: e.target.value as CampaignStatus })}>
+                  {(['active', 'paused', 'finished'] as const).map((s) => (
+                    <option key={s} value={s}>
+                      {t(`cstatus.${s}` as TKey)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="form-field">
+                <span>{t('campaign.myRole')}</span>
+                <select name="myRole" value={form.myRole} onChange={(e) => set({ myRole: e.target.value as PersonRole })}>
+                  <option value="player">{t('role.player')}</option>
+                  <option value="gm">{t('role.gm')}</option>
+                </select>
+              </label>
+            </div>
+          </section>
+          {!id && <section className="panel-box stack">{typedPeople}</section>}
+          <section className="panel-box stack" aria-labelledby="h-camp-desc">
+            <h2 id="h-camp-desc">{t('campaign.description')}</h2>
+            <textarea name="description" rows={4} maxLength={2000} aria-label={t('campaign.description')} value={form.description} onChange={(e) => set({ description: e.target.value })} />
+          </section>
         </form>
       )}
 

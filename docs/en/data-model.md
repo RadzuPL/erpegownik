@@ -22,7 +22,7 @@ The overriding rule: **a participant is an account or a manual entry**. That mak
 - `poll_options`: `id`, `poll_id`, `date`, `time` (optional), `position`.
 - `poll_votes`: `id`, `poll_id`, `user_id` (an account) **or** `guest_name` + `guest_token_hash` (a guest; only the hash of the edit token is kept). One vote per account and poll.
 - `poll_answers`: `vote_id`, `option_id`, `answer` (`yes`, `maybe`, `no`).
-- `announcements`: `id`, `campaign_id` **or** `session_id` (exactly one), `author_id`, `text`, `created_at`.
+- `announcements`: `id`, `campaign_id` **or** `session_id` (exactly one), `author_id`, `text`, `created_at`, `edited_at` (set when the author corrects it; migration 21).
 - `notifications`: `id`, `user_id`, `kind`, `data` (JSON text: ids and names needed to show and link the entry), `channel` (`app`), `created_at`, `read_at`.
 
 ### Who reads what

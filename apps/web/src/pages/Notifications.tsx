@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { api, type NotificationItem } from '../api';
 import { fmtDate } from '../dates';
 import { useI18n, type TKey } from '../i18n';
@@ -54,10 +53,18 @@ export function Notifications() {
   const items = list.data?.notifications ?? [];
   const hasUnread = (list.data?.unread ?? 0) > 0;
 
-  // Looking at them is reading them: the bell is cleared once the list is on the screen.
-  useEffect(() => {
-    if (hasUnread) void api('POST', '/api/notifications/read', { all: true }).then(() => window.dispatchEvent(new Event('erpegownik:notifications')));
-  }, [hasUnread]);
+  /** Opening a notification reads that one; the rest stay as they were until they are opened or all are marked. */
+  function markRead(ids: number[] | 'all') {
+    const body = ids === 'all' ? { all: true } : { ids };
+    void api('POST', '/api/notifications/read', body).then(() => {
+      if (list.data) {
+        const set = new Set(ids === 'all' ? list.data.notifications.map((n) => n.id) : ids);
+        const notifications = list.data.notifications.map((n) => (set.has(n.id) ? { ...n, read: true } : n));
+        list.setData({ notifications, unread: notifications.filter((n) => !n.read).length });
+      }
+      window.dispatchEvent(new Event('erpegownik:notifications'));
+    });
+  }
 
   function text(n: NotificationItem): string {
     const d = n.data;
@@ -82,6 +89,11 @@ export function Notifications() {
     <div className="page narrow">
       <div className="page-head">
         <h1>{t('notif.title')}</h1>
+        {hasUnread && (
+          <button type="button" className="btn sm" onClick={() => markRead('all')}>
+            {t('notif.markAll')}
+          </button>
+        )}
       </div>
       {list.error && <p className="msg error" role="alert">{list.error}</p>}
       {list.data && items.length === 0 && <p className="muted">{t('notif.empty')}</p>}
@@ -90,7 +102,18 @@ export function Notifications() {
           const to = target(n);
           return (
             <li key={n.id} className={n.read ? '' : 'unread'}>
-              {to ? <Link to={to}>{text(n)}</Link> : <span>{text(n)}</span>}
+              {to ? (
+                <Link to={to} onNavigate={() => (n.read ? undefined : markRead([n.id]))}>
+                  {text(n)}
+                </Link>
+              ) : (
+                <span>{text(n)}</span>
+              )}
+              {!n.read && !to && (
+                <button type="button" className="btn sm" onClick={() => markRead([n.id])}>
+                  {t('notif.markOne')}
+                </button>
+              )}
               <span className="muted small">{date(n.createdAt)}</span>
             </li>
           );

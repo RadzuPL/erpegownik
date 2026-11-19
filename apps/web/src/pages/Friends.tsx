@@ -134,7 +134,7 @@ export function Friends() {
               <button type="button" className="btn sm" onClick={() => void makeLink()}>
                 {t('friends.link.renew')}
               </button>
-              <button type="button" className="btn sm ghost" onClick={() => void dropLink()}>
+              <button type="button" className="btn sm" onClick={() => void dropLink()}>
                 {t('friends.link.disable')}
               </button>
             </div>
@@ -159,7 +159,7 @@ export function Friends() {
                   <button type="button" className="btn primary sm" onClick={() => void act(() => api('POST', `/api/friends/${p.friendshipId}/accept`, {}))}>
                     {t('friends.accept')}
                   </button>
-                  <button type="button" className="btn ghost sm" onClick={() => void act(() => api('DELETE', `/api/friends/${p.friendshipId}`))}>
+                  <button type="button" className="btn sm" onClick={() => void act(() => api('DELETE', `/api/friends/${p.friendshipId}`))}>
                     {t('friends.decline')}
                   </button>
                 </span>
@@ -221,7 +221,7 @@ export function Friends() {
             {d.outgoing.map((p) => (
               <li key={p.friendshipId} className="session-row">
                 <strong className="session-main">{p.name || t('people.unnamed')}</strong>
-                <button type="button" className="btn ghost sm" onClick={() => void act(() => api('DELETE', `/api/friends/${p.friendshipId}`))}>
+                <button type="button" className="btn sm" onClick={() => void act(() => api('DELETE', `/api/friends/${p.friendshipId}`))}>
                   {t('friends.cancel')}
                 </button>
               </li>
