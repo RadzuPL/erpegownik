@@ -4803,9 +4803,12 @@ html.print-page body {
   height: 1.3rem;
   font-size: 0.58rem;
 }
+.session-main.person-inline,
 .person-inline {
-  display: inline-flex;
+  display: flex;
+  flex-direction: row;
   align-items: center;
+  justify-content: flex-start;
   gap: 0.7rem;
   min-width: 0;
 }
