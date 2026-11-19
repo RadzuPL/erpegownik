@@ -9,7 +9,7 @@ import { AddToCalendar, SignupPanel } from '../signups';
 import { Announcements } from '../social';
 import { PageTabs, tabFromQuery } from '../tabs';
 import { SaveBar, useUnsaved } from '../unsaved';
-import { DangerButton, PeopleEditor, safeBack, SystemSelect, useFetch } from '../ui';
+import { DangerButton, Hint, PeopleEditor, safeBack, SystemSelect, useFetch } from '../ui';
 import { SessionView } from './SessionView';
 
 interface Form {
@@ -168,18 +168,21 @@ export function SessionForm({ id }: { id?: string }) {
   }
 
   const saved = id ? existing.data : null;
-  const tabs: Array<{ id: SessionTab; label: string; badge?: number }> = [
+  const tabs: Array<{ id: SessionTab; label: string }> = [
     { id: 'details', label: t('sessionTabs.details') },
     { id: 'people', label: t('sessionTabs.people') },
     ...(saved?.signup ? [{ id: 'signups' as const, label: t('sessionTabs.signups') }] : []),
-    { id: 'announcements', label: t('sessionTabs.announcements'), badge: saved?.announcements.length },
+    { id: 'announcements', label: t('sessionTabs.announcements') },
   ];
   const on: SessionTab = saved && tabs.some((x) => x.id === tab) ? tab : 'details';
   // the people typed in by hand are a field of the form; on a saved session they sit with the other participants
   const typedPeople = (
     <div className="form-field">
-      <span>{t('session.people')}</span>
-      <PeopleEditor value={form.people} onChange={(people) => set({ people })} hint={t('session.peopleHint')} />
+      <span>
+        {t('session.people')}
+        <Hint text={t('session.peopleHint')} />
+      </span>
+      <PeopleEditor value={form.people} onChange={(people) => set({ people })} />
     </div>
   );
 
@@ -234,11 +237,13 @@ export function SessionForm({ id }: { id?: string }) {
             <input type="time" name="time" step={300} value={form.time} onChange={(e) => set({ time: e.target.value })} />
           </label>
           <label className="form-field">
-            <span>{t('session.duration')}</span>
+            <span>
+              {t('session.duration')}
+              <Hint text={t('session.durationHint')} />
+            </span>
             <input type="text" inputMode="decimal" name="hours" value={form.hours} placeholder="4" onChange={(e) => set({ hours: e.target.value })} />
           </label>
         </div>
-        <p className="muted small">{t('session.durationHint')}</p>
 
         <div className="form-grid">
           <label className="form-field">
@@ -264,6 +269,7 @@ export function SessionForm({ id }: { id?: string }) {
           <label className="form-field">
             <span>
               {t('session.capacity')} <span className="muted small">({t('common.optional')})</span>
+              <Hint text={t('session.capacityHint')} />
             </span>
             <input type="number" name="capacity" min={1} max={200} value={form.capacity} onChange={(e) => set({ capacity: e.target.value })} />
           </label>
@@ -274,7 +280,6 @@ export function SessionForm({ id }: { id?: string }) {
             <input type="number" name="signupCapacity" min={1} max={200} value={form.signupCapacity} onChange={(e) => set({ signupCapacity: e.target.value })} />
           </label>
         </div>
-        <p className="muted small">{t('session.capacityHint')}</p>
 
         <label className="form-field">
           <span>
@@ -304,8 +309,11 @@ export function SessionForm({ id }: { id?: string }) {
       )}
       {id && saved && on === 'people' && (
         <section className="panel-box" aria-labelledby="h-sess-typed">
-          <h2 id="h-sess-typed">{t('session.people')}</h2>
-          <PeopleEditor value={form.people} onChange={(people) => set({ people })} hint={t('session.peopleHintSaved')} />
+          <h2 id="h-sess-typed">
+            {t('session.people')}
+            <Hint text={t('session.peopleHintSaved')} />
+          </h2>
+          <PeopleEditor value={form.people} onChange={(people) => set({ people })} />
         </section>
       )}
       {id && saved && on === 'people' && <SessionCards sessionId={id} />}

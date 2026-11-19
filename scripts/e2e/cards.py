@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     made=call(pl,'POST','/api/characters',{'templateId':'coc7-modern'}); pid=made['body']['character']['id']
     saved=call(pl,'PUT','/api/characters/'+pid,{'values':{'name':'Wanda Kowalska','player':'Gracz Trzeci'}}); assert saved['status']==200, saved
     pl.goto(BASE+'/campaigns/'+cid+'?tab=people'); pl.wait_for_selector('#h-camp-cards')
-    pl.select_option('select[name=my-character]', label='Wanda Kowalska'); pl.wait_for_selector('.members a, .members strong >> text=Wanda Kowalska')
+    pl.select_option('select[name=my-character]', label='Wanda Kowalska'); expect(pl.locator('select[name=my-character]')).to_have_value(pid)
     gm.goto(BASE+'/campaigns/'+cid+'?tab=people'); gm.wait_for_selector('#h-camp-cards'); gm.select_option('select[name=my-character]', label='Edgar Pickman')
     gm.wait_for_selector('.members tr[data-member]:nth-child(2)')
     # the GM opens the player's whole card (read only), the player sees the other card by name only

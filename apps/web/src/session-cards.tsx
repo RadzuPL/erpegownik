@@ -3,7 +3,7 @@ import { api, ApiError, type CharacterSummary, type SessionCardMember } from './
 import { useI18n } from './i18n';
 import { Link } from './router';
 import { avatarUrl } from './sheet/avatar';
-import { DangerButton } from './ui';
+import { DangerButton, Hint } from './ui';
 
 /**
  * Who plays what in one session: every account that is in it with the card they bring, a picker for one's own card, a link to the
@@ -51,8 +51,10 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
 
   return (
     <section className="panel-box stack" aria-labelledby="h-sess-cards">
-      <h2 id="h-sess-cards">{t('sessionCards.title')}</h2>
-      <p className="muted small">{t('sessionCards.hint')}</p>
+      <h2 id="h-sess-cards">
+        {t('sessionCards.title')}
+        <Hint text={[t('sessionCards.hint'), ...(isOrganiser ? [t('sessionCards.roleHint')] : []), ...(isOrganiser && campaignId ? [t('sessionCards.viaCampaignHint')] : [])]} />
+      </h2>
       {error && (
         <p className="msg error" role="alert">
           {error}
@@ -148,8 +150,6 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
           </tbody>
         </table>
       )}
-      {isOrganiser && <p className="muted small">{t('sessionCards.roleHint')}</p>}
-      {isOrganiser && campaignId && <p className="muted small">{t('sessionCards.viaCampaignHint')}</p>}
     </section>
   );
 }

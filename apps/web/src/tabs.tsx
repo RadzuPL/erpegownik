@@ -3,8 +3,6 @@ import { useRef, type KeyboardEvent } from 'react';
 export interface PageTab<T extends string> {
   id: T;
   label: string;
-  /** A small number next to the name (announcements, for example); nothing when empty or zero. */
-  badge?: number;
 }
 
 /**
@@ -44,7 +42,6 @@ export function PageTabs<T extends string>(props: { label: string; tabs: PageTab
           onClick={() => props.onChange(tab.id)}
         >
           {tab.label}
-          {tab.badge ? <span className="badge">{tab.badge}</span> : null}
         </button>
       ))}
     </div>

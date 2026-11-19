@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, ApiError } from './api';
 import { useI18n } from './i18n';
 import { Link } from './router';
-import { useFetch } from './ui';
+import { Hint, useFetch } from './ui';
 
 interface Candidate {
   id: string;
@@ -50,8 +50,10 @@ export function InviteFriends(props: { kind: 'campaign' | 'session'; id: string 
   const d = list.data;
   return (
     <section className="panel-box" aria-labelledby={`h-invite-friends-${props.kind}`}>
-      <h2 id={`h-invite-friends-${props.kind}`}>{t('invFriends.title')}</h2>
-      <p className="muted small">{t(props.kind === 'campaign' ? 'invFriends.hintCampaign' : 'invFriends.hintSession')}</p>
+      <h2 id={`h-invite-friends-${props.kind}`}>
+        {t('invFriends.title')}
+        <Hint text={t(props.kind === 'campaign' ? 'invFriends.hintCampaign' : 'invFriends.hintSession')} />
+      </h2>
       {list.error && <p className="msg error" role="alert">{list.error}</p>}
       {d && d.candidates.length > 0 && (
         <form

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, ApiError, type SignupInfo } from './api';
 import { useI18n } from './i18n';
 import { CopyField } from './social';
-import { DangerButton, sessionName } from './ui';
+import { DangerButton, Hint, sessionName } from './ui';
 
 const compact = (date: string): string => date.replace(/-/g, '');
 
@@ -42,8 +42,10 @@ export function AddToCalendar(props: { s: Plain; icsPath?: string }) {
   const s = props.s;
   return (
     <section className="panel-box" aria-labelledby="h-cal">
-      <h2 id="h-cal">{t('cal.title')}</h2>
-      <p className="muted small">{t('cal.hint')}</p>
+      <h2 id="h-cal">
+        {t('cal.title')}
+        <Hint text={t('cal.hint')} />
+      </h2>
       <div className="btn-row inline">
         <a className="btn sm" href={props.icsPath ?? `/api/sessions/${s.id}/ics`} download>
           {t('cal.ics')}
@@ -80,8 +82,10 @@ export function SignupPanel(props: { sessionId: string; planned: boolean; info: 
 
   return (
     <section className="panel-box" aria-labelledby="h-signup">
-      <h2 id="h-signup">{t('signup.title')}</h2>
-      <p className="muted small">{t('signup.hint')}</p>
+      <h2 id="h-signup">
+        {t('signup.title')}
+        <Hint text={[t('signup.hint'), t('signup.limitHint')]} />
+      </h2>
       <label className="choice-row">
         <input
           type="checkbox"
@@ -94,8 +98,7 @@ export function SignupPanel(props: { sessionId: string; planned: boolean; info: 
         />
         <span>
           {t('signup.public')}
-          <br />
-          <span className="muted small">{t('signup.publicHint')}</span>
+          <Hint text={t('signup.publicHint')} />
         </span>
       </label>
       {info.token ? (
@@ -133,7 +136,6 @@ export function SignupPanel(props: { sessionId: string; planned: boolean; info: 
       {info.signupCapacity !== null && info.seats !== null && info.seats < info.signupCapacity && (
         <p className="msg warn small">{t('signup.seatsCut', { seats: info.seats, limit: info.signupCapacity })}</p>
       )}
-      <p className="muted small">{t('signup.limitHint')}</p>
       {info.entries.length > 0 && (
         <ol className="signup-list">
           {info.entries.map((e) => (

@@ -73,7 +73,7 @@ with sync_playwright() as pw:
     shot('04-session-new', '/sessions/new?date=2026-11-20&back=/sessions')
     shot('05-campaigns', '/campaigns')
     shot('06-campaign', f'/campaigns/{cz}')
-    shot('06b-campaign-people', f'/campaigns/{cz}?tab=people', wait='#h-camp-members')
+    shot('06b-campaign-people', f'/campaigns/{cz}?tab=people', wait='#h-camp-cards')
     shot('06c-campaign-sessions', f'/campaigns/{cz}?tab=sessions', wait='#h-camp-sessions')
     shot('07-calendar', '/calendar?m=2026-11&d=2026-11-21')
     shot('08-stats', '/stats?x=1')

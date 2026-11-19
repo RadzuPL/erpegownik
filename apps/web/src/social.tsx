@@ -3,7 +3,7 @@ import { api, ApiError, type Announcement, type Invite, type Member, type PollSu
 import { fmtDate } from './dates';
 import { useI18n } from './i18n';
 import { Link } from './router';
-import { DangerButton, useFetch } from './ui';
+import { DangerButton, Hint, useFetch } from './ui';
 
 /** A read-only field with the text to copy, and a button that copies it. */
 export function CopyField(props: { value: string; label: string }) {
@@ -82,8 +82,10 @@ export function InvitePanel(props: { campaignId: string; invite: Invite | null; 
 
   return (
     <section className="panel-box" aria-labelledby="h-invite">
-      <h2 id="h-invite">{t('invite.title')}</h2>
-      <p className="muted small">{t('invite.hint')}</p>
+      <h2 id="h-invite">
+        {t('invite.title')}
+        <Hint text={t('invite.hint')} />
+      </h2>
       {invite ? (
         <>
           <CopyField label={t('invite.label')} value={`${window.location.origin}/join/${invite.token}`} />

@@ -945,6 +945,92 @@ td.num {
   color: var(--ok);
   border-color: color-mix(in srgb, var(--ok) 50%, transparent);
 }
+.hint-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  font: 600 0.72rem/1 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  cursor: help;
+}
+.hint-btn:hover,
+.hint-btn:focus-visible {
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+.hint-btn::after {
+  content: attr(data-hint);
+  display: none;
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 0.45rem);
+  left: var(--hint-x, 0);
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 1.5rem));
+  padding: 0.65rem 0.8rem;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font: 400 0.84rem/1.45 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  white-space: pre-line;
+  cursor: default;
+}
+.hint-btn:hover::after,
+.hint-btn:focus::after {
+  display: block;
+}
+.members td.actions {
+  white-space: normal;
+}
+/* the accounts of a campaign for its owner: a row is a small card, the person and the character side by side, the actions under them */
+.members.member-admin thead {
+  display: none;
+}
+.members.member-admin,
+.members.member-admin tbody {
+  display: block;
+  width: 100%;
+}
+.members.member-admin tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.15rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.members.member-admin tr:last-child {
+  border-bottom: 0;
+}
+.members.member-admin td {
+  display: block;
+  padding: 0.15rem 0;
+  border: 0;
+}
+.members.member-admin td.actions {
+  grid-column: 1 / -1;
+}
+.members.member-admin td.actions:empty {
+  display: none;
+}
+@media (max-width: 640px) {
+  .members.member-admin tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .badge.absent {
   color: var(--warn);
   border-color: color-mix(in srgb, var(--warn) 50%, transparent);

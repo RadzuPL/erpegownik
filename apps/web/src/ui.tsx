@@ -49,6 +49,34 @@ export function StatusBadge({ status }: { status: SessionStatus }) {
   return <span className={`badge st-${status}`}>{t(`status.${status}` as TKey)}</span>;
 }
 
+/**
+ * A small "?" with an explanation in a bubble, for what does not have to stay on the page once the interface is known. It opens on hover
+ * and on keyboard focus (a tap focuses it on a phone). The text is plain; blank lines in it make paragraphs. Put it next to a heading
+ * or a label. The bubble is moved sideways when it would leave the window.
+ */
+export function Hint({ text }: { text: string | string[] }) {
+  const joined = Array.isArray(text) ? text.filter(Boolean).join('\n\n') : text;
+  function place(el: HTMLElement) {
+    const width = Math.min(352, window.innerWidth - 24);
+    const left = el.getBoundingClientRect().left;
+    const over = left + width - (window.innerWidth - 12);
+    el.style.setProperty('--hint-x', over > 0 ? `${-over}px` : '0px');
+  }
+  return (
+    <span
+      className="hint-btn"
+      role="note"
+      tabIndex={0}
+      aria-label={joined}
+      data-hint={joined}
+      onMouseEnter={(e) => place(e.currentTarget)}
+      onFocus={(e) => place(e.currentTarget)}
+    >
+      ?
+    </span>
+  );
+}
+
 /** The viewer was away from this session: it stays on their list but does not count in their statistics. */
 export function AbsentBadge() {
   const { t } = useI18n();

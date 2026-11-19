@@ -4,11 +4,11 @@ import { useI18n, type TKey } from '../i18n';
 import { Link, navigate, useQuery } from '../router';
 import { CampaignCards } from '../campaign-cards';
 import { InviteFriends } from '../invitations';
-import { Announcements, CampaignPolls, InvitePanel, MembersList } from '../social';
-import { MemberAdmin, TransferOffer } from '../transfer';
+import { Announcements, CampaignPolls, InvitePanel } from '../social';
+import { TransferOffer } from '../transfer';
 import { PageTabs, tabFromQuery } from '../tabs';
 import { SaveBar, useUnsaved } from '../unsaved';
-import { DangerButton, PeopleEditor, SessionRow, SystemSelect, useCurrentPath, useFetch } from '../ui';
+import { DangerButton, Hint, PeopleEditor, SessionRow, SystemSelect, useCurrentPath, useFetch } from '../ui';
 
 interface Form {
   name: string;
@@ -113,17 +113,20 @@ export function CampaignPage({ id }: { id?: string }) {
     }
   }
 
-  const tabs: Array<{ id: CampaignTab; label: string; badge?: number }> = [
+  const tabs: Array<{ id: CampaignTab; label: string }> = [
     { id: 'details', label: t('campaignTabs.details') },
-    { id: 'people', label: t('campaignTabs.people'), badge: members.length },
+    { id: 'people', label: t('campaignTabs.people') },
     { id: 'sessions', label: t('campaignTabs.sessions') },
-    { id: 'announcements', label: t('campaignTabs.announcements'), badge: detail.data?.announcements.length },
+    { id: 'announcements', label: t('campaignTabs.announcements') },
   ];
   const on: CampaignTab = id ? tab : 'details';
   const typedPeople = (
     <div className="form-field">
-      <span>{t('campaign.people')}</span>
-      <PeopleEditor value={form.people} onChange={(people) => set({ people })} hint={t('campaign.peopleHint')} />
+      <span>
+        {t('campaign.people')}
+        <Hint text={t('campaign.peopleHint')} />
+      </span>
+      <PeopleEditor value={form.people} onChange={(people) => set({ people })} />
     </div>
   );
 
@@ -190,20 +193,17 @@ export function CampaignPage({ id }: { id?: string }) {
       {id && on === 'people' && (
         <>
           <section className="panel-box" aria-labelledby="h-camp-typed">
-            <h2 id="h-camp-typed">{t('campaign.people')}</h2>
-            <PeopleEditor value={form.people} onChange={(people) => set({ people })} hint={t('campaign.peopleHint')} />
+            <h2 id="h-camp-typed">
+              {t('campaign.people')}
+              <Hint text={t('campaign.peopleHint')} />
+            </h2>
+            <PeopleEditor value={form.people} onChange={(people) => set({ people })} />
           </section>
 
-          <section className="panel-box" aria-labelledby="h-camp-members">
-            <h2 id="h-camp-members">{t('campaign.membersTitle')}</h2>
-            <p className="muted small">{t('campaign.membersHint')}</p>
-            {members.length === 0 && <p className="muted">{t('campaign.membersEmpty')}</p>}
-            {members.length > 0 && <p className="muted small">{t('campaign.gmHint')}</p>}
-            {members.length > 0 && <p className="muted small">{t('transfer.hint')}</p>}
-            {detail.data && <MemberAdmin campaign={detail.data.campaign} members={members} onRemove={removeMember} onChanged={detail.reload} />}
-          </section>
-
-          <CampaignCards campaignId={id} />
+          <CampaignCards
+            campaignId={id}
+            admin={detail.data ? { campaign: detail.data.campaign, members, onRemove: removeMember, onChanged: detail.reload } : undefined}
+          />
 
           <InviteFriends kind="campaign" id={id} />
 
@@ -295,7 +295,7 @@ function CampaignView(props: {
           { id: 'details', label: t('campaignTabs.details') },
           { id: 'people', label: t('campaignTabs.people') },
           { id: 'sessions', label: t('campaignTabs.sessions') },
-          { id: 'announcements', label: t('campaignTabs.announcements'), badge: props.announcements.length },
+          { id: 'announcements', label: t('campaignTabs.announcements') },
         ]}
         active={tab}
         onChange={setTab}
@@ -318,10 +318,10 @@ function CampaignView(props: {
       )}
       {tab === 'people' && (
         <>
-      <section className="panel-box" aria-labelledby="h-cv-people">
-        <h2 id="h-cv-people">{t('campaign.membersTitle')}</h2>
-        <MembersList members={c.members} />
-        {c.people.length > 0 && (
+      <CampaignCards campaignId={c.id} />
+      {c.people.length > 0 && (
+        <section className="panel-box" aria-labelledby="h-cv-people">
+          <h2 id="h-cv-people">{t('campaign.people')}</h2>
           <ul className="member-list">
             {c.people.map((p, i) => (
               <li key={i}>
@@ -330,9 +330,8 @@ function CampaignView(props: {
               </li>
             ))}
           </ul>
-        )}
-      </section>
-      <CampaignCards campaignId={c.id} />
+        </section>
+      )}
         </>
       )}
       {tab === 'announcements' && (

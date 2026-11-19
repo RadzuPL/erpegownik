@@ -58,11 +58,14 @@ with sync_playwright() as pw:
     # the owner's page of the people: a role for each account, and the hand-over
     own.goto(BASE + f'/campaigns/{cid}?tab=people')
     own.wait_for_selector('.member-admin')
-    rows = own.locator('.member-admin li')
-    expect(rows).to_have_count(2)
-    row_pl = own.locator('.member-admin li[data-member="Gracz Zwykły"]')
+    rows = own.locator('.member-admin tbody tr')
+    expect(rows).to_have_count(3)  # the owner and the two accounts
+    row_pl = own.locator('.member-admin tbody tr[data-member-name="Gracz Zwykły"]')
     expect(row_pl.locator('select[name=memberRole]')).to_have_value('player')
     own.screenshot(path=OUT + '/80-handover-people.png', full_page=True)
+    # the explanations are in a bubble, not on the page: no paragraph under the heading, the bubble opens on hover
+    assert own.locator('#h-camp-cards ~ p').count() == 0
+    own.locator('#h-camp-cards .hint-btn').hover(); own.screenshot(path=OUT + '/80b-hint-bubble.png')
     row_pl.locator('select[name=memberRole]').select_option('gm')
     expect(row_pl.locator('select[name=memberRole]')).to_have_value('gm')
     members = call(own, 'GET', f'/api/campaigns/{cid}')['body']['campaign']['members']
@@ -84,7 +87,7 @@ with sync_playwright() as pw:
 
     # the owner offers the campaign to the game master
     own.goto(BASE + f'/campaigns/{cid}?tab=people'); own.wait_for_selector('.member-admin')
-    row_mg = own.locator('.member-admin li[data-member="Mistrz Przejmujący"]')
+    row_mg = own.locator('.member-admin tbody tr[data-member-name="Mistrz Przejmujący"]')
     row_mg.locator('button:has-text("Przekaż kampanię")').click()
     expect(row_mg).to_contain_text('Przekazać kampanię osobie Mistrz Przejmujący?')
     row_mg.locator('button:has-text("Wyślij propozycję")').click()
@@ -104,7 +107,7 @@ with sync_playwright() as pw:
     expect(mg.locator('input[name=name]')).to_have_value('Kampania Przejęcia')
     assert mg.locator('.transfer-offer').count() == 0
     mg.click('.page-tabs [data-tab=people]'); mg.wait_for_selector('.member-admin')
-    expect(mg.locator('.member-admin li[data-member="Gracz Zakładający"]')).to_have_count(1)
+    expect(mg.locator('.member-admin tbody tr[data-member-name="Gracz Zakładający"]')).to_have_count(1)
     mg.screenshot(path=OUT + '/84-handover-new-owner.png', full_page=True)
     # the system came along as a copy of their own, and the sessions are theirs
     systems = [s['name'] for s in call(mg, 'GET', '/api/systems')['body']['systems']]
