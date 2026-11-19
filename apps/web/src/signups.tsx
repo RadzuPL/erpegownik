@@ -109,7 +109,7 @@ export function SignupPanel(props: { sessionId: string; planned: boolean; info: 
             <button type="button" className="btn sm" onClick={() => void call('POST', `${base}/signup-link`, { renew: true })}>
               {t('signup.renew')}
             </button>
-            <button type="button" className="btn sm ghost" onClick={() => void call('DELETE', `${base}/signup-link`)}>
+            <button type="button" className="btn sm" onClick={() => void call('DELETE', `${base}/signup-link`)}>
               {t('signup.close')}
             </button>
           </div>

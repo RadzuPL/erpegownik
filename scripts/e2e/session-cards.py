@@ -123,7 +123,7 @@ with sync_playwright() as pw:
     adm.goto(BASE + f'/sessions/{sid}'); adm.wait_for_selector('input[name=capacity]')
     adm.fill('input[name=capacity]', '4'); adm.fill('input[name=signupCapacity]', '5')
     adm.click('.save-bar button.primary'); expect(adm.locator('.save-bar .msg.error')).to_contain_text('nie może być większy')
-    adm.fill('input[name=signupCapacity]', '2'); adm.click('.save-bar button.primary'); adm.wait_for_url('**/sessions')
+    adm.fill('input[name=signupCapacity]', '2'); adm.click('.save-bar button.primary'); expect(adm.locator('.save-bar .save-state')).to_have_text('Zapisano.')
     adm.goto(BASE + f'/sessions/{sid}?tab=signups'); adm.wait_for_selector('section[aria-labelledby=h-signup]')
     adm.click('button:has-text("Otwórz zapisy")'); adm.wait_for_selector('.limit-counters')
     expect(adm.locator('.limit-counters .signup-count')).to_contain_text('Zajęte miejsca: 0 z 2')

@@ -1040,6 +1040,25 @@ td.num {
 .person-sub a {
   color: var(--accent-text);
 }
+.person-end {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.person-end .inline-select {
+  max-width: 14rem;
+}
+@media (max-width: 560px) {
+  .person-end:has(.inline-select) {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+  .person-end .inline-select {
+    max-width: none;
+    flex: 1;
+  }
+}
 .person-below {
   grid-column: 2 / -1;
 }
@@ -1236,6 +1255,7 @@ td.num {
 }
 .system-select .btn-row select {
   flex: 1;
+  min-width: 10rem;
 }
 
 /* ---------- calendar ---------- */

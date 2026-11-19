@@ -68,27 +68,29 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
     return list;
   }
 
+  /** One's own row: the picker sits at the right edge of the row, where the actions are. */
+  function pickerOf(m: SessionCardMember) {
+    if (!m.canPick || mine.length === 0) return null;
+    return (
+      <select
+        className="inline-select"
+        name="session-character"
+        aria-label={t('sessionCards.myCharacter')}
+        value={m.character && !m.character.fromCampaign ? m.character.id : ''}
+        onChange={(e) => void call('PUT', `/api/sessions/${sessionId}/character`, { characterId: e.target.value || null })}
+      >
+        <option value="">{m.character?.fromCampaign ? `${m.character.name || t('cards.unnamed')} (${t('sessionCards.fromCampaign')})` : t('campaign.pick')}</option>
+        {mine.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name || t('cards.unnamed')}
+          </option>
+        ))}
+      </select>
+    );
+  }
+
   function characterOf(m: SessionCardMember) {
-    if (m.canPick) {
-      return mine.length === 0 ? (
-        <span className="muted">{t('campaign.noCards')}</span>
-      ) : (
-        <select
-          className="inline-select"
-          name="session-character"
-          aria-label={t('sessionCards.myCharacter')}
-          value={m.character && !m.character.fromCampaign ? m.character.id : ''}
-          onChange={(e) => void call('PUT', `/api/sessions/${sessionId}/character`, { characterId: e.target.value || null })}
-        >
-          <option value="">{m.character?.fromCampaign ? `${m.character.name || t('cards.unnamed')} (${t('sessionCards.fromCampaign')})` : t('campaign.pick')}</option>
-          {mine.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name || t('cards.unnamed')}
-            </option>
-          ))}
-        </select>
-      );
-    }
+    if (m.canPick) return mine.length === 0 ? <span className="muted">{t('campaign.noCards')}</span> : undefined;
     if (!m.character) {
       return (
         <span className="muted">
@@ -106,7 +108,6 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
     return (
       <CharacterTag
         name={name}
-        src={avatarUrl(m.character.id, m.character.avatarVersion)}
         link={m.character.canOpen ? <Link to={`/c/${m.character.id}`} title={t('campaign.open')}>{name}</Link> : undefined}
         note={
           <>
@@ -151,7 +152,9 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
                   {m.absent && <span className="badge absent">{t('sessionCards.absent')}</span>}
                 </>
               }
+              characterSrc={m.character ? avatarUrl(m.character.id, m.character.avatarVersion) : null}
               sub={characterOf(m)}
+              aside={pickerOf(m)}
               actions={actionsOf(m)}
             />
           ))}

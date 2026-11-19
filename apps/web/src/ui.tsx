@@ -232,19 +232,28 @@ export function SystemSelect(props: { value: string; onChange(id: string): void;
         <button type="button" className="btn sm" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
           {t('session.addSystem')}
         </button>
-      </div>
-      {systems.length > 0 && (
-        <p className="muted small">
-          <a href="/systems" target="_blank" rel="noopener">
+        {systems.length > 0 && (
+          <a className="btn sm" href="/systems" target="_blank" rel="noopener">
             {t('session.manageSystems')}
           </a>
-        </p>
-      )}
+        )}
+      </div>
       {adding && (
         <div className="btn-row inline">
           <input type="text" name="new-system" maxLength={60} placeholder={t('session.systemPlaceholder')} value={name} onChange={(e) => setName(e.target.value)} />
           <button type="button" className="btn primary sm" disabled={name.trim() === ''} onClick={() => void add()}>
             {t('common.add')}
+          </button>
+          <button
+            type="button"
+            className="btn ghost sm"
+            onClick={() => {
+              setAdding(false);
+              setName('');
+              setError(null);
+            }}
+          >
+            {t('common.cancel')}
           </button>
         </div>
       )}

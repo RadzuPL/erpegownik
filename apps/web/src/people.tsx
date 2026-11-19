@@ -113,11 +113,16 @@ export function ActionMenu(props: { label: string; actions: MenuAction[] }) {
  */
 export function PersonRow(props: {
   name: string;
-  src?: string | null;
+  /** The picture of the character in the row, when it has one: it wins over the picture of the account, which wins over the letters. */
+  characterSrc?: string | null;
+  /** The picture of the account (none is kept yet; the row is ready for one). */
+  accountSrc?: string | null;
   /** After the name: "(you)", the role, a mark of absence. */
   badges?: ReactNode;
   /** The second line. */
   sub?: ReactNode;
+  /** A control that belongs to the row and is used often (the picker of one's own character): at the right edge, before the menu. */
+  aside?: ReactNode;
   actions?: MenuAction[];
   menuLabel?: string;
   below?: ReactNode;
@@ -127,7 +132,7 @@ export function PersonRow(props: {
   const { t } = useI18n();
   return (
     <li className={`person${props.absent ? ' is-absent' : ''}`} {...props.attrs}>
-      <Avatar name={props.name} src={props.src} />
+      <Avatar name={props.name} src={props.characterSrc ?? props.accountSrc} />
       <div className="person-main">
         <div className="person-name">
           <strong>{props.name}</strong>
@@ -135,17 +140,21 @@ export function PersonRow(props: {
         </div>
         {props.sub && <div className="person-sub">{props.sub}</div>}
       </div>
-      {props.actions && props.actions.length > 0 && <ActionMenu label={props.menuLabel ?? t('people.actions')} actions={props.actions} />}
+      {(props.aside || (props.actions && props.actions.length > 0)) && (
+        <div className="person-end">
+          {props.aside}
+          {props.actions && props.actions.length > 0 && <ActionMenu label={props.menuLabel ?? t('people.actions')} actions={props.actions} />}
+        </div>
+      )}
       {props.below && <div className="person-below">{props.below}</div>}
     </li>
   );
 }
 
-/** A character in the second line of a row: a small picture (or the letters of its name) and the name, a link when it may be opened. */
-export function CharacterTag(props: { name: string; src?: string | null; link?: ReactNode; note?: ReactNode }) {
+/** A character in the second line of a row: its name, a link when it may be opened. The picture is the one of the row. */
+export function CharacterTag(props: { name: string; link?: ReactNode; note?: ReactNode }) {
   return (
     <span className="char-tag">
-      <Avatar name={props.name} src={props.src} size="sm" />
       {props.link ?? <span>{props.name}</span>}
       {props.note}
     </span>

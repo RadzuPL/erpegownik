@@ -40,6 +40,7 @@ export function SessionForm({ id }: { id?: string }) {
   const [form, setForm] = useState<Form | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   // what the form holds against what was saved: leaving with a difference asks first, and the save button follows the person down the page
   const unsaved = useUnsaved(form);
   // a saved session has its sections on tabs (one at a time, no long page to scroll); `?tab=` opens one, for the links of the notifications
@@ -147,12 +148,21 @@ export function SessionForm({ id }: { id?: string }) {
     };
     setSaving(true);
     try {
-      if (id) await api('PUT', `/api/sessions/${id}`, body);
-      else await api('POST', '/api/sessions', body);
-      unsaved.markClean();
-      navigate(back);
+      // as on the page of a campaign: saving a session that exists keeps the page open (the numbers of players are settled by the save);
+      // a new one opens its own page, where the people and the sign-ups can be added
+      if (id) {
+        await api('PUT', `/api/sessions/${id}`, body);
+        unsaved.markClean();
+        setJustSaved(true);
+        existing.reload();
+      } else {
+        const r = await api<{ session: { id: string } }>('POST', '/api/sessions', body);
+        unsaved.markClean();
+        navigate(`/sessions/${r.session.id}?back=${encodeURIComponent(back)}`, true);
+      }
     } catch (e) {
       setError(err(e instanceof ApiError ? e.code : 'default'));
+    } finally {
       setSaving(false);
     }
   }
@@ -335,7 +345,7 @@ export function SessionForm({ id }: { id?: string }) {
         />
       )}
       {(on === 'details' || on === 'people' || unsaved.dirty) && (
-        <SaveBar dirty={unsaved.dirty} saving={saving} saveLabel={t('session.save')} onSave={() => void save()} onCancel={() => navigate(back)} error={error} />
+        <SaveBar dirty={unsaved.dirty} saving={saving} saveLabel={t('session.save')} onSave={() => void save()} onCancel={() => navigate(back)} error={error} saved={justSaved} />
       )}
     </div>
   );

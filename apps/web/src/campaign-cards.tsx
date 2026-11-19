@@ -95,11 +95,11 @@ function CampaignPerson(props: {
   const role = account?.role ?? m.role;
   const characterName = m.character ? m.character.name || t('cards.unnamed') : '';
   let sub;
+  let aside;
   if (m.you) {
-    sub =
-      mine.length === 0 ? (
-        <span className="muted">{t('campaign.noCards')}</span>
-      ) : (
+    if (mine.length === 0) sub = <span className="muted">{t('campaign.noCards')}</span>;
+    else
+      aside = (
         <select className="inline-select" name="my-character" aria-label={t('campaign.myCharacter')} value={m.character?.id ?? ''} onChange={(e) => void props.onPick(e.target.value)}>
           <option value="">{t('campaign.pick')}</option>
           {mine.map((c) => (
@@ -110,13 +110,7 @@ function CampaignPerson(props: {
         </select>
       );
   } else if (m.character) {
-    sub = (
-      <CharacterTag
-        name={characterName}
-        src={avatarUrl(m.character.id, m.character.avatarVersion)}
-        link={m.character.canOpen ? <Link to={`/c/${m.character.id}`} title={t('campaign.open')}>{characterName}</Link> : undefined}
-      />
-    );
+    sub = <CharacterTag name={characterName} link={m.character.canOpen ? <Link to={`/c/${m.character.id}`} title={t('campaign.open')}>{characterName}</Link> : undefined} />;
   } else {
     sub = <span className="muted">{t('campaign.noCharacter')}</span>;
   }
@@ -130,7 +124,9 @@ function CampaignPerson(props: {
           <span className={`badge ${role}`}>{role === 'gm' ? t('campaign.role.gm') : t('campaign.role.player')}</span>
         </>
       }
+      characterSrc={m.character ? avatarUrl(m.character.id, m.character.avatarVersion) : null}
       sub={sub}
+      aside={aside}
       actions={managed ? own.actions : undefined}
       below={managed ? own.status : undefined}
     />

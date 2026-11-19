@@ -17,14 +17,19 @@ with sync_playwright() as pw:
     expect(p.locator('select[name=system] option:checked')).to_have_text('Wolsung')
     p.fill('input[name=hours]','3,5'); p.fill('input[name=title]','Test formularza')
     p.click('text=Dodaj osobę'); p.fill('input[name=person-0]','Basia')
-    p.click('.save-bar button.primary'); p.wait_for_url('**/sessions')
+    p.click('.save-bar button.primary'); p.wait_for_url('**/sessions/*')
+    # a new session opens its own page (as a new campaign does); the list shows it
+    p.wait_for_selector('.page-tabs'); p.goto(BASE+'/sessions')
     p.wait_for_selector('.session-row'); print('rows with title:', p.locator('.session-row:has-text("Test formularza")').count())
     assert p.locator('.session-row:has-text("Test formularza")').count()==1
     assert p.locator('.session-row:has-text("Test formularza") :text("3 h 30 min")').count()==1
     # status default for a past date must be "Odbyta"
     assert p.locator('.session-row:has-text("Test formularza") .badge.st-played').count()==1
     # 2. edit + delete
-    p.click('text=Test formularza'); p.wait_for_selector('form'); p.fill('input[name=title]','Test po edycji'); p.click('.save-bar button.primary'); p.wait_for_url('**/sessions')
+    p.click('text=Test formularza'); p.wait_for_selector('form'); p.fill('input[name=title]','Test po edycji'); p.click('.save-bar button.primary')
+    # saving a session that exists keeps the page open
+    expect(p.locator('.save-bar .save-state')).to_have_text('Zapisano.'); assert p.url.rstrip('/').split('/')[-2]=='sessions' or '/sessions/' in p.url
+    p.goto(BASE+'/sessions')
     p.click('text=Test po edycji'); p.click('button:has-text("Usuń sesję")'); p.click('text=Na pewno?'); p.wait_for_url('**/sessions')
     assert p.locator('text=Test po edycji').count()==0
     # 2b. rename an own system on /systems; a campaign with a system fixes the system of its sessions
@@ -38,7 +43,7 @@ with sync_playwright() as pw:
     assert p.locator('select[name=system]').count()==0
     expect(p.locator('.fixed-value')).to_have_text('Wolsung 2e')
     assert p.locator('input[name=time]').get_attribute('step')=='300'
-    p.fill('input[name=title]','Test sesja kampanii'); p.click('.save-bar button.primary'); p.wait_for_url('**/sessions')
+    p.fill('input[name=title]','Test sesja kampanii'); p.click('.save-bar button.primary'); p.wait_for_url('**/sessions/*'); p.wait_for_selector('.page-tabs'); p.goto(BASE+'/sessions')
     row=p.locator('.session-row:has-text("Test sesja kampanii")')
     expect(row.locator('strong')).to_have_text('Test kampania: Test sesja kampanii')
     expect(row.locator('.session-sub')).to_contain_text('Wolsung 2e')
