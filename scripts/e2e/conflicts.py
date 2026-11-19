@@ -70,15 +70,17 @@ with sync_playwright() as pw:
 
     # ---- the picture: A sets one, B (which saw none) sets another
     red='/tmp/conflict-red.png'; blue='/tmp/conflict-blue.png'; png(red,(200,30,30)); png(blue,(30,30,200))
-    A.set_input_files('input[name=avatar]', red); A.wait_for_selector('.avatar-btn img')
-    B.set_input_files('input[name=avatar]', blue); B.wait_for_selector('.avatar-error')
+    def crop_with(page, path):                                     # a chosen file opens the crop first; "use this crop" sends it
+        page.set_input_files('input[name=avatar]', path); page.wait_for_selector('.crop-dialog canvas'); page.click('button[name=crop-use]')
+    crop_with(A, red); A.wait_for_selector('.avatar-btn img')
+    crop_with(B, blue); B.wait_for_selector('.avatar-error')
     assert 'zmieniono w innym oknie' in B.inner_text('.avatar-error'), B.inner_text('.avatar-error')
     B.screenshot(path=SHOTS+'/conflict-avatar.png')
     expect(B.locator('.avatar-btn img')).to_have_count(1)          # B shows the one that is saved
     version=call(A,'GET','/api/characters/'+card)['body']['character']['avatarVersion']
     assert version and f'v={version}'.replace(':','%3A') in B.get_attribute('.avatar-btn img','src'), (version, B.get_attribute('.avatar-btn img','src'))
     # a second try from B goes through, and so does a removal
-    B.set_input_files('input[name=avatar]', blue); expect(B.locator('.avatar-error')).to_have_count(0)
+    crop_with(B, blue); expect(B.locator('.avatar-error')).to_have_count(0)
     for _ in range(50):                                            # the upload is still on its way when set_input_files returns
         if call(A,'GET','/api/characters/'+card)['body']['character']['avatarVersion']!=version: break
         B.wait_for_timeout(100)

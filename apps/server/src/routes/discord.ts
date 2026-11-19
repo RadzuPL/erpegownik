@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { importProviderPicture } from '../account-avatar';
 import { discordIdOf, resolveUser, type Outcome } from '../accounts-oauth';
 import { limit, MIN, type App } from '../context';
 import { DiscordError, type DiscordProfile } from '../discord';
@@ -25,6 +26,12 @@ function fail(app: App, ctx: Ctx, code: string): void {
 function failLink(app: App, ctx: Ctx, code: string): void {
   ctx.setCookie(oauthCookie(app, '', 0));
   ctx.redirect(`/account?discord_error=${encodeURIComponent(code)}`);
+}
+
+/** A picture asked for on the account page goes back there, with the result in the address (`avatar=ok` or `avatar_error=<code>`). */
+function backToAccount(app: App, ctx: Ctx, error: string | null): void {
+  ctx.setCookie(oauthCookie(app, '', 0));
+  ctx.redirect(error ? `/account?avatar_error=${encodeURIComponent(error)}` : '/account?avatar=ok');
 }
 
 /** Where a successful link returns to: the account page, or the card whose settings asked for it. Nothing else is accepted. */
@@ -72,6 +79,22 @@ export function registerDiscordRoutes(r: Router, app: App) {
     ctx.redirect(discord.authUrl({ purpose: 'link', state, codeChallenge: createHash('sha256').update(codeVerifier).digest('base64url'), redirectUri }));
   });
 
+  /** The person asks for their Discord picture on the account page: `identify` only, nothing is linked, the token is thrown away. */
+  r.add('GET', '/api/account/discord/avatar', (ctx) => {
+    const user = requireUser(app, ctx);
+    const discord = app.discord;
+    if (!discord) throw new HttpError(404, 'not_found');
+    try {
+      limit(app, `discord:avatar:user:${user.id}`, 20, 15 * MIN);
+    } catch {
+      return backToAccount(app, ctx, 'rate_limited');
+    }
+    const codeVerifier = randomBytes(32).toString('base64url');
+    const state = app.oauth.begin({ provider: 'discord', nonce: newToken(), codeVerifier, locale: user.locale, link: user.id, avatar: true, returnTo: '/account' });
+    ctx.setCookie(oauthCookie(app, state, 10 * 60));
+    ctx.redirect(discord.authUrl({ purpose: 'link', state, codeChallenge: createHash('sha256').update(codeVerifier).digest('base64url'), redirectUri }));
+  });
+
   r.add('POST', '/api/account/discord/unlink', (ctx) => {
     const user = requireUser(app, ctx);
     const mine = all<{ provider: string }>(app.db, 'SELECT provider FROM identities WHERE user_id = ?', user.id);
@@ -97,6 +120,22 @@ export function registerDiscordRoutes(r: Router, app: App) {
     const cookieState = ctx.cookies[OAUTH_COOKIE];
     const pending = state && cookieState && state === cookieState ? app.oauth.take(state, 'discord') : null;
     if (!pending) return fail(app, ctx, 'discord_state');
+
+    // A picture asked for by a signed-in person: finished by the same person, and nothing is linked
+    if (pending.avatar === true) {
+      const me = sessionUser(app, ctx);
+      if (!me || me.id !== pending.link) return backToAccount(app, ctx, 'unauthorized');
+      if (q.get('error')) return backToAccount(app, ctx, q.get('error') === 'access_denied' ? 'discord_denied' : 'discord_failed');
+      const authCode = q.get('code');
+      if (!authCode || authCode.length > 2048) return backToAccount(app, ctx, 'discord_failed');
+      try {
+        const asked = await discord.exchange(authCode, pending.codeVerifier, redirectUri, 'link');
+        return backToAccount(app, ctx, await importProviderPicture(app, me.id, asked.picture ?? ''));
+      } catch (e) {
+        console.warn(`[discord] picture failed: ${e instanceof DiscordError ? e.reason : 'unexpected error'}`);
+        return backToAccount(app, ctx, 'discord_failed');
+      }
+    }
 
     // A link was started by a signed-in person and must be finished by the same one
     const linking = pending.link !== undefined;
@@ -139,6 +178,9 @@ export function registerDiscordRoutes(r: Router, app: App) {
       throw e;
     }
     if ('error' in outcome) return fail(app, ctx, outcome.error);
+
+    // The first sign-in that made the account takes the picture along (a failure changes nothing: it can be asked for later)
+    if (outcome.created) await importProviderPicture(app, outcome.user.id, profile.picture ?? '');
 
     ctx.setCookie(oauthCookie(app, '', 0));
     startSession(app, ctx, outcome.user.id);

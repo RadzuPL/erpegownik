@@ -7,6 +7,7 @@ import type { DiscordApi } from './discord';
 import type { GoogleApi } from './google';
 import { HttpError, type Ctx } from './http';
 import type { Mailer } from './mailer';
+import type { PictureFetcher } from './picture-import';
 import type { RollBook } from './rollbook';
 import type { Rooms } from './teamdice';
 import type { RateLimiter } from './security';
@@ -26,6 +27,8 @@ export interface App {
   discord: DiscordApi | null;
   /** The dice bot, or null when DISCORD_BOT_TOKEN is not set. It is the same Discord application as the sign-in above, but another credential. */
   dicebot: DiceBotApi | null;
+  /** Fetches the picture of a Google or Discord account (a fixed list of hosts, a size limit, the first bytes checked). */
+  fetchPicture: PictureFetcher;
   /** Looks for a newer release (admin Settings page). */
   updates: Pick<UpdateChecker, 'status' | 'checkNow'>;
   /** CPU and memory samples for the admin page. */

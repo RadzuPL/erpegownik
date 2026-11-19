@@ -13,7 +13,8 @@ export interface OAuthProfile {
 
 export type OAuthProvider = 'google' | 'discord';
 
-export type Outcome = { user: UserRow } | { error: string };
+/** `created` is true when this very sign-in made the account (the first one with a provider is when its picture is taken). */
+export type Outcome = { user: UserRow; created?: boolean } | { error: string };
 
 /** The Discord id (a snowflake) linked to an account, or null. It is all that is kept of the link: no token of the person is ever stored. */
 export function discordIdOf(app: App, userId: string): string | null {
@@ -84,7 +85,8 @@ export function resolveUser(app: App, provider: OAuthProvider, p: OAuthProfile, 
     );
     welcome(app, id);
     link(id);
-    return gate(byId(app, id));
+    const made = gate(byId(app, id));
+    return 'user' in made ? { ...made, created: true } : made;
   });
 }
 

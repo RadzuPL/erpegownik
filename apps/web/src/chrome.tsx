@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import { useAuth } from './auth';
 import { reopenConsent } from './consent';
 import { useI18n } from './i18n';
+import { Avatar, accountAvatarUrl } from './people';
 import { Link, navigate, useLocation } from './router';
 import { getTheme, nextTheme, setTheme, type ThemeMode } from './theme';
 
@@ -153,6 +154,7 @@ export function UserMenu() {
         aria-label={`${t('menu.label')}: ${name}`}
         onClick={() => setOpen((o) => !o)}
       >
+        <Avatar name={user.displayName || user.email.split('@')[0] || ''} src={accountAvatarUrl(user.id, user.avatarVersion)} size="sm" />
         <span className="hdr-user-name">{name}</span>
         {chevron}
       </button>

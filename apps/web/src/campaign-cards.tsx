@@ -3,7 +3,7 @@ import { api, ApiError, type CampaignCardMember, type CampaignItem, type Charact
 import { useI18n } from './i18n';
 import { Link } from './router';
 import { avatarUrl } from './sheet/avatar';
-import { CharacterTag, PersonRow } from './people';
+import { accountAvatarUrl, CharacterTag, PersonRow } from './people';
 import { useMemberActions } from './transfer';
 import { Hint } from './ui';
 
@@ -116,6 +116,7 @@ function CampaignPerson(props: {
     <PersonRow
       name={m.playerName || t('campaign.noName')}
       avatarName={m.playerName}
+      accountSrc={accountAvatarUrl(m.userId, m.accountAvatar)}
       attrs={{ 'data-member': m.userId, 'data-member-name': m.playerName }}
       badges={
         <>

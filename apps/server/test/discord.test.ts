@@ -227,7 +227,7 @@ describe('the Discord client', () => {
   it('trades the code, reads the person with the token, and revokes the token', async () => {
     const f = fakeFetch({});
     const p = await make(f).exchange(CODE, 'verifier-1', 'https://x.test/cb');
-    assert.deepEqual(p, { sub: '123456789012345678', email: 'a@example.com', emailVerified: true });
+    assert.deepEqual(p, { sub: '123456789012345678', email: 'a@example.com', emailVerified: true, picture: '' });
     const [token, user] = f.calls;
     assert.match(token!.body, /grant_type=authorization_code/);
     assert.match(token!.body, /code_verifier=verifier-1/);

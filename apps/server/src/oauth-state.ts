@@ -10,6 +10,8 @@ export interface OAuthPending {
   link?: string;
   /** Where the browser goes after a successful link (a path inside the app, checked when the flow starts). */
   returnTo?: string;
+  /** With `link`: the person asked for the picture of this provider (the account page), nothing is linked. */
+  avatar?: boolean;
 }
 
 const TTL_MS = 10 * 60 * 1000;
@@ -43,7 +45,7 @@ export class OAuthStates {
     const found = this.pending.get(key);
     this.pending.delete(key);
     if (!found || found.expires <= now || found.provider !== provider) return null;
-    return { provider: found.provider, nonce: found.nonce, codeVerifier: found.codeVerifier, locale: found.locale, link: found.link, returnTo: found.returnTo };
+    return { provider: found.provider, nonce: found.nonce, codeVerifier: found.codeVerifier, locale: found.locale, link: found.link, returnTo: found.returnTo, avatar: found.avatar };
   }
 
   get size(): number {

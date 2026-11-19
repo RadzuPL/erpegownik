@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
+import { Avatar, accountAvatarUrl } from '../people';
 import { Link } from '../router';
 import { CopyField } from '../social';
 import { AccountTabs } from '../subnav';
@@ -13,6 +14,7 @@ interface Person {
 }
 interface Mine extends Person {
   friendshipId: number;
+  avatarVersion: string | null;
 }
 interface Found extends Person {
   relation: 'friend' | 'requested' | 'incoming' | null;
@@ -154,7 +156,10 @@ export function Friends() {
           <ul className="session-list">
             {d.incoming.map((p) => (
               <li key={p.friendshipId} className="session-row">
-                <strong className="session-main">{p.name || t('people.unnamed')}</strong>
+                <span className="session-main person-inline">
+                  <Avatar name={p.name} src={accountAvatarUrl(p.id, p.avatarVersion)} />
+                  <strong>{p.name || t('people.unnamed')}</strong>
+                </span>
                 <span className="btn-row inline">
                   <button type="button" className="btn primary sm" onClick={() => void act(() => api('POST', `/api/friends/${p.friendshipId}/accept`, {}))}>
                     {t('friends.accept')}
@@ -175,7 +180,10 @@ export function Friends() {
         <ul className="session-list">
           {(d?.friends ?? []).map((p) => (
             <li key={p.friendshipId} className="session-row">
-              <strong className="session-main">{p.name || t('people.unnamed')}</strong>
+              <span className="session-main person-inline">
+                  <Avatar name={p.name} src={accountAvatarUrl(p.id, p.avatarVersion)} />
+                  <strong>{p.name || t('people.unnamed')}</strong>
+                </span>
               <DangerButton label={t('friends.remove')} onConfirm={() => act(() => api('DELETE', `/api/friends/${p.friendshipId}`))} />
             </li>
           ))}
@@ -220,7 +228,10 @@ export function Friends() {
           <ul className="session-list">
             {d.outgoing.map((p) => (
               <li key={p.friendshipId} className="session-row">
-                <strong className="session-main">{p.name || t('people.unnamed')}</strong>
+                <span className="session-main person-inline">
+                  <Avatar name={p.name} src={accountAvatarUrl(p.id, p.avatarVersion)} />
+                  <strong>{p.name || t('people.unnamed')}</strong>
+                </span>
                 <button type="button" className="btn sm" onClick={() => void act(() => api('DELETE', `/api/friends/${p.friendshipId}`))}>
                   {t('friends.cancel')}
                 </button>

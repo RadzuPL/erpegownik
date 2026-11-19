@@ -105,6 +105,38 @@ export function accessTo(app: App, user: UserRow, cardId: string): { card: Chara
 /** The card as a whole (not just its public profile) may be read. */
 export const mayReadCard = (access: Access): boolean => access !== 'member';
 
+// ---------- the picture of an account ----------
+
+/**
+ * May `viewer` see the picture of the account `target`? Wherever the name of that person is shown to the viewer, the picture
+ * is too, and nowhere else: themselves, an administrator, a friend or somebody with a pending request or invitation between them,
+ * people of one campaign or one session (a campaign member counts as being in every session of it), the organiser of a session and
+ * the people who signed up for it. `?1` is the viewer, `?2` the person.
+ */
+export function mayViewAccount(app: App, viewer: UserRow, target: string): boolean {
+  if (viewer.id === target || viewer.role === 'admin') return true;
+  return (
+    one(
+      app.db,
+      `SELECT 1 AS x WHERE
+         EXISTS (SELECT 1 FROM friendships WHERE (requester_id = ?1 AND addressee_id = ?2) OR (requester_id = ?2 AND addressee_id = ?1))
+      OR EXISTS (SELECT 1 FROM invitations WHERE (inviter_id = ?1 AND invitee_id = ?2) OR (inviter_id = ?2 AND invitee_id = ?1))
+      OR EXISTS (SELECT 1 FROM campaign_members a JOIN campaign_members b ON b.campaign_id = a.campaign_id WHERE a.user_id = ?1 AND b.user_id = ?2)
+      OR EXISTS (SELECT 1 FROM session_participants a JOIN session_participants b ON b.session_id = a.session_id WHERE a.user_id = ?1 AND b.user_id = ?2)
+      OR EXISTS (SELECT 1 FROM sessions_log s JOIN session_participants p ON p.session_id = s.id
+                 WHERE (s.owner_id = ?1 AND p.user_id = ?2) OR (s.owner_id = ?2 AND p.user_id = ?1))
+      OR EXISTS (SELECT 1 FROM sessions_log s JOIN campaign_members m ON m.campaign_id = s.campaign_id
+                 WHERE (s.owner_id = ?1 AND m.user_id = ?2) OR (s.owner_id = ?2 AND m.user_id = ?1))
+      OR EXISTS (SELECT 1 FROM session_participants p JOIN sessions_log s ON s.id = p.session_id JOIN campaign_members m ON m.campaign_id = s.campaign_id
+                 WHERE (p.user_id = ?1 AND m.user_id = ?2) OR (p.user_id = ?2 AND m.user_id = ?1))
+      OR EXISTS (SELECT 1 FROM session_signups g JOIN sessions_log s ON s.id = g.session_id
+                 WHERE (s.owner_id = ?1 AND g.user_id = ?2) OR (s.owner_id = ?2 AND g.user_id = ?1))`,
+      viewer.id,
+      target,
+    ) !== undefined
+  );
+}
+
 /** Two accounts are in one campaign. */
 export function shareCampaign(app: App, a: string, b: string): boolean {
   return (

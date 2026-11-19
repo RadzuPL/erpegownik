@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, ApiError, type SignupInfo } from './api';
 import { useI18n } from './i18n';
-import { PersonRow } from './people';
+import { accountAvatarUrl, PersonRow } from './people';
 import { CopyField } from './social';
 import { DangerButton, Hint, sessionName } from './ui';
 
@@ -143,6 +143,7 @@ export function SignupPanel(props: { sessionId: string; planned: boolean; info: 
             <PersonRow
               key={e.id}
               name={e.name}
+              accountSrc={accountAvatarUrl(e.userId, e.avatarVersion)}
               badges={<span className={`badge ${e.status === 'confirmed' ? 'active' : 'pending'}`}>{t(e.status === 'confirmed' ? 'signup.confirmed' : 'signup.onWaitlist')}</span>}
               sub={<span>{`${i + 1}. ${date(e.createdAt)}`}</span>}
               actions={[{ id: 'remove', label: t('signup.remove'), confirm: t('common.confirm'), danger: true, onSelect: () => void call('DELETE', `${base}/signups/${e.id}`) }]}

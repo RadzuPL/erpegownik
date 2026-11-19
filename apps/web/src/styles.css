@@ -423,6 +423,7 @@ h3 {
   margin: 0.3rem 0.2rem;
   background: var(--line);
 }
+.account-avatar,
 .account-password,
 .account-discord {
   margin-top: 2rem;
@@ -4788,4 +4789,77 @@ html.print-page body {
 .limit-counters strong {
   display: block;
   font-size: 1.15rem;
+}
+
+/* The picture of an account: in the account page, next to the name in the top bar, in the lists of friends */
+.account-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.hdr-user .avatar.sm {
+  width: 1.3rem;
+  height: 1.3rem;
+  font-size: 0.58rem;
+}
+.person-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+/* Cropping a picture before it is kept (crop.tsx) */
+.crop-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(3px);
+}
+.crop-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  width: min(22rem, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.1rem;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px color-mix(in srgb, #000 40%, transparent);
+}
+.crop-dialog h2 {
+  margin: 0;
+}
+.crop-dialog p {
+  margin: 0;
+}
+.crop-canvas {
+  display: block;
+  width: 100%;
+  max-width: 288px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  cursor: grab;
+  touch-action: none;
+}
+.crop-canvas:active {
+  cursor: grabbing;
+}
+.crop-zoom {
+  display: grid;
+  gap: 0.25rem;
+}
+.crop-zoom input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
 }

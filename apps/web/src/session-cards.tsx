@@ -3,7 +3,7 @@ import { api, ApiError, type CharacterSummary, type SessionCardMember } from './
 import { useI18n } from './i18n';
 import { Link } from './router';
 import { avatarUrl } from './sheet/avatar';
-import { CharacterTag, PersonRow, type MenuAction } from './people';
+import { accountAvatarUrl, CharacterTag, PersonRow, type MenuAction } from './people';
 import { Hint } from './ui';
 
 /**
@@ -143,6 +143,7 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
               key={m.userId}
               name={m.playerName || t('campaign.noName')}
               avatarName={m.playerName}
+              accountSrc={accountAvatarUrl(m.userId, m.accountAvatar)}
               absent={m.absent}
               attrs={{ 'data-member': m.userId, 'data-absent': m.absent ? '1' : undefined }}
               badges={

@@ -56,10 +56,15 @@ interface SignupRow {
   name: string;
   status: SignupStatus;
   created_at: string;
+  avatar_at?: string | null;
 }
 
 const signupsOf = (app: App, sessionId: string): SignupRow[] =>
-  all<SignupRow>(app.db, 'SELECT id, user_id, name, status, created_at FROM session_signups WHERE session_id = ? ORDER BY id', sessionId);
+  all<SignupRow>(
+    app.db,
+    'SELECT g.id, g.user_id, g.name, g.status, g.created_at, u.avatar_at FROM session_signups g JOIN users u ON u.id = g.user_id WHERE g.session_id = ? ORDER BY g.id',
+    sessionId,
+  );
 
 /** The person is a participant of the session exactly while they are confirmed. */
 function seat(app: App, sessionId: string, userId: string, name: string): void {
@@ -156,7 +161,7 @@ export interface SignupInfo {
   players: number;
   confirmed: number;
   waiting: number;
-  entries: { id: number; name: string; status: SignupStatus; createdAt: string }[];
+  entries: { id: number; userId: string; avatarVersion: string | null; name: string; status: SignupStatus; createdAt: string }[];
 }
 
 /** What the organiser sees: the link and everybody who signed up, in order. */
@@ -177,7 +182,7 @@ export function signupInfo(app: App, sessionId: string): SignupInfo {
     players: others + seated,
     confirmed: rows.filter((x) => x.status === 'confirmed').length,
     waiting: rows.filter((x) => x.status === 'waiting').length,
-    entries: rows.map((x) => ({ id: x.id, name: x.name, status: x.status, createdAt: x.created_at })),
+    entries: rows.map((x) => ({ id: x.id, userId: x.user_id, avatarVersion: x.avatar_at ?? null, name: x.name, status: x.status, createdAt: x.created_at })),
   };
 }
 

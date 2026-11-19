@@ -23,6 +23,8 @@ export interface UserRow {
   searchable: 0 | 1;
   /** JSON, see UiPrefs: how the person likes the screen laid out (migration 15). */
   ui: string;
+  /** When the picture of the account was last changed (migration 22); null when it has none. */
+  avatar_at?: string | null;
 }
 
 export interface CharacterRow {
@@ -476,6 +478,16 @@ export const MIGRATIONS: string[] = [
   // 21: an announcement can be corrected by its author (a typo); the time of the last correction is shown next to it.
   `
   ALTER TABLE announcements ADD COLUMN edited_at TEXT;
+  `,
+  // 22: the picture of an account (not of a sheet). Its bytes live in a table of their own, like the pictures of the sheets, so that
+  // reading a user never drags them along; `users.avatar_at` is the time of the last change, which is also the version in the address.
+  `
+  ALTER TABLE users ADD COLUMN avatar_at TEXT;
+  CREATE TABLE user_avatars (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    mime TEXT NOT NULL,
+    data BLOB NOT NULL
+  );
   `,
 ];
 

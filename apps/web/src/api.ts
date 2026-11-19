@@ -56,6 +56,8 @@ export interface User {
   searchable: boolean;
   /** How the person likes the screen laid out: the height of the text areas, in lines, by where they are. */
   ui: { areas: Record<string, number> };
+  /** The version of the picture of the account (when it was set), null when there is none. */
+  avatarVersion: string | null;
 }
 
 export interface AppConfig {
@@ -353,7 +355,7 @@ export interface SignupInfo {
   players: number;
   confirmed: number;
   waiting: number;
-  entries: { id: number; name: string; status: SignupStatus; createdAt: string }[];
+  entries: { id: number; userId: string; avatarVersion: string | null; name: string; status: SignupStatus; createdAt: string }[];
 }
 
 /** The page behind a sign-up link: numbers, never names. */
@@ -478,6 +480,8 @@ export interface CampaignCardMember {
   role: 'player' | 'gm';
   you: boolean;
   playerName: string;
+  /** The version of the picture of the account, null when it has none. */
+  accountAvatar: string | null;
   character: { id: string; name: string; templateId: string | null; avatarVersion: string | null; canOpen: boolean } | null;
 }
 
@@ -490,6 +494,7 @@ export interface SessionCardMember {
   you: boolean;
   organiser: boolean;
   playerName: string;
+  accountAvatar: string | null;
   /** The viewer may choose this person's card here: it is their own row. */
   canPick: boolean;
   /** The organiser may make this person a game master of the session, or a player again. */

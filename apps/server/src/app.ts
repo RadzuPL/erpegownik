@@ -7,6 +7,7 @@ import type { DB } from './db';
 import type { DiceBotApi } from './dicebot';
 import type { DiscordApi } from './discord';
 import type { GoogleApi } from './google';
+import { createPictureFetcher, type PictureFetcher } from './picture-import';
 import { OAuthStates } from './oauth-state';
 import { checkOrigin, Ctx, HttpError, readJsonBody, Router, securityHeaders, serveStatic } from './http';
 import type { Mailer } from './mailer';
@@ -19,6 +20,7 @@ import { registerSessionCardRoutes } from './routes/session-cards';
 import { registerCharacterRoutes } from './routes/characters';
 import { registerDiceBotRoutes } from './routes/dicebot';
 import { registerDiscordRoutes } from './routes/discord';
+import { registerAccountAvatarRoutes } from './routes/account-avatar';
 import { registerExportRoutes } from './routes/export';
 import { registerGoogleRoutes } from './routes/google';
 import { registerGroupRoutes } from './routes/groups';
@@ -52,6 +54,8 @@ export interface AppDeps {
   google?: GoogleApi | null;
   discord?: DiscordApi | null;
   dicebot?: DiceBotApi | null;
+  /** Fetches the picture a provider names (tests pass a fake; nothing in the sandbox contacts Google or Discord). */
+  fetchPicture?: PictureFetcher;
   load?: Pick<LoadMonitor, 'snapshot'>;
   updates?: Pick<UpdateChecker, 'status' | 'checkNow'>;
   rolls?: RollBook;
@@ -75,6 +79,7 @@ export function createApp(deps: AppDeps): RunningApp {
     google: deps.google ?? null,
     discord: deps.discord ?? null,
     dicebot: deps.dicebot ?? null,
+    fetchPicture: deps.fetchPicture ?? createPictureFetcher(),
     load: deps.load ?? new LoadMonitor(),
     updates: deps.updates ?? new UpdateChecker(deps.config.version, deps.config.updateCheck),
     rolls: deps.rolls ?? new RollBook(),
@@ -89,6 +94,7 @@ export function createApp(deps: AppDeps): RunningApp {
   registerAuthRoutes(router, app);
   registerGoogleRoutes(router, app);
   registerDiscordRoutes(router, app);
+  registerAccountAvatarRoutes(router, app);
   registerDiceBotRoutes(router, app);
   registerCharacterRoutes(router, app);
   registerDiaryRoutes(router, app);

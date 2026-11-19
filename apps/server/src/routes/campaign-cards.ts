@@ -14,6 +14,7 @@ interface MemberCard {
   template_id: string | null;
   data: string | null;
   avatar_at: string | null;
+  account_avatar: string | null;
 }
 
 /**
@@ -36,7 +37,7 @@ export function registerCampaignCardRoutes(r: Router, app: App) {
     const { user, campaignId, role } = membership(ctx);
     const rows = all<MemberCard>(
       app.db,
-      `SELECT m.id AS member_id, m.user_id, m.role, m.name, u.display_name, m.character_id,
+      `SELECT m.id AS member_id, m.user_id, m.role, m.name, u.display_name, u.avatar_at AS account_avatar, m.character_id,
               ch.name AS char_name, ch.template_id, ch.data,
               (SELECT updated_at FROM character_avatars a WHERE a.character_id = ch.id) AS avatar_at
        FROM campaign_members m
@@ -66,6 +67,7 @@ export function registerCampaignCardRoutes(r: Router, app: App) {
           role: m.role,
           you: m.user_id === user.id,
           playerName: typed || chosen,
+          accountAvatar: m.account_avatar,
           character:
             m.character_id && m.char_name !== null
               ? {

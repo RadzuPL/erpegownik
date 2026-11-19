@@ -18,6 +18,7 @@ interface EntryRow {
   role: 'player' | 'gm';
   name: string;
   display_name: string | null;
+  account_avatar: string | null;
   pick: string | null;
   camp_pick: string | null;
 }
@@ -86,7 +87,7 @@ export function registerSessionCardRoutes(r: Router, app: App) {
     // accounts that are in the session itself: the organiser, people who accepted an invitation or signed up, people of a poll
     const own = all<EntryRow>(
       app.db,
-      `SELECT p.id AS row_id, p.user_id, p.role, p.name, u.display_name, p.character_id AS pick,
+      `SELECT p.id AS row_id, p.user_id, p.role, p.name, u.display_name, u.avatar_at AS account_avatar, p.character_id AS pick,
               (SELECT cm.character_id FROM campaign_members cm JOIN sessions_log sl ON sl.campaign_id = cm.campaign_id
                WHERE sl.id = p.session_id AND cm.user_id = p.user_id) AS camp_pick
        FROM session_participants p LEFT JOIN users u ON u.id = p.user_id
@@ -97,7 +98,7 @@ export function registerSessionCardRoutes(r: Router, app: App) {
     const viaCampaign = s.campaign_id
       ? all<EntryRow>(
           app.db,
-          `SELECT NULL AS row_id, m.user_id, m.role, m.name, u.display_name, NULL AS pick, m.character_id AS camp_pick
+          `SELECT NULL AS row_id, m.user_id, m.role, m.name, u.display_name, u.avatar_at AS account_avatar, NULL AS pick, m.character_id AS camp_pick
            FROM campaign_members m LEFT JOIN users u ON u.id = m.user_id
            WHERE m.campaign_id = ? AND m.user_id IS NOT NULL
              AND m.user_id NOT IN (SELECT user_id FROM session_participants WHERE session_id = ? AND user_id IS NOT NULL)
@@ -122,6 +123,7 @@ export function registerSessionCardRoutes(r: Router, app: App) {
         you,
         organiser: e.user_id === s.owner_id,
         playerName: (ch && typedPlayer(ch.data)) || e.name || e.display_name || '',
+        accountAvatar: e.account_avatar,
         // an account with a row of its own chooses on the session page; the others choose in the campaign
         canPick: you && e.row_id !== null,
         canSetRole: isOwner && e.row_id !== null && e.user_id !== s.owner_id,

@@ -7,6 +7,8 @@
  * Secrets: the client secret, the authorization code and the tokens never reach a log, an error message or a response.
  */
 
+import { discordPictureUrl } from './picture-import';
+
 const AUTH_URL = 'https://discord.com/oauth2/authorize';
 const TOKEN_URL = 'https://discord.com/api/oauth2/token';
 const REVOKE_URL = 'https://discord.com/api/oauth2/token/revoke';
@@ -17,6 +19,8 @@ export interface DiscordProfile {
   sub: string;
   email: string;
   emailVerified: boolean;
+  /** The address of the picture of the account on Discord's CDN, built from the avatar hash; '' when the person has none of their own. */
+  picture?: string;
 }
 
 export interface DiscordAuthRequest {
@@ -61,9 +65,10 @@ export function readUser(body: Record<string, unknown>, purpose: 'signin' | 'lin
   const email = body['email'];
   if (typeof id !== 'string' || !/^\d{1,25}$/.test(id)) throw new DiscordError('no user id');
   // Linking asks for `identify` only, so there is no address to read; the id is all that is kept
-  if (purpose === 'link') return { sub: id, email: '', emailVerified: false };
+  const picture = discordPictureUrl(id, body['avatar']);
+  if (purpose === 'link') return { sub: id, email: '', emailVerified: false, picture };
   if (typeof email !== 'string' || !email || email.length > 254) throw new DiscordError('no e-mail');
-  return { sub: id, email: email.trim().toLowerCase(), emailVerified: body['verified'] === true };
+  return { sub: id, email: email.trim().toLowerCase(), emailVerified: body['verified'] === true, picture };
 }
 
 export function createDiscord(

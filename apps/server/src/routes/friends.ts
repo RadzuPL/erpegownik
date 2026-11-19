@@ -15,10 +15,13 @@ interface FriendshipRow {
 interface PersonRow {
   id: string;
   display_name: string;
+  avatar_at?: string | null;
 }
 
 /** The name shown for a person: always the chosen name, never the e-mail address (an account without one shows as an empty string). */
 const person = (p: PersonRow) => ({ id: p.id, name: p.display_name });
+/** The same, with the version of the picture: for the lists of people the viewer is allowed to know (`mayViewAccount` covers every one of them). */
+const personWithPicture = (p: PersonRow) => ({ ...person(p), avatarVersion: p.avatar_at ?? null });
 
 /** The shortest search that is accepted; with fewer characters nearly everybody would match. */
 export const MIN_SEARCH = 3;
@@ -44,7 +47,7 @@ export function registerFriendRoutes(r: Router, app: App) {
     const user = requireUser(app, ctx);
     const friends = all<PersonRow & { friendship_id: number }>(
       app.db,
-      `SELECT u.id, u.display_name, f.id AS friendship_id FROM friendships f
+      `SELECT u.id, u.display_name, u.avatar_at, f.id AS friendship_id FROM friendships f
        JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
        WHERE f.status = 'accepted' AND (f.requester_id = ? OR f.addressee_id = ?) AND u.status = 'active'
        ORDER BY u.display_name COLLATE NOCASE, u.id`,
@@ -54,20 +57,20 @@ export function registerFriendRoutes(r: Router, app: App) {
     );
     const incoming = all<PersonRow & { friendship_id: number; created_at: string }>(
       app.db,
-      `SELECT u.id, u.display_name, f.id AS friendship_id, f.created_at FROM friendships f JOIN users u ON u.id = f.requester_id
+      `SELECT u.id, u.display_name, u.avatar_at, f.id AS friendship_id, f.created_at FROM friendships f JOIN users u ON u.id = f.requester_id
        WHERE f.addressee_id = ? AND f.status = 'pending' AND u.status = 'active' ORDER BY f.id`,
       user.id,
     );
     const outgoing = all<PersonRow & { friendship_id: number; created_at: string }>(
       app.db,
-      `SELECT u.id, u.display_name, f.id AS friendship_id, f.created_at FROM friendships f JOIN users u ON u.id = f.addressee_id
+      `SELECT u.id, u.display_name, u.avatar_at, f.id AS friendship_id, f.created_at FROM friendships f JOIN users u ON u.id = f.addressee_id
        WHERE f.requester_id = ? AND f.status = 'pending' AND u.status = 'active' ORDER BY f.id`,
       user.id,
     );
     ctx.json(200, {
-      friends: friends.map((p) => ({ ...person(p), friendshipId: p.friendship_id })),
-      incoming: incoming.map((p) => ({ ...person(p), friendshipId: p.friendship_id, createdAt: p.created_at })),
-      outgoing: outgoing.map((p) => ({ ...person(p), friendshipId: p.friendship_id, createdAt: p.created_at })),
+      friends: friends.map((p) => ({ ...personWithPicture(p), friendshipId: p.friendship_id })),
+      incoming: incoming.map((p) => ({ ...personWithPicture(p), friendshipId: p.friendship_id, createdAt: p.created_at })),
+      outgoing: outgoing.map((p) => ({ ...personWithPicture(p), friendshipId: p.friendship_id, createdAt: p.created_at })),
     });
   });
 

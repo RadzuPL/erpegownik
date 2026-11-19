@@ -16,6 +16,10 @@ export function initials(name: string): string {
   return (first + second).toLocaleUpperCase();
 }
 
+/** The address of the picture of an account, with its version so that a new picture is fetched; null when there is none. */
+export const accountAvatarUrl = (userId: string, version: string | null | undefined): string | null =>
+  version ? `/api/users/${encodeURIComponent(userId)}/avatar?v=${encodeURIComponent(version)}` : null;
+
 /** A round picture; without one, the letters of the name in the same circle. `size` is one of the three sizes of the stylesheet. */
 export function Avatar(props: { name: string; src?: string | null; size?: 'sm' | 'md' | 'lg' }) {
   const size = props.size ?? 'md';
@@ -117,7 +121,7 @@ export function PersonRow(props: {
   avatarName?: string;
   /** The picture of the character in the row, when it has one: it wins over the picture of the account, which wins over the letters. */
   characterSrc?: string | null;
-  /** The picture of the account (none is kept yet; the row is ready for one). */
+  /** The picture of the account (`accountAvatarUrl`): shown when the person has one and the row has no character picture. */
   accountSrc?: string | null;
   /** After the name: "(you)", the role, a mark of absence. */
   badges?: ReactNode;

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type DiscordStatus, type User } from '../api';
 import { useAuth } from '../auth';
-import { Hint } from '../ui';
+import { checkImageFile, CropDialog } from '../crop';
+import { Avatar, accountAvatarUrl } from '../people';
+import { DangerButton, Hint } from '../ui';
 import { useI18n } from '../i18n';
 import { Link, useQuery } from '../router';
 import { AccountTabs } from '../subnav';
@@ -56,6 +58,7 @@ export function Account() {
           {state === 'saved' && <span className="muted" role="status">{t('account.saved')}</span>}
         </div>
       </form>
+      <AvatarSection />
       <PasswordForm />
       <DiscordSection />
       <section className="stack" id="export">
@@ -68,6 +71,104 @@ export function Account() {
       </section>
       <DeleteAccount />
     </div>
+  );
+}
+
+/**
+ * The picture of the account: uploaded and cropped here, or taken from the provider the person signs in with (a round trip to Google or
+ * Discord that comes back to this page with the result in the address). Without one, the initials are shown wherever the person is listed.
+ */
+function AvatarSection() {
+  const { t, err } = useI18n();
+  const { user, config, refresh } = useAuth();
+  const q = useQuery();
+  const returnedError = q.get('avatar_error');
+  const [error, setError] = useState<string | null>(returnedError ? err(returnedError) : null);
+  const [notice, setNotice] = useState<string | null>(q.get('avatar') === 'ok' ? t('account.avatarSaved') : null);
+  const [cropping, setCropping] = useState<File | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  // the result of a round trip is read once; the address is cleaned so that a reload does not repeat it
+  useEffect(() => {
+    if (q.get('avatar') || q.get('avatar_error')) window.history.replaceState(null, '', '/account');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!user) return null;
+  const src = accountAvatarUrl(user.id, user.avatarVersion);
+  const shown = user.displayName || user.email.split('@')[0] || '';
+
+  function choose(file: File | undefined) {
+    if (input.current) input.current.value = '';
+    if (!file) return;
+    setError(null);
+    setNotice(null);
+    const bad = checkImageFile(file);
+    if (bad) return setError(t(bad === 'tooBig' ? 'avatar.tooBig' : 'avatar.notImage'));
+    setCropping(file);
+  }
+
+  async function upload(data: string) {
+    try {
+      await api('PUT', '/api/account/avatar', { data });
+      await refresh();
+      setNotice(t('account.avatarSaved'));
+    } catch (e) {
+      setError(err(e instanceof ApiError ? e.code : 'default'));
+    } finally {
+      setCropping(null);
+    }
+  }
+
+  async function remove() {
+    setError(null);
+    try {
+      await api('DELETE', '/api/account/avatar');
+      await refresh();
+      setNotice(t('account.avatarRemoved'));
+    } catch (e) {
+      setError(err(e instanceof ApiError ? e.code : 'default'));
+    }
+  }
+
+  return (
+    <section className="stack account-avatar" id="avatar">
+      <h2>{t('account.avatarTitle')}<Hint text={t('account.avatarHint')} /></h2>
+      <div className="account-avatar-row">
+        <Avatar name={shown} src={src} size="lg" />
+        <div className="btn-row inline">
+          <button type="button" className="btn sm" name="avatar-upload" onClick={() => input.current?.click()}>
+            {src ? t('account.avatarChange') : t('account.avatarUpload')}
+          </button>
+          {config.googleEnabled && (
+            <a className="btn sm" href="/api/account/google/avatar" data-avatar-from="google">
+              {t('account.avatarGoogle')}
+            </a>
+          )}
+          {config.discordEnabled && (
+            <a className="btn sm" href="/api/account/discord/avatar" data-avatar-from="discord">
+              {t('account.avatarDiscord')}
+            </a>
+          )}
+          {src && <DangerButton label={t('account.avatarRemove')} onConfirm={remove} small />}
+        </div>
+      </div>
+      <input ref={input} type="file" name="account-avatar" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => choose(e.target.files?.[0])} />
+      {cropping && (
+        <CropDialog
+          file={cropping}
+          title={t('crop.title.account')}
+          onDone={upload}
+          onCancel={() => setCropping(null)}
+          onUnreadable={() => {
+            setCropping(null);
+            setError(t('avatar.notImage'));
+          }}
+        />
+      )}
+      {error && <p className="msg error" role="alert">{error}</p>}
+      {notice && !error && <p className="msg ok" role="status">{notice}</p>}
+    </section>
   );
 }
 

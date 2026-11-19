@@ -6,6 +6,8 @@
  * Secrets: the client secret, the authorization code and the tokens never reach a log, an error message or a response.
  */
 
+import { googlePictureUrl } from './picture-import';
+
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const ISSUERS = new Set(['https://accounts.google.com', 'accounts.google.com']);
@@ -17,6 +19,8 @@ export interface GoogleProfile {
   emailVerified: boolean;
   /** The name Google shows; only used to know who signed in, never stored. */
   name: string;
+  /** The address of the picture of the account (Google's own hosts only, checked again before it is fetched); '' when none. */
+  picture?: string;
 }
 
 export interface GoogleAuthRequest {
@@ -75,6 +79,7 @@ export function readIdToken(idToken: string, clientId: string, nonce: string, no
     email: email.trim().toLowerCase(),
     emailVerified: c['email_verified'] === true || c['email_verified'] === 'true',
     name: typeof c['name'] === 'string' ? c['name'] : '',
+    picture: googlePictureUrl(c['picture']),
   };
 }
 

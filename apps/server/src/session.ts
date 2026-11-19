@@ -20,6 +20,8 @@ export interface PublicUser {
   searchable: boolean;
   /** How the person likes the screen laid out (the height of the text areas of the sheets). */
   ui: UiPrefs;
+  /** The version of the picture of the account (the time it was set), null when there is none. */
+  avatarVersion: string | null;
 }
 
 export const publicUser = (u: UserRow): PublicUser => ({
@@ -32,6 +34,7 @@ export const publicUser = (u: UserRow): PublicUser => ({
   hasPassword: u.password_hash !== NO_PASSWORD,
   searchable: u.searchable === 1,
   ui: parseUi(u.ui),
+  avatarVersion: u.avatar_at ?? null,
 });
 
 function cookie(app: App, value: string, maxAgeSec: number): string {

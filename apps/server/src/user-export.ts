@@ -1,7 +1,7 @@
 import { parseUi } from './ui-prefs';
 import { makeCardFile, parseSettings } from '@chronomancer/engine';
 import type { App } from './context';
-import { all, type UserRow } from './db';
+import { all, one, type UserRow } from './db';
 import { NO_PASSWORD } from './security';
 
 /** The version of the file. Raise it when a field is renamed or removed (adding one does not need it). */
@@ -13,6 +13,13 @@ export const EXPORT_VERSION = 2;
  * (the links of invitations, polls and sign-ups), and it never holds another account's e-mail address or id: other people appear
  * under the name they chose, as they do on the pages the exporting person can open.
  */
+/** The picture of the account, as the person set it (the bytes as base64), or null. */
+function pictureOf(app: App, userId: string): { type: string; setAt: string | null; data: string } | null {
+  const pic = one<{ mime: string; data: Uint8Array }>(app.db, 'SELECT mime, data FROM user_avatars WHERE user_id = ?', userId);
+  if (!pic) return null;
+  return { type: pic.mime, setAt: one<{ at: string | null }>(app.db, 'SELECT avatar_at AS at FROM users WHERE id = ?', userId)?.at ?? null, data: Buffer.from(pic.data).toString('base64') };
+}
+
 export function buildUserExport(app: App, user: UserRow) {
   const q = <T>(sql: string, ...p: (string | number)[]) => all<T>(app.db, sql, ...p);
   const named = (display: string | null, typed: string | null) => (display && display !== '' ? display : typed ?? '');
@@ -98,6 +105,7 @@ export function buildUserExport(app: App, user: UserRow) {
       createdAt: user.created_at,
       findableByName: user.searchable === 1,
       screen: parseUi(user.ui),
+      picture: pictureOf(app, user.id),
       signIn: {
         password: user.password_hash !== NO_PASSWORD,
         providers: q<{ provider: string }>('SELECT provider FROM identities WHERE user_id = ? ORDER BY provider', user.id).map((i) => i.provider),
