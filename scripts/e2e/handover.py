@@ -57,17 +57,18 @@ with sync_playwright() as pw:
 
     # the owner's page of the people: a role for each account, and the hand-over
     own.goto(BASE + f'/campaigns/{cid}?tab=people')
-    own.wait_for_selector('.member-admin')
-    rows = own.locator('.member-admin tbody tr')
+    own.wait_for_selector('.people-list')
+    rows = own.locator('.people-list li')
     expect(rows).to_have_count(3)  # the owner and the two accounts
-    row_pl = own.locator('.member-admin tbody tr[data-member-name="Gracz Zwykły"]')
-    expect(row_pl.locator('select[name=memberRole]')).to_have_value('player')
+    row_pl = own.locator('.people-list li[data-member-name="Gracz Zwykły"]')
+    expect(row_pl.locator('.badge.player')).to_have_count(1)
     own.screenshot(path=OUT + '/80-handover-people.png', full_page=True)
     # the explanations are in a bubble, not on the page: no paragraph under the heading, the bubble opens on hover
     assert own.locator('#h-camp-cards ~ p').count() == 0
-    own.locator('#h-camp-cards .hint-btn').hover(); own.screenshot(path=OUT + '/80b-hint-bubble.png')
-    row_pl.locator('select[name=memberRole]').select_option('gm')
-    expect(row_pl.locator('select[name=memberRole]')).to_have_value('gm')
+    own.locator('#h-camp-cards .hint-btn').hover(); own.screenshot(path=OUT + '/80b-hint-bubble.png'); own.mouse.move(0, 0)
+    row_pl.locator('.row-menu-btn').click(); own.screenshot(path=OUT + '/80c-row-menu.png')
+    row_pl.locator('.menu [data-action=role-gm]').click()
+    expect(row_pl.locator('.badge.gm')).to_have_count(1)
     members = call(own, 'GET', f'/api/campaigns/{cid}')['body']['campaign']['members']
     assert [m['role'] for m in members if m['name'] == 'Gracz Zwykły'] == ['gm'], members
 
@@ -86,9 +87,9 @@ with sync_playwright() as pw:
     # a plain player has no form (checked on the second account below, after the hand-over)
 
     # the owner offers the campaign to the game master
-    own.goto(BASE + f'/campaigns/{cid}?tab=people'); own.wait_for_selector('.member-admin')
-    row_mg = own.locator('.member-admin tbody tr[data-member-name="Mistrz Przejmujący"]')
-    row_mg.locator('button:has-text("Przekaż kampanię")').click()
+    own.goto(BASE + f'/campaigns/{cid}?tab=people'); own.wait_for_selector('.people-list')
+    row_mg = own.locator('.people-list li[data-member-name="Mistrz Przejmujący"]')
+    row_mg.locator('.row-menu-btn').click(); row_mg.locator('.menu [data-action=transfer]').click()
     expect(row_mg).to_contain_text('Przekazać kampanię osobie Mistrz Przejmujący?')
     row_mg.locator('button:has-text("Wyślij propozycję")').click()
     expect(row_mg).to_contain_text('Propozycja czeka na odpowiedź')
@@ -106,8 +107,8 @@ with sync_playwright() as pw:
     mg.wait_for_selector('input[name=name]')
     expect(mg.locator('input[name=name]')).to_have_value('Kampania Przejęcia')
     assert mg.locator('.transfer-offer').count() == 0
-    mg.click('.page-tabs [data-tab=people]'); mg.wait_for_selector('.member-admin')
-    expect(mg.locator('.member-admin tbody tr[data-member-name="Gracz Zakładający"]')).to_have_count(1)
+    mg.click('.page-tabs [data-tab=people]'); mg.wait_for_selector('.people-list')
+    expect(mg.locator('.people-list li[data-member-name="Gracz Zakładający"]')).to_have_count(1)
     mg.screenshot(path=OUT + '/84-handover-new-owner.png', full_page=True)
     # the system came along as a copy of their own, and the sessions are theirs
     systems = [s['name'] for s in call(mg, 'GET', '/api/systems')['body']['systems']]
@@ -126,7 +127,7 @@ with sync_playwright() as pw:
     own.goto(BASE + f'/campaigns/{cid}?tab=people'); own.wait_for_selector('.msg.warn')
     assert own.evaluate('()=>document.documentElement.scrollWidth<=window.innerWidth'), 'the page scrolls sideways on a phone'
     mg.set_viewport_size({'width': 390, 'height': 800})
-    mg.goto(BASE + f'/campaigns/{cid}?tab=people'); mg.wait_for_selector('.member-admin')
+    mg.goto(BASE + f'/campaigns/{cid}?tab=people'); mg.wait_for_selector('.people-list')
     assert mg.evaluate('()=>document.documentElement.scrollWidth<=window.innerWidth'), 'the owner\'s page scrolls sideways on a phone'
     mg.screenshot(path=OUT + '/85-handover-phone.png', full_page=True)
 

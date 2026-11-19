@@ -3,7 +3,7 @@ import { api, ApiError } from '../api';
 import { useI18n } from '../i18n';
 import { CopyField } from '../social';
 import { AccountTabs } from '../subnav';
-import { DangerButton, useFetch } from '../ui';
+import { DangerButton, Hint, useFetch } from '../ui';
 
 interface TokenItem {
   id: string;
@@ -163,8 +163,7 @@ export function Agents() {
       </section>
 
       <section className="stack">
-        <h2>{t('agents.importsTitle')}</h2>
-        <p className="muted small">{t('agents.importsHint')}</p>
+        <h2>{t('agents.importsTitle')}<Hint text={t('agents.importsHint')} /></h2>
         <ul className="member-list">
           {data.data?.imports.map((b) => (
             <li key={b.id}>

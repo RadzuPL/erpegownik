@@ -9,6 +9,12 @@ PW = 'tymczasowe-haslo-4'
 errors = []
 
 
+
+def menu(row, action):
+    """Open the "⋯" menu of a row and choose an action; returns the menu item (a dangerous one needs a second click)."""
+    row.locator('.row-menu-btn').click()
+    return row.locator(f'.menu [data-action={action}]')
+
 def watch(page):
     page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
@@ -55,13 +61,13 @@ with sync_playwright() as pw:
     assert guest.locator('#h-sess-cards').count() == 0, 'the characters are not on the details tab'
     guest.click('.page-tabs [data-tab=people]'); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
     panel = guest.locator('section[aria-labelledby=h-sess-cards]')
-    expect(panel.locator('tbody tr')).to_have_count(2)
-    expect(panel.locator('tbody tr').nth(0)).to_contain_text('Prowadzący E2E')
-    expect(panel.locator('tbody tr').nth(0)).to_contain_text('MG')
+    expect(panel.locator('.people-list li')).to_have_count(2)
+    expect(panel.locator('.people-list li').nth(0)).to_contain_text('Prowadzący E2E')
+    expect(panel.locator('.people-list li').nth(0)).to_contain_text('MG')
     expect(panel).to_contain_text('jeszcze nie wybrano postaci')
     guest.screenshot(path=OUT + '/70-session-cards-guest-empty.png', full_page=True)
     panel.locator('select[name=session-character]').select_option(label='Harvey E2E')
-    expect(panel.locator('tbody tr', has_text='Gość Sesji').locator('strong, a').last).to_contain_text('Harvey E2E')
+    expect(panel.locator('select[name=session-character]')).to_have_value(card)
     guest.reload(); guest.wait_for_selector('.page-tabs'); guest.click('.page-tabs [data-tab=people]'); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
     expect(guest.locator('select[name=session-character]')).to_have_value(card)
     guest.screenshot(path=OUT + '/71-session-cards-guest.png', full_page=True)
@@ -75,7 +81,7 @@ with sync_playwright() as pw:
     adm.wait_for_selector('.page-tabs'); assert adm.locator('.page-tabs [data-tab]').count() == 4, 'details, people, sign-ups, announcements'
     adm.click('.page-tabs [data-tab=people]'); adm.wait_for_selector('section[aria-labelledby=h-sess-cards]')
     apanel = adm.locator('section[aria-labelledby=h-sess-cards]')
-    row = apanel.locator('tbody tr', has_text='Gość Sesji')
+    row = apanel.locator('.people-list li', has_text='Gość Sesji')
     expect(row).to_have_count(1)
     adm.screenshot(path=OUT + '/73-session-cards-organiser.png', full_page=True)
     row.locator('a', has_text='Harvey E2E').click(); adm.wait_for_url('**/c/*'); adm.wait_for_selector('.sheet')
@@ -83,13 +89,13 @@ with sync_playwright() as pw:
 
     # a game master of the session by the organiser's word: the friend then opens the sheets of the others (here: the organiser's own)
     adm.goto(BASE + f'/sessions/{sid}?tab=people'); adm.wait_for_selector('section[aria-labelledby=h-sess-cards]')
-    row = adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji')
-    row.locator('button[data-set-role=gm]').click()
-    expect(adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji').locator('button[data-set-role=player]')).to_have_count(1)
+    row = adm.locator('section[aria-labelledby=h-sess-cards] .people-list li', has_text='Gość Sesji')
+    menu(row, 'role-gm').click()
+    expect(adm.locator('section[aria-labelledby=h-sess-cards] .people-list li', has_text='Gość Sesji').locator('.badge.gm')).to_have_count(1)
     guest.set_viewport_size({'width': 1280, 'height': 900}); guest.goto(BASE + f'/sessions/{sid}?tab=people'); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
-    expect(guest.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji')).to_contain_text('MG')
-    adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji').locator('button[data-set-role=player]').click()
-    expect(adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji').locator('button[data-set-role=gm]')).to_have_count(1)
+    expect(guest.locator('section[aria-labelledby=h-sess-cards] .people-list li', has_text='Gość Sesji')).to_contain_text('MG')
+    menu(adm.locator('section[aria-labelledby=h-sess-cards] .people-list li', has_text='Gość Sesji'), 'role-player').click()
+    expect(adm.locator('section[aria-labelledby=h-sess-cards] .people-list li', has_text='Gość Sesji').locator('.badge.gm')).to_have_count(0)
 
     # the bell of the organiser says who accepted and opens the people tab
     adm.goto(BASE + '/notifications'); adm.wait_for_selector('.notif-list li')
@@ -126,9 +132,9 @@ with sync_playwright() as pw:
 
     # taking somebody out of the session: the friend loses the session, the organiser can invite again
     adm.goto(BASE + f'/sessions/{sid}?tab=people'); adm.wait_for_selector('section[aria-labelledby=h-sess-cards]')
-    row = adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji')
-    row.get_by_role('button', name='Usuń z sesji').click(); row.get_by_role('button', name='Na pewno?').click()
-    expect(adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji')).to_have_count(0)
+    row = adm.locator('section[aria-labelledby=h-sess-cards] .people-list li', has_text='Gość Sesji')
+    menu(row, 'remove').click(); row.locator('.menu [data-action=remove]').click()
+    expect(adm.locator('section[aria-labelledby=h-sess-cards] .people-list li', has_text='Gość Sesji')).to_have_count(0)
     assert call(guest, 'GET', f'/api/sessions/{sid}')['status'] == 404
     adm.screenshot(path=OUT + '/75-session-participant-removed.png', full_page=True)
 
@@ -140,19 +146,20 @@ with sync_playwright() as pw:
     call(adm, 'POST', '/api/sessions', {'campaignId': cid, 'date': '2026-03-14', 'time': '18:00', 'status': 'played', 'durationMin': 120})
     before = call(guest, 'GET', '/api/stats?year=2026')['body']['totals']['played']
     adm.goto(BASE + f'/sessions/{away}?tab=people'); adm.wait_for_selector('section[aria-labelledby=h-sess-cards]')
-    row = adm.locator('section[aria-labelledby=h-sess-cards] tbody tr', has_text='Gość Sesji')
-    assert row.get_by_role('button', name='Usuń z sesji').count() == 0, 'a member of the campaign cannot be removed from one session'
-    row.get_by_role('button', name='Oznacz jako nieobecnego').click()
+    row = adm.locator('section[aria-labelledby=h-sess-cards] .people-list li', has_text='Gość Sesji')
+    row.locator('.row-menu-btn').click()
+    assert row.locator('.menu [data-action=remove]').count() == 0, 'a member of the campaign cannot be removed from one session'
+    row.locator('.menu [data-action=absent]').click()
     expect(row.locator('.badge.absent')).to_have_text('nieobecny')
-    expect(row.get_by_role('button', name='Przywróć obecność')).to_be_visible()
+    row.locator('.row-menu-btn').click(); expect(row.locator('.menu [data-action=present]')).to_have_text('Przywróć obecność'); row.locator('.row-menu-btn').click()
     assert call(guest, 'GET', '/api/stats?year=2026')['body']['totals']['played'] == before - 1
     guest.goto(BASE + f'/sessions/{away}'); guest.wait_for_selector('.session-badges .badge.absent')
     guest.goto(BASE + f'/sessions/{away}?tab=people'); guest.wait_for_selector('section[aria-labelledby=h-sess-cards]')
-    mine = guest.locator('section[aria-labelledby=h-sess-cards] tbody tr[data-absent="1"]')
-    expect(mine.get_by_role('button', name='Cofnij nieobecność')).to_be_visible()
+    mine = guest.locator('section[aria-labelledby=h-sess-cards] .people-list li[data-absent="1"]')
+    mine.locator('.row-menu-btn').click(); expect(mine.locator('.menu [data-action=present]')).to_have_text('Cofnij nieobecność')
     adm.screenshot(path=OUT + '/76-session-member-absent.png', full_page=True)
-    mine.get_by_role('button', name='Cofnij nieobecność').click()
-    expect(guest.locator('section[aria-labelledby=h-sess-cards] tbody tr[data-absent="1"]')).to_have_count(0)
+    mine.locator('.menu [data-action=present]').click()
+    expect(guest.locator('section[aria-labelledby=h-sess-cards] .people-list li[data-absent="1"]')).to_have_count(0)
     assert call(guest, 'GET', '/api/stats?year=2026')['body']['totals']['played'] == before
 
     # somebody who has nothing to do with the session sees no panel at all

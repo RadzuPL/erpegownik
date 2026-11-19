@@ -142,7 +142,7 @@ with sync_playwright() as pw:
     # the organiser removes him: he loses the session and is told
     org.goto(BASE+'/sessions/'+sid+'?tab=signups'); org.wait_for_selector('.signup-list li')
     expect(org.locator('.signup-list li')).to_have_count(1)
-    org.click('.signup-list li button:has-text("Usuń z zapisów")'); org.click('.signup-list li button:has-text("Na pewno?")')
+    org.click('.signup-list li .row-menu-btn'); org.click('.signup-list li .menu [data-action=remove]'); org.click('.signup-list li .menu [data-action=remove]')
     expect(org.locator('.signup-list li')).to_have_count(0)
     ph.goto(BASE+'/notifications'); ph.wait_for_selector('.notif-list li')
     assert ph.locator('.notif-list li', has_text='Organizator usunął Cię z zapisów').count()==1

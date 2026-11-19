@@ -6,7 +6,7 @@ import { fmtDate } from '../dates';
 import { useI18n, type TKey } from '../i18n';
 import { CopyField } from '../social';
 import { Link, navigate, useQuery } from '../router';
-import { DangerButton } from '../ui';
+import { DangerButton, Hint } from '../ui';
 
 const SYMBOL: Record<PollAnswer, string> = { yes: '✓', maybe: '?', no: '✗' };
 const ANSWERS: PollAnswer[] = ['yes', 'maybe', 'no'];
@@ -329,8 +329,7 @@ function ClosePanel(props: { poll: PollDetail; best: Set<string>; when(o: { date
 
   return (
     <section className="panel-box" aria-labelledby="h-poll-close">
-      <h2 id="h-poll-close">{t('poll.closeTitle')}</h2>
-      <p className="muted small">{t(poll.campaignId ? 'poll.closeHintCampaign' : 'poll.closeHintAlone')}</p>
+      <h2 id="h-poll-close">{t('poll.closeTitle')}<Hint text={t(poll.campaignId ? 'poll.closeHintCampaign' : 'poll.closeHintAlone')} /></h2>
       <div className="stack">
         <label className="form-field">
           <span>{t('poll.pickOption')}</span>

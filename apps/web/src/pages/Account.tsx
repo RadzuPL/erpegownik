@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type DiscordStatus, type User } from '../api';
 import { useAuth } from '../auth';
+import { Hint } from '../ui';
 import { useI18n } from '../i18n';
 import { Link, useQuery } from '../router';
 import { AccountTabs } from '../subnav';
@@ -58,8 +59,7 @@ export function Account() {
       <PasswordForm />
       <DiscordSection />
       <section className="stack" id="export">
-        <h2>{t('account.exportTitle')}</h2>
-        <p className="muted small">{t('account.exportHint')}</p>
+        <h2>{t('account.exportTitle')}<Hint text={t('account.exportHint')} /></h2>
         <div className="btn-row">
           <a className="btn" href="/api/account/export" download>
             {t('account.exportButton')}
@@ -110,8 +110,7 @@ function DiscordSection() {
   if (!status || (!status.canLink && !status.linked)) return null;
   return (
     <section className="stack account-discord" id="discord">
-      <h2>{t('account.discordTitle')}</h2>
-      <p className="muted small">{t('account.discordHint')}</p>
+      <h2>{t('account.discordTitle')}<Hint text={t('account.discordHint')} /></h2>
       <p role="status">{status.linked ? t('account.discordLinked') : t('account.discordNotLinked')}</p>
       {error && (
         <p className="msg error" role="alert">

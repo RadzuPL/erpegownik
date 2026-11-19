@@ -5,7 +5,7 @@ import { useI18n } from '../i18n';
 import { Link } from '../router';
 import { CopyField } from '../social';
 import { AccountTabs } from '../subnav';
-import { DangerButton, useFetch } from '../ui';
+import { DangerButton, Hint, useFetch } from '../ui';
 
 interface Person {
   id: string;
@@ -124,8 +124,7 @@ export function Friends() {
       </section>
 
       <section className="panel-box" aria-labelledby="h-link">
-        <h2 id="h-link">{t('friends.link.title')}</h2>
-        <p className="muted small">{t('friends.link.hint')}</p>
+        <h2 id="h-link">{t('friends.link.title')}<Hint text={t('friends.link.hint')} /></h2>
         {noName ? (
           <p className="muted small">{t('friends.link.needName')}</p>
         ) : link ? (
@@ -184,8 +183,7 @@ export function Friends() {
       </section>
 
       <section className="panel-box" aria-labelledby="h-find">
-        <h2 id="h-find">{t('friends.find')}</h2>
-        <p className="muted small">{t('friends.findHint')}</p>
+        <h2 id="h-find">{t('friends.find')}<Hint text={t('friends.findHint')} /></h2>
         <form
           className="add-row"
           onSubmit={(e) => {

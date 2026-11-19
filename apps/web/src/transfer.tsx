@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { api, ApiError, type CampaignItem, type Member, type PersonRole } from './api';
 import { useI18n } from './i18n';
 import { personName } from './social';
-import { DangerButton } from './ui';
+import type { MenuAction } from './people';
 
 /**
- * What the owner of a campaign does with one of its accounts, in the cell of that person's row: the role (a game master reads the sheets
- * of the players and writes announcements), taking them out, and handing the campaign over. A hand-over is an offer: it moves only when
+ * What the owner of a campaign does with one of its accounts: the role (a game master reads the sheets of the players and writes
+ * announcements), taking them out, and handing the campaign over. The actions go into the menu of the person's row; `status` is what the
+ * row shows under itself (an offer that waits, the question before one is sent, an error). A hand-over is an offer: it moves only when
  * the other person accepts.
  */
-export function MemberActions(props: { campaign: CampaignItem; member: Member; onRemove(m: Member): void | Promise<void>; onChanged(): void }) {
+export function useMemberActions(props: { campaign: CampaignItem; member: Member; onRemove(m: Member): void | Promise<void>; onChanged(): void }): { actions: MenuAction[]; status: ReactNode } {
   const { t, err } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -37,20 +38,13 @@ export function MemberActions(props: { campaign: CampaignItem; member: Member; o
   const offer = () => act(() => api('POST', `/api/campaigns/${c.id}/transfer`, { memberId: m.id }));
   const withdraw = () => act(() => api('DELETE', `/api/campaigns/${c.id}/transfer`));
 
-  return (
-    <div className="row-actions">
-      <select
-        className="role-select"
-        name="memberRole"
-        aria-label={t('campaign.memberRole', { name })}
-        value={m.role}
-        disabled={busy}
-        onChange={(e) => void setRole(e.target.value as PersonRole)}
-      >
-        <option value="player">{t('role.player')}</option>
-        <option value="gm">{t('role.gm')}</option>
-      </select>
-      <DangerButton label={t('campaign.removeMember')} onConfirm={() => props.onRemove(m)} small />
+  const to: PersonRole = m.role === 'gm' ? 'player' : 'gm';
+  const actions: MenuAction[] = [{ id: `role-${to}`, label: m.role === 'gm' ? t('sessionCards.makePlayer') : t('sessionCards.makeGm'), onSelect: () => setRole(to) }];
+  if (!offered) actions.push({ id: 'transfer', label: t('transfer.offer'), onSelect: () => setAsking(true) });
+  actions.push({ id: 'remove', label: t('campaign.removeMember'), confirm: t('common.confirm'), danger: true, onSelect: () => props.onRemove(m) });
+
+  const status = (
+    <>
       {offered && (
         <span className="transfer-note">
           <span className="badge gm">{t('transfer.pending', { name })}</span>
@@ -58,11 +52,6 @@ export function MemberActions(props: { campaign: CampaignItem; member: Member; o
             {t('transfer.withdraw')}
           </button>
         </span>
-      )}
-      {!offered && !asking && (
-        <button type="button" className="btn sm" disabled={busy} onClick={() => setAsking(true)}>
-          {t('transfer.offer')}
-        </button>
       )}
       {!offered && asking && (
         <span className="transfer-note">
@@ -75,9 +64,14 @@ export function MemberActions(props: { campaign: CampaignItem; member: Member; o
           </button>
         </span>
       )}
-      {error && <span className="msg error" role="alert">{error}</span>}
-    </div>
+      {error && (
+        <span className="msg error" role="alert">
+          {error}
+        </span>
+      )}
+    </>
   );
+  return { actions, status: offered || asking || error ? status : null };
 }
 
 /** What a campaign that was offered to the viewer shows at the top: who offers it, and the two answers. */

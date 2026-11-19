@@ -3,7 +3,8 @@ import { api, ApiError, type CampaignCardMember, type CampaignItem, type Charact
 import { useI18n } from './i18n';
 import { Link } from './router';
 import { avatarUrl } from './sheet/avatar';
-import { MemberActions } from './transfer';
+import { CharacterTag, PersonRow } from './people';
+import { useMemberActions } from './transfer';
 import { Hint } from './ui';
 
 /**
@@ -62,63 +63,76 @@ export function CampaignCards(props: { campaignId: string; admin?: { campaign: C
       )}
       {members === null && !error && <p className="muted">{t('common.loading')}</p>}
       {members && members.length > 0 && (
-        <table className={`grid-table members${props.admin ? ' member-admin' : ''}`}>
-          <thead>
-            <tr>
-              <th>{t('campaign.player')}</th>
-              <th>{t('campaign.character')}</th>
-              {props.admin && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {members.map((m) => {
-              const account = adminOf.get(m.memberId);
-              return (
-                <tr key={m.memberId} data-member={m.userId} data-member-name={m.playerName}>
-                  <td>
-                    <strong>{m.playerName || t('campaign.noName')}</strong> {m.you && <span className="muted">{t('campaign.you')}</span>}
-                    {!account && <span className={`badge ${m.role}`}>{m.role === 'gm' ? t('campaign.role.gm') : t('campaign.role.player')}</span>}
-                  </td>
-                  <td>
-                    {m.you ? (
-                      mine.length === 0 ? (
-                        <span className="muted">{t('campaign.noCards')}</span>
-                      ) : (
-                        <select name="my-character" aria-label={t('campaign.myCharacter')} value={m.character?.id ?? ''} onChange={(e) => void pick(e.target.value)}>
-                          <option value="">{t('campaign.pick')}</option>
-                          {mine.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name || t('cards.unnamed')}
-                            </option>
-                          ))}
-                        </select>
-                      )
-                    ) : m.character ? (
-                      <span className="member-card">
-                        {m.character.avatarVersion && <img className="member-avatar" src={avatarUrl(m.character.id, m.character.avatarVersion)!} alt="" />}
-                        {m.character.canOpen ? (
-                          <Link to={`/c/${m.character.id}`} title={t('campaign.open')}>
-                            {m.character.name || t('cards.unnamed')}
-                          </Link>
-                        ) : (
-                          <strong>{m.character.name || t('cards.unnamed')}</strong>
-                        )}
-                      </span>
-                    ) : (
-                      <span className="muted">{t('campaign.noCharacter')}</span>
-                    )}
-                  </td>
-                  {props.admin && (
-                    <td className="actions">
-                      {account && <MemberActions campaign={props.admin.campaign} member={account} onRemove={props.admin.onRemove} onChanged={props.admin.onChanged} />}
-                    </td>
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <ul className="people-list">
+          {members.map((m) => {
+            const account = adminOf.get(m.memberId);
+            return <CampaignPerson key={m.memberId} m={m} account={account} admin={props.admin} mine={mine} onPick={pick} />;
+          })}
+        </ul>
       )}
     </section>
+  );
+}
+
+function CampaignPerson(props: {
+  m: CampaignCardMember;
+  account: Member | undefined;
+  admin: { campaign: CampaignItem; members: Member[]; onRemove(m: Member): void | Promise<void>; onChanged(): void } | undefined;
+  mine: CharacterSummary[];
+  onPick(characterId: string): void | Promise<void>;
+}) {
+  const { t } = useI18n();
+  const { m, account, admin, mine } = props;
+  // A hook may not be called conditionally, so a row without an account of its own gets a stand-in that is never used.
+  const own = useMemberActions({
+    campaign: admin?.campaign ?? ({} as CampaignItem),
+    member: account ?? ({ id: 0, name: '', role: 'player' } as unknown as Member),
+    onRemove: admin?.onRemove ?? (() => undefined),
+    onChanged: admin?.onChanged ?? (() => undefined),
+  });
+  const managed = Boolean(admin && account);
+  // the owner's page reloads the campaign after a change, the cards of the people are loaded apart: the role the owner just set wins
+  const role = account?.role ?? m.role;
+  const characterName = m.character ? m.character.name || t('cards.unnamed') : '';
+  let sub;
+  if (m.you) {
+    sub =
+      mine.length === 0 ? (
+        <span className="muted">{t('campaign.noCards')}</span>
+      ) : (
+        <select className="inline-select" name="my-character" aria-label={t('campaign.myCharacter')} value={m.character?.id ?? ''} onChange={(e) => void props.onPick(e.target.value)}>
+          <option value="">{t('campaign.pick')}</option>
+          {mine.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name || t('cards.unnamed')}
+            </option>
+          ))}
+        </select>
+      );
+  } else if (m.character) {
+    sub = (
+      <CharacterTag
+        name={characterName}
+        src={avatarUrl(m.character.id, m.character.avatarVersion)}
+        link={m.character.canOpen ? <Link to={`/c/${m.character.id}`} title={t('campaign.open')}>{characterName}</Link> : undefined}
+      />
+    );
+  } else {
+    sub = <span className="muted">{t('campaign.noCharacter')}</span>;
+  }
+  return (
+    <PersonRow
+      name={m.playerName || t('campaign.noName')}
+      attrs={{ 'data-member': m.userId, 'data-member-name': m.playerName }}
+      badges={
+        <>
+          {m.you && <span className="muted">{t('campaign.you')}</span>}
+          <span className={`badge ${role}`}>{role === 'gm' ? t('campaign.role.gm') : t('campaign.role.player')}</span>
+        </>
+      }
+      sub={sub}
+      actions={managed ? own.actions : undefined}
+      below={managed ? own.status : undefined}
+    />
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api, ApiError, type SignupInfo } from './api';
 import { useI18n } from './i18n';
+import { PersonRow } from './people';
 import { CopyField } from './social';
 import { DangerButton, Hint, sessionName } from './ui';
 
@@ -81,7 +82,7 @@ export function SignupPanel(props: { sessionId: string; planned: boolean; info: 
   const base = `/api/sessions/${props.sessionId}`;
 
   return (
-    <section className="panel-box" aria-labelledby="h-signup">
+    <section className="panel-box stack" aria-labelledby="h-signup">
       <h2 id="h-signup">
         {t('signup.title')}
         <Hint text={[t('signup.hint'), t('signup.limitHint')]} />
@@ -102,7 +103,7 @@ export function SignupPanel(props: { sessionId: string; planned: boolean; info: 
         </span>
       </label>
       {info.token ? (
-        <>
+        <div className="link-block">
           <CopyField label={t('signup.link')} value={`${window.location.origin}/s/${info.token}`} />
           <div className="btn-row inline">
             <button type="button" className="btn sm" onClick={() => void call('POST', `${base}/signup-link`, { renew: true })}>
@@ -112,7 +113,7 @@ export function SignupPanel(props: { sessionId: string; planned: boolean; info: 
               {t('signup.close')}
             </button>
           </div>
-        </>
+        </div>
       ) : (
         <div className="btn-row inline">
           <button type="button" className="btn primary sm" disabled={!props.planned} onClick={() => void call('POST', `${base}/signup-link`, { public: wantPublic })}>
@@ -137,14 +138,15 @@ export function SignupPanel(props: { sessionId: string; planned: boolean; info: 
         <p className="msg warn small">{t('signup.seatsCut', { seats: info.seats, limit: info.signupCapacity })}</p>
       )}
       {info.entries.length > 0 && (
-        <ol className="signup-list">
-          {info.entries.map((e) => (
-            <li key={e.id}>
-              <span className="member-name">{e.name}</span>
-              <span className={`badge ${e.status === 'confirmed' ? 'active' : 'pending'}`}>{t(e.status === 'confirmed' ? 'signup.confirmed' : 'signup.onWaitlist')}</span>
-              <span className="muted small">{date(e.createdAt)}</span>
-              <DangerButton label={t('signup.remove')} onConfirm={() => call('DELETE', `${base}/signups/${e.id}`)} />
-            </li>
+        <ol className="people-list signup-list">
+          {info.entries.map((e, i) => (
+            <PersonRow
+              key={e.id}
+              name={e.name}
+              badges={<span className={`badge ${e.status === 'confirmed' ? 'active' : 'pending'}`}>{t(e.status === 'confirmed' ? 'signup.confirmed' : 'signup.onWaitlist')}</span>}
+              sub={<span>{`${i + 1}. ${date(e.createdAt)}`}</span>}
+              actions={[{ id: 'remove', label: t('signup.remove'), confirm: t('common.confirm'), danger: true, onSelect: () => void call('DELETE', `${base}/signups/${e.id}`) }]}
+            />
           ))}
         </ol>
       )}

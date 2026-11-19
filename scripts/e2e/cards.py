@@ -57,11 +57,11 @@ with sync_playwright() as pw:
     pl.goto(BASE+'/campaigns/'+cid+'?tab=people'); pl.wait_for_selector('#h-camp-cards')
     pl.select_option('select[name=my-character]', label='Wanda Kowalska'); expect(pl.locator('select[name=my-character]')).to_have_value(pid)
     gm.goto(BASE+'/campaigns/'+cid+'?tab=people'); gm.wait_for_selector('#h-camp-cards'); gm.select_option('select[name=my-character]', label='Edgar Pickman')
-    gm.wait_for_selector('.members tr[data-member]:nth-child(2)')
+    gm.wait_for_selector('.people-list li[data-member]:nth-child(2)')
     # the GM opens the player's whole card (read only), the player sees the other card by name only
-    link=gm.locator('.members a', has_text='Wanda Kowalska'); expect(link).to_have_count(1)
-    pl.reload(); pl.wait_for_selector('.members')
-    assert pl.locator('.members a', has_text='Edgar Pickman').count()==0 and pl.locator('.members strong', has_text='Edgar Pickman').count()==1
+    link=gm.locator('.people-list a', has_text='Wanda Kowalska'); expect(link).to_have_count(1)
+    pl.reload(); pl.wait_for_selector('.people-list')
+    assert pl.locator('.people-list a', has_text='Edgar Pickman').count()==0 and pl.locator('.person-sub', has_text='Edgar Pickman').count()==1
     gm.screenshot(path=SHOTS+'/campaign-cards-gm.png', full_page=True); pl.screenshot(path=SHOTS+'/campaign-cards-player.png', full_page=True)
     link.click(); gm.wait_for_url('**/c/'+pid); gm.wait_for_selector('.sheet')
     gm.wait_for_selector('.readonly-note'); assert gm.locator('input[name=name]').first.is_disabled(), 'the GM must not edit the player card'

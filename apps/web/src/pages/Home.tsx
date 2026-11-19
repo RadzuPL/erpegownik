@@ -5,7 +5,7 @@ import { today } from '../dates';
 import { useI18n } from '../i18n';
 import { NewsBox } from '../news';
 import { Link } from '../router';
-import { SessionRow, useFetch } from '../ui';
+import { Hint, SessionRow, useFetch } from '../ui';
 
 /** The start page: what is next, what has to be settled, what was played last. */
 export function Home() {
@@ -49,8 +49,7 @@ export function Home() {
 
       {overdue.length > 0 && (
         <section className="panel-box attention" aria-labelledby="h-overdue">
-          <h2 id="h-overdue">{t('home.overdue')}</h2>
-          <p className="muted small">{t('home.overdueHint')}</p>
+          <h2 id="h-overdue">{t('home.overdue')}<Hint text={t('home.overdueHint')} /></h2>
           <ul className="session-list">
             {overdue.map((s) => (
               <SessionRow

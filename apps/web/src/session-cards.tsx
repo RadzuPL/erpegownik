@@ -3,7 +3,8 @@ import { api, ApiError, type CharacterSummary, type SessionCardMember } from './
 import { useI18n } from './i18n';
 import { Link } from './router';
 import { avatarUrl } from './sheet/avatar';
-import { DangerButton, Hint } from './ui';
+import { CharacterTag, PersonRow, type MenuAction } from './people';
+import { Hint } from './ui';
 
 /**
  * Who plays what in one session: every account that is in it with the card they bring, a picker for one's own card, a link to the
@@ -46,11 +47,84 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
   }
 
   if (hidden) return null;
-  const me = members?.find((m) => m.you);
   const isOrganiser = members?.some((m) => m.canSetRole) ?? false;
 
+  function actionsOf(m: SessionCardMember): MenuAction[] {
+    const list: MenuAction[] = [];
+    if (m.canSetRole && m.rowId !== null) {
+      const to = m.role === 'gm' ? 'player' : 'gm';
+      list.push({ id: `role-${to}`, label: m.role === 'gm' ? t('sessionCards.makePlayer') : t('sessionCards.makeGm'), onSelect: () => call('PUT', `/api/sessions/${sessionId}/participants/${m.rowId}/role`, { role: to }) });
+    }
+    if (m.canMarkAbsent && (m.inCampaign || m.absent || m.you)) {
+      list.push({
+        id: m.absent ? 'present' : 'absent',
+        label: m.absent ? (m.you ? t('sessionCards.imPresent') : t('sessionCards.markPresent')) : m.you ? t('sessionCards.imAbsent') : t('sessionCards.markAbsent'),
+        onSelect: () => call('PUT', `/api/sessions/${sessionId}/absence`, { userId: m.userId, absent: !m.absent }),
+      });
+    }
+    if (m.canRemove && m.rowId !== null && !m.inCampaign) {
+      list.push({ id: 'remove', label: t('sessionCards.remove'), confirm: t('common.confirm'), danger: true, onSelect: () => call('DELETE', `/api/sessions/${sessionId}/participants/${m.rowId}`) });
+    }
+    return list;
+  }
+
+  function characterOf(m: SessionCardMember) {
+    if (m.canPick) {
+      return mine.length === 0 ? (
+        <span className="muted">{t('campaign.noCards')}</span>
+      ) : (
+        <select
+          className="inline-select"
+          name="session-character"
+          aria-label={t('sessionCards.myCharacter')}
+          value={m.character && !m.character.fromCampaign ? m.character.id : ''}
+          onChange={(e) => void call('PUT', `/api/sessions/${sessionId}/character`, { characterId: e.target.value || null })}
+        >
+          <option value="">{m.character?.fromCampaign ? `${m.character.name || t('cards.unnamed')} (${t('sessionCards.fromCampaign')})` : t('campaign.pick')}</option>
+          {mine.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name || t('cards.unnamed')}
+            </option>
+          ))}
+        </select>
+      );
+    }
+    if (!m.character) {
+      return (
+        <span className="muted">
+          {t('campaign.noCharacter')}
+          {m.you && campaignId && (
+            <>
+              {' · '}
+              <Link to={`/campaigns/${campaignId}`}>{t('sessionCards.toCampaign')}</Link>
+            </>
+          )}
+        </span>
+      );
+    }
+    const name = m.character.name || t('cards.unnamed');
+    return (
+      <CharacterTag
+        name={name}
+        src={avatarUrl(m.character.id, m.character.avatarVersion)}
+        link={m.character.canOpen ? <Link to={`/c/${m.character.id}`} title={t('campaign.open')}>{name}</Link> : undefined}
+        note={
+          <>
+            {m.character.fromCampaign && <span className="muted"> ({t('sessionCards.fromCampaign')})</span>}
+            {m.you && campaignId && !m.canPick && (
+              <>
+                {' · '}
+                <Link to={`/campaigns/${campaignId}`}>{t('sessionCards.toCampaign')}</Link>
+              </>
+            )}
+          </>
+        }
+      />
+    );
+  }
+
   return (
-    <section className="panel-box stack" aria-labelledby="h-sess-cards">
+    <section className="panel-box" aria-labelledby="h-sess-cards">
       <h2 id="h-sess-cards">
         {t('sessionCards.title')}
         <Hint text={[t('sessionCards.hint'), ...(isOrganiser ? [t('sessionCards.roleHint')] : []), ...(isOrganiser && campaignId ? [t('sessionCards.viaCampaignHint')] : [])]} />
@@ -61,94 +135,27 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
         </p>
       )}
       {members === null && !error && <p className="muted">{t('common.loading')}</p>}
-      {me && me.canPick && (
-        <label className="form-field">
-          <span>{t('sessionCards.myCharacter')}</span>
-          {mine.length === 0 ? (
-            <span className="muted">{t('campaign.noCards')}</span>
-          ) : (
-            <select
-              name="session-character"
-              value={me.character && !me.character.fromCampaign ? me.character.id : ''}
-              onChange={(e) => void call('PUT', `/api/sessions/${sessionId}/character`, { characterId: e.target.value || null })}
-            >
-              <option value="">{me.character?.fromCampaign ? `${me.character.name || t('cards.unnamed')} (${t('sessionCards.fromCampaign')})` : t('campaign.pick')}</option>
-              {mine.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name || t('cards.unnamed')}
-                </option>
-              ))}
-            </select>
-          )}
-        </label>
-      )}
-      {me && !me.canPick && campaignId && (
-        <p className="muted small">
-          {t('sessionCards.pickInCampaign')} <Link to={`/campaigns/${campaignId}`}>{t('sessionCards.toCampaign')}</Link>
-        </p>
-      )}
       {members && members.length > 0 && (
-        <table className="grid-table members">
-          <thead>
-            <tr>
-              <th>{t('campaign.player')}</th>
-              <th>{t('campaign.character')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {members.map((m) => (
-              <tr key={m.userId} data-member={m.userId} data-absent={m.absent ? '1' : undefined} className={m.absent ? 'is-absent' : undefined}>
-                <td>
-                  <strong>{m.playerName || t('campaign.noName')}</strong> {m.you && <span className="muted">{t('campaign.you')}</span>}
+        <ul className="people-list">
+          {members.map((m) => (
+            <PersonRow
+              key={m.userId}
+              name={m.playerName || t('campaign.noName')}
+              absent={m.absent}
+              attrs={{ 'data-member': m.userId, 'data-absent': m.absent ? '1' : undefined }}
+              badges={
+                <>
+                  {m.you && <span className="muted">{t('campaign.you')}</span>}
                   <span className={`badge ${m.role}`}>{m.role === 'gm' ? t('campaign.role.gm') : t('campaign.role.player')}</span>
-                  {m.canSetRole && m.rowId !== null && (
-                    <button
-                      type="button"
-                      className="btn ghost sm"
-                      data-set-role={m.role === 'gm' ? 'player' : 'gm'}
-                      onClick={() => void call('PUT', `/api/sessions/${sessionId}/participants/${m.rowId}/role`, { role: m.role === 'gm' ? 'player' : 'gm' })}
-                    >
-                      {m.role === 'gm' ? t('sessionCards.makePlayer') : t('sessionCards.makeGm')}
-                    </button>
-                  )}
-                  {m.inCampaign && !m.organiser && <span className="muted small"> {t('sessionCards.viaCampaign')}</span>}
+                  {m.inCampaign && !m.organiser && <span className="muted small">{t('sessionCards.viaCampaign')}</span>}
                   {m.absent && <span className="badge absent">{t('sessionCards.absent')}</span>}
-                  {m.canMarkAbsent && (m.inCampaign || m.absent || m.you) && (
-                    <button
-                      type="button"
-                      className="btn ghost sm"
-                      data-absent-toggle={m.absent ? 'back' : 'away'}
-                      title={m.absent ? t('sessionCards.presentHint') : t('sessionCards.absentHint')}
-                      onClick={() => void call('PUT', `/api/sessions/${sessionId}/absence`, { userId: m.userId, absent: !m.absent })}
-                    >
-                      {m.absent ? (m.you ? t('sessionCards.imPresent') : t('sessionCards.markPresent')) : m.you ? t('sessionCards.imAbsent') : t('sessionCards.markAbsent')}
-                    </button>
-                  )}
-                  {m.canRemove && m.rowId !== null && !m.inCampaign && (
-                    <DangerButton small label={t('sessionCards.remove')} onConfirm={() => call('DELETE', `/api/sessions/${sessionId}/participants/${m.rowId}`)} />
-                  )}
-                </td>
-                <td>
-                  {m.character ? (
-                    <span className="member-card">
-                      {m.character.avatarVersion && <img className="member-avatar" src={avatarUrl(m.character.id, m.character.avatarVersion)!} alt="" />}
-                      {m.character.canOpen ? (
-                        <Link to={`/c/${m.character.id}`} title={t('campaign.open')}>
-                          {m.character.name || t('cards.unnamed')}
-                        </Link>
-                      ) : (
-                        <strong>{m.character.name || t('cards.unnamed')}</strong>
-                      )}
-                      {m.character.fromCampaign && <span className="muted small"> ({t('sessionCards.fromCampaign')})</span>}
-                    </span>
-                  ) : (
-                    <span className="muted">{t('campaign.noCharacter')}</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </>
+              }
+              sub={characterOf(m)}
+              actions={actionsOf(m)}
+            />
+          ))}
+        </ul>
       )}
     </section>
   );
