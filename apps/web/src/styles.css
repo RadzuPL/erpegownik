@@ -714,9 +714,11 @@ input::placeholder {
 }
 .card-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.3rem;
-  padding-right: 0.6rem;
+  /* when the buttons wrap under the name (a phone) they keep the card's own inner margin */
+  padding: 0.6rem 1rem;
 }
 
 /* ---------- admin ---------- */
