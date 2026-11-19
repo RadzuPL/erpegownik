@@ -12,6 +12,7 @@ import { ConsoleMailer, SmtpMailer } from './mailer';
 import { UpdateChecker } from './updates';
 import { purgeExpired } from './routes/auth';
 import { purge as purgeOld } from './routes/polls';
+import { purgeRolls } from './routes/roll-log';
 import { LoadMonitor } from './sysload';
 
 /**
@@ -64,6 +65,8 @@ async function main() {
   // guests of closed polls and old read notifications: once at the start and then every day
   purgeOld(running.app);
   setInterval(() => purgeOld(running.app), 24 * 60 * 60 * 1000).unref();
+  purgeRolls(running.app);
+  setInterval(() => purgeRolls(running.app), 24 * 60 * 60 * 1000).unref();
 
   running.server.listen(config.port, config.host, () => {
     console.log(

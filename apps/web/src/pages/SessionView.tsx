@@ -7,9 +7,10 @@ import { AddToCalendar, MySignup } from '../signups';
 import { Announcements, MembersList } from '../social';
 import { Link, useQuery } from '../router';
 import { PageTabs, tabFromQuery } from '../tabs';
+import { RollLogPanel } from '../roll-log';
 import { AbsentBadge, RoleBadge, sessionName, StatusBadge } from '../ui';
 
-const VIEW_TABS = ['details', 'people', 'announcements'] as const;
+const VIEW_TABS = ['details', 'people', 'rolls', 'announcements'] as const;
 type ViewTab = (typeof VIEW_TABS)[number];
 
 /** A session of somebody else's campaign: everything the organiser has put in, read only, on tabs (`?tab=` opens one). */
@@ -44,6 +45,7 @@ export function SessionView(props: {
         tabs={[
           { id: 'details', label: t('sessionTabs.details') },
           { id: 'people', label: t('sessionTabs.people') },
+          ...(s.campaignId ? [{ id: 'rolls' as const, label: t('sessionTabs.rolls') }] : []),
           { id: 'announcements', label: t('sessionTabs.announcements'), badge: props.announcements.length },
         ]}
         active={tab}
@@ -108,6 +110,7 @@ export function SessionView(props: {
       <SessionCards sessionId={s.id} />
         </>
       )}
+      {tab === 'rolls' && s.campaignId && <RollLogPanel sessionId={s.id} />}
       {tab === 'announcements' && (
         <Announcements
           items={props.announcements}

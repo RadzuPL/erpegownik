@@ -7,6 +7,7 @@ import { InviteFriends } from '../invitations';
 import { Announcements, CampaignPolls, InvitePanel } from '../social';
 import { TransferOffer } from '../transfer';
 import { PageTabs, tabFromQuery } from '../tabs';
+import { RollLogPanel } from '../roll-log';
 import { SaveBar, useUnsaved } from '../unsaved';
 import { DangerButton, Hint, PeopleEditor, SessionRow, SystemSelect, useCurrentPath, useFetch } from '../ui';
 
@@ -21,7 +22,7 @@ interface Form {
 
 const EMPTY: Form = { name: '', systemId: '', status: 'active', myRole: 'player', people: [], description: '' };
 
-const CAMPAIGN_TABS = ['details', 'people', 'sessions', 'announcements'] as const;
+const CAMPAIGN_TABS = ['details', 'people', 'sessions', 'rolls', 'announcements'] as const;
 type CampaignTab = (typeof CAMPAIGN_TABS)[number];
 
 /** A new campaign (`id` empty) or one that exists: its data and its sessions. */
@@ -117,6 +118,7 @@ export function CampaignPage({ id }: { id?: string }) {
     { id: 'details', label: t('campaignTabs.details') },
     { id: 'people', label: t('campaignTabs.people') },
     { id: 'sessions', label: t('campaignTabs.sessions') },
+    { id: 'rolls', label: t('campaignTabs.rolls') },
     { id: 'announcements', label: t('campaignTabs.announcements') },
   ];
   const on: CampaignTab = id ? tab : 'details';
@@ -235,6 +237,7 @@ export function CampaignPage({ id }: { id?: string }) {
         </>
       )}
 
+      {id && on === 'rolls' && <RollLogPanel campaignId={id} />}
       {id && on === 'announcements' && (
         <Announcements
           items={detail.data?.announcements ?? []}
@@ -298,6 +301,7 @@ function CampaignView(props: {
           { id: 'details', label: t('campaignTabs.details') },
           { id: 'people', label: t('campaignTabs.people') },
           { id: 'sessions', label: t('campaignTabs.sessions') },
+          { id: 'rolls', label: t('campaignTabs.rolls') },
           { id: 'announcements', label: t('campaignTabs.announcements') },
         ]}
         active={tab}
@@ -337,6 +341,7 @@ function CampaignView(props: {
       )}
         </>
       )}
+      {tab === 'rolls' && <RollLogPanel campaignId={c.id} />}
       {tab === 'announcements' && (
         <Announcements
           items={props.announcements}

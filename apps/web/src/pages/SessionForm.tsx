@@ -8,6 +8,7 @@ import { SessionCards } from '../session-cards';
 import { AddToCalendar, SignupPanel } from '../signups';
 import { Announcements } from '../social';
 import { PageTabs, tabFromQuery } from '../tabs';
+import { RollLogPanel } from '../roll-log';
 import { SaveBar, useUnsaved } from '../unsaved';
 import { DangerButton, Hint, PeopleEditor, safeBack, SystemSelect, useFetch } from '../ui';
 import { SessionView } from './SessionView';
@@ -27,7 +28,7 @@ interface Form {
   description: string;
 }
 
-const SESSION_TABS = ['details', 'people', 'signups', 'announcements'] as const;
+const SESSION_TABS = ['details', 'people', 'signups', 'rolls', 'announcements'] as const;
 type SessionTab = (typeof SESSION_TABS)[number];
 
 /** Add a session (`id` empty) or change one. `?date=`, `?campaign=` and `?back=` come from the places that link here. */
@@ -182,6 +183,7 @@ export function SessionForm({ id }: { id?: string }) {
     { id: 'details', label: t('sessionTabs.details') },
     { id: 'people', label: t('sessionTabs.people') },
     ...(saved?.signup ? [{ id: 'signups' as const, label: t('sessionTabs.signups') }] : []),
+    ...(saved?.session.campaignId ? [{ id: 'rolls' as const, label: t('sessionTabs.rolls') }] : []),
     { id: 'announcements', label: t('sessionTabs.announcements') },
   ];
   const on: SessionTab = saved && tabs.some((x) => x.id === tab) ? tab : 'details';
@@ -348,6 +350,7 @@ export function SessionForm({ id }: { id?: string }) {
           onChange={(signup) => existing.setData({ ...existing.data!, signup })}
         />
       )}
+      {id && existing.data && on === 'rolls' && <RollLogPanel sessionId={id} />}
       {id && existing.data && on === 'announcements' && (
         <Announcements
           items={existing.data.announcements}

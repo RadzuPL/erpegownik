@@ -44,13 +44,18 @@ export type RulesSettings = z.output<typeof rulesSchema>;
 
 export const cardSettingsSchema = z.object({
   roll: rollSettingsSchema.default({ mode: 'local' }),
+  /**
+   * The campaign whose log of rolls this card's rolls are written to (an id of a campaign the card is put in), or null for none. The roll is
+   * then made by the server, like a roll that goes to Discord; the player can keep one roll to themselves on the roll bar.
+   */
+  logCampaign: z.string().min(1).max(64).nullable().default(null),
   rules: rulesSchema.default({ spendLuck: true, maxDice: 1, explodeTens: false }),
 });
 
 export type CardSettings = z.output<typeof cardSettingsSchema>;
 export type RollSettings = z.output<typeof rollSettingsSchema>;
 
-export const DEFAULT_SETTINGS: CardSettings = { roll: { mode: 'local' }, rules: { spendLuck: true, maxDice: 1, explodeTens: false } };
+export const DEFAULT_SETTINGS: CardSettings = { roll: { mode: 'local' }, logCampaign: null, rules: { spendLuck: true, maxDice: 1, explodeTens: false } };
 
 /** Never throws: anything that is not understood falls back to the default (stored settings may be old). */
 export function parseSettings(raw: unknown): CardSettings {

@@ -25,6 +25,7 @@ import { HttpError, type Ctx, type Router } from '../http';
 import { requireUser } from '../session';
 import { areFriends } from './friends';
 import { accessIn, diceBotFor, linkedDiscordId, viaDiceBot } from './dicebot';
+import { recordRoll, validTarget } from './roll-log';
 
 const MAX_CHARACTERS_PER_USER = 200;
 
@@ -213,6 +214,8 @@ export function registerCharacterRoutes(r: Router, app: App) {
     const parsed = cardSettingsSchema.safeParse(ctx.object()['settings']);
     if (!parsed.success) throw new HttpError(400, 'invalid_settings');
     const settings = parsed.data;
+    // the log of a campaign: only one the card is put in
+    if (settings.logCampaign !== null && validTarget(app, user.id, c.id, settings.logCampaign) === null) throw new HttpError(400, 'invalid_target');
     if (settings.roll.mode === 'discord') {
       const discord = diceBotFor(app);
       const { guildId, channelId } = settings.roll;
@@ -325,7 +328,8 @@ export function registerCharacterRoutes(r: Router, app: App) {
     // A failed percentile roll can still be pushed or bought up: keep it, so that what follows is checked against it.
     const rollId = request.data.kind === 'percentile' && canAct(result) ? app.rolls.add(user.id, c.id, request.data, result) : undefined;
     // The roll counts even when the message does not get through; the answer says what happened to the message.
-    ctx.json(200, { result, rollId, ...(await deliver(user, c, result, langOf(body, user))) });
+    const logged = recordRoll(app, user, c, request.data, result, body['today']);
+    ctx.json(200, { result, rollId, logged, ...(await deliver(user, c, result, langOf(body, user))) });
   });
 
   /** The second and last try of a roll that failed (Keeper's Book pp. 95-96). */
@@ -338,7 +342,8 @@ export function registerCharacterRoutes(r: Router, app: App) {
     if (!canPush(held.result)) throw new HttpError(409, 'not_pushable'); // Luck tests, combat and so on (p. 96)
     app.rolls.drop(ctx.params['rollId'] ?? '');
     const result = pushRoll(held.request, app.rng);
-    ctx.json(200, { result, ...(await deliver(user, c, result, langOf(ctx.object(), user))) });
+    const logged = recordRoll(app, user, c, held.request, result, ctx.object()['today']);
+    ctx.json(200, { result, logged, ...(await deliver(user, c, result, langOf(ctx.object(), user))) });
   });
 
   /** Luck lowers a failed roll one point for one point (Keeper's Book p. 110, an optional rule of the card). */
@@ -355,7 +360,8 @@ export function registerCharacterRoutes(r: Router, app: App) {
     const result = spendLuck(held.result, level);
     if (!result) throw new HttpError(409, 'level_unreachable');
     app.rolls.drop(ctx.params['rollId'] ?? '');
-    ctx.json(200, { result, cost: result.luck!.spent, ...(await deliver(user, c, result, langOf(body, user))) });
+    const logged = recordRoll(app, user, c, held.request, result, body['today']);
+    ctx.json(200, { result, cost: result.luck!.spent, logged, ...(await deliver(user, c, result, langOf(body, user))) });
   });
 
   // ---- the picture of the card: only its owner sees it (someone else's card answers 404 like a missing one)

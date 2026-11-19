@@ -1,7 +1,9 @@
+import { parseSettings } from '@chronomancer/engine';
 import type { App } from '../context';
 import { all, one, run } from '../db';
 import { HttpError, type Ctx, type Router } from '../http';
 import { requireUser } from '../session';
+import { pinnedCampaigns } from './roll-log';
 
 interface MemberCard {
   member_id: number;
@@ -31,6 +33,15 @@ export function registerCampaignCardRoutes(r: Router, app: App) {
     const mine = one<{ role: 'player' | 'gm' }>(app.db, 'SELECT role FROM campaign_members WHERE campaign_id = ? AND user_id = ?', campaignId, user.id);
     if (!mine) throw new HttpError(404, 'not_found');
     return { user, campaignId, role: mine.role };
+  };
+
+  /** Sets the card's `logCampaign` to `to` when it is empty (`only` null) or when it is `only`; a changed block of settings counts as a change (`settings_rev`). */
+  const retarget = (cardId: string, to: string | null, only: string | null) => {
+    const row = one<{ settings: string }>(app.db, 'SELECT settings FROM characters WHERE id = ?', cardId);
+    if (!row) return;
+    const settings = parseSettings(JSON.parse(row.settings) as unknown);
+    if (only === null ? settings.logCampaign !== null : settings.logCampaign !== only) return;
+    run(app.db, 'UPDATE characters SET settings = ?, settings_rev = settings_rev + 1 WHERE id = ?', JSON.stringify({ ...settings, logCampaign: to }), cardId);
   };
 
   r.add('GET', '/api/campaigns/:id/cards', (ctx) => {
@@ -90,7 +101,12 @@ export function registerCampaignCardRoutes(r: Router, app: App) {
     const id = ctx.object()['characterId'];
     if (id !== null && typeof id !== 'string') throw new HttpError(400, 'invalid_body');
     if (id !== null && !one(app.db, 'SELECT 1 FROM characters WHERE id = ? AND owner_id = ?', id, user.id)) throw new HttpError(404, 'not_found');
+    const before = one<{ character_id: string | null }>(app.db, 'SELECT character_id FROM campaign_members WHERE campaign_id = ? AND user_id = ?', campaignId, user.id)?.character_id ?? null;
     run(app.db, 'UPDATE campaign_members SET character_id = ? WHERE campaign_id = ? AND user_id = ?', id, campaignId, user.id);
+    // the card's rolls go to the log of the campaign the card is put in, when it is put in only this one and has no other target yet
+    if (id !== null && pinnedCampaigns(app, user.id, id).length === 1) retarget(id, campaignId, null);
+    // a card taken out of a campaign is no longer logged there
+    if (before !== null && before !== id) retarget(before, null, campaignId);
     ctx.json(200, { ok: true });
   });
 }

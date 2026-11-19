@@ -467,20 +467,24 @@ describe('requests and text', () => {
 
   it('keeps a card\'s settings small, valid and defaulted', () => {
     const rules = { spendLuck: true, maxDice: 1 as const, explodeTens: false };
-    assert.deepEqual(parseSettings(undefined), { roll: { mode: 'local' }, rules });
+    assert.deepEqual(parseSettings(undefined), { roll: { mode: 'local' }, logCampaign: null, rules });
     assert.deepEqual(parseSettings({ roll: { mode: 'discord', guildId: '123456789012345678', channelId: '234567890123456789', guildName: 'G', channelName: 'kostki', junk: 1 } }), {
       roll: { mode: 'discord', guildId: '123456789012345678', guildName: 'G', channelId: '234567890123456789', channelName: 'kostki' },
+      logCampaign: null,
       rules,
     });
     // a channel without a server (or the other way round) is dropped, as is a malformed id
-    assert.deepEqual(parseSettings({ roll: { mode: 'discord', channelId: '234567890123456789' } }), { roll: { mode: 'discord' }, rules });
-    assert.deepEqual(parseSettings({ roll: { mode: 'nonsense' } }), { roll: { mode: 'local' }, rules });
+    assert.deepEqual(parseSettings({ roll: { mode: 'discord', channelId: '234567890123456789' } }), { roll: { mode: 'discord' }, logCampaign: null, rules });
+    assert.deepEqual(parseSettings({ roll: { mode: 'nonsense' } }), { roll: { mode: 'local' }, logCampaign: null, rules });
+    // the campaign a card logs to is an id or nothing
+    assert.equal(parseSettings({ logCampaign: 'abc' }).logCampaign, 'abc');
+    assert.equal(parseSettings({ logCampaign: 5 }).logCampaign, null);
   });
 
   it('optional rules: Luck can be switched off for a card, and an old card without settings plays with it', () => {
     assert.deepEqual(parseSettings({ rules: { spendLuck: false } }).rules, { spendLuck: false, maxDice: 1, explodeTens: false });
     assert.deepEqual(parseSettings({ roll: { mode: 'local' } }).rules, { spendLuck: true, maxDice: 1, explodeTens: false });
-    assert.deepEqual(parseSettings({ rules: { spendLuck: 'yes' } }), { roll: { mode: 'local' }, rules: { spendLuck: true, maxDice: 1, explodeTens: false } });
+    assert.deepEqual(parseSettings({ rules: { spendLuck: 'yes' } }), { roll: { mode: 'local' }, logCampaign: null, rules: { spendLuck: true, maxDice: 1, explodeTens: false } });
     // one bonus or penalty die unless the card says two (Keeper's Book p. 102); nothing else is a number of dice
     assert.equal(parseSettings({ rules: { maxDice: 2 } }).rules.maxDice, 2);
     assert.equal(parseSettings({ rules: { maxDice: 3 } }).rules.maxDice, 1); // not understood: back to the default

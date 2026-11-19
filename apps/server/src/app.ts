@@ -19,6 +19,7 @@ import { registerCampaignCardRoutes } from './routes/campaign-cards';
 import { registerSessionCardRoutes } from './routes/session-cards';
 import { registerCharacterRoutes } from './routes/characters';
 import { registerCharacterShareRoutes } from './routes/character-share';
+import { registerRollLogRoutes } from './routes/roll-log';
 import { registerDiceBotRoutes } from './routes/dicebot';
 import { registerDiscordRoutes } from './routes/discord';
 import { registerAccountAvatarRoutes } from './routes/account-avatar';
@@ -99,6 +100,7 @@ export function createApp(deps: AppDeps): RunningApp {
   registerDiceBotRoutes(router, app);
   registerCharacterRoutes(router, app);
   registerCharacterShareRoutes(router, app);
+  registerRollLogRoutes(router, app);
   registerDiaryRoutes(router, app);
   registerGroupRoutes(router, app);
   registerTransferRoutes(router, app);

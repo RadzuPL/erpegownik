@@ -34,7 +34,7 @@ import { Link, navigate } from '../router';
 import { AvatarPicker, avatarUrl } from './avatar';
 import { NotesPanel } from './notes';
 import { nameOf, tip, TipLayer } from './tips';
-import { CardSettingsPanel, DevelopmentPanel, DiceButton, GraalButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type RollCtl } from './rolls';
+import { CardSettingsPanel, DevelopmentPanel, DiceButton, GraalButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type LogCampaign, type RollCtl } from './rolls';
 
 type Row = Record<string, unknown>;
 type SaveStatus = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
@@ -105,6 +105,8 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
   const [status, setStatus] = useState<SaveStatus>('saved');
   const [settings, setSettings] = useState<CardSettings>(() => parseSettings(undefined));
   const [avatarVersion, setAvatarVersion] = useState<string | null>(null);
+  /** The campaigns this card is put in (the owner only): the ones whose log its rolls may go to. */
+  const [campaigns, setCampaigns] = useState<LogCampaign[]>([]);
   /** The numbers of the last change of the settings and of the picture that this window knows of (the server refuses an older one). */
   const [settingsRev, setSettingsRev] = useState<number | undefined>(undefined);
   const [avatarRev, setAvatarRev] = useState<number | undefined>(undefined);
@@ -210,6 +212,8 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
       setSettingsRev(c.character.settingsRev);
       setAvatarVersion(c.character.avatarVersion ?? null);
       setAvatarRev(c.character.avatarRev);
+      const l = await api<{ campaigns: LogCampaign[] }>('GET', `/api/characters/${id}/log-campaigns`);
+      setCampaigns(l.campaigns);
     } catch {
       /* the answer did not come: the old state stays, the message says it was not saved */
     }
@@ -281,7 +285,20 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
   const ev = useMemo(() => (template ? new CardEvaluator(template, values) : null), [template, values]);
   const labels: Labels = loaded?.labels[lang] ?? {};
 
-  const rolls = useRolls(id, settings, lang, err);
+  // The campaigns are asked for apart from the card: only its owner may, and a failing answer must not look like a sign-out
+  useEffect(() => {
+    if (token || access !== 'owner') return;
+    let alive = true;
+    api<{ campaigns: LogCampaign[] }>('GET', `/api/characters/${id}/log-campaigns`).then(
+      (l) => alive && setCampaigns(l.campaigns),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [id, token, access]);
+
+  const rolls = useRolls(id, settings, lang, err, campaigns);
   const devSkills = useMemo(
     () => (template ? template.sections.flatMap((s) => s.fields).filter((f): f is SkillField & { type: 'skill' } => f.type === 'skill' && f.mark === true) : []),
     [template],
@@ -394,6 +411,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
           characterId={id}
           settings={settings}
           settingsRev={settingsRev}
+          campaigns={campaigns}
           onSettings={(s, rev) => {
             setSettings(s);
             setSettingsRev(rev);
@@ -439,12 +457,13 @@ function SheetTabs(props: {
   characterId: string;
   settings: CardSettings;
   settingsRev: number | undefined;
+  campaigns: LogCampaign[];
   onSettings(s: CardSettings, rev: number | undefined): void;
   onSettingsConflict(): Promise<void>;
   avatar: string | null;
   readOnly: boolean;
 }) {
-  const { template, characterId, settings, settingsRev, onSettings, onSettingsConflict, avatar, readOnly } = props;
+  const { template, characterId, settings, settingsRev, campaigns, onSettings, onSettingsConflict, avatar, readOnly } = props;
   const s = useSheet();
   // Every card has a last tab with its own settings; it is not part of the template.
   const tabs = useMemo(() => [...tabsOf(template.sections), ...(readOnly ? [] : [{ id: NOTES_TAB, sections: [] as Section[] }, { id: SETTINGS_TAB, sections: [] as Section[] }])], [template, readOnly]);
@@ -529,7 +548,7 @@ function SheetTabs(props: {
           {active.id === NOTES_TAB ? (
             <NotesPanel cardId={characterId} />
           ) : active.id === SETTINGS_TAB ? (
-            <CardSettingsPanel characterId={characterId} settings={settings} rev={settingsRev} onSaved={onSettings} onConflict={onSettingsConflict} luckRule={template.roll === 'percentile'} poolRules={template.roll === 'pool'} />
+            <CardSettingsPanel characterId={characterId} settings={settings} rev={settingsRev} onSaved={onSettings} onConflict={onSettingsConflict} campaigns={campaigns} luckRule={template.roll === 'percentile'} poolRules={template.roll === 'pool'} />
           ) : (
             active.sections.map((sec) => <SectionView key={sec.id} sec={sec} showTitle={active.sections.length > 1} />)
           )}

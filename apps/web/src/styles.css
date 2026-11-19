@@ -3065,6 +3065,16 @@ textarea {
   cursor: pointer;
 }
 
+.chip.toggle.on {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.chip.toggle:not(.on) {
+  text-decoration: line-through;
+}
+
 .chip:hover,
 .die-quick:hover {
   color: var(--text);
@@ -4901,4 +4911,35 @@ html.print-page body {
 .crop-zoom input[type='range'] {
   width: 100%;
   accent-color: var(--accent);
+}
+
+/* the log of rolls of a session or a campaign (roll-log.tsx): the rows are the sheet's own `.roll`, in a list of their own */
+.roll-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roll-log-list .roll {
+  color: var(--text);
+  font-size: 0.95rem;
+  background: var(--panel-2);
+}
+
+.roll-log-list .roll.mine {
+  border-left-width: 5px;
+}
+
+.rolllog-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.rolllog-group-title {
+  margin: 0.4rem 0 0;
+  font-size: 1rem;
 }

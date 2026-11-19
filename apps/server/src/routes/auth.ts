@@ -250,6 +250,7 @@ export function registerAuthRoutes(r: Router, app: App) {
       run(app.db, "UPDATE session_participants SET name = 'deleted user' WHERE user_id = ?", user.id);
       run(app.db, "UPDATE campaign_members SET name = 'deleted user' WHERE user_id = ?", user.id);
       run(app.db, "UPDATE poll_votes SET guest_name = 'deleted user' WHERE user_id = ?", user.id);
+      run(app.db, "UPDATE roll_log SET user_name = 'deleted user' WHERE user_id = ?", user.id);
       run(app.db, 'DELETE FROM users WHERE id = ?', user.id);
     });
     endSession(app, ctx);

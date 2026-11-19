@@ -35,6 +35,7 @@ import {
 import { api, ApiError, type DiscordStatus, type NamedId } from '../api';
 import { getPref, setPref } from '../consent';
 import { useI18n, type TKey } from '../i18n';
+import { Hint } from '../ui';
 
 /** Rolls and settings of one card. Local rolls are made here, in the browser; Discord rolls are made by the server. */
 
@@ -67,6 +68,10 @@ export interface RollEntry {
   note?: { title: string; lines: string[] };
   /** What was asked, so that a local push can roll the same test again. */
   request?: RollRequest;
+  /** The roll was written to the log of the campaign (and its session of the day). */
+  logged?: boolean;
+  /** It was meant for the log of the campaign, but the server did not write it (the card is no longer in that campaign). */
+  notLogged?: boolean;
   /** The message reached the Discord channel. */
   sent?: boolean;
   /** The message waits in Discord's queue (the channel is busy). */
@@ -103,8 +108,19 @@ export interface PoolPick {
   ability?: string;
 }
 
+/** A campaign a card may send its rolls to (see GET /api/characters/:id/log-campaigns). */
+export interface LogCampaign {
+  id: string;
+  name: string;
+}
+
 export interface RollCtl {
   settings: CardSettings;
+  /** The campaign whose log the card's rolls go to; null when the card has none. */
+  campaign: LogCampaign | null;
+  /** This roll goes to that campaign's log (and Discord); off means a roll that stays on this screen. Back to on after every roll. */
+  toCampaign: boolean;
+  setToCampaign(on: boolean): void;
   /** The last click on a name in the sheet that picks something for the dice roller; null before the first. */
   pick: PoolPick | null;
   pickPool(p: Omit<PoolPick, 'n'>): void;
@@ -179,11 +195,18 @@ function saveLog(characterId: string, log: RollEntry[]): void {
   setPref(logKey(characterId), JSON.stringify(log));
 }
 
+/** Today's date on this device, as the diary writes dates; the server decides which session of the campaign is meant by it. */
+function localDay(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export function useRolls(
   characterId: string,
   settings: CardSettings,
   lang: Locale,
   errText: (code: string) => string,
+  campaigns: LogCampaign[] = [],
 ): RollCtl {
   const [log, setLog] = useState<RollEntry[]>(() => loadLog(characterId));
   const [busy, setBusy] = useState(false);
@@ -207,7 +230,12 @@ export function useRolls(
     setLog((l) => l.map((e) => (e.id === id ? { ...e, ...change } : e)));
   }, []);
 
-  const viaDiscord = settings.roll.mode === 'discord' && Boolean(settings.roll.channelId);
+  const [toCampaign, setToCampaign] = useState(true);
+  const campaign: LogCampaign | null = settings.logCampaign ? (campaigns.find((c) => c.id === settings.logCampaign) ?? { id: settings.logCampaign, name: '' }) : null;
+  const discordSet = settings.roll.mode === 'discord' && Boolean(settings.roll.channelId);
+  // A card with a campaign rolls through the server (which logs it and posts to Discord, when that is set) unless this roll is kept local;
+  // a card without one rolls through the server only for Discord, as before.
+  const viaServer = campaign ? toCampaign : discordSet;
 
   /** Runs one thing that rolls, with the busy flag and the error line around it. */
   const guarded = useCallback(
@@ -226,8 +254,10 @@ export function useRolls(
     [errText],
   );
 
-  type Answer = { result: RollResult; rollId?: string; posted?: boolean; queued?: boolean; error?: string; cost?: number } & HookNote;
-  const fromAnswer = (a: Answer) => ({
+  type Answer = { result: RollResult; rollId?: string; posted?: boolean; queued?: boolean; error?: string; cost?: number; logged?: boolean } & HookNote;
+  const fromAnswer = (a: Answer, wantLog: boolean) => ({
+    logged: a.logged === true ? true : undefined,
+    notLogged: wantLog && a.logged !== true ? true : undefined,
     sent: a.posted === true,
     queued: a.queued,
     notSent: a.error ? errText(a.error) : undefined,
@@ -240,19 +270,20 @@ export function useRolls(
         // No bonus or penalty dice on a Sanity test (Keeper's Book p. 170)
         if (req.kind === 'percentile' && req.test === 'sanity') req = { ...req, dice: 0 };
         let entry: Omit<RollEntry, 'id' | 'at'>;
-        if (viaDiscord) {
-          const a = await api<Answer>('POST', `/api/characters/${characterId}/roll`, { request: req, lang });
-          entry = { result: a.result, request: req, ...fromAnswer(a), rollId: a.rollId, actions: canAct(a.result) && a.rollId !== undefined, markId: markable(req, a.result, meta), damage: meta?.damage };
+        if (viaServer) {
+          const a = await api<Answer>('POST', `/api/characters/${characterId}/roll`, { request: req, lang, today: localDay() });
+          entry = { result: a.result, request: req, ...fromAnswer(a, campaign !== null), rollId: a.rollId, actions: canAct(a.result) && a.rollId !== undefined, markId: markable(req, a.result, meta), damage: meta?.damage };
         } else {
           const result = performRoll(req, localRng);
           entry = { result, request: req, sent: false, actions: canAct(result), markId: markable(req, result, meta), damage: meta?.damage };
         }
         add(entry);
+        setToCampaign(true);
         if (req.kind === 'percentile' && req.dice !== 0) setDice(0);
         if (req.kind === 'graal' && req.graal !== 0) setGraal(0);
         return entry.result!;
       }),
-    [guarded, viaDiscord, characterId, lang, add, errText],
+    [guarded, viaServer, campaign, characterId, lang, add, errText],
   );
 
   const push = useCallback(
@@ -262,16 +293,16 @@ export function useRolls(
       patch(entryId, { actions: false }); // one try only, whatever happens next
       await guarded(async () => {
         const meta: RollMeta = { markId: e.markId };
-        if (viaDiscord && e.rollId) {
-          const a = await api<Answer>('POST', `/api/characters/${characterId}/roll/${e.rollId}/push`, { lang });
-          add({ result: a.result, request: e.request, ...fromAnswer(a), markId: markable(e.request!, a.result, meta), damage: e.damage });
+        if (e.rollId) {
+          const a = await api<Answer>('POST', `/api/characters/${characterId}/roll/${e.rollId}/push`, { lang, today: localDay() });
+          add({ result: a.result, request: e.request, ...fromAnswer(a, e.logged === true), markId: markable(e.request!, a.result, meta), damage: e.damage });
         } else {
           const result = pushRoll(e.request as PercentileRequest, localRng);
           add({ result, request: e.request, sent: false, markId: markable(e.request!, result, meta), damage: e.damage });
         }
       });
     },
-    [guarded, viaDiscord, characterId, lang, add, patch, errText],
+    [guarded, characterId, lang, add, patch, errText],
   );
 
   const spendLuck = useCallback(
@@ -283,11 +314,11 @@ export function useRolls(
         let result: RollResult;
         let cost: number;
         let extra: Partial<RollEntry> = { sent: false };
-        if (viaDiscord && e.rollId) {
-          const a = await api<Answer>('POST', `/api/characters/${characterId}/roll/${e.rollId}/luck`, { level, lang });
+        if (e.rollId) {
+          const a = await api<Answer>('POST', `/api/characters/${characterId}/roll/${e.rollId}/luck`, { level, lang, today: localDay() });
           result = a.result;
           cost = a.cost ?? 0;
-          extra = fromAnswer(a);
+          extra = fromAnswer(a, e.logged === true);
         } else {
           const bought = spendLuckLocal(e.result as PercentileResult, level);
           if (!bought) throw new RollError('empty_pool'); // cannot happen: the buttons only offer reachable levels
@@ -299,7 +330,7 @@ export function useRolls(
         return cost;
       });
     },
-    [guarded, viaDiscord, characterId, lang, add, patch, errText],
+    [guarded, characterId, lang, add, patch, errText],
   );
 
   const rollDamage = useCallback(
@@ -321,7 +352,7 @@ export function useRolls(
   const pickCounter = useRef(0);
   const pickPool = useCallback((p: Omit<PoolPick, 'n'>) => setPick({ ...p, n: ++pickCounter.current }), []);
 
-  return { settings, pick, pickPool, log, busy, error, dice, setDice, graal, setGraal, roll, push, spendLuck, rollDamage, markWindRaised, note, clear };
+  return { settings, campaign, toCampaign, setToCampaign, pick, pickPool, log, busy, error, dice, setDice, graal, setGraal, roll, push, spendLuck, rollDamage, markWindRaised, note, clear };
 }
 
 // ---------------------------------------------------------------------------
@@ -449,9 +480,11 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
   const { t } = useI18n();
   const target = rolls.settings.roll;
   const where =
-    target.mode === 'discord' && target.channelId
+    target.mode === 'discord' && target.channelId && (!rolls.campaign || rolls.toCampaign)
       ? t('roll.discord', { server: target.guildName ?? '?', channel: target.channelName ?? '?' })
-      : t('roll.local');
+      : rolls.campaign && rolls.toCampaign
+        ? t('roll.campaign', { name: rolls.campaign.name })
+        : t('roll.local');
   // Which entry has its Push or Luck question open
   const [asking, setAsking] = useState<{ id: number; kind: 'push' | 'luck' } | null>(null);
   const waiting = dev ? Object.keys(dev.rolled).length : 0;
@@ -473,6 +506,18 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
         <button type="button" className="chip" onClick={openSettings} title={t('roll.change')}>
           {where}
         </button>
+        {rolls.campaign && (
+          <button
+            type="button"
+            className={`chip toggle${rolls.toCampaign ? ' on' : ''}`}
+            name="to-campaign"
+            aria-pressed={rolls.toCampaign}
+            title={t('roll.toCampaign.title', { name: rolls.campaign.name })}
+            onClick={() => rolls.setToCampaign(!rolls.toCampaign)}
+          >
+            {t('roll.toCampaign')}
+          </button>
+        )}
         {rolls.log.length > 0 && (
           <button type="button" className="linkish small" onClick={rolls.clear}>
             {t('roll.clearLog')}
@@ -536,6 +581,8 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                   {text.detail && <small className="roll-detail">{text.detail}</small>}
                 </>
               )}
+              {e.logged && <small className="roll-sent">{t('roll.logged')}</small>}
+              {e.notLogged && <small className="roll-notsent">{t('roll.notLogged')}</small>}
               {e.sent && <small className="roll-sent">{t('roll.sent')}</small>}
               {e.sent && e.asBot && <small className="roll-notsent">{t('roll.asBot', { why: hookWhy(t, e.asBot) ?? '' })}</small>}
               {e.queued && <small className="roll-notsent">{t('roll.queued')}</small>}
@@ -836,7 +883,7 @@ export function GraalButton({ label, archetype, windSix, rolls }: { label: strin
 const GRAAL_WORDS = { doom: 'td.graal.doom', complication: 'td.graal.complication', minor: 'td.graal.minor', major: 'td.graal.major' } as const;
 
 /** A Mroczny Graal roll in the log: the dice as tiles (the look of the team dice), the result big, the pool and the Wind under them. */
-function GraalBody({ r }: { r: GraalRollResult }) {
+export function GraalBody({ r }: { r: GraalRollResult }) {
   const { t } = useI18n();
   const tone = r.outcome === 'major' ? 'critical' : r.outcome === 'minor' ? 'good' : r.outcome === 'complication' ? 'warn' : 'fumble';
   const pool = r.graalDice > 0 ? t('roll.graal.poolG', { a: r.archetype, g: r.graalDice }) : t('roll.graal.pool', { a: r.archetype });
@@ -1035,9 +1082,12 @@ export function CardSettingsPanel({
   onConflict,
   luckRule,
   poolRules = false,
+  campaigns = [],
 }: {
   characterId: string;
   settings: CardSettings;
+  /** The campaigns this card is put in: the ones its rolls may be written to the log of. */
+  campaigns?: LogCampaign[];
   /** The number of the last change of the settings that this window knows of; the server refuses a change that names an older one. */
   rev: number | undefined;
   onSaved(s: CardSettings, rev: number | undefined): void;
@@ -1123,7 +1173,7 @@ export function CardSettingsPanel({
     setMessage(null);
     try {
       const roll = next.guild && next.channel ? { mode: next.mode, guildId: next.guild, channelId: next.channel } : { mode: next.mode };
-      const r = await api<{ settings: CardSettings; rev?: number }>('PUT', `/api/characters/${characterId}/settings`, { settings: { roll, rules: settings.rules }, rev });
+      const r = await api<{ settings: CardSettings; rev?: number }>('PUT', `/api/characters/${characterId}/settings`, { settings: { roll, logCampaign: settings.logCampaign, rules: settings.rules }, rev });
       onSaved(r.settings, r.rev);
       setMessage({ ok: true, text: t('settings.saved') });
     } catch (e) {
@@ -1137,7 +1187,21 @@ export function CardSettingsPanel({
     setBusy(true);
     setMessage(null);
     try {
-      const r = await api<{ settings: CardSettings; rev?: number }>('PUT', `/api/characters/${characterId}/settings`, { settings: { roll: settings.roll, rules }, rev });
+      const r = await api<{ settings: CardSettings; rev?: number }>('PUT', `/api/characters/${characterId}/settings`, { settings: { roll: settings.roll, logCampaign: settings.logCampaign, rules }, rev });
+      onSaved(r.settings, r.rev);
+      setMessage({ ok: true, text: t('settings.saved') });
+    } catch (e) {
+      await failOrReload(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveCampaign(logCampaign: string | null) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const r = await api<{ settings: CardSettings; rev?: number }>('PUT', `/api/characters/${characterId}/settings`, { settings: { roll: settings.roll, logCampaign, rules: settings.rules }, rev });
       onSaved(r.settings, r.rev);
       setMessage({ ok: true, text: t('settings.saved') });
     } catch (e) {
@@ -1270,6 +1334,27 @@ export function CardSettingsPanel({
           <p className={`msg ${message.ok ? 'ok' : 'error'}`} role={message.ok ? 'status' : 'alert'}>
             {message.text}
           </p>
+        )}
+      </fieldset>
+
+      <fieldset className="settings-group">
+        <legend>
+          {t('settings.campaignLog')} <Hint text={[t('settings.campaignLog.hint1'), t('settings.campaignLog.hint2')]} />
+        </legend>
+        {campaigns.length === 0 ? (
+          <p className="muted small">{t('settings.campaignLog.none')}</p>
+        ) : (
+          <label>
+            <span>{t('settings.campaignLog.pick')}</span>
+            <select name="log-campaign" value={campaigns.some((c) => c.id === settings.logCampaign) ? (settings.logCampaign ?? '') : ''} disabled={busy} onChange={(e) => void saveCampaign(e.target.value || null)}>
+              <option value="">{t('settings.campaignLog.off')}</option>
+              {campaigns.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
       </fieldset>
 

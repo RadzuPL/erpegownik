@@ -75,7 +75,7 @@ describe('without a bot token', () => {
   it('gives a new card local settings', async () => {
     const u = await app.user('defaults@example.com');
     const id = await newCard(u);
-    assert.deepEqual((await u.get(`/api/characters/${id}`)).json.character.settings, { roll: { mode: 'local' }, rules: { spendLuck: true, maxDice: 1, explodeTens: false } });
+    assert.deepEqual((await u.get(`/api/characters/${id}`)).json.character.settings, { roll: { mode: 'local' }, logCampaign: null, rules: { spendLuck: true, maxDice: 1, explodeTens: false } });
   });
 });
 

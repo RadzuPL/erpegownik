@@ -192,6 +192,20 @@ export function buildUserExport(app: App, user: UserRow) {
          LEFT JOIN campaigns c ON c.id = s.campaign_id WHERE a.user_id = ? ORDER BY s.date, COALESCE(s.time, ''), s.id`,
         user.id,
       ).map((s) => ({ title: s.title, campaign: s.campaign, date: s.date, time: s.time, markedAt: s.created_at })),
+      // the rolls this account made into the log of a campaign (its own part of what the others read there)
+      rolls: q<{ campaign: string; session: string | null; session_date: string | null; character_name: string; created_at: string; request: string; result: string }>(
+        `SELECT c.name AS campaign, s.title AS session, s.date AS session_date, r.character_name, r.created_at, r.request, r.result
+         FROM roll_log r JOIN campaigns c ON c.id = r.campaign_id LEFT JOIN sessions_log s ON s.id = r.session_id
+         WHERE r.user_id = ? ORDER BY r.id`,
+        user.id,
+      ).map((x) => ({
+        campaign: x.campaign,
+        session: x.session_date ? { date: x.session_date, title: x.session ?? '' } : null,
+        character: x.character_name,
+        at: x.created_at,
+        request: JSON.parse(x.request) as unknown,
+        result: JSON.parse(x.result) as unknown,
+      })),
       pollVotes: q<{ title: string; date: string; time: string | null; answer: string }>(
         `SELECT p.title, o.date, o.time, a.answer FROM poll_votes v JOIN polls p ON p.id = v.poll_id JOIN poll_answers a ON a.vote_id = v.id
          JOIN poll_options o ON o.id = a.option_id WHERE v.user_id = ? AND p.owner_id <> ? ORDER BY p.created_at, p.id, o.position`,

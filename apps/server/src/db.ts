@@ -522,6 +522,26 @@ export const MIGRATIONS: string[] = [
     SELECT token, character_id, 'snapshot', template_id, template_version, data, taken_at, created_at FROM character_shares;
   DROP TABLE character_shares;
   `,
+  // 25: the log of rolls of a campaign. A roll of a sheet whose settings name a campaign (and that the player did not keep to themselves)
+  // is made by the server and written here; it belongs to the session of that campaign dated that day, or to none (`session_id` empty).
+  // The log of a session is its rows, the log of a campaign is the latest sessions' rows. At most 300 rows per session (or per the "outside
+  // a session" group), and none older than 180 days (`purgeRolls`). The rows go with the session and the campaign; with the account the name
+  // becomes `deleted user`. `result` and `request` are the JSON of the engine's RollResult and RollRequest.
+  `
+  CREATE TABLE roll_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+    session_id TEXT REFERENCES sessions_log(id) ON DELETE CASCADE,
+    user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    user_name TEXT NOT NULL,
+    character_name TEXT NOT NULL,
+    request TEXT NOT NULL,
+    result TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX roll_log_session ON roll_log(session_id, id);
+  CREATE INDEX roll_log_campaign ON roll_log(campaign_id, id);
+  `,
 ];
 
 export function openDb(file: string): DB {
