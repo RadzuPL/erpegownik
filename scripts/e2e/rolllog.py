@@ -70,6 +70,17 @@ with sync_playwright() as pw:
     expect(pl.locator('.rolllog > li').first.locator('.roll-sent')).to_have_count(0)
     expect(pl.locator('.rolllog > li')).to_have_count(2)
     expect(toggle).to_have_attribute('aria-pressed', 'true')   # back on after the roll
+    # free dice take brackets and multiplication; a local roll (button off) so that the log of the session stays as counted below
+    toggle.click()
+    pl.locator('input[name=dice-expression]').fill('(2k6+6)*5')
+    pl.locator('.diceroller-form button[type=submit]').click()
+    expect(pl.locator('.rolllog > li').first).to_contain_text('×')
+    expect(pl.locator('.rolllog > li').first).to_contain_text('Suma:')
+    pl.locator('input[name=dice-expression]').fill('(2k6')
+    pl.locator('.diceroller-form button[type=submit]').click()
+    expect(pl.locator('.rollbar p.msg.error')).to_contain_text('nawiasy')
+    pl.screenshot(path=OUT + '/111-free-dice-brackets.png', full_page=True)
+    toggle.click() if toggle.get_attribute('aria-pressed') == 'false' else None
     # the setting is on the Settings tab, with the campaign named
     pl.get_by_role('tab', name='Ustawienia').click()
     expect(pl.locator('select[name=log-campaign]')).to_have_value(camp)

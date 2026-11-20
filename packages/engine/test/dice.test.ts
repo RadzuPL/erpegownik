@@ -6,6 +6,7 @@ import {
   canPush,
   canSpendLuck,
   parseDiceExpression,
+  checkDiceExpression,
   withDamageBonus,
   rollDice,
   describeRoll,
@@ -506,6 +507,36 @@ describe('free dice: damage and the like', () => {
     assert.throws(() => parseDiceExpression('101d6'), RollError);
     assert.throws(() => parseDiceExpression(Array(21).fill('1').join('+')), RollError);
     assert.doesNotThrow(() => parseDiceExpression('100d6'));
+  });
+
+  it('rolls brackets and multiplication, and shows what was rolled', () => {
+    const r = rollDice({ kind: 'dice', label: 'x', expr: '(2k6+6)*5' }, scripted([1, 4]));
+    assert.equal(r.total, (1 + 4 + 6) * 5);
+    assert.equal(describeRoll(r, 'pl').headline, 'Suma: 55');
+    assert.equal(describeRoll(r, 'pl').detail, '(2K6 [1, 4] + 6) × 5');
+    assert.equal(describeRoll(r, 'en').detail, '(2D6 [1, 4] + 6) × 5');
+    // precedence, a sign in front, a unicode times and minus, nesting, spaces
+    assert.equal(rollDice({ kind: 'dice', label: 'x', expr: '2+3*4' }, scripted([])).total, 14);
+    assert.equal(rollDice({ kind: 'dice', label: 'x', expr: ' -(1d6 + 2) × 2 ' }, scripted([3])).total, -10);
+    assert.equal(describeRoll(rollDice({ kind: 'dice', label: 'x', expr: '-(1d6+2)×2' }, scripted([3])), 'pl').detail, '−(1K6 [3] + 2) × 2');
+    assert.equal(rollDice({ kind: 'dice', label: 'x', expr: '((1d4+1)*(1d4-1))' }, scripted([3, 2])).total, 4);
+    assert.equal(rollDice({ kind: 'dice', label: 'x', expr: '1d6*1d6' }, scripted([2, 5])).total, 10);
+    assert.equal(rollDice({ kind: 'dice', label: 'x', expr: '(3d6/2)*2' }, scripted([3, 3, 4])).total, 10);
+    // the dice are drawn once each, left to right, and the list of terms carries what they showed
+    assert.deepEqual(r.terms, [{ sign: 1, count: 2, sides: 6, rolls: [1, 4] }, { sign: 1, value: 6 }, { sign: 1, value: 5 }]);
+    // a plain expression keeps its old shape: no layout
+    assert.equal(rollDice({ kind: 'dice', label: 'x', expr: '1d6+2' }, scripted([3])).layout, undefined);
+  });
+
+  it('refuses a broken or too large expression with brackets', () => {
+    for (const bad of ['(', ')', '()', '(1d6', '1d6)', '2*', '*2', '(2+)*3', '1d6**2', '(1d6)(2)', '2(3)', '1d0*2', '1d1001*2', '10000*2', '2^3', '(1d6)+']) {
+      assert.throws(() => checkDiceExpression(bad), RollError, bad);
+    }
+    assert.throws(() => rollDice({ kind: 'dice', label: 'x', expr: '(101d6)*2' }, createRng()), (e: unknown) => e instanceof RollError && e.code === 'too_many_dice');
+    assert.throws(() => rollDice({ kind: 'dice', label: 'x', expr: '9999*9999*9999' }, createRng()), (e: unknown) => e instanceof RollError && e.code === 'too_big');
+    assert.throws(() => checkDiceExpression('('.repeat(12) + '1' + ')'.repeat(12)), RollError);
+    assert.doesNotThrow(() => checkDiceExpression('(2k6+6)*5'));
+    assert.doesNotThrow(() => checkDiceExpression('1d6+2'));
   });
 
   it('puts the damage modifier of the card into the damage of a weapon', () => {

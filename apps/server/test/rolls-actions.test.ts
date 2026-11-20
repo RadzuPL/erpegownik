@@ -207,10 +207,17 @@ describe('pushing a failed roll and spending Luck (Keeper\'s Book pp. 95-96, 110
     assert.equal(r.json.rollId, undefined);
     assert.equal(bot.sent[0]!.embed.title, 'Henryk · Obrażenia: Pięść');
     assert.equal(bot.sent[0]!.embed.description, '**Suma: 6**\n1K3 [2] + 1K6 [5] − 1');
-    for (const expr of ['abc', '1d6*2', '1d1', '101d6']) {
+    for (const expr of ['abc', '1d6*', '1d1', '101d6', '(1d6']) {
       assert.equal((await roll(mine, { kind: 'dice', label: 'x', expr }, me)).status, 400, expr);
     }
     assert.equal((await roll(mine, { kind: 'dice', label: 'x', expr: '1d6 +' }, me)).json.error, 'bad_expression');
+    // brackets and multiplication are rolled by the server too
+    rng.set([3, 2]);
+    const bracket = await roll(mine, { kind: 'dice', label: 'x', expr: '(2d6+6)*5' }, me);
+    assert.equal(bracket.status, 200);
+    assert.equal(bracket.json.result.total, (3 + 2 + 6) * 5);
+    assert.equal(bracket.json.result.layout.length, 7);
+    assert.equal((await roll(mine, { kind: 'dice', label: 'x', expr: '9999*9999*9999' }, me)).json.error, 'too_big');
     assert.equal((await roll(mine, { kind: 'dice', label: 'x', expr: '200d6' }, me)).json.error, 'too_many_dice');
   });
 

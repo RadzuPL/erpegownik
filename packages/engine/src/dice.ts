@@ -197,10 +197,19 @@ export type DiceTerm =
   | { sign: 1 | -1; count: number; sides: number; rolls: number[]; /** the sum of the dice is halved, rounded down */ half?: true }
   | { sign: 1 | -1; value: number };
 
+/**
+ * A piece of an expression with brackets or multiplication, in the order it was written: dice with what they showed, a number, an
+ * operator or a bracket. Only such a roll has it (`layout` of a `DiceResult`); `describeRoll` draws it as `(2K6 [1, 4] + 6) × 5`.
+ */
+export type DiceToken = { op: '+' | '-' | '*' | '(' | ')' } | { sign: 1; count: number; sides: number; rolls: number[]; half?: true } | { sign: 1; value: number };
+
 export interface DiceResult {
   kind: 'dice';
   label: string;
+  /** The dice and numbers of the expression. With `layout` they are all positive (the signs and brackets are in the layout). */
   terms: DiceTerm[];
+  /** Present only when the expression has brackets or multiplication. */
+  layout?: DiceToken[];
   total: number;
   unit?: 'damage';
 }
@@ -212,7 +221,7 @@ export interface GraalRollResult extends GraalResult {
 export type RollResult = PercentileResult | PoolResult | DevelopmentRollResult | DiceResult | GraalRollResult;
 
 export class RollError extends Error {
-  constructor(readonly code: 'empty_pool' | 'specialty_needs_4' | 'bad_expression' | 'too_many_dice') {
+  constructor(readonly code: 'empty_pool' | 'specialty_needs_4' | 'bad_expression' | 'too_many_dice' | 'too_big') {
     super(code);
   }
 }
@@ -418,7 +427,150 @@ export function withDamageBonus(text: string, bonus: string | null): string | un
   return missing ? undefined : out.trim().replace(/^\+/, '');
 }
 
+// ---- brackets and multiplication ---------------------------------------------------------------------------------------------
+
+type Node =
+  | { k: 'num'; v: number }
+  | { k: 'dice'; count: number; sides: number; half: boolean }
+  | { k: 'neg'; a: Node }
+  | { k: 'group'; a: Node }
+  | { k: 'bin'; op: '+' | '-' | '*'; a: Node; b: Node };
+
+const MAX_DEPTH = 10;
+const MAX_VALUE = 1e9;
+
+/** The plain `1D6+2` shape that `parseDiceExpression` reads (kept as it was: its results are already in logs). */
+const LEGACY = /^[+-]?\d+([dDkK]\d+(\/2)?)?([+-]\d+([dDkK]\d+(\/2)?)?)*$/;
+
+const normalize = (text: string): string =>
+  text.replace(/[\s\u00a0]+/g, '').replace(/[\u2212\u2013\u2014]/g, '-').replace(/[\u00d7\u00b7]/g, '*');
+
+/** Reads `(2K6+6)*5`: dice, whole numbers, + - * and brackets. Throws a RollError. */
+function parseTree(text: string): Node {
+  const s = normalize(text);
+  if (!s) throw new RollError('bad_expression');
+  let i = 0;
+  let leaves = 0;
+  let dice = 0;
+  const bad = (): never => {
+    throw new RollError('bad_expression');
+  };
+  const number = (): number => {
+    const m = /^\d+/.exec(s.slice(i));
+    if (!m) return bad();
+    i += m[0].length;
+    return Number(m[0]);
+  };
+  const atom = (depth: number): Node => {
+    if (depth > MAX_DEPTH) return bad();
+    const c = s[i];
+    if (c === '(') {
+      i++;
+      const inner = expr(depth + 1);
+      if (s[i] !== ')') return bad();
+      i++;
+      return { k: 'group', a: inner };
+    }
+    if (c === '+' || c === '-') {
+      i++;
+      const a = atom(depth + 1);
+      return c === '-' ? { k: 'neg', a } : a;
+    }
+    const a = number();
+    if (++leaves > MAX_DICE_TERMS) throw new RollError('too_many_dice');
+    if (/[dDkK]/.test(s[i] ?? '')) {
+      i++;
+      const sides = number();
+      if (a < 1 || sides < 2 || sides > MAX_DICE_SIDES) return bad();
+      dice += a;
+      if (dice > MAX_DICE_TOTAL) throw new RollError('too_many_dice');
+      let half = false;
+      if (s.startsWith('/2', i)) {
+        half = true;
+        i += 2;
+      }
+      return { k: 'dice', count: a, sides, half };
+    }
+    if (a > MAX_CONSTANT) return bad();
+    return { k: 'num', v: a };
+  };
+  const term = (depth: number): Node => {
+    let a = atom(depth);
+    while (s[i] === '*') {
+      i++;
+      a = { k: 'bin', op: '*', a, b: atom(depth) };
+    }
+    return a;
+  };
+  const expr = (depth: number): Node => {
+    let a = term(depth);
+    while (s[i] === '+' || s[i] === '-') {
+      const op = s[i] as '+' | '-';
+      i++;
+      a = { k: 'bin', op, a, b: term(depth) };
+    }
+    return a;
+  };
+  const tree = expr(0);
+  if (i !== s.length) bad();
+  return tree;
+}
+
+/** Throws a RollError when the text is not a dice expression this can roll; the sheet uses it to enable a button. */
+export function checkDiceExpression(text: string): void {
+  if (LEGACY.test(normalize(text))) parseDiceExpression(text);
+  else parseTree(text);
+}
+
+function rollTree(text: string, rng: Rng): { terms: DiceTerm[]; layout: DiceToken[]; total: number } {
+  const terms: DiceTerm[] = [];
+  const layout: DiceToken[] = [];
+  const big = (n: number): number => {
+    if (Math.abs(n) > MAX_VALUE) throw new RollError('too_big');
+    return n;
+  };
+  const go = (n: Node): number => {
+    switch (n.k) {
+      case 'num': {
+        const t: DiceTerm = { sign: 1, value: n.v };
+        terms.push(t);
+        layout.push(t as DiceToken);
+        return n.v;
+      }
+      case 'dice': {
+        const rolls = Array.from({ length: n.count }, () => rng.int(1, n.sides));
+        const t: DiceTerm = { sign: 1, count: n.count, sides: n.sides, rolls, ...(n.half ? { half: true as const } : {}) };
+        terms.push(t);
+        layout.push(t as DiceToken);
+        const all = rolls.reduce((a, b) => a + b, 0);
+        return n.half ? Math.floor(all / 2) : all;
+      }
+      case 'neg':
+        layout.push({ op: '-' });
+        return -go(n.a);
+      case 'group': {
+        layout.push({ op: '(' });
+        const v = go(n.a);
+        layout.push({ op: ')' });
+        return v;
+      }
+      case 'bin': {
+        const a = go(n.a);
+        layout.push({ op: n.op });
+        const b = go(n.b);
+        return big(n.op === '+' ? a + b : n.op === '-' ? a - b : a * b);
+      }
+    }
+  };
+  const total = go(parseTree(text));
+  return { terms, layout, total };
+}
+
 export function rollDice(req: DiceRequest, rng: Rng): DiceResult {
+  if (!LEGACY.test(normalize(req.expr))) {
+    const { terms, layout, total } = rollTree(req.expr, rng);
+    return { kind: 'dice', label: req.label, terms, layout, total, ...(req.unit ? { unit: req.unit } : {}) };
+  }
   const terms: DiceTerm[] = parseDiceExpression(req.expr).map((t) =>
     'value' in t ? t : { ...t, rolls: Array.from({ length: t.count }, () => rng.int(1, t.sides)) },
   );
@@ -596,7 +748,32 @@ export function describeRoll(r: RollResult, lang: Lang): RollText {
 
   if (r.kind === 'dice') {
     const letter = pl ? 'K' : 'D';
-    const shown = r.terms
+    const piece = (t: Exclude<DiceToken, { op: unknown }> | DiceTerm): string => ('value' in t ? String(t.value) : `${t.count}${letter}${t.sides} [${t.rolls.join(', ')}]${t.half ? ' ÷ 2' : ''}`);
+    const drawn = (layout: DiceToken[]): string => {
+      let out = '';
+      let operand = false; // is the thing before this one a value (so that + and - are operators, not signs)
+      for (const t of layout) {
+        if ('op' in t) {
+          if (t.op === '(') {
+            out += '(';
+            operand = false;
+          } else if (t.op === ')') {
+            out += ')';
+            operand = true;
+          } else if (!operand) {
+            out += t.op === '-' ? '−' : '';
+          } else {
+            out += ` ${t.op === '*' ? '×' : t.op === '-' ? '−' : '+'} `;
+            operand = false;
+          }
+        } else {
+          out += piece(t);
+          operand = true;
+        }
+      }
+      return out;
+    };
+    const shown = r.layout ? drawn(r.layout) : r.terms
       .map((t, i) => {
         const body = 'value' in t ? String(t.value) : `${t.count}${letter}${t.sides} [${t.rolls.join(', ')}]${t.half ? ' ÷ 2' : ''}`;
         return i === 0 ? (t.sign < 0 ? `−${body}` : body) : `${t.sign < 0 ? '−' : '+'} ${body}`;

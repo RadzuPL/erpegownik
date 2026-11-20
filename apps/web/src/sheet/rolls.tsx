@@ -7,7 +7,7 @@ import {
   describeRoll,
   levelText,
   luckOptions,
-  parseDiceExpression,
+  checkDiceExpression,
   performRoll,
   pushRoll,
   spendLuck as spendLuckLocal,
@@ -951,7 +951,7 @@ export function DiceButton({ label, expr, rolls, why, unit }: { label: string; e
   let valid = false;
   if (expr) {
     try {
-      parseDiceExpression(expr);
+      checkDiceExpression(expr);
       valid = true;
     } catch {
       valid = false;
