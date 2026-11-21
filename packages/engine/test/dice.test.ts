@@ -348,7 +348,7 @@ describe('after a failure (Keeper\'s Book pp. 95-96, 110)', () => {
     assert.equal(canAct(failed(28)), true);
     assert.equal(canPush(failed(100)), true); // the book does not exclude pushing a fumble (marked as an assumption in docs/en/rules.md)
     assert.equal(canSpendLuck(failed(100)), false); // criticals and fumbles stay as rolled (p. 111)
-    assert.equal(canAct(failed(25)), false); // a success
+    assert.equal(canPush(failed(25)), false); // a success is not pushed
     assert.equal(canAct(failed(1)), false);
     assert.equal(canAct(pushRoll(req, scripted([9, 9]))), false); // a pushed roll is the last try (p. 95)
     assert.equal(canAct(spendLuck(failed(28), 'regular')!), false); // Luck on a pushed roll, or a push after Luck: no (p. 110)
@@ -398,7 +398,32 @@ describe('after a failure (Keeper\'s Book pp. 95-96, 110)', () => {
     assert.deepEqual({ roll: r.roll, level: r.level }, { roll: 1, level: 'extreme' });
   });
 
-  it('offers no level that cannot be reached, and nothing on a success', () => {
+  it('raises a success one point for one point, but not a critical, an extreme success or a pushed roll (pp. 110, 111)', () => {
+    const at = (roll: number, target = 50) => rollPercentile({ ...req, target }, scripted([Math.floor(roll / 10) % 10, roll % 10]));
+    // a regular success (40 against 50) can go to hard (25, costs 15) or extreme (10, costs 30), but not "to regular"
+    assert.equal(canSpendLuck(at(40)), true);
+    assert.deepEqual(luckOptions(at(40)), [
+      { level: 'hard', threshold: 25, cost: 15 },
+      { level: 'extreme', threshold: 10, cost: 30 },
+    ]);
+    const hard = spendLuck(at(40), 'hard')!;
+    assert.deepEqual({ roll: hard.roll, level: hard.level, luck: hard.luck }, { roll: 25, level: 'hard', luck: { spent: 15, from: 40 } });
+    assert.equal(spendLuck(at(40), 'regular'), undefined);
+    // a hard success (20) only to extreme (10, costs 10)
+    assert.deepEqual(luckOptions(at(20)), [{ level: 'extreme', threshold: 10, cost: 10 }]);
+    // an extreme success and a critical stay as rolled
+    assert.equal(canSpendLuck(at(7)), false);
+    assert.equal(canSpendLuck(at(1)), false);
+    assert.equal(canAct(at(7)), false);
+    // after Luck there is no more Luck (and no push), a success that was pushed cannot be changed
+    assert.equal(canSpendLuck(spendLuck(at(40), 'hard')!), false);
+    assert.equal(canSpendLuck(pushRoll({ ...req, target: 50 }, scripted([4, 0]))), false);
+    // Luck and Sanity tests: not even on a success
+    assert.equal(canSpendLuck(rollPercentile({ ...req, target: 50, test: 'luck' }, scripted([4, 0]))), false);
+    assert.equal(canSpendLuck(rollPercentile({ ...req, target: 50, test: 'sanity' }, scripted([4, 0]))), false);
+  });
+
+  it('offers no level that cannot be reached', () => {
     assert.deepEqual(luckOptions({ ...failed(28), target: 3 }).map((o) => o.level), ['regular', 'hard']); // half of 3 is 1, a fifth is 0: no extreme
     assert.equal(spendLuck(failed(20), 'regular'), undefined);
     assert.equal(spendLuck(failed(28), 'critical' as never), undefined);

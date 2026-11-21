@@ -82,7 +82,7 @@ Next, from the former Charmancer, not started:
 2. **Mroczny Graal, next steps:** the effects of the Wind of Corruption shown beside it, the creation helper that counts the six dice.
 3. **Wizard** for character creation (the button is already on the screen, greyed out).
 4. **Campaigns, further** (the sheets of a session are done: see *A character in a session* in the feature table of the README): the rest of the public profile of a character for the co-players.
-5. Dice, further: raising a success with Luck, Willpower spent for a success and the extended and resisted actions in Mage (pp. 81–82), opposed rolls between two sheets, a personal roll history kept on the server (the campaign log is done).
+5. Dice, further: Willpower spent for a success and the extended and resisted actions in Mage (pp. 81–82), opposed rolls between two sheets, a personal roll history kept on the server (the campaign log is done).
 6. More optional and house rules per sheet; D&D 3.5e (check the engine against its stacking bonuses first); Roll20 / Foundry output; reading character sheets through the MCP connector (see [mcp.md](mcp.md)).
 
 ### Known limitations of the sheets

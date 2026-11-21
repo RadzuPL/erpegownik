@@ -146,11 +146,11 @@ export interface RollCtl {
   clear(): void;
 }
 
-/** p. 105: tick a skill after a success, but not after a success that a bonus die helped with. */
+/** p. 105: tick a skill after a success, but not after a success that a bonus die helped with (nor, p. 111, one that Luck changed). */
 function markable(req: RollRequest, result: RollResult, meta?: RollMeta): string | undefined {
   if (!meta?.markId || req.kind !== 'percentile' || result.kind !== 'percentile') return undefined;
   const success = result.level !== 'fail' && result.level !== 'fumble';
-  return success && req.dice <= 0 ? meta.markId : undefined;
+  return success && req.dice <= 0 && !result.luck ? meta.markId : undefined;
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -325,7 +325,8 @@ export function useRolls(
           result = bought;
           cost = bought.luck!.spent;
         }
-        patch(entryId, { actions: false });
+        // the old roll is replaced by the new one: its damage and its tick go (the first would otherwise be dealt twice, and p. 111 forbids the second)
+        patch(entryId, { actions: false, damage: undefined, markId: undefined });
         add({ result, request: e.request, ...extra, markId: markable(e.request!, result, meta), damage: e.damage });
         return cost;
       });

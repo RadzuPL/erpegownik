@@ -325,7 +325,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
       throw e;
     }
 
-    // A failed percentile roll can still be pushed or bought up: keep it, so that what follows is checked against it.
+    // A percentile roll that can still be pushed or changed with Luck (a failure, a regular or a hard success): keep it, so that what follows is checked against it.
     const rollId = request.data.kind === 'percentile' && canAct(result) ? app.rolls.add(user.id, c.id, request.data, result) : undefined;
     // The roll counts even when the message does not get through; the answer says what happened to the message.
     const logged = recordRoll(app, user, c, request.data, result, body['today']);
@@ -346,7 +346,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
     ctx.json(200, { result, logged, ...(await deliver(user, c, result, langOf(ctx.object(), user))) });
   });
 
-  /** Luck lowers a failed roll one point for one point (Keeper's Book p. 110, an optional rule of the card). */
+  /** Luck changes a roll one point for one point: a failure up to a success, a success to a higher level (Keeper's Book p. 110, an optional rule of the card). */
   r.add('POST', '/api/characters/:id/roll/:rollId/luck', async (ctx) => {
     const c = owned(ctx);
     const user = requireUser(app, ctx);

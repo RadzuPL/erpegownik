@@ -83,7 +83,7 @@ Dalej, z dawnego Charmancera, nierozpoczęte:
 2. **Mroczny Graal, dalej:** skutki Wiatru Spaczenia pokazane obok, pomocnik tworzenia, który liczy sześć kości.
 3. **Kreator** tworzenia postaci (przycisk jest już na ekranie, wyszarzony).
 4. **Kampanie, dalej** (karty na sesji są gotowe: zobacz wiersz *Postać na sesji* w tabeli funkcji w README): reszta publicznego profilu postaci dla współgraczy.
-5. Kości, dalej: podniesienie sukcesu Szczęściem, Siła Woli wydawana na sukces i akcje przedłużone i opozycyjne w Magu (s. 81–82), rzuty przeciwstawne między dwiema kartami, osobista historia rzutów na serwerze (dziennik kampanii jest zrobiony).
+5. Kości, dalej: Siła Woli wydawana na sukces i akcje przedłużone i opozycyjne w Magu (s. 81–82), rzuty przeciwstawne między dwiema kartami, osobista historia rzutów na serwerze (dziennik kampanii jest zrobiony).
 6. Więcej zasad opcjonalnych i domowych per karta; D&D 3.5e (najpierw sprawdzić silnik pod kątem kumulowania się premii); wyjście do Roll20 / Foundry; odczyt kart postaci przez konektor MCP (patrz [mcp.md](mcp.md)).
 
 ### Znane ograniczenia kart

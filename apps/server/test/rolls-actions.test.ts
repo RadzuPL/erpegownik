@@ -90,14 +90,34 @@ describe('pushing a failed roll and spending Luck (Keeper\'s Book pp. 95-96, 110
     card = await newCard();
   });
 
-  it('a failed roll comes back with an id to act on, a success does not', async () => {
+  it('a failed roll comes back with an id to act on, and so does a regular or hard success; an extreme success does not', async () => {
     rng.set(pct(28));
     const failed = await roll(card);
     assert.equal(failed.json.result.roll, 28);
     assert.equal(failed.json.result.level, 'fail');
     assert.equal(typeof failed.json.rollId, 'string');
     rng.set(pct(20));
-    assert.equal((await roll(card)).json.rollId, undefined);
+    assert.equal(typeof (await roll(card)).json.rollId, 'string'); // a regular success can still be raised with Luck (p. 110)
+  });
+
+  it('Luck raises a success: 20 against 25 can become a hard success for 8, the server works out the price; an extreme success stays', async () => {
+    const me = await freshAdmin(); // its own limit of rolls
+    const mine = await newCard({ roll: target }, me);
+    rng.set(pct(4));
+    assert.equal((await roll(mine, hide, me)).json.rollId, undefined); // an extreme success and a critical stay as rolled (p. 111)
+    rng.set(pct(1));
+    assert.equal((await roll(mine, hide, me)).json.rollId, undefined);
+    rng.set(pct(20));
+    const first = await roll(mine, hide, me);
+    assert.equal(first.json.result.level, 'regular');
+    bot.sent.length = 0;
+    assert.equal((await me.post(`/api/characters/${mine}/roll/${first.json.rollId}/luck`, { level: 'regular' })).json.error, 'level_unreachable'); // it is a regular success already
+    const r = await me.post(`/api/characters/${mine}/roll/${first.json.rollId}/luck`, { level: 'hard', lang: 'pl' });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.cost, 8);
+    assert.deepEqual({ roll: r.json.result.roll, level: r.json.result.level, luck: r.json.result.luck }, { roll: 12, level: 'hard', luck: { spent: 8, from: 20 } });
+    assert.equal(bot.sent[0]!.embed.description, '**12/25 – Trudny sukces (1/2)**\nSzczęście −8 (wyrzucono 20)');
+    assert.equal(r.json.rollId, undefined, 'no more Luck after Luck (p. 110)');
   });
 
   it('the message says it plainly: "28/25 – Porażka", nothing technical', async () => {

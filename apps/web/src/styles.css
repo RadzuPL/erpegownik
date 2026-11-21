@@ -3227,6 +3227,23 @@ textarea {
   margin: 0 0 0.4rem;
 }
 
+/* the options of Luck have long names ("Ekstremalny sukces (1/5): wynik 10, koszt 30"): they wrap instead of pushing the box out of the column */
+.roll,
+.roll-ask {
+  min-width: 0;
+}
+
+.roll-ask {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.roll-ask .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
 .roll.pending {
   align-items: center;
   justify-content: space-between;

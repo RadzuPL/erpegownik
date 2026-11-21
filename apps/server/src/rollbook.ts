@@ -10,7 +10,7 @@ interface Held {
 }
 
 /**
- * The failed percentile rolls that the server made and that can still be pushed or bought up with Luck. The server
+ * The percentile rolls that the server made and that can still be pushed or changed with Luck (a failure, a regular or a hard success). The server
  * keeps them so that what it posts next ("pushed", "Luck spent") follows from a roll it really made, and not from
  * whatever the browser says. They are kept for a couple of hours and in memory only: after a restart the buttons of
  * old rolls answer "expired".

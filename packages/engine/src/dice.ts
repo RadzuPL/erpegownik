@@ -613,14 +613,16 @@ export function canPush(r: RollResult): r is PercentileResult {
 }
 
 /**
- * Luck can be spent (an optional rule) on any roll but Luck tests, damage, Sanity tests and Sanity loss (p. 110);
- * criticals, fumbles and weapon malfunctions stay as rolled (p. 111).
+ * Luck can be spent (an optional rule) to change the result of any roll but Luck tests, damage, Sanity tests and Sanity
+ * loss (p. 110): a failure can be bought up to a success, a regular or a hard success to a higher level. Criticals,
+ * fumbles and weapon malfunctions stay as rolled (p. 111), and so does an extreme success (the only level above it is a
+ * critical). A pushed roll cannot be changed (p. 110).
  */
 export function canSpendLuck(r: RollResult): r is PercentileResult {
   return (
     r.kind === 'percentile' &&
     (r.test === 'skill' || r.test === 'combat') &&
-    r.level === 'fail' &&
+    (r.level === 'fail' || r.level === 'regular' || r.level === 'hard') &&
     !r.pushed &&
     !r.luck &&
     !(r.malfunction !== undefined && r.roll >= r.malfunction)
@@ -645,7 +647,7 @@ export interface LuckOption {
   cost: number;
 }
 
-/** The success levels a failed roll can be lowered to, with their price in Luck. */
+/** The success levels a roll can be lowered to (a failure to a success, a success to a higher level), with their price in Luck. */
 export function luckOptions(r: PercentileResult): LuckOption[] {
   if (!canSpendLuck(r)) return [];
   const levels: Array<[LuckLevel, number]> = [
