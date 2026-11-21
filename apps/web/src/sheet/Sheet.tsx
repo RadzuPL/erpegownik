@@ -769,6 +769,13 @@ function ResetButton({ id }: { id: string }) {
   );
 }
 
+/** The name of a roll of an Archetype: what the player typed in a `<group>_name` field of the same group (the universal sheet), else the title of the group. */
+function graalLabel(s: ReturnType<typeof useSheet>, f: NumberField & { type: 'number' }): string {
+  if (!f.group) return s.name(f.id);
+  const typed = s.values[`${f.group}_name`];
+  return typeof typed === 'string' && typed.trim() !== '' ? typed.trim() : s.L(`group.${f.group}`);
+}
+
 function NumberFld({ f }: { f: NumberField & { type: 'number' } }) {
   const s = useSheet();
   const raw = s.values[f.id];
@@ -777,7 +784,7 @@ function NumberFld({ f }: { f: NumberField & { type: 'number' } }) {
       <span className="lab-row">
         <span className="lab-text">{s.name(f.id)}</span>
         {f.roll && s.rolls && s.rollKind === 'graal' && (
-          <GraalButton label={f.group ? s.L(`group.${f.group}`) : s.name(f.id)} archetype={s.ev.value(f.id)} windSix={Number(s.ev.value('wind')) >= 6} rolls={s.rolls} />
+          <GraalButton label={graalLabel(s, f)} archetype={s.ev.value(f.id)} windSix={!!s.ev.field('wind') && Number(s.ev.value('wind')) >= 6} noWind={!s.ev.field('wind')} rolls={s.rolls} />
         )}
         {f.roll && s.rolls && s.rollKind !== 'graal' && <RollButton label={s.name(f.id)} target={s.ev.value(f.id)} rolls={s.rolls} test={f.test} />}
       </span>

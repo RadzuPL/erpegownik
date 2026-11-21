@@ -92,7 +92,8 @@ export function validateTemplate(t: Template): string[] {
   if (t.roll === 'percentile' && rollable.length === 0) errors.push('roll "percentile" but no field has roll: true');
   if (t.roll === 'graal' && rollable.length === 0) errors.push('roll "graal" but no field has roll: true');
   if (t.roll === 'graal' && rollable.some((f) => f.type !== 'number')) errors.push('roll "graal": only number fields can have roll: true');
-  if (t.roll === 'graal' && !flat.some((f) => f.id === 'wind' && (f.type === 'number' || f.type === 'dots'))) errors.push('roll "graal" needs a field "wind" (number or dots): the Wind of Corruption');
+  // the Wind of Corruption is optional (some fan sheets have none; their rolls never apply it), but a field called wind must be one the roll can read
+  if (t.roll === 'graal' && flat.some((f) => f.id === 'wind' && f.type !== 'number' && f.type !== 'dots')) errors.push('roll "graal": the field "wind" must be a number or dots');
   if (t.roll !== 'percentile' && t.roll !== 'graal' && rollable.length > 0) errors.push('Fields have roll: true but the template roll is not "percentile" or "graal"');
   if (t.roll === 'pool') {
     for (const kind of ['attribute', 'ability'] as const) {

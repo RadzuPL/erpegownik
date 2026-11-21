@@ -124,9 +124,11 @@ describe('Mroczny Graal sheet: rolls', () => {
     for (const a of ARCHETYPES) for (const lang of ['pl', 'en']) assert.ok(labels[lang]![`group.${a}`], `${lang} group.${a}`);
   });
 
-  it('the validator wants a Wind field and number fields only', () => {
+  it('the validator takes a sheet with no Wind (fan sheets) but not a Wind that is not a number, and number fields only', () => {
     const noWind = { ...template, sections: template.sections.filter((s) => s.id !== 'wind') };
-    assert.ok(validateTemplate(noWind).some((e) => /wind/.test(e)));
+    assert.deepEqual(validateTemplate(noWind), []);
+    const textWind = { ...template, sections: template.sections.map((s) => (s.id === 'wind' ? { ...s, fields: s.fields.map((f) => (f.id === 'wind' ? { type: 'text' as const, id: 'wind' } : f)) } : s)) };
+    assert.ok(validateTemplate(textWind).some((e) => /wind/.test(e)));
     assert.ok(validateTemplate({ ...template, roll: 'pool' }).some((e) => /roll: true/.test(e)));
   });
 });

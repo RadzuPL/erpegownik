@@ -1,0 +1,252 @@
+{
+  "id": "graal-pokemon",
+  "system": "graal",
+  "variant": "pokemon",
+  "version": 1,
+  "roll": "graal",
+  "sections": [
+    {
+      "id": "identity",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        }
+      ]
+    },
+    {
+      "id": "description",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "description"
+        },
+        {
+          "type": "text",
+          "id": "age"
+        },
+        {
+          "type": "text",
+          "id": "other"
+        }
+      ]
+    },
+    {
+      "id": "archetypes",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "number",
+          "id": "trainer",
+          "group": "trainer",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "trainer_now",
+          "group": "trainer",
+          "min": 0,
+          "max": 10,
+          "formula": "trainer",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "caretaker",
+          "group": "caretaker",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "caretaker_now",
+          "group": "caretaker",
+          "min": 0,
+          "max": 10,
+          "formula": "caretaker",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "researcher",
+          "group": "researcher",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "researcher_now",
+          "group": "researcher",
+          "min": 0,
+          "max": 10,
+          "formula": "researcher",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "explorer",
+          "group": "explorer",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "explorer_now",
+          "group": "explorer",
+          "min": 0,
+          "max": 10,
+          "formula": "explorer",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "nurse_joy",
+          "group": "nurse_joy",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "nurse_joy_now",
+          "group": "nurse_joy",
+          "min": 0,
+          "max": 10,
+          "formula": "nurse_joy",
+          "roll": true
+        },
+        {
+          "type": "computed",
+          "id": "dice_total",
+          "formula": "coalesce(trainer,0)+coalesce(caretaker,0)+coalesce(researcher,0)+coalesce(explorer,0)+coalesce(nurse_joy,0)"
+        }
+      ]
+    },
+    {
+      "id": "badges",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "checkbox",
+          "id": "badge_1"
+        },
+        {
+          "type": "checkbox",
+          "id": "badge_2"
+        },
+        {
+          "type": "checkbox",
+          "id": "badge_3"
+        },
+        {
+          "type": "checkbox",
+          "id": "badge_4"
+        },
+        {
+          "type": "checkbox",
+          "id": "badge_5"
+        },
+        {
+          "type": "checkbox",
+          "id": "badge_6"
+        },
+        {
+          "type": "checkbox",
+          "id": "badge_7"
+        },
+        {
+          "type": "checkbox",
+          "id": "badge_8"
+        }
+      ]
+    },
+    {
+      "id": "team",
+      "layout": "grid",
+      "tab": "pokemon",
+      "fields": [
+        {
+          "type": "text",
+          "id": "pokemon_1"
+        },
+        {
+          "type": "text",
+          "id": "pokemon_1_type"
+        },
+        {
+          "type": "text",
+          "id": "pokemon_2"
+        },
+        {
+          "type": "text",
+          "id": "pokemon_2_type"
+        },
+        {
+          "type": "text",
+          "id": "pokemon_3"
+        },
+        {
+          "type": "text",
+          "id": "pokemon_3_type"
+        },
+        {
+          "type": "text",
+          "id": "pokemon_4"
+        },
+        {
+          "type": "text",
+          "id": "pokemon_4_type"
+        },
+        {
+          "type": "text",
+          "id": "pokemon_5"
+        },
+        {
+          "type": "text",
+          "id": "pokemon_5_type"
+        },
+        {
+          "type": "text",
+          "id": "pokemon_6"
+        },
+        {
+          "type": "text",
+          "id": "pokemon_6_type"
+        }
+      ]
+    },
+    {
+      "id": "backpack",
+      "layout": "stack",
+      "tab": "notes",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "backpack"
+        }
+      ]
+    },
+    {
+      "id": "pokedex",
+      "layout": "stack",
+      "tab": "notes",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "pokedex"
+        }
+      ]
+    }
+  ]
+}

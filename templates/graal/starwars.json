@@ -1,0 +1,189 @@
+{
+  "id": "graal-starwars",
+  "system": "graal",
+  "variant": "starwars",
+  "version": 1,
+  "roll": "graal",
+  "sections": [
+    {
+      "id": "identity",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        }
+      ]
+    },
+    {
+      "id": "description",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "description"
+        }
+      ]
+    },
+    {
+      "id": "archetypes",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "number",
+          "id": "jedi",
+          "group": "jedi",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "jedi_now",
+          "group": "jedi",
+          "min": 0,
+          "max": 10,
+          "formula": "jedi",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "sith",
+          "group": "sith",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "sith_now",
+          "group": "sith",
+          "min": 0,
+          "max": 10,
+          "formula": "sith",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "politician",
+          "group": "politician",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "politician_now",
+          "group": "politician",
+          "min": 0,
+          "max": 10,
+          "formula": "politician",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "smuggler",
+          "group": "smuggler",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "smuggler_now",
+          "group": "smuggler",
+          "min": 0,
+          "max": 10,
+          "formula": "smuggler",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "sage",
+          "group": "sage",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "sage_now",
+          "group": "sage",
+          "min": 0,
+          "max": 10,
+          "formula": "sage",
+          "roll": true
+        },
+        {
+          "type": "computed",
+          "id": "dice_total",
+          "formula": "coalesce(jedi,0)+coalesce(sith,0)+coalesce(politician,0)+coalesce(smuggler,0)+coalesce(sage,0)"
+        }
+      ]
+    },
+    {
+      "id": "karma",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "karma",
+          "max": 9
+        },
+        {
+          "type": "dots",
+          "id": "karma_scale",
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "flaw",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "flaw"
+        },
+        {
+          "type": "dots",
+          "id": "flaw_level",
+          "max": 6
+        },
+        {
+          "type": "levels",
+          "id": "flaw_levels",
+          "of": "flaw_level",
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "equipment",
+      "layout": "stack",
+      "tab": "notes",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "equipment"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "layout": "stack",
+      "tab": "notes",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "notes"
+        }
+      ]
+    }
+  ]
+}

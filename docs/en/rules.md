@@ -138,6 +138,24 @@ Assumptions and what is not in these pages:
 - The Wind and the Taint levels have a text box each, with no rules of their own. The effects of p. 8 are printed above the boxes of the Wind; the book does not say whether the effect of a lower level goes on when the Wind is higher (for the Taint it does, p. 19), so the sheet shows each level's own line and applies nothing but the Doom at 6.
 - The per-level texts of the six Taints (pp. 19-24) are not on the sheet: they are the book's prose and are not copied; the player writes what the Taint does in the boxes.
 
+### The fan sheets of Mroczny Graal
+
+Six more sheets are offered after *Mroczny Graal* on the new-sheet screen: a universal one, a pirate one and four themed ones (Harry Potter, Star Wars, Pokémon, Ilvermorny). They are **fan-made sheets by hobbyists** who shared them on the Imaginarium Discord server, which translated the game into Polish; they are treated as fan translations, nobody here claims any right to the brands they use, and they are there so that a group can play privately in that setting. Erpegownik takes only the field names, the names of the Archetypes and the layout, no artwork, logos or crests. The Archetype names are the ones printed on the sheets; the English names are mine.
+
+| What the printed sheet has | In Erpegownik | In the rulebook |
+|---|---|---|
+| The five Archetypes with a box for the dice and a diamond or box for the dice "now" | the same two fields per Archetype and a 🎲 on the second (the roll is the one of pp. 6-7); *Dice shared out* counts them | pp. 6, 9, 14 |
+| No Wind of Corruption and no Taint (pirate, Pokémon, Ilvermorny) | no such fields; a roll of such a sheet never says that the Wind rises, and the rule of the Wind at 6 is not applied (the player said the table plays without it) | n/a |
+| Taint 1-6 with a line for every level (universal, Harry Potter, Star Wars) | the same `flaw` fields as the standard sheet | pp. 8, 16, 19-24 |
+| **Karma**: nine circles and a scale 1-6 (Harry Potter, Star Wars); three boxes (Ilvermorny) | boxes to tick (`dots`), with no rule attached | **not in the rulebook** (the whole text was searched); what it does is for the table to say, and the maintainer, who has not played these, could not say either |
+| **Devil's luck** (three marks), **ship** (name, Hull, Crew, Sails, Guns, three lines, Hold), ship's log (pirate) | fields as printed, no rules | not in the rulebook |
+| **States** with their effects on the Archetypes (Ilvermorny: Tired, Wounded ×2, Cursed ×2, Charmed, Rage, Jealous, Frightened, Dazed, Unconscious) | a tick box or two circles for each, the effect written beside it in Erpegownik's own short words; nothing is worked out | not in the rulebook; a rule of the sheet's author |
+| **Experience**: four boxes (pirate, Ilvermorny) | four boxes | the optional development rule (p. 17) counts three boxes for one die; these sheets have four |
+| Eight **badges**, six Pokémon slots with a type, a backpack and a Pokédex (Pokémon) | eight tick boxes, six pairs of name and type, two text boxes | not in the rulebook |
+| Five blank Archetype names and a titled tracker with six levels (universal) | a name field per Archetype (the name is the name of the roll in the log) and a tracker with a title, a level of 1-6 and a text for every level, not tied to the rolls | n/a |
+
+The names of the States and their numbers are as printed on the sheet (the author's rules, not the rulebook's); where a printed number could not be read with certainty the sheet should be checked against the original.
+
 ## How the dice were checked
 
 Before the dice code was written, the dice bot of the group (`ganz-graf-dice-roller`) was audited. It takes its numbers from Python's `random` module (a Mersenne Twister seeded by the operating system), never seeds it by hand, and makes every die with `randint`, which discards the draws that would favour small results instead of folding them with a modulo. It was run on a million rolls per test: d2 to d1000, sums of two dice, pairs of consecutive rolls, exploding dice, the wild magic table without repeats. Every chi-square check passed (27 of 27), and twelve fresh starts gave twelve different sequences. The limits on the number of dice and of re-rolls hold too. One thing is not ideal and was not copied: a Mersenne Twister is not a cryptographic generator.

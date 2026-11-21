@@ -48,6 +48,8 @@ export interface GraalRequest {
   archetype: number;
   graal?: number;
   windSix?: boolean;
+  /** The sheet has no Wind of Corruption (some fan sheets leave it out): a roll then never says that the Wind rises. */
+  noWind?: boolean;
 }
 
 export class GraalError extends Error {
@@ -82,5 +84,6 @@ export function rollGraal(req: GraalRequest, rng: Rng): GraalResult {
   const rolled: Array<{ value: number; graal: boolean }> = [];
   for (let i = 0; i < 1 + archetype; i++) rolled.push({ value: rng.int(1, 6), graal: false });
   for (let i = 0; i < graal; i++) rolled.push({ value: rng.int(1, 6), graal: true });
-  return { kind: 'graal', archetype, graalDice: graal, windSix, ...readGraal(rolled, windSix) };
+  const read = readGraal(rolled, windSix);
+  return { kind: 'graal', archetype, graalDice: graal, windSix, ...read, windRises: read.windRises && req.noWind !== true };
 }

@@ -138,6 +138,24 @@ Założenia i to, czego nie ma na tych stronach:
 - Poziomy Wiatru i Skazy mają po okienku tekstowym i nie mają własnych reguł. Skutki ze s. 8 są wydrukowane nad okienkami Wiatru; podręcznik nie mówi, czy skutek niższego poziomu trwa, gdy Wiatr jest wyższy (dla Skazy trwa, s. 19), więc karta pokazuje linię każdego poziomu osobno i stosuje tylko Zagładę przy 6.
 - Tekstów poziomów sześciu Skaz (s. 19-24) nie ma na karcie: to proza podręcznika, której się nie kopiuje; gracz sam wpisuje w okienka, co Skaza robi.
 
+### Fanowskie karty do Mrocznego Graala
+
+Na ekranie nowej karty po *Mrocznym Graalu* są jeszcze sześć kart: uniwersalna, piracka i cztery tematyczne (Harry Potter, Gwiezdne wojny, Pokémon, Ilvermorny). To **fanowskie karty hobbystów**, którzy wrzucili je na serwer Discord Imaginarium, tłumaczący tę grę na polski; traktujemy je jak fanowskie tłumaczenia, nikt tu nie rości sobie praw do marek, których używają, a karty są po to, żeby grupa mogła zagrać prywatnie w danym uniwersum. Erpegownik bierze tylko nazwy pól, nazwy Archetypów i układ, bez grafik, logo i herbów. Nazwy Archetypów są takie, jak wydrukowane na kartach; nazwy angielskie są moje.
+
+| Co jest na wydrukowanej karcie | W Erpegowniku | W podręczniku |
+|---|---|---|
+| Pięć Archetypów z polem na kości i rombem lub polem na kości „obecnie” | te same dwa pola przy każdym Archetypie i 🎲 przy drugim (rzut jak na s. 6-7); *Razem przydzielonych kości* je liczy | s. 6, 9, 14 |
+| Brak Wiatru Spaczenia i Skazy (piracka, Pokémon, Ilvermorny) | nie ma takich pól; rzut z takiej karty nigdy nie mówi, że Wiatr rośnie, a reguła Wiatru 6 nie działa (gracz powiedział, że przy jego stole gra się bez niego) | nie dotyczy |
+| Skaza 1-6 z linią na każdy poziom (uniwersalna, Harry Potter, Gwiezdne wojny) | te same pola `flaw` co na karcie standardowej | s. 8, 16, 19-24 |
+| **Karma**: dziewięć kółek i skala 1-6 (Harry Potter, Gwiezdne wojny); trzy pola (Ilvermorny) | pola do zaznaczania (`dots`), bez żadnej reguły | **nie ma w podręczniku** (przeszukano cały tekst); co robi, mówi stół, a opiekun, który w to nie grał, też nie wie |
+| **Diabelskie szczęście** (trzy znaczniki), **statek** (nazwa, Kadłub, Załoga, Żagle, Działa, trzy linie, Ładownia), dziennik pokładowy (piracka) | pola jak na wydruku, bez reguł | nie ma w podręczniku |
+| **Stany** ze skutkami dla Archetypów (Ilvermorny: Zmęczony, Ranny ×2, Przeklęty ×2, Zauroczony, Złość, Zazdrosny, Przestraszony, Oszołomiony, Nieprzytomny) | pole do zaznaczenia lub dwa kółka przy każdym, skutek zapisany obok krótkimi słowami Erpegownika; nic się nie liczy | nie ma w podręczniku; reguła autora karty |
+| **Doświadczenie**: cztery pola (piracka, Ilvermorny) | cztery pola | zasada opcjonalna rozwoju (s. 17) liczy trzy pola do jednej kości; te karty mają cztery |
+| Osiem **odznak**, sześć miejsc na Pokémony z typem, plecak i Pokédex (Pokémon) | osiem pól, sześć par nazwa i typ, dwa pola tekstowe | nie ma w podręczniku |
+| Pięć pustych nazw Archetypów i licznik z tytułem i sześcioma poziomami (uniwersalna) | pole nazwy przy każdym Archetypie (nazwa jest nazwą rzutu w dzienniku) i licznik z tytułem, poziomem 1-6 i tekstem na każdy poziom, niepowiązany z rzutami | nie dotyczy |
+
+Nazwy Stanów i liczby przy nich są takie, jak wydrukowane na karcie (to reguły autora karty, nie podręcznika); jeśli liczby nie dało się odczytać na pewno, warto sprawdzić z oryginałem.
+
 ## Jak sprawdzono kości
 
 Zanim napisano kod kości, przeprowadzono audyt bota kostkowego grupy (`ganz-graf-dice-roller`). Bierze on liczby z modułu `random` Pythona (Mersenne Twister zasiany przez system operacyjny), nigdy nie zasiewa go ręcznie, a każdą kość robi przez `randint`, który odrzuca losowania faworyzujące małe wyniki zamiast składać je modulo. Puszczono go na milionie rzutów na test: k2 do k1000, sumy dwóch kości, pary kolejnych rzutów, kości eksplodujące, tabela dzikiej magii bez powtórzeń. Każdy test chi-kwadrat przeszedł (27 z 27), a dwanaście świeżych startów dało dwanaście różnych ciągów. Limity liczby kości i rerolli też trzymają. Jedna rzecz nie jest idealna i nie została skopiowana: Mersenne Twister nie jest generatorem kryptograficznym.

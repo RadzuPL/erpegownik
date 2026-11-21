@@ -12,6 +12,54 @@
         "pl": "Karta postaci z wydania rozszerzonego",
         "en": "Character sheet from the extended edition"
       }
+    },
+    {
+      "id": "universal",
+      "file": "universal",
+      "name": {
+        "pl": "Karta uniwersalna (własne Archetypy)",
+        "en": "Universal sheet (your own Archetypes)"
+      }
+    },
+    {
+      "id": "pirate",
+      "file": "pirate",
+      "name": {
+        "pl": "Karta piracka (fanowska)",
+        "en": "Pirate sheet (fan-made)"
+      }
+    },
+    {
+      "id": "potter",
+      "file": "potter",
+      "name": {
+        "pl": "Karta Harry Potter (fanowska)",
+        "en": "Harry Potter sheet (fan-made)"
+      }
+    },
+    {
+      "id": "starwars",
+      "file": "starwars",
+      "name": {
+        "pl": "Karta Gwiezdne wojny (fanowska)",
+        "en": "Star Wars sheet (fan-made)"
+      }
+    },
+    {
+      "id": "pokemon",
+      "file": "pokemon",
+      "name": {
+        "pl": "Karta Pokémon (fanowska)",
+        "en": "Pokémon sheet (fan-made)"
+      }
+    },
+    {
+      "id": "ilvermorny",
+      "file": "ilvermorny",
+      "name": {
+        "pl": "Karta Ilvermorny (fanowska)",
+        "en": "Ilvermorny sheet (fan-made)"
+      }
     }
   ]
 }

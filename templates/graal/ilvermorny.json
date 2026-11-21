@@ -1,0 +1,229 @@
+{
+  "id": "graal-ilvermorny",
+  "system": "graal",
+  "variant": "ilvermorny",
+  "version": 1,
+  "roll": "graal",
+  "sections": [
+    {
+      "id": "identity",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        }
+      ]
+    },
+    {
+      "id": "description",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "description"
+        }
+      ]
+    },
+    {
+      "id": "archetypes",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "number",
+          "id": "wampus",
+          "group": "wampus",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "wampus_now",
+          "group": "wampus",
+          "min": 0,
+          "max": 10,
+          "formula": "wampus",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "pukwudgie",
+          "group": "pukwudgie",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "pukwudgie_now",
+          "group": "pukwudgie",
+          "min": 0,
+          "max": 10,
+          "formula": "pukwudgie",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "thunderbird",
+          "group": "thunderbird",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "thunderbird_now",
+          "group": "thunderbird",
+          "min": 0,
+          "max": 10,
+          "formula": "thunderbird",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "horned_serpent",
+          "group": "horned_serpent",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "horned_serpent_now",
+          "group": "horned_serpent",
+          "min": 0,
+          "max": 10,
+          "formula": "horned_serpent",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "obscurus",
+          "group": "obscurus",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "obscurus_now",
+          "group": "obscurus",
+          "min": 0,
+          "max": 10,
+          "formula": "obscurus",
+          "roll": true
+        },
+        {
+          "type": "computed",
+          "id": "dice_total",
+          "formula": "coalesce(wampus,0)+coalesce(pukwudgie,0)+coalesce(thunderbird,0)+coalesce(horned_serpent,0)+coalesce(obscurus,0)"
+        }
+      ]
+    },
+    {
+      "id": "states",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "checkbox",
+          "id": "st_tired"
+        },
+        {
+          "type": "dots",
+          "id": "st_wounded",
+          "max": 2
+        },
+        {
+          "type": "dots",
+          "id": "st_cursed",
+          "max": 2
+        },
+        {
+          "type": "checkbox",
+          "id": "st_charmed"
+        },
+        {
+          "type": "checkbox",
+          "id": "st_rage"
+        },
+        {
+          "type": "checkbox",
+          "id": "st_jealous"
+        },
+        {
+          "type": "checkbox",
+          "id": "st_scared"
+        },
+        {
+          "type": "checkbox",
+          "id": "st_dazed"
+        },
+        {
+          "type": "checkbox",
+          "id": "st_out"
+        }
+      ]
+    },
+    {
+      "id": "growth",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "karma",
+          "max": 3,
+          "shape": "box"
+        },
+        {
+          "type": "dots",
+          "id": "experience",
+          "max": 4,
+          "shape": "box"
+        }
+      ]
+    },
+    {
+      "id": "traits",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "trait_plus"
+        },
+        {
+          "type": "text",
+          "id": "trait_minus"
+        }
+      ]
+    },
+    {
+      "id": "equipment",
+      "layout": "stack",
+      "tab": "notes",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "equipment"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "layout": "stack",
+      "tab": "notes",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "notes"
+        }
+      ]
+    }
+  ]
+}

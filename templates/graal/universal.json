@@ -1,0 +1,219 @@
+{
+  "id": "graal-universal",
+  "system": "graal",
+  "variant": "universal",
+  "version": 1,
+  "roll": "graal",
+  "sections": [
+    {
+      "id": "identity",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        }
+      ]
+    },
+    {
+      "id": "description",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "description"
+        }
+      ]
+    },
+    {
+      "id": "archetypes",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "a1_name",
+          "group": "a1"
+        },
+        {
+          "type": "number",
+          "id": "a1",
+          "group": "a1",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "a1_now",
+          "group": "a1",
+          "min": 0,
+          "max": 10,
+          "formula": "a1",
+          "roll": true
+        },
+        {
+          "type": "text",
+          "id": "a2_name",
+          "group": "a2"
+        },
+        {
+          "type": "number",
+          "id": "a2",
+          "group": "a2",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "a2_now",
+          "group": "a2",
+          "min": 0,
+          "max": 10,
+          "formula": "a2",
+          "roll": true
+        },
+        {
+          "type": "text",
+          "id": "a3_name",
+          "group": "a3"
+        },
+        {
+          "type": "number",
+          "id": "a3",
+          "group": "a3",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "a3_now",
+          "group": "a3",
+          "min": 0,
+          "max": 10,
+          "formula": "a3",
+          "roll": true
+        },
+        {
+          "type": "text",
+          "id": "a4_name",
+          "group": "a4"
+        },
+        {
+          "type": "number",
+          "id": "a4",
+          "group": "a4",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "a4_now",
+          "group": "a4",
+          "min": 0,
+          "max": 10,
+          "formula": "a4",
+          "roll": true
+        },
+        {
+          "type": "text",
+          "id": "a5_name",
+          "group": "a5"
+        },
+        {
+          "type": "number",
+          "id": "a5",
+          "group": "a5",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "a5_now",
+          "group": "a5",
+          "min": 0,
+          "max": 10,
+          "formula": "a5",
+          "roll": true
+        },
+        {
+          "type": "computed",
+          "id": "dice_total",
+          "formula": "coalesce(a1,0)+coalesce(a2,0)+coalesce(a3,0)+coalesce(a4,0)+coalesce(a5,0)"
+        }
+      ]
+    },
+    {
+      "id": "track",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "track_title"
+        },
+        {
+          "type": "dots",
+          "id": "track",
+          "max": 6
+        },
+        {
+          "type": "levels",
+          "id": "track_levels",
+          "of": "track",
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "flaw",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "flaw"
+        },
+        {
+          "type": "dots",
+          "id": "flaw_level",
+          "max": 6
+        },
+        {
+          "type": "levels",
+          "id": "flaw_levels",
+          "of": "flaw_level",
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "equipment",
+      "layout": "stack",
+      "tab": "notes",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "equipment"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "layout": "stack",
+      "tab": "notes",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "notes"
+        }
+      ]
+    }
+  ]
+}

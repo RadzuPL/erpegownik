@@ -114,6 +114,15 @@ describe('Mroczny Graal: a roll asked for by the sheet', () => {
     assert.equal(r.outcome, 'complication');
   });
 
+  it('a sheet with no Wind of Corruption is never told that the Wind rises', () => {
+    const rolled = (noWind: boolean) => performRoll({ kind: 'graal', label: 'Rycerz', archetype: 3, graal: 1, windSix: false, ...(noWind ? { noWind: true } : {}) }, scripted(4, 3, 5, 1, 1));
+    assert.equal((rolled(false) as { windRises: boolean }).windRises, true);
+    const r = rolled(true) as { windRises: boolean; value: number };
+    assert.equal(r.windRises, false);
+    assert.equal(r.value, 3, 'only the words about the Wind change, not the dice');
+    assert.doesNotMatch(describeRoll(rolled(true), 'pl').detail, /Wiatr Spaczenia rośnie/);
+  });
+
   it('says it in words, in both languages, with the Doom and what it cancelled in brackets', () => {
     const r = performRoll({ kind: 'graal', label: 'Rycerz', archetype: 3, graal: 1, windSix: false }, scripted(4, 3, 5, 1, 1));
     const pl = describeRoll(r, 'pl');

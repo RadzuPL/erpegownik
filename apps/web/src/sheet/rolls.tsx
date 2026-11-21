@@ -863,7 +863,7 @@ export function RollButton({
 }
 
 /** The test of Mroczny Graal made with the dice an Archetype has now (the Test die is added by the roll). */
-export function GraalButton({ label, archetype, windSix, rolls }: { label: string; archetype: unknown; windSix: boolean; rolls: RollCtl }) {
+export function GraalButton({ label, archetype, windSix, noWind, rolls }: { label: string; archetype: unknown; windSix: boolean; noWind?: boolean; rolls: RollCtl }) {
   const { t } = useI18n();
   const n = typeof archetype === 'number' && Number.isInteger(archetype) ? archetype : null;
   const title = n === null ? label : t('roll.graal.for', { name: label, n: String(n) });
@@ -874,7 +874,7 @@ export function GraalButton({ label, archetype, windSix, rolls }: { label: strin
       title={title}
       aria-label={title}
       disabled={n === null || rolls.busy}
-      onClick={() => n !== null && void rolls.roll({ kind: 'graal', label, archetype: n, graal: rolls.graal, ...(windSix ? { windSix: true } : {}) })}
+      onClick={() => n !== null && void rolls.roll({ kind: 'graal', label, archetype: n, graal: rolls.graal, ...(windSix ? { windSix: true } : {}), ...(noWind ? { noWind: true } : {}) })}
     >
       🎲
     </button>

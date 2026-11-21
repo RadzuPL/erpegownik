@@ -1,0 +1,246 @@
+{
+  "id": "graal-pirate",
+  "system": "graal",
+  "variant": "pirate",
+  "version": 1,
+  "roll": "graal",
+  "sections": [
+    {
+      "id": "identity",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        }
+      ]
+    },
+    {
+      "id": "description",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "description"
+        }
+      ]
+    },
+    {
+      "id": "archetypes",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "number",
+          "id": "adventurer",
+          "group": "adventurer",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "adventurer_now",
+          "group": "adventurer",
+          "min": 0,
+          "max": 10,
+          "formula": "adventurer",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "sailor",
+          "group": "sailor",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "sailor_now",
+          "group": "sailor",
+          "min": 0,
+          "max": 10,
+          "formula": "sailor",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "rogue",
+          "group": "rogue",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "rogue_now",
+          "group": "rogue",
+          "min": 0,
+          "max": 10,
+          "formula": "rogue",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "medic",
+          "group": "medic",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "medic_now",
+          "group": "medic",
+          "min": 0,
+          "max": 10,
+          "formula": "medic",
+          "roll": true
+        },
+        {
+          "type": "number",
+          "id": "captain",
+          "group": "captain",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "captain_now",
+          "group": "captain",
+          "min": 0,
+          "max": 10,
+          "formula": "captain",
+          "roll": true
+        },
+        {
+          "type": "computed",
+          "id": "dice_total",
+          "formula": "coalesce(adventurer,0)+coalesce(sailor,0)+coalesce(rogue,0)+coalesce(medic,0)+coalesce(captain,0)"
+        }
+      ]
+    },
+    {
+      "id": "traits",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "trait_plus"
+        },
+        {
+          "type": "text",
+          "id": "trait_minus"
+        },
+        {
+          "type": "text",
+          "id": "trait_other"
+        }
+      ]
+    },
+    {
+      "id": "luck",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "devil_luck",
+          "max": 3,
+          "shape": "dot"
+        },
+        {
+          "type": "dots",
+          "id": "experience",
+          "max": 4,
+          "shape": "box"
+        }
+      ]
+    },
+    {
+      "id": "ship",
+      "layout": "stack",
+      "tab": "ship",
+      "fields": [
+        {
+          "type": "text",
+          "id": "ship_name"
+        },
+        {
+          "type": "number",
+          "id": "hull",
+          "min": 0,
+          "max": 10,
+          "group": "ship_stats"
+        },
+        {
+          "type": "number",
+          "id": "crew",
+          "min": 0,
+          "max": 10,
+          "group": "ship_stats"
+        },
+        {
+          "type": "number",
+          "id": "sails",
+          "min": 0,
+          "max": 10,
+          "group": "ship_stats"
+        },
+        {
+          "type": "number",
+          "id": "guns",
+          "min": 0,
+          "max": 10,
+          "group": "ship_stats"
+        },
+        {
+          "type": "text",
+          "id": "ship_plus_1",
+          "group": "ship_marks"
+        },
+        {
+          "type": "text",
+          "id": "ship_plus_2",
+          "group": "ship_marks"
+        },
+        {
+          "type": "text",
+          "id": "ship_minus",
+          "group": "ship_marks"
+        },
+        {
+          "type": "textarea",
+          "id": "cargo"
+        }
+      ]
+    },
+    {
+      "id": "log",
+      "layout": "stack",
+      "tab": "notes",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "ship_log"
+        }
+      ]
+    },
+    {
+      "id": "equipment",
+      "layout": "stack",
+      "tab": "notes",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "equipment"
+        }
+      ]
+    }
+  ]
+}

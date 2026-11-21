@@ -126,6 +126,8 @@ const graalRequest = z.object({
   archetype: z.number().int().min(0).max(GRAAL_MAX_PART),
   graal: z.number().int().min(0).max(GRAAL_MAX_PART).default(0),
   windSix: z.boolean().optional(),
+  /** The sheet has no Wind of Corruption: the roll does not say that it rises. */
+  noWind: z.boolean().optional(),
 });
 
 export const rollRequestSchema = z.discriminatedUnion('kind', [percentileRequest, poolRequest, developmentRequest, diceRequest, graalRequest]);
