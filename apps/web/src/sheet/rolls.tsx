@@ -1015,6 +1015,7 @@ export function DevelopmentPanel({ dev, sheet, lang }: { dev: DevCtl; sheet: Dev
           {t('dev.title')}
         </button>
         <span className="muted small">{t('dev.marked', { n: dev.marked.length })}</span>
+        <Hint text={t('dev.hint')} />
       </div>
       {dev.open && (
         <div className="dev-body">
@@ -1022,7 +1023,6 @@ export function DevelopmentPanel({ dev, sheet, lang }: { dev: DevCtl; sheet: Dev
             <p className="muted small">{t('dev.none')}</p>
           ) : (
             <>
-              <p className="muted small">{t('dev.hint')}</p>
               <table className="dev-table">
                 <thead>
                   <tr>

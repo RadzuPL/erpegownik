@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, ApiError, type CampaignItem } from '../api';
 import { useI18n } from '../i18n';
 import { navigate, useQuery } from '../router';
-import { useFetch } from '../ui';
+import { Hint, useFetch } from '../ui';
 
 interface Option {
   date: string;
@@ -82,8 +82,10 @@ export function PollNew() {
           </select>
         </label>
         <fieldset className="form-field choice">
-          <legend>{t('pollNew.options')}</legend>
-          <p className="muted small">{t('pollNew.optionsHint')}</p>
+          <legend>
+            {t('pollNew.options')}
+            <Hint text={t('pollNew.optionsHint')} />
+          </legend>
           {options.map((o, i) => (
             <div className="option-row" key={i}>
               <input type="date" name={`date-${i}`} aria-label={t('pollNew.date')} value={o.date} onChange={(e) => set(i, { date: e.target.value })} />

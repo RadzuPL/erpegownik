@@ -5,6 +5,7 @@ import { useAuth } from '../auth';
 import { getPref, setPref } from '../consent';
 import { useI18n } from '../i18n';
 import { Link, navigate, useQuery } from '../router';
+import { Hint } from '../ui';
 
 /** The dice of a room (the server offers the same ones) and how many it rolls at most in one go. */
 const DICE = [4, 6, 8, 10, 12, 20, 100] as const;
@@ -142,10 +143,12 @@ function RoomPicker() {
       <p className="muted">{t('td.intro')}</p>
       <form className="stack" onSubmit={submit}>
         <label className="form-field">
-          <span>{t('td.roomName')}</span>
+          <span>
+            {t('td.roomName')}
+            <Hint text={t('td.roomHint')} />
+          </span>
           <input type="text" name="room" maxLength={40} autoFocus autoComplete="off" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} />
         </label>
-        <p className="muted small">{t('td.roomHint')}</p>
         {error && <p className="msg error" role="alert">{error}</p>}
         <div className="btn-row">
           <button type="submit" className="btn primary" disabled={!name.trim()}>
@@ -615,7 +618,10 @@ function Connected({ me, onLost }: { me: Me; onLost: () => void }) {
       </section>
 
       <section className="td-history" aria-label={t('td.history')}>
-        <h2>{t('td.history')}</h2>
+        <h2>
+          {t('td.history')}
+          <Hint text={t('td.memory')} />
+        </h2>
         {rolls.length === 0 ? (
           <p className="muted">{t('td.empty')}</p>
         ) : (
@@ -634,7 +640,6 @@ function Connected({ me, onLost }: { me: Me; onLost: () => void }) {
             ))}
           </ol>
         )}
-        <p className="muted small">{t('td.memory')}</p>
       </section>
     </div>
   );

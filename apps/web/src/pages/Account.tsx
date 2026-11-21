@@ -43,10 +43,12 @@ export function Account() {
         }}
       >
         <label className="form-field">
-          <span>{t('account.name')}</span>
+          <span>
+            {t('account.name')}
+            <Hint text={t('account.nameHint')} />
+          </span>
           <input type="text" name="displayName" maxLength={40} value={name} placeholder={t('account.namePlaceholder')} onChange={(e) => { setName(e.target.value); setState('idle'); }} />
         </label>
-        <p className="muted small">{t('account.nameHint')}</p>
         <p className="muted small">
           {t('account.email')}: {user?.email}
         </p>
@@ -298,10 +300,12 @@ function PasswordForm() {
         <input ref={first} type="password" name="currentPassword" autoComplete="current-password" maxLength={200} value={current} onChange={(e) => { setCurrent(e.target.value); setState('idle'); }} />
       </label>
       <label className="form-field">
-        <span>{t('account.pwNew')}</span>
+        <span>
+          {t('account.pwNew')}
+          <Hint text={t('account.pwHint')} />
+        </span>
         <input type="password" name="newPassword" autoComplete="new-password" maxLength={200} value={next} onChange={(e) => { setNext(e.target.value); setState('idle'); }} />
       </label>
-      <p className="muted small">{t('account.pwHint')}</p>
       {error && <p className="msg error" role="alert">{error}</p>}
       <div className="btn-row">
         <button type="submit" className="btn primary" disabled={state === 'saving' || !current || !next}>

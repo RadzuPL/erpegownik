@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Area } from '../area';
 import { api, ApiError } from '../api';
 import { useI18n } from '../i18n';
+import { Hint } from '../ui';
 
 /** The notes of a card: a title and a text each. Seen by the owner only; every note saves itself a moment after typing stops. */
 
@@ -203,8 +204,10 @@ export function NotesPanel({ cardId }: { cardId: string }) {
 
   return (
     <section className="sec sec-notes">
-      <h2>{t('sheet.notes')}</h2>
-      <p className="muted small">{t('notes.private')}</p>
+      <h2>
+        {t('sheet.notes')}
+        <Hint text={t('notes.private')} />
+      </h2>
       <div className="btn-row">
         <button type="button" className="btn primary" onClick={() => void add()}>
           + {t('notes.new')}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, ApiError } from '../api';
 import { useI18n } from '../i18n';
 import { Link, navigate } from '../router';
-import { useFetch } from '../ui';
+import { Hint, useFetch } from '../ui';
 
 interface Preview {
   campaign: { id: string; name: string; systemName: string | null; ownerName: string };
@@ -65,8 +65,10 @@ export function Join({ token }: { token: string }) {
         >
           {p.claimable.length > 0 && (
             <fieldset className="form-field choice">
-              <legend>{t('join.claimTitle')}</legend>
-              <p className="muted small">{t('join.claimHint')}</p>
+              <legend>
+                {t('join.claimTitle')}
+                <Hint text={t('join.claimHint')} />
+              </legend>
               {p.claimable.map((c) => (
                 <label key={c.id} className="choice-row">
                   <input type="radio" name="claim" checked={claim === c.id} onChange={() => setClaim(c.id)} />
@@ -80,9 +82,11 @@ export function Join({ token }: { token: string }) {
             </fieldset>
           )}
           <label className="form-field">
-            <span>{t('join.name')}</span>
+            <span>
+              {t('join.name')}
+              <Hint text={t('join.nameHint')} />
+            </span>
             <input type="text" name="name" maxLength={40} required={p.needsName && claim === null} value={name} onChange={(e) => setName(e.target.value)} />
-            <span className="muted small">{t('join.nameHint')}</span>
           </label>
           {error && <p className="msg error" role="alert">{error}</p>}
           <div className="btn-row">

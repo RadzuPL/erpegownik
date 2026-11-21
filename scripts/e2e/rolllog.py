@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     expect(pl.locator('.rolllog > li').first).to_contain_text('Suma:')
     pl.locator('input[name=dice-expression]').fill('(2k6')
     pl.locator('.diceroller-form button[type=submit]').click()
-    expect(pl.locator('.rollbar p.msg.error')).to_contain_text('nawiasy')
+    expect(pl.locator('.rollbar p.msg.error')).to_contain_text('nawiasów')
     pl.screenshot(path=OUT + '/111-free-dice-brackets.png', full_page=True)
     toggle.click() if toggle.get_attribute('aria-pressed') == 'false' else None
     # the setting is on the Settings tab, with the campaign named

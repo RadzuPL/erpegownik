@@ -5,6 +5,7 @@ import { useI18n } from '../i18n';
 import { Link } from '../router';
 import { avatarUrl } from '../sheet/avatar';
 import { AdminTabs } from '../subnav';
+import { Hint } from '../ui';
 
 interface Row {
   id: string;
@@ -42,9 +43,11 @@ export function AdminCards() {
     <div className="page wide">
       <AdminTabs />
       <div className="page-head">
-        <h1>{t('adminCards.title')}</h1>
+        <h1>
+          {t('adminCards.title')}
+          <Hint text={t('adminCards.hint')} />
+        </h1>
       </div>
-      <p className="muted small">{t('adminCards.hint')}</p>
       {error && <p className="msg error" role="alert">{error}</p>}
       {rows === null && !error && <p className="muted">{t('common.loading')}</p>}
       <ul className="cards">

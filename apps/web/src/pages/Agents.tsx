@@ -84,9 +84,11 @@ export function Agents() {
       {note && <p className="msg" role="status">{note}</p>}
 
       <section className="stack">
-        <h2>{t('agents.addressTitle')}</h2>
+        <h2>
+          {t('agents.addressTitle')}
+          <Hint text={t('agents.addressHint')} />
+        </h2>
         <CopyField value={address} label={t('agents.addressTitle')} />
-        <p className="muted small">{t('agents.addressHint')}</p>
       </section>
 
       <section className="stack">
