@@ -116,6 +116,11 @@
           "max": 10,
           "formula": "sorcerer",
           "roll": true
+        },
+        {
+          "type": "computed",
+          "id": "dice_total",
+          "formula": "coalesce(knight,0)+coalesce(hunter,0)+coalesce(rogue,0)+coalesce(priest,0)+coalesce(sorcerer,0)"
         }
       ]
     },

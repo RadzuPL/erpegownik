@@ -1054,7 +1054,7 @@ function TabbedGroups({ sec }: { sec: Section }) {
   );
 }
 
-/** A text box for every dot that another trait has now (what each dot of a Sphere allows). */
+/** A text box for every dot that another trait has now (what each dot of a Sphere allows). A template can print the book's own words for a level above its box (`<id>.effect.<n>`). */
 function LevelsFld({ f }: { f: LevelsField & { type: 'levels' } }) {
   const s = useSheet();
   const target = s.ev.field(f.of);
@@ -1087,6 +1087,8 @@ function LevelsFld({ f }: { f: LevelsField & { type: 'levels' } }) {
           <span className="level-title">
             {(s.labels[`${f.id}.level`] ?? s.t('sheet.levelN', { n: '{n}' })).replace('{n}', String(n))} <span className="level-dots">{'●'.repeat(n)}</span>
           </span>
+          {/* what the book says about this level (label <id>.effect.<n>), apart from the player's own text below it */}
+          {s.labels[`${f.id}.effect.${n}`] && <small className="muted level-effect" data-level-effect={n}>{s.labels[`${f.id}.effect.${n}`]}</small>}
           <Area where={`${s.tpl}:${f.id}.level`} name={`${f.id}_${n}`} rows={3} maxLength={5000} placeholder={s.labels[`${f.id}.placeholder`] ?? s.t('sheet.levelPlaceholder')} value={texts[n - 1] ?? ''} onChange={(e) => setText(n - 1, e.target.value)} />
         </label>
       ))}

@@ -60,5 +60,14 @@
   "wind_levels.level": "Level {n}:",
   "wind_levels.placeholder": "What the Wind of Corruption does at this level…",
   "wind_levels.none": "Set the Wind of Corruption above and a box for each level will appear.",
-  "wind_levels.hidden": "There are texts for levels {levels}, which the Wind has not risen to yet. They will show when you raise it."
+  "wind_levels.hidden": "There are texts for levels {levels}, which the Wind has not risen to yet. They will show when you raise it.",
+  "dice_total": "Dice shared out",
+  "dice_total.desc": "The sum of the dice given to the Archetypes. At creation six d6 are shared out and, by default, no Archetype gets more than three (p. 14). More dice come from the growth of the character (p. 17).",
+  "dice_total.how": "The dice of the five Archetypes added up (not counting those that wounds have taken away for now).",
+  "wind_levels.effect.1": "By the book (p. 8): Albion is no gloomier than usual.",
+  "wind_levels.effect.2": "By the book (p. 8): the powers of the Graal grow. The Taint of every hero goes up by 1.",
+  "wind_levels.effect.3": "By the book (p. 8): the powers of the Graal grow. The Taint of every hero goes up by 1.",
+  "wind_levels.effect.4": "By the book (p. 8): night takes over from day. Taint up by 1, water and food run short, enemies get an extra die.",
+  "wind_levels.effect.5": "By the book (p. 8): night takes over from day. Taint up by 1, water and food run short, enemies get an extra die.",
+  "wind_levels.effect.6": "By the book (p. 8): plants have withered and streams run dry. A roll of 1 or 2 is a Doom (the sheet does this by itself), Taint goes to the highest level (6), enemies get an extra die."
 }

@@ -53,6 +53,21 @@ describe('Mroczny Graal sheet template', () => {
     }
   });
 
+  it('the table of the Wind (p. 8) is printed above the box of every level, in both languages, and the sheet says the Wind of 6 makes a 2 a Doom', () => {
+    for (const loc of ['pl', 'en']) {
+      for (let n = 1; n <= 6; n++) assert.ok(labels[loc]![`wind_levels.effect.${n}`], `wind_levels.effect.${n} in ${loc}`);
+      assert.equal(labels[loc]!['wind_levels.effect.2'], labels[loc]!['wind_levels.effect.3'], 'the book gives 2-3 one entry');
+      assert.equal(labels[loc]!['wind_levels.effect.4'], labels[loc]!['wind_levels.effect.5'], 'the book gives 4-5 one entry');
+      assert.notEqual(labels[loc]!['wind_levels.effect.1'], labels[loc]!['wind_levels.effect.6']);
+    }
+  });
+
+  it('counts the dice shared out between the Archetypes, six at creation (p. 14)', () => {
+    assert.equal(new CardEvaluator(template, {}).value('dice_total'), 0);
+    assert.equal(new CardEvaluator(template, { knight: 3, hunter: 2, sorcerer: 1 }).value('dice_total'), 6);
+    assert.equal(new CardEvaluator(template, { knight: 3, knight_now: 1, priest: 2 }).value('dice_total'), 5, 'a wound does not change what was shared out');
+  });
+
   it('has the five Archetypes of the book (p. 15), each with a number of dice and the number left now', () => {
     const ids = template.sections.flatMap((s) => s.fields).map((f) => f.id);
     for (const a of ARCHETYPES) assert.ok(ids.includes(a) && ids.includes(`${a}_now`), a);

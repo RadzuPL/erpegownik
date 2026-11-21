@@ -60,5 +60,14 @@
   "wind_levels.level": "Poziom {n}:",
   "wind_levels.placeholder": "Co Wiatr Spaczenia robi na tym poziomie…",
   "wind_levels.none": "Ustaw Wiatr Spaczenia powyżej, a pojawią się okienka na każdy poziom.",
-  "wind_levels.hidden": "Są zapisane teksty dla poziomów {levels}, na które Wiatr jeszcze nie urósł. Pokażą się, gdy go podniesiesz."
+  "wind_levels.hidden": "Są zapisane teksty dla poziomów {levels}, na które Wiatr jeszcze nie urósł. Pokażą się, gdy go podniesiesz.",
+  "dice_total": "Razem przydzielonych kości",
+  "dice_total.desc": "Suma kości przydzielonych Archetypom. Przy tworzeniu postaci rozdziela się sześć k6 i bazowo nie daje się żadnemu Archetypowi więcej niż trzech (s. 14). Kolejne kości przychodzą z rozwoju postaci (s. 17).",
+  "dice_total.how": "Suma kości pięciu Archetypów (bez tych, które chwilowo odebrały rany).",
+  "wind_levels.effect.1": "Według podręcznika (s. 8): Albion jest ponury nie bardziej niż zwykle.",
+  "wind_levels.effect.2": "Według podręcznika (s. 8): moce Graala rosną. Skaza każdego bohatera idzie w górę o 1.",
+  "wind_levels.effect.3": "Według podręcznika (s. 8): moce Graala rosną. Skaza każdego bohatera idzie w górę o 1.",
+  "wind_levels.effect.4": "Według podręcznika (s. 8): noc przejmuje władzę nad dniem. Skaza o 1 wyżej, brakuje wody i jedzenia, wrogowie dostają dodatkową kość.",
+  "wind_levels.effect.5": "Według podręcznika (s. 8): noc przejmuje władzę nad dniem. Skaza o 1 wyżej, brakuje wody i jedzenia, wrogowie dostają dodatkową kość.",
+  "wind_levels.effect.6": "Według podręcznika (s. 8): roślinność uschła, strumienie wyschły. Wyrzucone 1 lub 2 to Zagłada (arkusz robi to sam), Skaza idzie na najwyższy poziom (6), wrogowie dostają dodatkową kość."
 }

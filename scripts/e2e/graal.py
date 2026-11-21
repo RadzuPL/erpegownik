@@ -32,6 +32,8 @@ with sync_playwright() as pw:
     p.locator('[data-tip=flaw_level] .dot, [data-tip=flaw_level] button').nth(2).click(); p.wait_for_timeout(200)
     assert p.locator('textarea[name^=flaw_levels]').count()==3
     assert p.locator('textarea[name^=wind_levels]').count()==1, 'the Wind starts at 1'
+    eff=p.locator('[data-level-effect="1"]'); expect(eff).to_have_count(1); assert 'ponury' in eff.inner_text() and 's. 8' in eff.inner_text(), eff.inner_text()
+    assert '6' in p.locator('[data-tip=dice_total]').inner_text(), 'six dice shared out (3+1+0+0+2): ' + p.locator('[data-tip=dice_total]').inner_text()
     assert p.locator('.rollbtn').count()==5, 'a roll button at every Archetype'
     p.screenshot(path=SHOTS+'/graal-sheet.png', full_page=True)
 
@@ -55,6 +57,8 @@ with sync_playwright() as pw:
     p.reload(); p.wait_for_selector('.sheet')
     p.locator('[data-tip=wind] .dot, [data-tip=wind] button').nth(2).click()
     expect(p.locator('textarea[name^=wind_levels]')).to_have_count(3)
+    assert p.locator('[data-level-effect]').count()==3 and 'Skaza' in p.locator('[data-level-effect="3"]').inner_text(), 'the book\'s words above each level of the Wind'
+    p.screenshot(path=SHOTS+'/graal-wind-effects.png', full_page=True)
     p.evaluate("window.__queue=[2,3,4,0,2,3,4,0]")
     p.click('.graalbar button[aria-label="Jedna kość Graala więcej"]'); p.locator('[data-tip=knight_now] .rollbtn').click()
     raise_btn=entries.nth(0).locator('[data-wind-raise]'); expect(raise_btn).to_have_count(1)

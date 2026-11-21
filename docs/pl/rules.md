@@ -122,15 +122,21 @@ Numery stron to strony PDF-a wydania rozszerzonego, który dostarczył opiekun (
 | Przy Wietrze 6 wyrzucenie 1 lub 2 liczy się jako Zagłada | opcja *windSix* turlacza; na karcie włącza się, gdy kropki `wind` są na 6 | s. 8 (odczytane z obrazu strony: numery tabeli to rysunki, których nie ma w warstwie tekstu) |
 | Skaza rośnie razem z Wiatrem i nie maleje, gdy Wiatr słabnie; ma poziomy do 6 | `flaw_level` (1-6) i tekst na każdy poziom | s. 8 |
 | Rany odbierają kości Archetypu (lekka rana jedną kość wybranego Archetypu) | kości obecnie, `<archetyp>_now`: liczone jako kości przydzielone, dopóki nie wpiszesz mniejszej liczby | s. 9 |
-| Tworzenie: sześć k6 rozdzielonych między Archetypy, bazowo nie więcej niż trzy w jednym | pola Archetypów (0-10, żeby dało się zdobyć kości); sześciu jeszcze nie liczymy | s. 14 |
+| Tworzenie: sześć k6 rozdzielonych między Archetypy, bazowo nie więcej niż trzy w jednym | pola Archetypów (0-10, żeby dało się zdobyć kości) i *Razem przydzielonych kości* (`dice_total`), zwykła suma obok nich; to licznik, nie limit, bo kości dochodzą później (s. 17) | s. 14 |
 | Pięć Archetypów: Rycerz, Łowca, Łotrzyk, Kapłan, Czarownik | sekcja *Archetypy* | s. 15; karta |
+| Skutki Wiatru według jego wartości: 1 nic ponad zwykłą ponurość; 2-3 moce Graala rosną, Skaza bohaterów o 1 wyżej; 4-5 noc przejmuje władzę nad dniem, Skaza o 1 wyżej, brakuje wody i jedzenia, wrogowie dostają dodatkową kość; 6 roślinność usycha, strumienie wysychają, 1 lub 2 to Zagłada, Skaza na najwyższy poziom (6), wrogowie dostają dodatkową kość | linia nad okienkiem każdego poziomu Wiatru (`wind_levels.effect.1` do `6`, własnymi krótkimi słowami Erpegownika, nie podręcznika); liczy się tylko Zagłada przy 6 (wyżej); Skazę i dodatkową kość wrogów stosuje stół | s. 8 (tabela, odczytana z obrazu strony) |
+| Rozwój (zasada opcjonalna wydania polskiego): Zagłada w teście zaznacza jedno pole doświadczenia, trzy pola dają jedną kość do dowolnego Archetypu | nie zbudowane | s. 17 |
+| Ekwipunek początkowy: jeden przedmiot za każdą kość przydzieloną Archetypowi, z list tego Archetypu | nie zbudowane (ekwipunek to wolny tekst) | s. 18 |
+| Oparcie się Wiatrom (zasada opcjonalna wydania polskiego): zamiast wzrostu Skazy postać rzuca tyloma k6, ile wynosi nowy poziom Wiatru, i za każdą jedynkę nieskompensowaną szóstką dostaje lekką ranę | nie zbudowane | s. 25 |
+| Poziomy każdej z sześciu Skaz (Bestia, Nieumarły, Demon, Istota z głębin, Widmo, Anioł Zemsty) | okienka tekstowe `flaw_levels`, wpisywane przez gracza | s. 16, 19-24 |
 
 Założenia i to, czego nie ma na tych stronach:
 
 - Reguła Wiatru ze s. 7 mówi, że Wiatr rośnie, gdy na Kości Graala wypadnie Zagłada, a „w całym teście nie ma Wielkiego sukcesu (6) do zignorowania”. Moje odczytanie: żadna kość całego testu nie pokazuje szóstki. Przykład z podręcznika pasuje (nie ma szóstki, Wiatr rośnie); przypadek szóstki na kości, która sama jest anulowana, nie jest opisany.
 - To, że test, w którym wszystkie kości zostały anulowane, daje 1 (Zagładę), to opis reguły od opiekuna; na s. 6-9 nie jest wydrukowane.
 - Limity turlacza (0-10 kości w każdej z dwóch części, 30 łącznie) są limitami Erpegownika, nie podręcznika.
-- Poziomy Wiatru i Skazy mają po okienku tekstowym i nie mają własnych reguł: tabeli skutków ze s. 8 nie ma na karcie i nic się z niej nie liczy.
+- Poziomy Wiatru i Skazy mają po okienku tekstowym i nie mają własnych reguł. Skutki ze s. 8 są wydrukowane nad okienkami Wiatru; podręcznik nie mówi, czy skutek niższego poziomu trwa, gdy Wiatr jest wyższy (dla Skazy trwa, s. 19), więc karta pokazuje linię każdego poziomu osobno i stosuje tylko Zagładę przy 6.
+- Tekstów poziomów sześciu Skaz (s. 19-24) nie ma na karcie: to proza podręcznika, której się nie kopiuje; gracz sam wpisuje w okienka, co Skaza robi.
 
 ## Jak sprawdzono kości
 

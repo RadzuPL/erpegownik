@@ -122,15 +122,21 @@ Page numbers are those of the extended edition PDF the maintainer supplied (the 
 | At the Wind of 6 a roll of 1 or 2 counts as a Doom | the option *windSix* of the roller; on the sheet it is on when the `wind` dots are at 6 | p. 8 (read from the page image: the numbers of the table are drawings the text layer lacks) |
 | The Taint rises with the Wind, and does not fall when the Wind falls; it has levels up to 6 | `flaw_level` (1-6) and a text for every level | p. 8 |
 | Wounds take Archetype dice away (a light wound one die of the chosen Archetype) | the dice left now, `<archetype>_now`: worked out as the dice given until a lower number is typed | p. 9 |
-| Creation: six d6 shared between the Archetypes, by default no more than three in one | the Archetype fields (0-10, so that dice won are possible); the six are not counted yet | p. 14 |
+| Creation: six d6 shared between the Archetypes, by default no more than three in one | the Archetype fields (0-10, so that dice won are possible) and *Dice shared out* (`dice_total`), a plain total beside them; it is a counter, not a limit, because dice are added later (p. 17) | p. 14 |
 | Five Archetypes: Knight, Hunter, Rogue, Priest, Sorcerer (*Rycerz, Łowca, Łotrzyk, Kapłan, Czarownik*) | the *Archetypes* section | p. 15; the sheet |
+| The effects of the Wind by its value: 1 nothing beyond the usual gloom; 2-3 the powers of the Graal grow, Taint of the heroes up by 1; 4-5 night takes over from day, Taint up by 1, water and food run short, enemies get an extra die; 6 plants wither and streams dry up, a 1 or a 2 is a Doom, Taint goes to its highest level (6), enemies get an extra die | a line above the box of each level of the Wind (`wind_levels.effect.1` to `6`, in Erpegownik's own short words, not the book's); only the Doom at 6 is worked out (above); Taint and the extra die of enemies are for the table to apply | p. 8 (the table, read from the page image) |
+| Development (an optional rule of the Polish edition): a Doom in a test ticks one box of experience, three boxes give one die to any Archetype | not built | p. 17 |
+| Starting equipment: one item for each die given to an Archetype, from the lists of that Archetype | not built (equipment is a free text) | p. 18 |
+| Resisting the Winds (an optional rule of the Polish edition): instead of the Taint rising, the character rolls as many d6 as the new level of the Wind and takes a light wound for each 1 not made up by a 6 | not built | p. 25 |
+| The Taint, level by level, of the six Taints (Beast, Undead, Demon, Deep One, Wraith, Avenger of Vengeance) | the text boxes of `flaw_levels`, typed by the player | pp. 16, 19-24 |
 
 Assumptions and what is not in these pages:
 
 - The Wind rule of p. 7 says the Wind rises when a Graal die shows a Doom and "w całym teście nie ma Wielkiego sukcesu (6) do zignorowania". I read it as: no die of the whole test shows a 6. The book's example fits (no 6, the Wind rises); the case of a 6 on a die that is itself cancelled is not covered.
 - That a test whose dice are all cancelled gives 1 (a Doom) is the maintainer's description of the rule; I did not find it printed on pp. 6-9.
 - The limits of the roller (0-10 dice in each of the two parts, 30 in all) are Erpegownik's, not the book's.
-- The Wind and the Taint levels have a text box each, with no rules of their own: the effects table of p. 8 is not on the sheet and nothing is worked out from it.
+- The Wind and the Taint levels have a text box each, with no rules of their own. The effects of p. 8 are printed above the boxes of the Wind; the book does not say whether the effect of a lower level goes on when the Wind is higher (for the Taint it does, p. 19), so the sheet shows each level's own line and applies nothing but the Doom at 6.
+- The per-level texts of the six Taints (pp. 19-24) are not on the sheet: they are the book's prose and are not copied; the player writes what the Taint does in the boxes.
 
 ## How the dice were checked
 

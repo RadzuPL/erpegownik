@@ -4346,6 +4346,11 @@ html.print-page body {
   min-height: 5rem;
 }
 
+.level-effect {
+  display: block;
+  margin: 0.15rem 0 0.35rem;
+}
+
 .p-group.p-sphere {
   display: block;
   flex: 1 1 100%;
