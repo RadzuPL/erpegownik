@@ -98,6 +98,7 @@ export function sanitizeValues(template: Template, input: unknown): SanitizeResu
       case 'table': {
         if (!Array.isArray(raw)) return void errors.push(`${f.id}: expected a list`);
         if (raw.length > LIMITS.tableRows) return void errors.push(`${f.id}: too many rows (max ${LIMITS.tableRows})`);
+        if (f.maxRows !== undefined && raw.length > f.maxRows) return void errors.push(`${f.id}: too many rows (max ${f.maxRows})`);
         const rows: Array<Record<string, string | number>> = [];
         for (const r of raw) {
           if (!isObject(r)) {

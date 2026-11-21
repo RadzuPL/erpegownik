@@ -68,7 +68,11 @@ with sync_playwright() as pw:
     tabs=p.locator('[role=tab]').all_inner_texts(); assert 'Pokémony' in tabs, tabs
     p.fill('input[name=trainer]','1'); p.fill('input[name=age]','10')
     p.locator('input[name=badge_2]').click()
-    p.click('[role=tab]:has-text("Pokémony")'); p.fill('input[name=pokemon_1]','Pikachu'); p.fill('input[name=pokemon_1_type]','Elektryczny')
+    p.click('[role=tab]:has-text("Pokémony")')
+    for n in range(6): p.click('button:has-text("Dodaj wiersz")')
+    assert p.locator('.t-pokemon_team tbody tr').count()==6, 'six places, then no more'
+    assert p.locator('button:has-text("Dodaj wiersz")').count()==0
+    p.locator('.t-pokemon_team tbody tr').nth(0).locator('input').nth(0).fill('Pikachu'); p.locator('.t-pokemon_team tbody tr').nth(0).locator('input').nth(1).fill('Elektryczny')
     p.click('[role=tab]:has-text("Postać")')
     p.evaluate("window.__queue=[3,2,0]")  # Test die 4, Archetype die 3, Graal die 1: a Doom on a Graal die with no 6
     p.click('.graalbar button[aria-label="Jedna kość Graala więcej"]'); p.locator('[data-tip=trainer_now] .rollbtn').click(); p.wait_for_selector('.rolllog li.roll')
@@ -79,8 +83,10 @@ with sync_playwright() as pw:
 
     # ilvermorny: nine States, two with two circles
     create('ilvermorny')
-    assert p.locator('input[name^=st_]').count()==7 and p.locator('[data-tip=st_wounded]').count()==1 and p.locator('[data-tip=st_cursed]').count()==1
-    p.locator('input[name=st_tired]').click()
+    assert p.locator('input[name^=st_]').count()==0, 'no checkbox among the States: all are circles'
+    assert all(p.locator(f'[data-tip=st_{k}]').count()==1 for k in ('tired','wounded','cursed','charmed','rage','jealous','scared','dazed','out'))
+    assert p.locator('[data-tip=trait_other], input[name=trait_other]').count()>=1 and 'Plusy' in p.inner_text('body') and 'Minusy' in p.inner_text('body')
+    p.locator('[data-tip=st_tired] .dot, [data-tip=st_tired] button').nth(0).click()
     p.locator('[data-tip=st_wounded] .dot, [data-tip=st_wounded] button').nth(1).click(); p.wait_for_timeout(200)
     p.fill('input[name=obscurus]','1'); save_done()
     p.screenshot(path=SHOTS+'/graal-ilvermorny.png', full_page=True)

@@ -150,6 +150,8 @@ const tableField = z.object({
   fixedRows: z.array(fixedRow).optional(),
   /** Every row gets an id of its own (stored as `_id`), so that other fields can point at it. */
   rowIds: z.boolean().optional(),
+  /** A table with a fixed number of places (six Pokémon): no more rows than this can be added or saved. */
+  maxRows: z.number().int().positive().max(100).optional(),
   /**
    * A table of extra skills: a `choice` column with the kind ("Fighting"), the name ("Whip"), the base and the typed value.
    * Every row gets a 🎲, and the rows of the kinds in `combat` (and those with no kind) can be picked as the skill of a weapon.

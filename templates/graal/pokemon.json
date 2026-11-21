@@ -2,7 +2,7 @@
   "id": "graal-pokemon",
   "system": "graal",
   "variant": "pokemon",
-  "version": 1,
+  "version": 2,
   "roll": "graal",
   "sections": [
     {
@@ -173,56 +173,23 @@
     },
     {
       "id": "team",
-      "layout": "grid",
+      "layout": "stack",
       "tab": "pokemon",
       "fields": [
         {
-          "type": "text",
-          "id": "pokemon_1"
-        },
-        {
-          "type": "text",
-          "id": "pokemon_1_type"
-        },
-        {
-          "type": "text",
-          "id": "pokemon_2"
-        },
-        {
-          "type": "text",
-          "id": "pokemon_2_type"
-        },
-        {
-          "type": "text",
-          "id": "pokemon_3"
-        },
-        {
-          "type": "text",
-          "id": "pokemon_3_type"
-        },
-        {
-          "type": "text",
-          "id": "pokemon_4"
-        },
-        {
-          "type": "text",
-          "id": "pokemon_4_type"
-        },
-        {
-          "type": "text",
-          "id": "pokemon_5"
-        },
-        {
-          "type": "text",
-          "id": "pokemon_5_type"
-        },
-        {
-          "type": "text",
-          "id": "pokemon_6"
-        },
-        {
-          "type": "text",
-          "id": "pokemon_6_type"
+          "type": "table",
+          "id": "pokemon_team",
+          "maxRows": 6,
+          "columns": [
+            {
+              "type": "text",
+              "id": "creature"
+            },
+            {
+              "type": "text",
+              "id": "kind"
+            }
+          ]
         }
       ]
     },

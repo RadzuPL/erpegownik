@@ -1326,9 +1326,11 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
           </tbody>
         </table>
       </div>
-      <button type="button" className="btn sm" onClick={() => s.set(f.id, [...rows, f.rowIds ? { _id: newRowId() } : {}])}>
-        + {s.t('sheet.addRow')}
-      </button>
+      {(f.maxRows === undefined || rows.length < f.maxRows) && (
+        <button type="button" className="btn sm" onClick={() => s.set(f.id, [...rows, f.rowIds ? { _id: newRowId() } : {}])}>
+          + {s.t('sheet.addRow')}
+        </button>
+      )}
     </div>
   );
 }

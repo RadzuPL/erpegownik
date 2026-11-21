@@ -2894,6 +2894,13 @@ textarea {
   margin-left: auto;
 }
 
+/* up to three dots (the States of a sheet: one or two circles) never wrap into a column, whatever the length of the label */
+.dots-wrap:not(:has(.dot:nth-child(4))),
+.dots-wrap:not(:has(.dot:nth-child(4))) .dots {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
 .dot.on.temp {
   background: transparent;
   border-color: var(--accent);

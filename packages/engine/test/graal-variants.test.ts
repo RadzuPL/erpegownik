@@ -111,22 +111,46 @@ describe('the sheets of Mroczny Graal', () => {
     assert.equal(values['cargo'], 'rum');
   });
 
-  it('pokemon: eight badges, six pokémon with a type, a backpack and a pokédex', () => {
+  it('pokemon: eight badges, a table of at most six pokémon with a type, a backpack and a pokédex', () => {
     const t = templateSchema.parse(read('pokemon.json'));
     const f = t.sections.flatMap((s) => s.fields);
     assert.equal(f.filter((x) => x.id.startsWith('badge_')).length, 8);
-    assert.equal(f.filter((x) => /^pokemon_\d$/.test(x.id)).length, 6);
-    const { values } = sanitizeValues(t, { pokemon_1: 'Pikachu', pokemon_1_type: 'Elektryczny', badge_2: true, backpack: 'x', pokedex: 'y', age: '10', other: 'z' });
-    assert.equal(values['pokemon_1'], 'Pikachu');
-    assert.equal(values['badge_2'], true);
+    const team = f.find((x) => x.id === 'pokemon_team');
+    assert.ok(team && team.type === 'table' && team.maxRows === 6);
+    const row = { creature: 'Pikachu', kind: 'Elektryczny' };
+    const ok = sanitizeValues(t, { pokemon_team: Array(6).fill(row), badge_2: true, backpack: 'x', pokedex: 'y', age: '10', other: 'z' });
+    assert.deepEqual(ok.errors, []);
+    assert.deepEqual((ok.values['pokemon_team'] as unknown[])[0], row);
+    assert.equal(ok.values['badge_2'], true);
+    const seven = sanitizeValues(t, { pokemon_team: Array(7).fill(row) });
+    assert.ok(seven.errors.some((e) => e.includes('too many rows (max 6)')), 'a seventh row is refused');
   });
 
-  it('ilvermorny: nine States, two of them with two circles, and Karma of three boxes', () => {
+  it('the plus and minus lines are called Plusy and Minusy on every sheet that has them', () => {
+    for (const v of ['pirate', 'ilvermorny']) {
+      const pl = read(`${v}.pl.json`) as Record<string, string>;
+      const en = read(`${v}.en.json`) as Record<string, string>;
+      assert.equal(pl['trait_plus'], 'Plusy');
+      assert.equal(pl['trait_minus'], 'Minusy');
+      assert.equal(pl['trait_other'], 'Inne');
+      assert.equal(en['trait_plus'], 'Pluses');
+      assert.equal(en['trait_minus'], 'Minuses');
+    }
+    const pirate = read('pirate.pl.json') as Record<string, string>;
+    assert.deepEqual([pirate['ship_plus_1'], pirate['ship_plus_2'], pirate['ship_minus']], ['Plusy', 'Plusy', 'Minusy']);
+  });
+
+  it('ilvermorny: nine States, all circles, two of them with two, and Karma of three boxes', () => {
     const t = templateSchema.parse(read('ilvermorny.json'));
     const f = t.sections.flatMap((s) => s.fields);
-    assert.equal(f.filter((x) => x.id.startsWith('st_')).length, 9);
-    const { values } = sanitizeValues(t, { st_wounded: 5, st_cursed: 1, st_tired: true, karma: 9 });
+    const states = f.filter((x) => x.id.startsWith('st_'));
+    assert.equal(states.length, 9);
+    assert.ok(states.every((x) => x.type === 'dots'), 'every State is drawn the same way');
+    assert.deepEqual(states.map((x) => (x.type === 'dots' ? x.max : 0)), [1, 2, 2, 1, 1, 1, 1, 1, 1]);
+    assert.ok(f.some((x) => x.id === 'trait_other'), 'the third line under Plusy and Minusy');
+    const { values } = sanitizeValues(t, { st_wounded: 5, st_cursed: 1, st_tired: 1, karma: 9 });
     assert.equal(values['st_wounded'], 2, 'two circles at most');
+    assert.equal(values['st_tired'], 1);
     assert.equal(values['karma'], 3);
   });
 

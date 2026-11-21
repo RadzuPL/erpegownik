@@ -130,8 +130,9 @@
       "tab": "character",
       "fields": [
         {
-          "type": "checkbox",
-          "id": "st_tired"
+          "type": "dots",
+          "id": "st_tired",
+          "max": 1
         },
         {
           "type": "dots",
@@ -144,28 +145,34 @@
           "max": 2
         },
         {
-          "type": "checkbox",
-          "id": "st_charmed"
+          "type": "dots",
+          "id": "st_charmed",
+          "max": 1
         },
         {
-          "type": "checkbox",
-          "id": "st_rage"
+          "type": "dots",
+          "id": "st_rage",
+          "max": 1
         },
         {
-          "type": "checkbox",
-          "id": "st_jealous"
+          "type": "dots",
+          "id": "st_jealous",
+          "max": 1
         },
         {
-          "type": "checkbox",
-          "id": "st_scared"
+          "type": "dots",
+          "id": "st_scared",
+          "max": 1
         },
         {
-          "type": "checkbox",
-          "id": "st_dazed"
+          "type": "dots",
+          "id": "st_dazed",
+          "max": 1
         },
         {
-          "type": "checkbox",
-          "id": "st_out"
+          "type": "dots",
+          "id": "st_out",
+          "max": 1
         }
       ]
     },
@@ -200,6 +207,10 @@
         {
           "type": "text",
           "id": "trait_minus"
+        },
+        {
+          "type": "text",
+          "id": "trait_other"
         }
       ]
     },
