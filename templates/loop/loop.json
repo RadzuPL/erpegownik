@@ -1,0 +1,481 @@
+{
+  "id": "loop-kids",
+  "system": "loop",
+  "variant": "loop",
+  "version": 1,
+  "roll": "yearzero",
+  "creation": {
+    "kind": "yearzero",
+    "fields": {
+      "name": "name",
+      "type": "type",
+      "age": "age",
+      "item": "item"
+    },
+    "age": {
+      "min": 10,
+      "max": 15
+    },
+    "attributePoints": "age",
+    "attributeMin": 1,
+    "attributeMax": 5,
+    "skillPoints": 10,
+    "keySkillMax": 3,
+    "otherSkillMax": 1,
+    "page": 72,
+    "text": [
+      "problem",
+      "motivation",
+      "pride",
+      "anchor",
+      "kid_relations",
+      "npc_relations",
+      "description",
+      "song"
+    ],
+    "types": [
+      {
+        "id": "weirdo",
+        "page": 62,
+        "keySkills": [
+          "sneak",
+          "investigate",
+          "empathy"
+        ],
+        "items": [
+          "weirdo_1",
+          "weirdo_2",
+          "weirdo_3"
+        ]
+      },
+      {
+        "id": "scout",
+        "page": 63,
+        "keySkills": [
+          "move",
+          "charm",
+          "investigate"
+        ],
+        "items": [
+          "scout_1",
+          "scout_2",
+          "scout_3"
+        ]
+      },
+      {
+        "id": "computer_geek",
+        "page": 64,
+        "keySkills": [
+          "program",
+          "analyze",
+          "comprehend"
+        ],
+        "items": [
+          "computer_geek_1",
+          "computer_geek_2",
+          "computer_geek_3"
+        ]
+      },
+      {
+        "id": "troublemaker",
+        "page": 65,
+        "keySkills": [
+          "sneak",
+          "force",
+          "lead"
+        ],
+        "items": [
+          "troublemaker_1",
+          "troublemaker_2",
+          "troublemaker_3"
+        ]
+      },
+      {
+        "id": "metalhead",
+        "page": 66,
+        "keySkills": [
+          "move",
+          "charm",
+          "empathy"
+        ],
+        "items": [
+          "metalhead_1",
+          "metalhead_2",
+          "metalhead_3"
+        ]
+      },
+      {
+        "id": "bookworm",
+        "page": 67,
+        "keySkills": [
+          "analyze",
+          "investigate",
+          "comprehend"
+        ],
+        "items": [
+          "bookworm_1",
+          "bookworm_2",
+          "bookworm_3"
+        ]
+      },
+      {
+        "id": "popular_kid",
+        "page": 68,
+        "keySkills": [
+          "contacts",
+          "charm",
+          "lead"
+        ],
+        "items": [
+          "popular_kid_1",
+          "popular_kid_2",
+          "popular_kid_3"
+        ]
+      },
+      {
+        "id": "punk",
+        "page": 69,
+        "keySkills": [
+          "force",
+          "contacts",
+          "empathy"
+        ],
+        "items": [
+          "punk_1",
+          "punk_2",
+          "punk_3"
+        ]
+      },
+      {
+        "id": "jock",
+        "page": 70,
+        "keySkills": [
+          "force",
+          "move",
+          "contacts"
+        ],
+        "items": [
+          "jock_1",
+          "jock_2",
+          "jock_3"
+        ]
+      },
+      {
+        "id": "hick",
+        "page": 71,
+        "keySkills": [
+          "force",
+          "move",
+          "tinker"
+        ],
+        "items": [
+          "hick_1",
+          "hick_2",
+          "hick_3"
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "identity",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        },
+        {
+          "type": "text",
+          "id": "type"
+        },
+        {
+          "type": "number",
+          "id": "age",
+          "min": 10,
+          "max": 15
+        }
+      ]
+    },
+    {
+      "id": "life",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "item"
+        },
+        {
+          "type": "text",
+          "id": "problem"
+        },
+        {
+          "type": "text",
+          "id": "motivation"
+        },
+        {
+          "type": "text",
+          "id": "pride",
+          "group": "pride"
+        },
+        {
+          "type": "checkbox",
+          "id": "pride_used",
+          "group": "pride"
+        }
+      ]
+    },
+    {
+      "id": "people",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "anchor"
+        },
+        {
+          "type": "textarea",
+          "id": "kid_relations"
+        },
+        {
+          "type": "textarea",
+          "id": "npc_relations"
+        }
+      ]
+    },
+    {
+      "id": "description",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "description"
+        },
+        {
+          "type": "text",
+          "id": "song"
+        },
+        {
+          "type": "textarea",
+          "id": "base"
+        }
+      ]
+    },
+    {
+      "id": "abilities",
+      "layout": "grid",
+      "tab": "abilities",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "body",
+          "group": "body",
+          "min": 1,
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "dots",
+          "id": "sneak",
+          "group": "body",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "body"
+        },
+        {
+          "type": "dots",
+          "id": "force",
+          "group": "body",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "body"
+        },
+        {
+          "type": "dots",
+          "id": "move",
+          "group": "body",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "body"
+        },
+        {
+          "type": "dots",
+          "id": "tech",
+          "group": "tech",
+          "min": 1,
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "dots",
+          "id": "tinker",
+          "group": "tech",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "tech"
+        },
+        {
+          "type": "dots",
+          "id": "program",
+          "group": "tech",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "tech"
+        },
+        {
+          "type": "dots",
+          "id": "analyze",
+          "group": "tech",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "tech"
+        },
+        {
+          "type": "dots",
+          "id": "heart",
+          "group": "heart",
+          "min": 1,
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "dots",
+          "id": "contacts",
+          "group": "heart",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "heart"
+        },
+        {
+          "type": "dots",
+          "id": "charm",
+          "group": "heart",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "heart"
+        },
+        {
+          "type": "dots",
+          "id": "lead",
+          "group": "heart",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "heart"
+        },
+        {
+          "type": "dots",
+          "id": "mind",
+          "group": "mind",
+          "min": 1,
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "dots",
+          "id": "investigate",
+          "group": "mind",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "mind"
+        },
+        {
+          "type": "dots",
+          "id": "comprehend",
+          "group": "mind",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "mind"
+        },
+        {
+          "type": "dots",
+          "id": "empathy",
+          "group": "mind",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "mind"
+        }
+      ]
+    },
+    {
+      "id": "conditions",
+      "layout": "grid",
+      "tab": "state",
+      "fields": [
+        {
+          "type": "checkbox",
+          "id": "cond_nervous",
+          "group": "conditions"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_scared",
+          "group": "conditions"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_tired",
+          "group": "conditions"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_hurt",
+          "group": "conditions"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_exhausted",
+          "group": "conditions"
+        }
+      ]
+    },
+    {
+      "id": "progress",
+      "layout": "grid",
+      "tab": "state",
+      "fields": [
+        {
+          "type": "number",
+          "id": "luck",
+          "group": "luck",
+          "min": 0,
+          "max": 15,
+          "formula": "15 - age"
+        },
+        {
+          "type": "number",
+          "id": "luck_now",
+          "group": "luck",
+          "min": 0,
+          "max": 15,
+          "formula": "luck"
+        },
+        {
+          "type": "number",
+          "id": "xp",
+          "min": 0,
+          "group": "xp"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "layout": "stack",
+      "tab": "notes",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "notes"
+        }
+      ]
+    }
+  ]
+}

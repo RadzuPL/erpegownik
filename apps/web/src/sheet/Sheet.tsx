@@ -34,7 +34,7 @@ import { Link, navigate } from '../router';
 import { AvatarPicker, avatarUrl } from './avatar';
 import { NotesPanel } from './notes';
 import { nameOf, tip, TipLayer } from './tips';
-import { CardSettingsPanel, DevelopmentPanel, DiceButton, GraalButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type LogCampaign, type RollCtl } from './rolls';
+import { CardSettingsPanel, DevelopmentPanel, DiceButton, GraalButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type LogCampaign, type RollCtl, type YearZeroCtl } from './rolls';
 
 type Row = Record<string, unknown>;
 type SaveStatus = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
@@ -520,6 +520,7 @@ function SheetTabs(props: {
   const windCtl = windField
     ? { now: typeof windNow === 'number' ? windNow : null, max: windMax, raise: () => typeof windNow === 'number' && s.set('wind', Math.min(windMax, windNow + 1)) }
     : undefined;
+  const yz = template.roll === 'yearzero' ? yearZeroCtl(template, s) : undefined;
   const label = (id: string) => (id === SETTINGS_TAB ? s.t('sheet.settings') : id === NOTES_TAB ? s.t('sheet.notes') : (s.labels[`tab.${id}`] ?? s.L(`section.${id}`)));
 
   return (
@@ -568,12 +569,39 @@ function SheetTabs(props: {
             wind={windCtl}
             dev={s.dev}
             avatar={avatar}
+            yz={yz}
           />
         )}
       </div>
       <TipLayer ev={s.ev} labels={s.labels} lang={s.lang} />
     </>
   );
+}
+
+/**
+ * What a Year Zero sheet (Tajemnice Pętli, Tajemnice Powodzi) gives the roll bar. The sheet's own ids are the contract: `cond_nervous`,
+ * `cond_scared`, `cond_tired`, `cond_hurt` (a die each) and `cond_exhausted`; `luck_now` (the Loop only); `pride` or `shame` with
+ * `<id>_used`; the table `scars` with a `used` mark in each row (the Flood). A sheet without one of them just has no such button.
+ */
+function yearZeroCtl(template: Template, s: SheetApi): YearZeroCtl {
+  const has = (id: string) => template.sections.some((sec) => sec.fields.some((f) => f.id === id));
+  const cond = (c: string) => ({ id: `cond_${c}`, label: s.L(`cond_${c}`), ticked: s.values[`cond_${c}`] === true });
+  const luckNow = has('luck_now') ? s.ev.value('luck_now') : null;
+  const boastKind = has('pride') ? 'pride' : has('shame') ? 'shame' : null;
+  const rows = Array.isArray(s.values['scars']) ? (s.values['scars'] as Array<Record<string, unknown>>) : [];
+  return {
+    conditions: ['nervous', 'scared', 'tired', 'hurt'].map(cond),
+    exhausted: cond('exhausted'),
+    tick: (id) => s.set(id, true),
+    luck: has('luck_now') ? { now: typeof luckNow === 'number' ? luckNow : null, spend: () => typeof luckNow === 'number' && s.set('luck_now', Math.max(0, luckNow - 1)) } : null,
+    boast: boastKind ? { kind: boastKind, used: s.values[`${boastKind}_used`] === true, mark: () => s.set(`${boastKind}_used`, true) } : null,
+    scars: has('scars')
+      ? {
+          options: rows.flatMap((r, index) => (typeof r['scar'] === 'string' && r['scar'].trim() !== '' && r['used'] !== 1 ? [{ index, text: r['scar'] }] : [])),
+          mark: (index) => s.set('scars', rows.map((r, i) => (i === index ? { ...r, used: 1 } : r))),
+        }
+      : null,
+  };
 }
 
 /** Consecutive fields that share a `group` are drawn in one box; the rest stand alone. */

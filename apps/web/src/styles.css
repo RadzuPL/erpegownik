@@ -1598,6 +1598,13 @@ table.data th {
   }
   .hbar-extra {
     grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .people-row {
+    grid-template-columns: 1fr 6rem auto;
+  }
+}
+
 .graalbar {
   display: flex;
   flex-wrap: wrap;
@@ -1618,12 +1625,6 @@ table.data th {
   text-align: center;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-}
-    grid-row: 3;
-  }
-  .people-row {
-    grid-template-columns: 1fr 6rem auto;
-  }
 }
 
 /* ---------- a system fixed by the campaign, the line under a session's name ---------- */
@@ -2619,6 +2620,9 @@ textarea {
   text-decoration: line-through;
   opacity: 0.5;
 }
+.td-val.again {
+  border-style: dashed;
+}
 .td-val.big {
   padding: 0.1rem 0.6rem;
   font-size: 1.25rem;
@@ -3188,6 +3192,20 @@ textarea {
 
 .pool select {
   min-width: 0;
+}
+
+/* Tajemnice Pętli / Powodzi: the bonus dice, the Special Item and the notes about Conditions take the whole row */
+.pool.yz .yz-bonus {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.pool.yz > small {
+  grid-column: 1 / -1;
 }
 
 .rolllog > li {
@@ -5033,4 +5051,107 @@ html.print-page body {
 .rolllog-group-title {
   margin: 0.4rem 0 0;
   font-size: 1rem;
+}
+
+/* the creation wizard of the Year Zero sheets */
+.wizard h2 {
+  margin: 0 0 0.5rem;
+}
+.wiz-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0 0 0.8rem;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.wiz-steps .on {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.wiz-steps .done {
+  color: var(--text);
+}
+.wiz-types {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+.wiz-type {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.wiz-type.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+}
+.wiz-rows {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.4rem 0;
+  padding: 0;
+  list-style: none;
+}
+.wiz-rows > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.wiz-group h3 {
+  margin: 0.8rem 0 0;
+  font-size: 1rem;
+}
+.wiz-key {
+  color: var(--accent-text);
+}
+.wiz-left {
+  margin: 0.6rem 0 0;
+  font-weight: 600;
+  color: var(--warn);
+}
+.wiz-left.ok {
+  color: var(--ok);
+}
+.wiz-items {
+  margin: 0.8rem 0;
+  padding: 0;
+  border: 0;
+}
+.wiz-items legend {
+  padding: 0;
+  margin-bottom: 0.3rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.wiz-radio {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.2rem 0;
+}
+
+/* Year Zero: a chip that is off is plain (the struck-through look of the other toggles reads as "not allowed"), and the numbers of a stepper get room */
+.pool.yz .chip.toggle:not(.on) {
+  text-decoration: none;
+}
+.wiz-rows .stepper-value,
+.pool.yz .stepper-value {
+  min-width: 2ch;
+  text-align: center;
 }

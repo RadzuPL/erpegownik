@@ -2,18 +2,23 @@ import { randomUUID } from 'node:crypto';
 import {
   canAct,
   canPush,
+  boostYearZero,
+  canActYearZero,
   cardSettingsSchema,
   characterName,
   makeCardFile,
   parseCardFile,
   parseSettings,
+  luckYearZero,
   performRoll,
   pushRoll,
+  pushYearZero,
   rollRequestSchema,
   RollError,
   sanitizeValues,
   spendLuck,
   type CardSettings,
+  type YearZeroResult,
 } from '@chronomancer/engine';
 import { discordIdOf } from '../accounts-oauth';
 import { accessTo, AVATAR_AT, mayReadCard, shareCampaign } from '../access';
@@ -326,7 +331,12 @@ export function registerCharacterRoutes(r: Router, app: App) {
     }
 
     // A percentile roll that can still be pushed or changed with Luck (a failure, a regular or a hard success): keep it, so that what follows is checked against it.
-    const rollId = request.data.kind === 'percentile' && canAct(result) ? app.rolls.add(user.id, c.id, request.data, result) : undefined;
+    const rollId =
+      request.data.kind === 'percentile' && result.kind === 'percentile' && canAct(result)
+        ? app.rolls.add(user.id, c.id, request.data, result)
+        : request.data.kind === 'yearzero' && result.kind === 'yearzero' && canActYearZero(result)
+          ? app.rolls.addYearZero(user.id, c.id, request.data, result)
+          : undefined;
     // The roll counts even when the message does not get through; the answer says what happened to the message.
     const logged = recordRoll(app, user, c, request.data, result, body['today']);
     ctx.json(200, { result, rollId, logged, ...(await deliver(user, c, result, langOf(body, user))) });
@@ -339,7 +349,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
     limit(app, `roll:${user.id}`, 30, MIN);
     const held = app.rolls.peek(ctx.params['rollId'] ?? '', user.id, c.id);
     if (!held) throw new HttpError(404, 'roll_expired');
-    if (!canPush(held.result)) throw new HttpError(409, 'not_pushable'); // Luck tests, combat and so on (p. 96)
+    if (held.kind !== 'percentile' || !canPush(held.result)) throw new HttpError(409, 'not_pushable'); // Luck tests, combat and so on (p. 96)
     app.rolls.drop(ctx.params['rollId'] ?? '');
     const result = pushRoll(held.request, app.rng);
     const logged = recordRoll(app, user, c, held.request, result, ctx.object()['today']);
@@ -356,12 +366,43 @@ export function registerCharacterRoutes(r: Router, app: App) {
     const level = body['level'];
     if (level !== 'regular' && level !== 'hard' && level !== 'extreme') throw new HttpError(400, 'invalid_roll');
     const held = app.rolls.peek(ctx.params['rollId'] ?? '', user.id, c.id);
-    if (!held) throw new HttpError(404, 'roll_expired');
+    if (!held || held.kind !== 'percentile') throw new HttpError(404, 'roll_expired');
     const result = spendLuck(held.result, level);
     if (!result) throw new HttpError(409, 'level_unreachable');
     app.rolls.drop(ctx.params['rollId'] ?? '');
     const logged = recordRoll(app, user, c, held.request, result, body['today']);
     ctx.json(200, { result, cost: result.luck!.spent, logged, ...(await deliver(user, c, result, langOf(body, user))) });
+  });
+
+  /**
+   * What can be done with a Year Zero roll after it was made (Tajemnice Pętli, Tajemnice Powodzi): `push` (L p. 83, F p. 86), `luck` (the
+   * Loop only: a sheet that has a `luck` field, L p. 81) and the automatic success of `pride`, `shame` or `scar`. The server keeps the
+   * roll and works on it, so what is posted follows from a roll it made. The roll stays after an action while something can still be done
+   * with it (the next one may be wanted); the answer carries `rollId` only then. The card's own counters (Conditions, Luck, Pride...) are the player's to tick, as on paper.
+   */
+  r.add('POST', '/api/characters/:id/roll/:rollId/yearzero', async (ctx) => {
+    const c = owned(ctx);
+    const user = requireUser(app, ctx);
+    limit(app, `roll:${user.id}`, 30, MIN);
+    const body = ctx.object();
+    const action = body['action'];
+    if (action !== 'push' && action !== 'luck' && action !== 'pride' && action !== 'shame' && action !== 'scar') throw new HttpError(400, 'invalid_roll');
+    const id = ctx.params['rollId'] ?? '';
+    const held = app.rolls.peek(id, user.id, c.id);
+    if (!held || held.kind !== 'yearzero') throw new HttpError(404, 'roll_expired');
+    // What the sheet does not have cannot be used: Luck and Pride are the Loop's, Shame and Scars the Flood's
+    const has = (field: string): boolean => Boolean(app.catalog.templates.get(c.template_id)?.template.sections.some((s) => s.fields.some((f) => f.id === field)));
+    const needs = { push: null, luck: 'luck', pride: 'pride', shame: 'shame', scar: 'scars' }[action];
+    if (needs && !has(needs)) throw new HttpError(409, 'not_available');
+    let result: YearZeroResult | undefined;
+    if (action === 'push') result = pushYearZero(held.result, app.rng);
+    else if (action === 'luck') result = luckYearZero(held.result, app.rng);
+    else result = boostYearZero(held.result, action);
+    if (!result) throw new HttpError(409, 'not_available');
+    if (canActYearZero(result)) app.rolls.update(id, result);
+    else app.rolls.drop(id);
+    const logged = recordRoll(app, user, c, held.request, result, body['today']);
+    ctx.json(200, { result, rollId: canActYearZero(result) ? id : undefined, logged, ...(await deliver(user, c, result, langOf(body, user))) });
   });
 
   // ---- the picture of the card: only its owner sees it (someone else's card answers 404 like a missing one)

@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  boostYearZero,
   canAct,
+  canActYearZero,
+  canBoostYearZero,
+  canLuckYearZero,
   canPush,
+  canPushYearZero,
   canSpendLuck,
+  luckYearZero,
+  pushYearZero,
+  YEARZERO_BOOSTS,
   createRng,
   describeRoll,
   levelText,
@@ -25,6 +33,8 @@ import {
   type GraalRollResult,
   type PoolRequest,
   type TestKind,
+  type YearZeroBoost,
+  type YearZeroResult,
   type RollRequest,
   type RollResult,
   type SkillField,
@@ -138,6 +148,8 @@ export interface RollCtl {
   push(entryId: number): Promise<void>;
   /** Pays Luck to lower a failed roll to a level (p. 110). Gives the price, or nothing when it did not work. */
   spendLuck(entryId: number, level: LuckLevel): Promise<number | undefined>;
+  /** Tajemnice Pętli / Powodzi: a push, Luck or an automatic success on a roll, in place (the entry keeps its place in the log). */
+  yearZero(entryId: number, action: 'push' | 'luck' | YearZeroBoost): Promise<YearZeroResult | undefined>;
   /** Rolls the damage of the weapon of an attack that hit (once). */
   rollDamage(entryId: number): Promise<void>;
   /** Remembers that the Wind of Corruption was raised from this entry. */
@@ -153,6 +165,9 @@ function markable(req: RollRequest, result: RollResult, meta?: RollMeta): string
   return success && req.dice <= 0 && !result.luck ? meta.markId : undefined;
 }
 
+/** Something can still be done about the roll: a push or Luck, or an automatic success. */
+const actionable = (r: RollResult): boolean => (r.kind === 'yearzero' ? canActYearZero(r) : canAct(r));
+
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /** What the browser kept from an earlier visit is only trusted when it has the shape of an entry. */
@@ -167,6 +182,7 @@ function plausible(e: unknown): e is RollEntry {
   if (r.kind === 'development') return isNum(r.roll) && isNum(r.value) && isNum(r.after) && typeof r.improved === 'boolean';
   if (r.kind === 'dice') return Array.isArray(r.terms) && isNum(r.total);
   if (r.kind === 'graal') return Array.isArray(r.dice) && isNum(r.dooms) && isNum(r.value) && typeof r.outcome === 'string';
+  if (r.kind === 'yearzero') return Array.isArray(r.dice) && Array.isArray(r.rerolled) && Array.isArray(r.boosts) && isNum(r.sixes) && isNum(r.successes);
   if (r.kind === 'pool') return Array.isArray(r.dice) && Array.isArray(r.parts) && isNum(r.difficulty) && isNum(r.successes) && typeof r.outcome === 'string';
   return false;
 }
@@ -272,10 +288,10 @@ export function useRolls(
         let entry: Omit<RollEntry, 'id' | 'at'>;
         if (viaServer) {
           const a = await api<Answer>('POST', `/api/characters/${characterId}/roll`, { request: req, lang, today: localDay() });
-          entry = { result: a.result, request: req, ...fromAnswer(a, campaign !== null), rollId: a.rollId, actions: canAct(a.result) && a.rollId !== undefined, markId: markable(req, a.result, meta), damage: meta?.damage };
+          entry = { result: a.result, request: req, ...fromAnswer(a, campaign !== null), rollId: a.rollId, actions: actionable(a.result) && a.rollId !== undefined, markId: markable(req, a.result, meta), damage: meta?.damage };
         } else {
           const result = performRoll(req, localRng);
-          entry = { result, request: req, sent: false, actions: canAct(result), markId: markable(req, result, meta), damage: meta?.damage };
+          entry = { result, request: req, sent: false, actions: actionable(result), markId: markable(req, result, meta), damage: meta?.damage };
         }
         add(entry);
         setToCampaign(true);
@@ -334,6 +350,30 @@ export function useRolls(
     [guarded, characterId, lang, add, patch, errText],
   );
 
+  const yearZero = useCallback(
+    async (entryId: number, action: 'push' | 'luck' | YearZeroBoost) => {
+      const e = logRef.current.find((x) => x.id === entryId);
+      if (!e || !e.actions || e.result?.kind !== 'yearzero') return undefined;
+      const before = e.result;
+      return guarded(async () => {
+        let result: YearZeroResult | undefined;
+        let extra: Partial<RollEntry> = {};
+        if (e.rollId) {
+          const a = await api<Answer>('POST', `/api/characters/${characterId}/roll/${e.rollId}/yearzero`, { action, lang, today: localDay() });
+          result = a.result.kind === 'yearzero' ? a.result : undefined;
+          extra = fromAnswer(a, e.logged === true);
+        } else {
+          result = action === 'push' ? pushYearZero(before, localRng) : action === 'luck' ? luckYearZero(before, localRng) : boostYearZero(before, action);
+          extra = { sent: false };
+        }
+        if (!result) throw new RollError('empty_pool'); // cannot happen: the buttons only offer what is possible
+        patch(entryId, { result, ...extra, actions: actionable(result) });
+        return result;
+      });
+    },
+    [guarded, characterId, lang, patch, errText],
+  );
+
   const rollDamage = useCallback(
     async (entryId: number) => {
       const e = logRef.current.find((x) => x.id === entryId);
@@ -353,7 +393,7 @@ export function useRolls(
   const pickCounter = useRef(0);
   const pickPool = useCallback((p: Omit<PoolPick, 'n'>) => setPick({ ...p, n: ++pickCounter.current }), []);
 
-  return { settings, campaign, toCampaign, setToCampaign, pick, pickPool, log, busy, error, dice, setDice, graal, setGraal, roll, push, spendLuck, rollDamage, markWindRaised, note, clear };
+  return { settings, campaign, toCampaign, setToCampaign, pick, pickPool, log, busy, error, dice, setDice, graal, setGraal, roll, push, spendLuck, yearZero, rollDamage, markWindRaised, note, clear };
 }
 
 // ---------------------------------------------------------------------------
@@ -467,6 +507,23 @@ interface BarProps {
   wind?: { now: number | null; max: number; raise(): void };
   /** The picture of the card (address), shown small next to every roll. */
   avatar?: string | null;
+  /** Tajemnice Pętli / Powodzi: what the sheet has to say about Conditions, Luck, Pride, Shame and Scars. */
+  yz?: YearZeroCtl;
+}
+
+/** What a Year Zero sheet gives the roll bar: the Conditions (a -1 die each, a push ticks one) and what an automatic success is spent from. */
+export interface YearZeroCtl {
+  /** The four Conditions that take a die away, in the book's order; `ticked` as the sheet has them now. */
+  conditions: Array<{ id: string; label: string; ticked: boolean }>;
+  /** Exhaustion (Wycieńczenie): every roll fails. */
+  exhausted: { id: string; label: string; ticked: boolean };
+  tick(id: string): void;
+  /** Luck points left and the way to spend one; null when the sheet has no Luck (the Flood) or no value. */
+  luck: { now: number | null; spend(): void } | null;
+  /** Pride or Shame (one of them on a sheet): used once per Mystery, tick on the sheet. */
+  boast: { kind: 'pride' | 'shame'; used: boolean; mark(): void } | null;
+  /** Scars not yet used (the Flood): the rows and the way to mark one used. */
+  scars: { options: Array<{ index: number; text: string }>; mark(index: number): void } | null;
 }
 
 const DICE_CHOICES: Array<[number, string, TKey]> = [
@@ -477,7 +534,7 @@ const DICE_CHOICES: Array<[number, string, TKey]> = [
   [2, '+2', 'roll.bonus2'],
 ];
 
-export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar }: BarProps) {
+export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz }: BarProps) {
   const { t } = useI18n();
   const target = rolls.settings.roll;
   const where =
@@ -487,7 +544,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
         ? t('roll.campaign', { name: rolls.campaign.name })
         : t('roll.local');
   // Which entry has its Push or Luck question open
-  const [asking, setAsking] = useState<{ id: number; kind: 'push' | 'luck' } | null>(null);
+  const [asking, setAsking] = useState<{ id: number; kind: 'push' | 'luck' | 'yzpush' | 'yzluck' | 'yzscar' } | null>(null);
   const waiting = dev ? Object.keys(dev.rolled).length : 0;
 
   async function doPush(id: number) {
@@ -537,6 +594,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
       {template.roll === 'percentile' && <DiceRoller rolls={rolls} />}
       {template.roll === 'graal' && <GraalBar rolls={rolls} />}
       {template.roll === 'pool' && <PoolBuilder template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} />}
+      {template.roll === 'yearzero' && yz && <YearZeroBar template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} yz={yz} />}
       {rolls.error && (
         <p className="msg error" role="alert">
           {rolls.error}
@@ -544,6 +602,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
       )}
       {rolls.log.length === 0 && waiting === 0 && template.roll === 'percentile' && <p className="muted small">{t('roll.hint')}</p>}
       {rolls.log.length === 0 && template.roll === 'graal' && <p className="muted small">{t('roll.graal.hint')}</p>}
+      {rolls.log.length === 0 && template.roll === 'yearzero' && <p className="muted small">{t('roll.yz.hint')}</p>}
       <ol className="rolllog" aria-label={t('roll.latest')} aria-live="polite">
         {waiting > 0 && dev && (
           <li className="roll pending" data-pending="development">
@@ -576,6 +635,8 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
               <span className="roll-label">{result.label}</span>
               {result.kind === 'graal' ? (
                 <GraalBody r={result} />
+              ) : result.kind === 'yearzero' ? (
+                <YearZeroBody r={result} />
               ) : (
                 <>
                   <b className="roll-head">{text.headline}</b>
@@ -622,7 +683,41 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                     {t('roll.dealDamage')}
                   </button>
                 )}
-                {e.actions && (
+                {e.actions && result.kind === 'yearzero' && yz && (
+                  <>
+                    {canPushYearZero(result) && (
+                      <button type="button" className="btn sm" data-yz="push" disabled={rolls.busy} aria-expanded={isAsking === 'yzpush'} onClick={() => setAsking(isAsking === 'yzpush' ? null : { id: e.id, kind: 'yzpush' })}>
+                        {t('roll.push')}
+                      </button>
+                    )}
+                    {yz.luck && canLuckYearZero(result) && (
+                      <button type="button" className="btn sm" data-yz="luck" disabled={rolls.busy || (yz.luck.now ?? 0) < 1} aria-expanded={isAsking === 'yzluck'} onClick={() => setAsking(isAsking === 'yzluck' ? null : { id: e.id, kind: 'yzluck' })}>
+                        {t('roll.luck')}
+                      </button>
+                    )}
+                    {yz.boast && !yz.boast.used && canBoostYearZero(result, yz.boast.kind) && (
+                      <button
+                        type="button"
+                        className="btn sm"
+                        data-yz={yz.boast.kind}
+                        disabled={rolls.busy}
+                        title={t(yz.boast.kind === 'pride' ? 'roll.yz.prideText' : 'roll.yz.shameText')}
+                        onClick={async () => {
+                          const k = yz.boast!.kind;
+                          if (await rolls.yearZero(e.id, k)) yz.boast!.mark();
+                        }}
+                      >
+                        {t(yz.boast.kind === 'pride' ? 'roll.yz.pride' : 'roll.yz.shame')}
+                      </button>
+                    )}
+                    {yz.scars && yz.scars.options.length > 0 && canBoostYearZero(result, 'scar') && (
+                      <button type="button" className="btn sm" data-yz="scar" disabled={rolls.busy} aria-expanded={isAsking === 'yzscar'} onClick={() => setAsking(isAsking === 'yzscar' ? null : { id: e.id, kind: 'yzscar' })}>
+                        {t('roll.yz.scar')}
+                      </button>
+                    )}
+                  </>
+                )}
+                {e.actions && result.kind !== 'yearzero' && (
                   <>
                     {canPush(result) && (
                       <button type="button" className="btn sm" disabled={rolls.busy} aria-expanded={isAsking === 'push'} onClick={() => setAsking(isAsking === 'push' ? null : { id: e.id, kind: 'push' })}>
@@ -646,6 +741,81 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                     <button type="button" className="btn primary sm" disabled={rolls.busy} onClick={() => void doPush(e.id)}>
                       {t('roll.pushGo')}
                     </button>
+                    <button type="button" className="btn ghost sm" onClick={() => setAsking(null)}>
+                      {t('common.cancel')}
+                    </button>
+                  </span>
+                </div>
+              )}
+              {result.kind === 'yearzero' && yz && isAsking === 'yzpush' && (
+                <div className="roll-ask" role="group" aria-label={t('roll.pushTitle')}>
+                  <p className="small">
+                    <b>{t('roll.pushTitle')}.</b> {t('roll.yz.pushText')}
+                    {yz.conditions.every((c) => c.ticked) && <> {t('roll.yz.pushExhausted')}</>}
+                  </p>
+                  <span className="roll-actions">
+                    {(yz.conditions.some((c) => !c.ticked) ? yz.conditions.filter((c) => !c.ticked) : [yz.exhausted]).map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className="btn primary sm"
+                        data-condition={c.id}
+                        disabled={rolls.busy}
+                        onClick={async () => {
+                          setAsking(null);
+                          if (await rolls.yearZero(e.id, 'push')) yz.tick(c.id);
+                        }}
+                      >
+                        {c.label}
+                      </button>
+                    ))}
+                    <button type="button" className="btn ghost sm" onClick={() => setAsking(null)}>
+                      {t('common.cancel')}
+                    </button>
+                  </span>
+                </div>
+              )}
+              {result.kind === 'yearzero' && yz?.luck && isAsking === 'yzluck' && (
+                <div className="roll-ask" role="group" aria-label={t('roll.luck')}>
+                  <p className="small">{t('roll.yz.luckText', { n: String(yz.luck.now ?? 0) })}</p>
+                  <span className="roll-actions">
+                    <button
+                      type="button"
+                      className="btn primary sm"
+                      data-yz-luck-go
+                      disabled={rolls.busy || (yz.luck.now ?? 0) < 1}
+                      onClick={async () => {
+                        setAsking(null);
+                        if (await rolls.yearZero(e.id, 'luck')) yz.luck!.spend();
+                      }}
+                    >
+                      {t('roll.yz.luckGo')}
+                    </button>
+                    <button type="button" className="btn ghost sm" onClick={() => setAsking(null)}>
+                      {t('common.cancel')}
+                    </button>
+                  </span>
+                </div>
+              )}
+              {result.kind === 'yearzero' && yz?.scars && isAsking === 'yzscar' && (
+                <div className="roll-ask" role="group" aria-label={t('roll.yz.scar')}>
+                  <p className="small">{t('roll.yz.scarText')}</p>
+                  <span className="roll-actions">
+                    {yz.scars.options.map((o) => (
+                      <button
+                        key={o.index}
+                        type="button"
+                        className="btn sm"
+                        data-scar={o.index}
+                        disabled={rolls.busy}
+                        onClick={async () => {
+                          setAsking(null);
+                          if (await rolls.yearZero(e.id, 'scar')) yz.scars!.mark(o.index);
+                        }}
+                      >
+                        {o.text}
+                      </button>
+                    ))}
                     <button type="button" className="btn ghost sm" onClick={() => setAsking(null)}>
                       {t('common.cancel')}
                     </button>
@@ -676,7 +846,144 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
 }
 
 
+/** A Year Zero roll in the log: the dice as tiles (a 6 lit, a die rolled again marked), the result big, what the pool was made of under them. */
+export function YearZeroBody({ r }: { r: YearZeroResult }) {
+  const { t, lang } = useI18n();
+  const text = describeRoll(r, lang);
+  return (
+    <div className="roll-yz">
+      <div className="td-roll-body">
+        <div className="td-groups">
+          <span className="td-group">
+            <span className="muted small">
+              {r.dice.length}
+              {t('roll.diceLetter').toLowerCase()}6
+            </span>
+            {r.dice.map((d, i) => (
+              <span key={i} className={`td-val${d === 6 ? ' hi' : ''}${r.rerolled[i] ? ' again' : ''}`} title={r.rerolled[i] ? t('roll.yz.rerolled') : undefined}>
+                {d}
+              </span>
+            ))}
+          </span>
+        </div>
+        <div className={`td-result tone-${text.tone}`} data-successes={r.successes}>
+          <div className="td-total">{r.successes}</div>
+          <div className="td-outcome">{text.headline}</div>
+        </div>
+      </div>
+      <small className="roll-detail">{text.detail.split(' · ').filter((x) => !x.startsWith('[')).join(' · ')}</small>
+    </div>
+  );
+}
+
 type PoolField = DotsField & { pool: 'attribute' | 'ability' };
+
+/** Tajemnice Pętli / Powodzi: an Attribute, a skill, bonus dice; the Conditions take dice away (Loop pp. 76, 80; Flood pp. 78, 84). */
+function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'template' | 'ev' | 'labels' | 'lang' | 'rolls'> & { yz: YearZeroCtl }) {
+  const { t } = useI18n();
+  const L = (id: string) => labels[id] ?? id;
+  const fields = useMemo(() => template.sections.flatMap((s) => s.fields).filter((f): f is PoolField => f.type === 'dots' && f.pool !== undefined), [template]);
+  const attributes = fields.filter((f) => f.pool === 'attribute');
+  const skills = fields.filter((f) => f.pool === 'ability');
+  const [attr, setAttr] = useState(attributes[0]?.id ?? '');
+  const [skill, setSkill] = useState('');
+  const [bonus, setBonus] = useState(0);
+  const [item, setItem] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+
+  // A click on a name on the sheet picks it here: a skill brings its Attribute, an Attribute alone is rolled bare
+  useEffect(() => {
+    const p = rolls.pick;
+    if (!p) return;
+    if (p.ability && skills.some((f) => f.id === p.ability)) {
+      setSkill(p.ability);
+      const own = skills.find((f) => f.id === p.ability)?.defaultAttribute;
+      if (own) setAttr(own);
+    } else if (p.attribute && attributes.some((f) => f.id === p.attribute)) {
+      setAttr(p.attribute);
+      setSkill('');
+    }
+    form.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // only a new click counts
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rolls.pick?.n]);
+
+  const rating = (id: string): number => {
+    const v = id ? ev.value(id) : 0;
+    return typeof v === 'number' ? v : 0;
+  };
+  const penalty = yz.conditions.filter((c) => c.ticked).length;
+  const broken = yz.exhausted.ticked;
+  const extra = bonus + (item ? 2 : 0);
+  const size = Math.max(1, rating(attr) + rating(skill) + extra - penalty); // at least one die, whatever the Conditions (Flood p. 78)
+
+  function submit() {
+    if (!attr || broken) return;
+    const label = skill ? `${L(skill)} (${L(attr)})` : L(attr);
+    void rolls.roll({ kind: 'yearzero', label, dice: size, parts: { attribute: rating(attr), skill: rating(skill), bonus: extra, penalty } });
+    setBonus(0);
+    setItem(false);
+  }
+
+  return (
+    <form
+      className="pool yz"
+      ref={form}
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <label>
+        <span>{t('roll.attribute')}</span>
+        <select name="yz-attribute" value={attr} onChange={(e) => setAttr(e.target.value)}>
+          {attributes.map((f) => (
+            <option key={f.id} value={f.id}>
+              {L(f.id)} ({rating(f.id)})
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>{t('roll.yz.skill')}</span>
+        <select name="yz-skill" value={skill} onChange={(e) => setSkill(e.target.value)}>
+          <option value="">—</option>
+          {skills.map((f) => (
+            <option key={f.id} value={f.id}>
+              {L(f.id)} ({rating(f.id)})
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="yz-bonus">
+        <span id="yz-bonus-label">{t('roll.yz.bonus')}</span>
+        <span className="stepper" role="group" aria-labelledby="yz-bonus-label">
+          <button type="button" className="btn sm" aria-label={t('roll.yz.less')} disabled={bonus <= 0} onClick={() => setBonus(Math.max(0, bonus - 1))}>
+            −
+          </button>
+          <output className="stepper-value" aria-live="polite">
+            {bonus}
+          </output>
+          <button type="button" className="btn sm" aria-label={t('roll.yz.more')} disabled={bonus >= 10} onClick={() => setBonus(Math.min(10, bonus + 1))}>
+            +
+          </button>
+        </span>
+        <button type="button" className={`chip toggle${item ? ' on' : ''}`} name="yz-item" aria-pressed={item} onClick={() => setItem(!item)}>
+          {t('roll.yz.item')}
+        </button>
+      </span>
+      {penalty > 0 && <small className="muted yz-penalty">{t('roll.yz.conditions', { n: String(penalty) })}</small>}
+      {broken && (
+        <small className="msg error" role="status">
+          {t('roll.yz.exhausted', { name: yz.exhausted.label })}
+        </small>
+      )}
+      <button type="submit" className="btn primary" disabled={rolls.busy || broken || !attr}>
+        {t('roll.roll')} ({size})
+      </button>
+    </form>
+  );
+}
 
 function PoolBuilder({ template, ev, labels, lang, rolls }: Pick<BarProps, 'template' | 'ev' | 'labels' | 'lang' | 'rolls'>) {
   const { t } = useI18n();

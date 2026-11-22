@@ -1,13 +1,14 @@
 import { randomBytes } from 'node:crypto';
-import type { PercentileRequest, PercentileResult } from '@chronomancer/engine';
+import type { PercentileRequest, PercentileResult, YearZeroResult, YearZeroRollRequest } from '@chronomancer/engine';
 
-interface Held {
+interface HeldBase {
   userId: string;
   cardId: string;
-  request: PercentileRequest;
-  result: PercentileResult;
   at: number;
 }
+export type Held =
+  | (HeldBase & { kind: 'percentile'; request: PercentileRequest; result: PercentileResult })
+  | (HeldBase & { kind: 'yearzero'; request: YearZeroRollRequest; result: YearZeroResult });
 
 /**
  * The percentile rolls that the server made and that can still be pushed or changed with Luck (a failure, a regular or a hard success). The server
@@ -24,8 +25,23 @@ export class RollBook {
   ) {}
 
   add(userId: string, cardId: string, request: PercentileRequest, result: PercentileResult): string {
+    return this.hold({ kind: 'percentile', userId, cardId, request, result, at: Date.now() });
+  }
+
+  /** A Year Zero roll stays until it is of no use (a push, Luck and the three automatic successes can follow in any order, see `update`). */
+  addYearZero(userId: string, cardId: string, request: YearZeroRollRequest, result: YearZeroResult): string {
+    return this.hold({ kind: 'yearzero', userId, cardId, request, result, at: Date.now() });
+  }
+
+  /** The same roll after something was done to it (a Year Zero follow-up). Its time starts again. */
+  update(id: string, result: YearZeroResult): void {
+    const h = this.held.get(id);
+    if (h?.kind === 'yearzero') this.held.set(id, { ...h, result, at: Date.now() });
+  }
+
+  private hold(entry: Held): string {
     const id = randomBytes(12).toString('base64url');
-    this.held.set(id, { userId, cardId, request, result, at: Date.now() });
+    this.held.set(id, entry);
     // Map keeps insertion order: the oldest go first.
     while (this.held.size > this.max) this.held.delete(this.held.keys().next().value as string);
     return id;

@@ -1,9 +1,9 @@
-import { describeRoll, type GraalRollResult, type RollResult } from '@chronomancer/engine';
+import { describeRoll, type GraalRollResult, type RollResult, type YearZeroResult } from '@chronomancer/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from './api';
 import { fmtDate } from './dates';
 import { useI18n } from './i18n';
-import { GraalBody } from './sheet/rolls';
+import { GraalBody, YearZeroBody } from './sheet/rolls';
 import { Hint } from './ui';
 
 /** One roll as the server keeps it (`shape()` in routes/roll-log.ts). */
@@ -43,6 +43,8 @@ function Roll({ r }: { r: LoggedRoll }) {
       </span>
       {r.result.kind === 'graal' ? (
         <GraalBody r={r.result as GraalRollResult} />
+      ) : r.result.kind === 'yearzero' ? (
+        <YearZeroBody r={r.result as YearZeroResult} />
       ) : (
         <>
           <b className="roll-head">{text.headline}</b>

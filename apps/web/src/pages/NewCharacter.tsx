@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { api, ApiError } from '../api';
+import { api, ApiError, type LoadedTemplate } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Link, navigate } from '../router';
+import { CreationWizard } from './CreationWizard';
 
 export function NewCharacter() {
   const { t, err, lang } = useI18n();
@@ -11,6 +12,8 @@ export function NewCharacter() {
   const [variantId, setVariantId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState<LoadedTemplate | null>(null);
+  const [wizard, setWizard] = useState(false);
 
   useEffect(() => {
     if (!systemId && systems[0]) {
@@ -21,6 +24,23 @@ export function NewCharacter() {
 
   const system = systems.find((s) => s.id === systemId);
   const variant = system?.variants.find((v) => v.id === variantId) ?? system?.variants[0];
+
+  // The template of the picked version: it says whether there is a creation wizard for it
+  const templateId = variant?.templateId;
+  useEffect(() => {
+    setLoaded(null);
+    setWizard(false);
+    if (!templateId) return;
+    let alive = true;
+    api<LoadedTemplate>('GET', `/api/templates/${templateId}`).then(
+      (l) => alive && setLoaded(l),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [templateId]);
+  const hasWizard = Boolean(loaded?.template.creation);
 
   function pickSystem(id: string) {
     setSystemId(id);
@@ -45,6 +65,9 @@ export function NewCharacter() {
       <div className="page-head">
         <h1>{t('new.title')}</h1>
       </div>
+      {wizard && loaded?.template.creation ? (
+        <CreationWizard loaded={loaded} onCancel={() => setWizard(false)} />
+      ) : (
       <section className="panel form">
         <label className="form-field">
           <span>{t('new.system')}</span>
@@ -68,14 +91,15 @@ export function NewCharacter() {
         </label>
         {error && <p className="msg error" role="alert">{error}</p>}
         <div className="btn-row">
-          <button type="button" className="btn" disabled title={t('new.wizardSoon')}>
-            {t('new.wizard')} <small>({t('new.wizardSoon')})</small>
+          <button type="button" className="btn" name="wizard" disabled={!hasWizard} title={hasWizard ? undefined : t('new.wizardSoon')} onClick={() => setWizard(true)}>
+            {t('new.wizard')} {!hasWizard && <small>({t('new.wizardSoon')})</small>}
           </button>
           <button type="button" className="btn primary" disabled={!variant || busy} onClick={() => void createBlank()}>
             {t('new.blank')}
           </button>
         </div>
       </section>
+      )}
       <p>
         <Link to="/cards">← {t('common.back')}</Link>
       </p>

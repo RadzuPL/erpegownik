@@ -100,7 +100,32 @@ export function validateTemplate(t: Template): string[] {
       if (!pools.some((f) => f.type === 'dots' && f.pool === kind)) errors.push(`roll "pool" but no dots field has pool: "${kind}"`);
     }
   }
-  if (t.roll !== 'pool' && pools.length > 0) errors.push('Fields have pool set but the template roll is not "pool"');
+  if (t.roll === 'yearzero') {
+    for (const kind of ['attribute', 'ability'] as const) {
+      if (!pools.some((f) => f.type === 'dots' && f.pool === kind)) errors.push(`roll "yearzero" but no dots field has pool: "${kind}"`);
+    }
+    for (const f of pools) if (f.type === 'dots' && f.pool === 'ability' && !f.defaultAttribute) errors.push(`roll "yearzero": the skill "${f.id}" needs a defaultAttribute (the Attribute it is rolled with)`);
+  }
+  if (t.creation) {
+    const c = t.creation;
+    if (t.roll !== 'yearzero') errors.push('creation "yearzero" needs roll "yearzero"');
+    for (const [role, id] of Object.entries(c.fields)) if (!flat.some((f) => f.id === id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);
+    for (const id of c.text) if (!flat.some((f) => f.id === id && (f.type === 'text' || f.type === 'textarea'))) errors.push(`creation.text: "${id}" is not a text field`);
+    const skills = new Set(pools.filter((f) => f.type === 'dots' && f.pool === 'ability').map((f) => f.id));
+    const typeIds = new Set<string>();
+    const itemIds = new Set<string>();
+    for (const ty of c.types) {
+      if (typeIds.has(ty.id)) errors.push(`creation: duplicate type "${ty.id}"`);
+      typeIds.add(ty.id);
+      for (const k of ty.keySkills) if (!skills.has(k)) errors.push(`creation.types.${ty.id}: key skill "${k}" is not a skill of the sheet`);
+      if (new Set(ty.keySkills).size !== ty.keySkills.length) errors.push(`creation.types.${ty.id}: the key skills repeat`);
+      for (const it of ty.items) {
+        if (itemIds.has(it)) errors.push(`creation: duplicate item "${it}"`);
+        itemIds.add(it);
+      }
+    }
+  }
+  if (t.roll !== 'pool' && t.roll !== 'yearzero' && pools.length > 0) errors.push('Fields have pool set but the template roll is not "pool" or "yearzero"');
 
   const known = new Set<string>(Object.keys(builtins));
   known.add('if');

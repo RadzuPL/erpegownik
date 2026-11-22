@@ -1,0 +1,517 @@
+{
+  "id": "flood-teens",
+  "system": "loop",
+  "variant": "flood",
+  "version": 1,
+  "roll": "yearzero",
+  "creation": {
+    "kind": "yearzero",
+    "fields": {
+      "name": "name",
+      "type": "type",
+      "age": "age",
+      "item": "item"
+    },
+    "age": {
+      "min": 14,
+      "max": 19
+    },
+    "attributePoints": 14,
+    "attributeMin": 1,
+    "attributeMax": 5,
+    "skillPoints": 10,
+    "keySkillMax": 3,
+    "otherSkillMax": 1,
+    "page": 74,
+    "text": [
+      "problem",
+      "motivation",
+      "shame",
+      "kid_relations",
+      "npc_relations",
+      "anchor",
+      "hooks",
+      "description"
+    ],
+    "types": [
+      {
+        "id": "thug",
+        "page": 62,
+        "keySkills": [
+          "force",
+          "contacts",
+          "lead"
+        ],
+        "items": [
+          "thug_1",
+          "thug_2",
+          "thug_3"
+        ]
+      },
+      {
+        "id": "foil",
+        "page": 63,
+        "keySkills": [
+          "investigate",
+          "empathy",
+          "lead"
+        ],
+        "items": [
+          "foil_1",
+          "foil_2",
+          "foil_3"
+        ]
+      },
+      {
+        "id": "hacker",
+        "page": 64,
+        "keySkills": [
+          "program",
+          "analyze",
+          "comprehend"
+        ],
+        "items": [
+          "hacker_1",
+          "hacker_2",
+          "hacker_3"
+        ]
+      },
+      {
+        "id": "partier",
+        "page": 65,
+        "keySkills": [
+          "move",
+          "contacts",
+          "lead"
+        ],
+        "items": [
+          "partier_1",
+          "partier_2",
+          "partier_3"
+        ]
+      },
+      {
+        "id": "metalhead",
+        "page": 66,
+        "keySkills": [
+          "move",
+          "investigate",
+          "empathy"
+        ],
+        "items": [
+          "metalhead_1",
+          "metalhead_2",
+          "metalhead_3"
+        ]
+      },
+      {
+        "id": "raver",
+        "page": 67,
+        "keySkills": [
+          "tinker",
+          "contacts",
+          "charm"
+        ],
+        "items": [
+          "raver_1",
+          "raver_2",
+          "raver_3"
+        ]
+      },
+      {
+        "id": "gearhead",
+        "page": 68,
+        "keySkills": [
+          "tinker",
+          "analyze",
+          "charm"
+        ],
+        "items": [
+          "gearhead_1",
+          "gearhead_2",
+          "gearhead_3"
+        ]
+      },
+      {
+        "id": "lone_wolf",
+        "page": 69,
+        "keySkills": [
+          "sneak",
+          "comprehend",
+          "empathy"
+        ],
+        "items": [
+          "lone_wolf_1",
+          "lone_wolf_2",
+          "lone_wolf_3"
+        ]
+      },
+      {
+        "id": "skater",
+        "page": 70,
+        "keySkills": [
+          "move",
+          "charm",
+          "comprehend"
+        ],
+        "items": [
+          "skater_1",
+          "skater_2",
+          "skater_3"
+        ]
+      },
+      {
+        "id": "jock",
+        "page": 71,
+        "keySkills": [
+          "force",
+          "move",
+          "lead"
+        ],
+        "items": [
+          "jock_1",
+          "jock_2",
+          "jock_3"
+        ]
+      },
+      {
+        "id": "snob",
+        "page": 72,
+        "keySkills": [
+          "contacts",
+          "charm",
+          "comprehend"
+        ],
+        "items": [
+          "snob_1",
+          "snob_2",
+          "snob_3"
+        ]
+      },
+      {
+        "id": "street_kid",
+        "page": 73,
+        "keySkills": [
+          "sneak",
+          "investigate",
+          "force"
+        ],
+        "items": [
+          "street_kid_1",
+          "street_kid_2",
+          "street_kid_3"
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "identity",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        },
+        {
+          "type": "text",
+          "id": "type"
+        },
+        {
+          "type": "number",
+          "id": "age",
+          "min": 14,
+          "max": 19
+        }
+      ]
+    },
+    {
+      "id": "life",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "item"
+        },
+        {
+          "type": "text",
+          "id": "problem"
+        },
+        {
+          "type": "text",
+          "id": "motivation"
+        },
+        {
+          "type": "text",
+          "id": "shame",
+          "group": "shame"
+        },
+        {
+          "type": "checkbox",
+          "id": "shame_used",
+          "group": "shame"
+        }
+      ]
+    },
+    {
+      "id": "people",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "anchor"
+        },
+        {
+          "type": "textarea",
+          "id": "kid_relations"
+        },
+        {
+          "type": "textarea",
+          "id": "npc_relations"
+        },
+        {
+          "type": "textarea",
+          "id": "hooks"
+        },
+        {
+          "type": "textarea",
+          "id": "tensions"
+        }
+      ]
+    },
+    {
+      "id": "description",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "description"
+        }
+      ]
+    },
+    {
+      "id": "abilities",
+      "layout": "grid",
+      "tab": "abilities",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "body",
+          "group": "body",
+          "min": 1,
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "dots",
+          "id": "sneak",
+          "group": "body",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "body"
+        },
+        {
+          "type": "dots",
+          "id": "force",
+          "group": "body",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "body"
+        },
+        {
+          "type": "dots",
+          "id": "move",
+          "group": "body",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "body"
+        },
+        {
+          "type": "dots",
+          "id": "tech",
+          "group": "tech",
+          "min": 1,
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "dots",
+          "id": "tinker",
+          "group": "tech",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "tech"
+        },
+        {
+          "type": "dots",
+          "id": "program",
+          "group": "tech",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "tech"
+        },
+        {
+          "type": "dots",
+          "id": "analyze",
+          "group": "tech",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "tech"
+        },
+        {
+          "type": "dots",
+          "id": "heart",
+          "group": "heart",
+          "min": 1,
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "dots",
+          "id": "contacts",
+          "group": "heart",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "heart"
+        },
+        {
+          "type": "dots",
+          "id": "charm",
+          "group": "heart",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "heart"
+        },
+        {
+          "type": "dots",
+          "id": "lead",
+          "group": "heart",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "heart"
+        },
+        {
+          "type": "dots",
+          "id": "mind",
+          "group": "mind",
+          "min": 1,
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "dots",
+          "id": "investigate",
+          "group": "mind",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "mind"
+        },
+        {
+          "type": "dots",
+          "id": "comprehend",
+          "group": "mind",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "mind"
+        },
+        {
+          "type": "dots",
+          "id": "empathy",
+          "group": "mind",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "mind"
+        }
+      ]
+    },
+    {
+      "id": "conditions",
+      "layout": "grid",
+      "tab": "state",
+      "fields": [
+        {
+          "type": "checkbox",
+          "id": "cond_nervous",
+          "group": "conditions"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_scared",
+          "group": "conditions"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_tired",
+          "group": "conditions"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_hurt",
+          "group": "conditions"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_exhausted",
+          "group": "conditions"
+        }
+      ]
+    },
+    {
+      "id": "progress",
+      "layout": "grid",
+      "tab": "state",
+      "fields": [
+        {
+          "type": "number",
+          "id": "xp",
+          "min": 0,
+          "group": "xp"
+        }
+      ]
+    },
+    {
+      "id": "scars",
+      "layout": "stack",
+      "tab": "state",
+      "fields": [
+        {
+          "type": "table",
+          "id": "scars",
+          "columns": [
+            {
+              "type": "text",
+              "id": "scar",
+              "width": 80
+            },
+            {
+              "type": "dots",
+              "id": "used",
+              "max": 1,
+              "width": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "layout": "stack",
+      "tab": "notes",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "notes"
+        }
+      ]
+    }
+  ]
+}

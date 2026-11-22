@@ -156,6 +156,25 @@ Na ekranie nowej karty po *Mrocznym Graalu* są jeszcze sześć kart: uniwersaln
 
 Nazwy Stanów i liczby przy nich są takie, jak wydrukowane na karcie (to reguły autora karty, nie podręcznika); jeśli liczby nie dało się odczytać na pewno, warto sprawdzić z oryginałem.
 
+## Tajemnice Pętli i Tajemnice Powodzi: sprawdzone z podręcznikami
+
+Dwa polskie podręczniki, które dostarczył opiekun (*Tajemnice Pętli*, *Tajemnice Powodzi*; silnik Year Zero). **Numery drukowane to numer strony PDF minus jeden w obu księgach** (strona 78 w PDF-ie ma numer drukowany 77); poniżej są numery drukowane, więc zgadzają się z książką leżącą na stole. P = podręcznik Pętli, W = podręcznik Powodzi. Angielskie nazwy (Tales from the Loop, Things from the Flood, Typy, Stany, Przedmioty Typów) są moje, z pamięci i z własnego tłumaczenia: podręczniki są po polsku. Listy Przedmiotów i umiejętności kluczowych Typów to same nazwy i liczby; nic z prozy podręcznika nie zostało skopiowane.
+
+| Reguła lub fakt | W Erpegowniku | Podręcznik |
+|---|---|---|
+| Pula to Cecha (1-5) plus Umiejętność (0-5) w kościach k6, plus kości premiowe; bez Umiejętności rzuca się samą Cechą. Każda 6 to sukces, a zwykle wystarcza jeden | `rollYearZero` (`yearzero.ts`), pasek rzutu na karcie | P s. 80; W s. 84 |
+| Wyjątkowy Przedmiot dodaje dwie kości (pozostałe Przedmioty Powodzi 1-3, o czym decyduje Mistrz Gry: pasek rzutu ma do tego stepper premii) | chip *Wyjątkowy Przedmiot +2* i stepper premii | P s. 81; W s. 75 |
+| Każdy Stan odbiera jedną kość (cztery: Zdenerwowanie, Przerażenie, Zmęczenie, Zranienie), nigdy poniżej jednej kości; piąty, Wycieńczenie, oznacza porażkę każdego rzutu | pola Stanów na karcie *Stan*; pula jest pomniejszona o zaznaczone; przy zaznaczonym *Wycieńczeniu* karta nie rzuca | P s. 76; W s. 78 |
+| Forsowanie: raz, zaraz po porażce (a po sukcesie, by dokupić Efekty): zaznaczasz Stan i przerzucasz wszystkie kości, na których nie ma 6; nieudane forsowanie nadal zostawia Szczęście i Dumę | `pushYearZero`; pasek pyta, który Stan zaznaczyć (albo mówi, że postać jest Wycieńczona, gdy wszystkie cztery są zaznaczone) | P s. 83; W s. 86-87 |
+| Szczęście (tylko w Pętli): po nieudanym rzucie jeden Punkt Szczęścia przerzuca kości bez 6, bez zaznaczania Stanu; jeden punkt na rzut, także przed forsowaniem lub po nim | `luckYearZero`; tylko na karcie z polem `luck` (sprawdza to serwer) | P s. 81, 83 |
+| Szczęście na początku to 15 minus wiek, wraca na początku każdej sesji i na stałe maleje z każdym rokiem życia | formuła `luck` = `15 - age`, `luck_now` idzie za nią, dopóki nie wpiszesz mniejszej liczby | P s. 72, 81 |
+| Duma (Pętla) raz na Tajemnicę, Wstyd (Powódź) raz na Tajemnicę i każda Blizna raz w życiu: automatyczny sukces, przed rzutem lub po nim, także po sukcesie, na dodatkowy Efekt | `boostYearZero`; zaznacza `pride_used`, `shame_used` i kropkę *użyta* przy Bliźnie | P s. 74, 81; W s. 76, 85 |
+| Tworzenie: Typ, wiek (Pętla 10-15, Powódź 14-19), punkty Cech (Pętla tyle, ile lat, Powódź 14; od 1 do 5 na każdą), 10 punktów na umiejętności (trzy kluczowe Typu najwyżej 3, pozostałe najwyżej 1), Wyjątkowy Przedmiot, Problem, Motywacja, Duma lub Wstyd, Relacje, Oparcie, imię, opis | blok `creation` szablonu, `creation.ts`, kreator (`CreationWizard.tsx`) | P s. 61, 72; W s. 61, 74 |
+| Typy: dziesięć w Pętli (s. 62-71: osiem z oryginału i dwa stworzone dla polskiego wydania), dwanaście w Powodzi (s. 62-73), każdy z trzema umiejętnościami kluczowymi i Przedmiotami do wyboru | `creation.types[]` w `loop.json` i `flood.json`, etykiety `creation.type.<id>` i `creation.item.<id>` | P s. 62-71; W s. 62-73 |
+| Blizny: każde Wycieńczenie zostawia Bliznę; od drugiej rzuca się kością, a Nastolatka odpada z gry, gdy wynik jest niższy niż liczba Blizn | tabela Blizn na karcie Powodzi (tekst i znacznik *użyta*); **rzut na śmierć nie jest zrobiony** | W s. 78 |
+
+Celowo niezrobione: dodatkowe sukcesy, których wymagają niektórzy BN-i (P s. 83, W s. 86; sukcesy liczy Mistrz Gry), Komplikacje i kupowane Efekty (karta pokazuje liczbę sukcesów, resztę rozstrzyga stół), Oparcie i Relacje jako coś więcej niż tekst, Doświadczenie i koniec Tajemnicy (rozdział o doświadczeniu), Punkty zaczepienia i Spięcia Powodzi jako coś więcej niż tekst (nie przeczytano dla nich żadnych reguł) oraz wariant Krainy Tajemnic. Pokoje kości z ekipą nie rzucają Year Zero.
+
 ## Jak sprawdzono kości
 
 Zanim napisano kod kości, przeprowadzono audyt bota kostkowego grupy (`ganz-graf-dice-roller`). Bierze on liczby z modułu `random` Pythona (Mersenne Twister zasiany przez system operacyjny), nigdy nie zasiewa go ręcznie, a każdą kość robi przez `randint`, który odrzuca losowania faworyzujące małe wyniki zamiast składać je modulo. Puszczono go na milionie rzutów na test: k2 do k1000, sumy dwóch kości, pary kolejnych rzutów, kości eksplodujące, tabela dzikiej magii bez powtórzeń. Każdy test chi-kwadrat przeszedł (27 z 27), a dwanaście świeżych startów dało dwanaście różnych ciągów. Limity liczby kości i rerolli też trzymają. Jedna rzecz nie jest idealna i nie została skopiowana: Mersenne Twister nie jest generatorem kryptograficznym.

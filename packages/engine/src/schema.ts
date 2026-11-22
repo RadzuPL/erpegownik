@@ -198,6 +198,41 @@ export const sectionSchema = z.object({
   fields: z.array(fieldSchema).min(1),
 });
 
+/**
+ * The creation wizard of a sheet in the Year Zero engine (Tajemnice Pętli, Tajemnice Powodzi, printed p. 61 of both books): pick a Type
+ * (three key skills, three Special Items to choose from), an age, spread points over the Attributes and the skills, then fill in the
+ * short texts. Only names, numbers and page numbers are data here; the texts of the Types are the book's and are not copied.
+ * Labels: `creation.type.<type id>` and `creation.item.<item id>`.
+ */
+export const creationSchema = z.object({
+  kind: z.literal('yearzero'),
+  /** The sheet's fields the wizard writes the picked Type, the age and the Item to. */
+  fields: z.object({ name: ident, type: ident, age: ident, item: ident }),
+  age: z.object({ min: z.number().int().positive(), max: z.number().int().positive() }),
+  /** Points to spread over the Attributes: `age` (the Loop) or a fixed number (the Flood). */
+  attributePoints: z.union([z.literal('age'), z.number().int().positive()]),
+  attributeMin: z.number().int().min(0),
+  attributeMax: z.number().int().positive(),
+  skillPoints: z.number().int().positive(),
+  keySkillMax: z.number().int().positive(),
+  otherSkillMax: z.number().int().min(0),
+  /** Printed page of the book where the creation is described. */
+  page: z.number().int().positive(),
+  /** Text fields shown on the last step, in this order. */
+  text: z.array(ident),
+  types: z
+    .array(
+      z.object({
+        id: ident,
+        page: z.number().int().positive(),
+        keySkills: z.array(ident).length(3),
+        items: z.array(ident).min(1),
+      }),
+    )
+    .min(1),
+});
+export type Creation = z.output<typeof creationSchema>;
+
 export const templateSchema = z.object({
   id: z.string().min(1),
   system: ident,
@@ -205,10 +240,13 @@ export const templateSchema = z.object({
   version: z.number().int().positive(),
   rules: z.string().optional(),
   /**
-   * How rolls work on this sheet: `percentile` (d100 against a value), `pool` (d10 against a difficulty) or `graal`
-   * (Mroczny Graal: the d6 of an Archetype; the number fields with `roll: true` are the Archetypes).
+   * How rolls work on this sheet: `percentile` (d100 against a value), `pool` (d10 against a difficulty), `graal`
+   * (Mroczny Graal: the d6 of an Archetype; the number fields with `roll: true` are the Archetypes) or `yearzero`
+   * (Tajemnice Pętli and Powodzi: Attribute + skill dice, sixes are successes; `pool: attribute` and `pool: ability` dots).
    */
-  roll: z.enum(['percentile', 'pool', 'graal']).optional(),
+  roll: z.enum(['percentile', 'pool', 'graal', 'yearzero']).optional(),
+  /** The creation wizard, when the sheet has one. */
+  creation: creationSchema.optional(),
   sections: z.array(sectionSchema).min(1),
 });
 

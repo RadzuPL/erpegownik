@@ -33,6 +33,7 @@ python3 scripts/e2e/cards.py
 python3 scripts/e2e/conflicts.py
 python3 scripts/e2e/graal.py
 python3 scripts/e2e/graalvariants.py
+python3 scripts/e2e/loop.py
 python3 scripts/e2e/teamdice.py
 python3 scripts/e2e/handover.py   # new accounts only, so it changes nothing the other suites count
 python3 scripts/e2e/avatars.py   # new accounts only

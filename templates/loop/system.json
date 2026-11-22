@@ -1,0 +1,25 @@
+{
+  "id": "loop",
+  "name": {
+    "pl": "Tajemnice Pętli",
+    "en": "Tales from the Loop"
+  },
+  "variants": [
+    {
+      "id": "loop",
+      "file": "loop",
+      "name": {
+        "pl": "Tajemnice Pętli: Dzieciak",
+        "en": "Tales from the Loop: Kid"
+      }
+    },
+    {
+      "id": "flood",
+      "file": "flood",
+      "name": {
+        "pl": "Tajemnice Powodzi: Nastolatka",
+        "en": "Things from the Flood: Teen"
+      }
+    }
+  ]
+}

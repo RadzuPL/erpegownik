@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GRAAL_MAX_PART, GraalError, rollGraal, type GraalResult } from './graal';
+import { YEARZERO_MAX_DICE, rollYearZero, type YearZeroResult } from './yearzero';
 
 /**
  * Dice for the browser and the server: one implementation, one source of randomness.
@@ -130,7 +131,26 @@ const graalRequest = z.object({
   noWind: z.boolean().optional(),
 });
 
-export const rollRequestSchema = z.discriminatedUnion('kind', [percentileRequest, poolRequest, developmentRequest, diceRequest, graalRequest]);
+/**
+ * Tajemnice Pętli / Powodzi: a pool of six-sided dice (see `yearzero.ts`). The sheet adds up the Attribute, the Skill and the bonus
+ * dice and takes the Conditions away; `parts` is only what the log shows. At least one die unless the character is Exhausted
+ * (then the sheet does not roll at all).
+ */
+const yearzeroRequest = z.object({
+  kind: z.literal('yearzero'),
+  label,
+  dice: z.number().int().min(1).max(YEARZERO_MAX_DICE),
+  parts: z
+    .object({
+      attribute: z.number().int().min(0).max(5),
+      skill: z.number().int().min(0).max(5),
+      bonus: z.number().int().min(0).max(YEARZERO_MAX_DICE),
+      penalty: z.number().int().min(0).max(5),
+    })
+    .optional(),
+});
+
+export const rollRequestSchema = z.discriminatedUnion('kind', [percentileRequest, poolRequest, developmentRequest, diceRequest, graalRequest, yearzeroRequest]);
 export type RollRequest = z.output<typeof rollRequestSchema>;
 export type PercentileRequest = z.output<typeof percentileRequest>;
 /** What a caller may leave out (`dice`, `test`): the rolling functions fill it in. */
@@ -139,6 +159,7 @@ export type PoolRequest = z.output<typeof poolRequest>;
 export type DevelopmentRequest = z.output<typeof developmentRequest>;
 export type DiceRequest = z.output<typeof diceRequest>;
 export type GraalRollRequest = z.output<typeof graalRequest>;
+export type YearZeroRollRequest = z.output<typeof yearzeroRequest>;
 
 export type SuccessLevel = 'critical' | 'extreme' | 'hard' | 'regular' | 'fail' | 'fumble';
 
@@ -220,7 +241,7 @@ export interface GraalRollResult extends GraalResult {
   label: string;
 }
 
-export type RollResult = PercentileResult | PoolResult | DevelopmentRollResult | DiceResult | GraalRollResult;
+export type RollResult = PercentileResult | PoolResult | DevelopmentRollResult | DiceResult | GraalRollResult | YearZeroResult;
 
 export class RollError extends Error {
   constructor(readonly code: 'empty_pool' | 'specialty_needs_4' | 'bad_expression' | 'too_many_dice' | 'too_big') {
@@ -597,6 +618,7 @@ export function performRoll(req: RollRequest, rng: Rng): RollResult {
       throw e;
     }
   }
+  if (req.kind === 'yearzero') return rollYearZero(req, rng);
   return { kind: 'development', label: req.label, ...rollDevelopment(req.value, rng) };
 }
 
@@ -798,6 +820,30 @@ export function describeRoll(r: RollResult, lang: Lang): RollText {
     if (r.dooms > 0) extras.push(pl ? `Zagłady: ${r.dooms} (w nawiasach: odrzucone)` : `Dooms: ${r.dooms} (in brackets: set aside)`);
     if (r.windRises) extras.push(pl ? 'Wiatr Spaczenia rośnie o 1 (s. 7)' : 'The Wind of Corruption rises by 1 (p. 7)');
     return { headline: `${r.value} – ${name}`, detail: extras.join(' · '), tone: GRAAL_TONE[r.outcome] };
+  }
+
+  if (r.kind === 'yearzero') {
+    const n = r.successes;
+    const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+    const headline =
+      n === 0
+        ? pl ? 'Porażka' : 'Failure'
+        : pl ? `${n} ${n === 1 ? 'sukces' : few ? 'sukcesy' : 'sukcesów'}` : `${n} ${n === 1 ? 'success' : 'successes'}`;
+    const extras: string[] = [];
+    if (r.parts) {
+      const p = r.parts;
+      extras.push(
+        `${pl ? 'Cecha' : 'Attribute'} ${p.attribute} + ${pl ? 'Umiejętność' : 'Skill'} ${p.skill}` +
+          (p.bonus ? ` + ${p.bonus} ${pl ? 'premii' : 'bonus'}` : '') +
+          (p.penalty ? ` − ${p.penalty} ${pl ? (p.penalty === 1 ? 'Stan' : 'Stany') : p.penalty === 1 ? 'Condition' : 'Conditions'}` : ''),
+      );
+    }
+    extras.push(`[${r.dice.map((d, i) => (r.rerolled[i] ? `↻${d}` : String(d))).join(', ')}]`);
+    if (r.pushed) extras.push(pl ? 'Forsowany rzut' : 'Pushed roll');
+    if (r.luck) extras.push(pl ? 'Punkt Szczęścia' : 'Luck point');
+    const names: Record<string, [string, string]> = { pride: ['Duma', 'Pride'], shame: ['Wstyd', 'Shame'], scar: ['Blizna', 'Scar'] };
+    for (const b of r.boosts) extras.push(pl ? `${names[b]![0]}: automatyczny sukces` : `${names[b]![1]}: an automatic success`);
+    return { headline, detail: extras.join(' · '), tone: n === 0 ? 'bad' : n >= 3 ? 'critical' : 'good' };
   }
 
   if (r.kind === 'development') {
