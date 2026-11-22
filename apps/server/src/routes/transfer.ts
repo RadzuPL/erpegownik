@@ -4,6 +4,7 @@ import { all, one, run, tx, type UserRow } from '../db';
 import { HttpError, type Router } from '../http';
 import { notify } from '../notify';
 import { requireUser } from '../session';
+import { dropSharedOf } from '../shared-cards';
 import { MAX } from './diary';
 
 /**
@@ -132,6 +133,8 @@ export function registerTransferRoutes(r: Router, app: App) {
 
       run(app.db, 'UPDATE campaigns SET owner_id = ?, transfer_to = NULL, system_id = ? WHERE id = ?', user.id, systemFor(c.system_id), c.id);
       run(app.db, 'UPDATE polls SET owner_id = ? WHERE campaign_id = ? AND owner_id = ?', user.id, c.id, oldOwner);
+      // the old owner stays a player: the cards of theirs that the campaign shared are taken out, the new owner puts in their own
+      dropSharedOf(app, c.id, oldOwner);
       // invitations addressed to friends were the old owner's to send (only a friend of the sender can be invited): the new owner sends their own
       run(app.db, 'DELETE FROM invitations WHERE campaign_id = ?', c.id);
 

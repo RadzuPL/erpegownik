@@ -4,6 +4,7 @@ import { MEMBER_CAMPAIGN, runsSession, VISIBLE_SESSION, visibleParams } from '..
 import { all, nowIso, one, run, tx, type UserRow } from '../db';
 import { HttpError, type Ctx, type Router } from '../http';
 import { requireUser } from '../session';
+import { dropSharedOf } from '../shared-cards';
 import { announcementsOf, inviteOf } from './groups';
 import { rebalance, signupInfo } from './signups';
 import {
@@ -176,6 +177,8 @@ export function registerDiaryRoutes(r: Router, app: App) {
     const mine = one<{ id: number }>(app.db, `SELECT id FROM ${table} WHERE ${key} = ? AND user_id = ?`, id, user.id);
     if (mine) run(app.db, `UPDATE ${table} SET role = ? WHERE id = ?`, myRole, mine.id);
     else run(app.db, `INSERT INTO ${table} (${key}, user_id, name, role) VALUES (?, ?, '', ?)`, id, user.id, myRole);
+    // a game master who becomes a player of their campaign no longer answers for a shared card of it (see `dropSharedOf`)
+    if (table === 'campaign_members' && myRole !== 'gm') dropSharedOf(app, id, user.id);
     run(app.db, `DELETE FROM ${table} WHERE ${key} = ? AND user_id IS NULL`, id);
     for (const p of people) run(app.db, `INSERT INTO ${table} (${key}, user_id, name, role) VALUES (?, NULL, ?, ?)`, id, p.name, p.role);
   };

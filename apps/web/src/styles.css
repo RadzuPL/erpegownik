@@ -2137,7 +2137,8 @@ textarea {
   gap: 0.9rem 1.2rem;
 }
 
-.sec-gear .layout-stack {
+.sec-gear .layout-stack,
+.sec-col .layout-stack {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -5268,4 +5269,25 @@ html.print-page body {
 .group.pool-group .fld.num.pool-attribute .lab-text {
   color: var(--accent-text);
   font-weight: 600;
+}
+
+/* the shared cards of a campaign: the pick of a card, and the game master it goes to */
+.shared-offer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.8rem;
+}
+.shared-offer label {
+  display: block;
+  width: 100%;
+}
+.shared-offer label span {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.shared-note {
+  border-style: dashed;
 }

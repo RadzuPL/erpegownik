@@ -140,6 +140,8 @@ const yearzeroRequest = z.object({
   kind: z.literal('yearzero'),
   label,
   dice: z.number().int().min(1).max(YEARZERO_MAX_DICE),
+  /** The id of the Attribute that was rolled: a sheet whose Conditions are of kinds (Vaesen) needs it to know which Conditions a push ticks. */
+  attribute: z.string().regex(/^[a-z][a-z0-9_]*$/).max(40).optional(),
   parts: z
     .object({
       attribute: z.number().int().min(0).max(5),

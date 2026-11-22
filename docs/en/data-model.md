@@ -86,6 +86,10 @@ Who reads a sheet is decided in `apps/server/src/access.ts` (`accessTo`): the ow
 - `import_batches`: `id`, `user_id` (cascade), `campaign_id`, `created_at`, `count`. `sessions_log.import_batch` points at it (NULL for everything else): *Take the import back* deletes the sessions with that value and the batch row.
 - None of the three is in the export of the user's data. See [mcp.md](mcp.md).
 
+## Shared cards (migration 27)
+
+- `campaign_shared_cards`: `campaign_id`, `kind` (the `shared` of a template), `character_id`, `set_at`; primary key `(campaign_id, kind)`, so a campaign has one card of each kind. `ON DELETE CASCADE` from the campaign and from the sheet. Code removes a row when the owner of the sheet stops being a GM of the campaign or leaves it (`dropSharedOf`). It is in the export of the account as `partOf.sharedCards`. Not a key and not a secret.
+
 ## Account deletion
 
 The user's account is deleted, and everything that belongs only to them (campaigns and sessions with no other accounts, busy slots, logins) goes. Participation rows in other people's campaigns and sessions stay as anonymous: `user_id` becomes NULL and `name` becomes "deleted user". A campaign owned by the deleted user goes with the account, **with all its sessions and polls**, whoever else is a member of it: it does not pass to anybody on its own. An owner who wants it to stay hands it over first (see *Handing a campaign over* in [handover.md](handover.md)).

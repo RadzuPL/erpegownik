@@ -3,6 +3,7 @@ import { api, ApiError, type Announcement, type CampaignItem, type Invite, type 
 import { useI18n, type TKey } from '../i18n';
 import { Link, navigate, useQuery } from '../router';
 import { CampaignCards } from '../campaign-cards';
+import { SharedCardPanel } from '../shared-card';
 import { InviteFriends } from '../invitations';
 import { Announcements, CampaignPolls, InvitePanel } from '../social';
 import { TransferOffer } from '../transfer';
@@ -210,6 +211,8 @@ export function CampaignPage({ id }: { id?: string }) {
             admin={detail.data ? { campaign: detail.data.campaign, members, onRemove: removeMember, onChanged: detail.reload } : undefined}
           />
 
+          <SharedCardPanel campaignId={id} />
+
           <InviteFriends kind="campaign" id={id} />
 
           <InvitePanel campaignId={id} invite={detail.data?.invite ?? null} onChange={detail.reload} />
@@ -326,6 +329,7 @@ function CampaignView(props: {
       {tab === 'people' && (
         <>
       <CampaignCards campaignId={c.id} />
+      <SharedCardPanel campaignId={c.id} />
       {c.people.length > 0 && (
         <section className="panel-box" aria-labelledby="h-cv-people">
           <h2 id="h-cv-people">{t('campaign.people')}</h2>

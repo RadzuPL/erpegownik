@@ -206,6 +206,14 @@ export function buildUserExport(app: App, user: UserRow) {
         request: JSON.parse(x.request) as unknown,
         result: JSON.parse(x.result) as unknown,
       })),
+      // the shared cards of the campaigns the account is in that are another account's (its own are among `cards`): the card is edited by the members
+      sharedCards: q<{ campaign: string; kind: string; card: string; owner: string | null }>(
+        `SELECT c.name AS campaign, s.kind, ch.name AS card, u.display_name AS owner FROM campaign_shared_cards s
+         JOIN campaigns c ON c.id = s.campaign_id JOIN characters ch ON ch.id = s.character_id LEFT JOIN users u ON u.id = ch.owner_id
+         WHERE ch.owner_id <> ? AND s.campaign_id IN (SELECT campaign_id FROM campaign_members WHERE user_id = ?) ORDER BY c.name COLLATE NOCASE, s.kind`,
+        user.id,
+        user.id,
+      ).map((x) => ({ campaign: x.campaign, kind: x.kind, card: x.card, owner: x.owner ?? '' })),
       pollVotes: q<{ title: string; date: string; time: string | null; answer: string }>(
         `SELECT p.title, o.date, o.time, a.answer FROM poll_votes v JOIN polls p ON p.id = v.poll_id JOIN poll_answers a ON a.vote_id = v.id
          JOIN poll_options o ON o.id = a.option_id WHERE v.user_id = ? AND p.owner_id <> ? ORDER BY p.created_at, p.id, o.position`,

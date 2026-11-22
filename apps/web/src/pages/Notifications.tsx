@@ -16,6 +16,7 @@ function target(n: NotificationItem): string | null {
     case 'transfer_offered':
     case 'transfer_accepted':
     case 'campaign_role':
+    case 'shared_card_set':
       return d['campaignId'] ? `/campaigns/${d['campaignId']}` : null;
     case 'transfer_declined':
       return d['campaignId'] ? `/campaigns/${d['campaignId']}?tab=people` : null;

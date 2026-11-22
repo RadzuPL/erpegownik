@@ -67,9 +67,11 @@ export function runsSession(app: App, userId: string, sessionId: string): boolea
  *  - admin: everything, read only;
  *  - gm: everything, read only, for a card that a member of a campaign of theirs put in, or a participant of a session of theirs
  *    brought (the game master of the session: its role, or the role in its campaign);
- *  - member: a player of such a campaign or session: the name of the character, the name of the player and the picture, nothing else.
+ *  - member: a player of such a campaign or session: the name of the character, the name of the player and the picture, nothing else;
+ *  - editor: a member of a campaign whose game master put the card in as the shared card of its kind (`campaign_shared_cards`): the whole
+ *    card, and its values may be changed (nothing else of it: not its notes, settings, picture or links, which stay with the owner).
  */
-export type Access = 'owner' | 'admin' | 'gm' | 'member';
+export type Access = 'owner' | 'editor' | 'admin' | 'gm' | 'member';
 
 export const AVATAR_AT = '(SELECT updated_at FROM character_avatars a WHERE a.character_id = characters.id) AS avatar_at';
 
@@ -77,6 +79,8 @@ export function accessTo(app: App, user: UserRow, cardId: string): { card: Chara
   const card = one<CharacterRow>(app.db, `SELECT *, ${AVATAR_AT} FROM characters WHERE id = ?`, cardId);
   if (!card) return undefined;
   if (card.owner_id === user.id) return { card, access: 'owner' };
+  // before the administrator: an administrator who plays in the campaign edits the shared card like everybody else
+  if (isSharedWith(app, cardId, user.id)) return { card, access: 'editor' };
   if (user.role === 'admin') return { card, access: 'admin' };
   const mine = all<{ role: string }>(
     app.db,
@@ -102,8 +106,23 @@ export function accessTo(app: App, user: UserRow, cardId: string): { card: Chara
   return { card, access: roles.some((m) => m.role === 'gm') ? 'gm' : 'member' };
 }
 
+/** The card is the shared card of a campaign that `userId` is a member of (a game master as well as a player). */
+export function isSharedWith(app: App, cardId: string, userId: string): boolean {
+  return (
+    one(
+      app.db,
+      `SELECT 1 AS x FROM campaign_shared_cards s JOIN campaign_members m ON m.campaign_id = s.campaign_id WHERE s.character_id = ? AND m.user_id = ?`,
+      cardId,
+      userId,
+    ) !== undefined
+  );
+}
+
 /** The card as a whole (not just its public profile) may be read. */
 export const mayReadCard = (access: Access): boolean => access !== 'member';
+
+/** The values of the card may be changed: by its owner and by the members of a campaign it is shared with. */
+export const mayEditCard = (access: Access): boolean => access === 'owner' || access === 'editor';
 
 // ---------- the picture of an account ----------
 

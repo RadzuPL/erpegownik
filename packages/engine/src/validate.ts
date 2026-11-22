@@ -107,6 +107,26 @@ export function validateTemplate(t: Template): string[] {
     }
     for (const f of pools) if ((f.type === 'dots' || f.type === 'number') && f.pool === 'ability' && !f.defaultAttribute) errors.push(`roll "yearzero": the skill "${f.id}" needs a defaultAttribute (the Attribute it is rolled with)`);
   }
+  if (t.conditions) {
+    if (t.roll !== 'yearzero') errors.push('conditions need roll "yearzero"');
+    const attributes = new Set(pools.filter((f) => (f.type === 'dots' || f.type === 'number') && f.pool === 'attribute').map((f) => f.id));
+    const boxes = new Set(flat.filter((f) => f.type === 'checkbox').map((f) => f.id));
+    const seenAttr = new Set<string>();
+    const seenBox = new Set<string>();
+    for (const k of t.conditions) {
+      for (const a of k.attributes) {
+        if (!attributes.has(a)) errors.push(`conditions.${k.id}: "${a}" is not an Attribute of the sheet`);
+        if (seenAttr.has(a)) errors.push(`conditions: the Attribute "${a}" is in two kinds`);
+        seenAttr.add(a);
+      }
+      for (const b of [...k.fields, k.exhausted]) {
+        if (!boxes.has(b)) errors.push(`conditions.${k.id}: "${b}" is not a checkbox of the sheet`);
+        if (seenBox.has(b)) errors.push(`conditions: the box "${b}" is in two kinds`);
+        seenBox.add(b);
+      }
+    }
+    for (const a of attributes) if (!seenAttr.has(a)) errors.push(`conditions: the Attribute "${a}" has no kind of Condition`);
+  }
   if (t.creation) {
     const c = t.creation;
     if (t.roll !== 'yearzero') errors.push('creation "yearzero" needs roll "yearzero"');

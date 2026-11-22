@@ -175,6 +175,22 @@ Dwa polskie podręczniki, które dostarczył opiekun (*Tajemnice Pętli*, *Tajem
 
 Celowo niezrobione: dodatkowe sukcesy, których wymagają niektórzy BN-i (P s. 83, W s. 86; sukcesy liczy Mistrz Gry), Komplikacje i kupowane Efekty (karta pokazuje liczbę sukcesów, resztę rozstrzyga stół), Oparcie i Relacje jako coś więcej niż tekst, Doświadczenie i koniec Tajemnicy (rozdział o doświadczeniu), Punkty zaczepienia i Spięcia Powodzi jako coś więcej niż tekst (nie przeczytano dla nich żadnych reguł) oraz wariant Krainy Tajemnic. Pokoje kości z ekipą nie rzucają Year Zero.
 
+## Vaesen: sprawdzone z podręcznikiem
+
+Polski podręcznik od maintainera (*Vaesen. Mityczne istoty*, Year Zero Engine). **Numery stron to numery drukowane, czyli strona PDF minus jeden** (tak jak w księgach Pętli i Powodzi). Angielskie nazwy (Physique, Precision, Logic, Empathy, Agility, Close Combat, Force, Medicine, Ranged Combat, Stealth, Investigation, Learning, Vigilance, Inspiration, Manipulation, Insight, Stany Exhausted, Battered, Wounded, Angry, Frightened, Hopeless i Broken, Resources, Keepsake, Advantages, Gifts and Flaws, Facilities, Contacts, Staff) są moje, z pamięci: podręcznik jest polski. Tylko nazwy i liczby; żaden tekst podręcznika nie jest skopiowany. Strony odczytano z PDF-a przy robieniu karty; przed poleganiem na którejkolwiek sprawdź ją w książce.
+
+| Zasada lub fakt | W Erpegowniku | Podręcznik |
+|---|---|---|
+| Cztery Atrybuty (Krzepa, Precyzja, Logika, Empatia) i dwanaście umiejętności, po trzy pod każdym; pula to Atrybut plus umiejętność w kościach sześciościennych, plus kości premii; każda szóstka to sukces | sekcja `abilities` w `templates/vaesen/character.json` (`pool: attribute` / `ability`, `defaultAttribute` przy każdej umiejętności), `rollYearZero` | s. 20-21, 39 |
+| Stany są dwóch **rodzajów**: fizyczne (Wyczerpany, Poobijany, Ranny) dla Krzepy i Precyzji, psychiczne (Wściekły, Przerażony, Beznadziejny) dla Logiki i Empatii; każdy zaznaczony Stan rodzaju rzucanego Atrybutu zabiera jedną kość | klucz `conditions` w szablonie (`kinds`), pasek rzutów liczy Stany rodzaju rzucanego Atrybutu | s. 24, 40 |
+| Postać z kompletem trzech Stanów jednego rodzaju, która dostaje kolejny, jest w tym rodzaju *Złamana* i nie rzuca jego Atrybutami | jedno dodatkowe pole na rodzaj (`exhausted` rodzaju); po zaznaczeniu karta nie rzuca | s. 24, 40 |
+| Forsowanie: raz, zaraz po rzucie, zaznacz Stan **rodzaju Atrybutu** i rzuć jeszcze raz każdą kość, która nie jest szóstką; w tej grze nie ma Szczęścia, Dumy ani Wstydu | pasek rzutów pyta o pole rodzaju rzuconego Atrybutu (serwer pamięta id Atrybutu rzutu) | s. 39 |
+| Zasobność i Pamiątka jako jedna liczba i jeden tekst | `resources` (0-5) i `keepsake` | s. 22 |
+| Przewagi, Dary i Skazy, Relacje, Motywacja, Trauma i Mroczny sekret to tekst | pola tekstowe na karcie *Postać* | s. 17-19, 42 |
+| Punkty rozwoju Siedziby drużyny i jej ulepszenia (Wyposażenie, Odkrycia, Kontakty, Personel) | `templates/vaesen/headquarters.json`: cztery tabele i liczba punktów | s. 86-95 |
+
+Niezrobione: kreator postaci (grupy wiekowe i ich punkty, s. 18, archetypy), rzuty Siedziby, doświadczenie, czasy leczenia (s. 71-72) i zasady pancerza oraz ekwipunku poza polami karty (s. 73-74). Siedziba to osobna karta, którą kampania współdzieli: patrz [characters.md](characters.md).
+
 ## Jak sprawdzono kości
 
 Zanim napisano kod kości, przeprowadzono audyt bota kostkowego grupy (`ganz-graf-dice-roller`). Bierze on liczby z modułu `random` Pythona (Mersenne Twister zasiany przez system operacyjny), nigdy nie zasiewa go ręcznie, a każdą kość robi przez `randint`, który odrzuca losowania faworyzujące małe wyniki zamiast składać je modulo. Puszczono go na milionie rzutów na test: k2 do k1000, sumy dwóch kości, pary kolejnych rzutów, kości eksplodujące, tabela dzikiej magii bez powtórzeń. Każdy test chi-kwadrat przeszedł (27 z 27), a dwanaście świeżych startów dało dwanaście różnych ciągów. Limity liczby kości i rerolli też trzymają. Jedna rzecz nie jest idealna i nie została skopiowana: Mersenne Twister nie jest generatorem kryptograficznym.

@@ -16,6 +16,7 @@ import { registerAuthRoutes } from './routes/auth';
 import { registerCalendarRoutes } from './routes/calendar';
 import { registerDiaryRoutes } from './routes/diary';
 import { registerCampaignCardRoutes } from './routes/campaign-cards';
+import { registerSharedCardRoutes } from './routes/shared-cards';
 import { registerSessionCardRoutes } from './routes/session-cards';
 import { registerCharacterRoutes } from './routes/characters';
 import { registerCharacterShareRoutes } from './routes/character-share';
@@ -105,6 +106,7 @@ export function createApp(deps: AppDeps): RunningApp {
   registerGroupRoutes(router, app);
   registerTransferRoutes(router, app);
   registerCampaignCardRoutes(router, app);
+  registerSharedCardRoutes(router, app);
   registerSessionCardRoutes(router, app);
   registerPollRoutes(router, app);
   registerSignupRoutes(router, app);

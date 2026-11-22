@@ -175,6 +175,22 @@ The two Polish books the maintainer supplied (*Tajemnice Pętli*, *Tajemnice Pow
 
 Not built, on purpose: the extra successes some NPCs need (L p. 83, F p. 86; the Game Master reads the successes), Complications and bought Effects (the sheet shows the number of successes, the table decides the rest), the Anchor and Relations as anything more than text, Experience and the end of a Mystery (L and F, the chapter on experience), the Flood's Hooks and Tensions as anything more than text (no rules for them were read), and the Mystery Land variant. The team dice rooms do not roll Year Zero.
 
+## Vaesen: checked against the book
+
+The Polish book the maintainer supplied (*Vaesen. Mityczne istoty*, Year Zero Engine). **The printed page numbers are the PDF page minus one** (as in the Loop and Flood books); the numbers below are the printed ones. The English names (Physique, Precision, Logic, Empathy, Agility, Close Combat, Force, Medicine, Ranged Combat, Stealth, Investigation, Learning, Vigilance, Inspiration, Manipulation, Insight, the Conditions Exhausted, Battered, Wounded, Angry, Frightened, Hopeless and Broken, Resources, Keepsake, Advantages, Gifts and Flaws, Facilities, Contacts, Staff) are mine, from memory: the book is Polish. Names and numbers only; none of the book's prose is copied. The pages were read from the PDF when the sheet was made; check any of them against the book before relying on it.
+
+| Rule or fact | In Erpegownik | Book |
+|---|---|---|
+| Four Attributes (Physique, Precision, Logic, Empathy) and twelve skills, three under each Attribute; the pool is the Attribute plus the skill in six-sided dice, plus bonus dice; every 6 is a success | the `abilities` section of `templates/vaesen/character.json` (`pool: attribute` / `ability`, `defaultAttribute` on every skill), `rollYearZero` | pp. 20-21, 39 |
+| Conditions come in two **kinds**: physical (Exhausted, Battered, Wounded) for Physique and Precision, mental (Angry, Frightened, Hopeless) for Logic and Empathy; each ticked Condition of the kind of the rolled Attribute takes one die away | the `conditions` key of the template (`kinds`), the roll bar counts the ones of the rolled Attribute's kind | pp. 24, 40 |
+| A character with all three Conditions of a kind who takes the next one is *Broken* in that kind and cannot roll Attributes of it | one extra box per kind (`exhausted` of the kind); with it ticked the sheet does not roll | pp. 24, 40 |
+| A push (*forsowanie*): once, straight after a roll, tick a Condition **of the kind of the Attribute** and roll every die that is not a 6 again; no Luck, Pride or Shame in this game | the roll bar asks for a box of the kind of the rolled Attribute (the server keeps the Attribute id of the roll) | p. 39 |
+| Resources (*Zasobność*) and the Keeper-less Keepsake as one number and one text | `resources` (0-5) and `keepsake` | p. 22 |
+| The Advantages, Gifts and Flaws, Relations, Motivation, Trauma and Dark Secret are text | text boxes on the *Character* tab | pp. 17-19, 42 |
+| Development points of the party's Headquarters and its upgrades (Facilities, Discoveries, Contacts, Staff) | `templates/vaesen/headquarters.json`: four tables and a number of points | pp. 86-95 |
+
+Not built: the creation wizard (age groups and their points, p. 18, archetypes), the rolls of the Headquarters, experience, healing times (pp. 71-72) and the rules of armour and gear beyond the boxes of the sheet (pp. 73-74). The Headquarters is a separate sheet that a campaign shares: see [characters.md](characters.md).
+
 ## How the dice were checked
 
 Before the dice code was written, the dice bot of the group (`ganz-graf-dice-roller`) was audited. It takes its numbers from Python's `random` module (a Mersenne Twister seeded by the operating system), never seeds it by hand, and makes every die with `randint`, which discards the draws that would favour small results instead of folding them with a modulo. It was run on a million rolls per test: d2 to d1000, sums of two dice, pairs of consecutive rolls, exploding dice, the wild magic table without repeats. Every chi-square check passed (27 of 27), and twelve fresh starts gave twelve different sequences. The limits on the number of dice and of re-rolls hold too. One thing is not ideal and was not copied: a Mersenne Twister is not a cryptographic generator.

@@ -186,7 +186,8 @@ export interface NotificationItem {
     | 'transfer_offered'
     | 'transfer_accepted'
     | 'transfer_declined'
-    | 'campaign_role';
+    | 'campaign_role'
+    | 'shared_card_set';
   data: Record<string, string | number | null>;
   createdAt: string;
   read: boolean;

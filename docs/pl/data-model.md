@@ -86,6 +86,10 @@ Kto czyta kartę, rozstrzyga `apps/server/src/access.ts` (`accessTo`): właścic
 - `import_batches`: `id`, `user_id` (kaskada), `campaign_id`, `created_at`, `count`. Wskazuje na nią `sessions_log.import_batch` (NULL dla całej reszty): *Cofnij import* usuwa sesje z tą wartością i wiersz partii.
 - Żadna z trzech nie jest w eksporcie danych użytkownika. Patrz [mcp.md](mcp.md).
 
+## Karty wspólne (migracja 27)
+
+- `campaign_shared_cards`: `campaign_id`, `kind` (`shared` szablonu), `character_id`, `set_at`; klucz główny `(campaign_id, kind)`, więc kampania ma jedną kartę każdego rodzaju. `ON DELETE CASCADE` od kampanii i od karty. Kod usuwa wiersz, gdy właściciel karty przestaje być MG kampanii albo ją opuszcza (`dropSharedOf`). Jest w eksporcie konta jako `partOf.sharedCards`. To nie klucz i nie sekret.
+
 ## Usuwanie konta
 
 Konto użytkownika jest usuwane, a wszystko, co należy tylko do niego (kampanie i sesje bez innych kont, zajęte terminy, logowania), znika. Wiersze uczestnictwa w cudzych kampaniach i sesjach zostają jako anonimowe: `user_id` przechodzi w NULL, a `name` w „usunięty użytkownik". Kampania, której właścicielem był usuwany użytkownik, znika razem z kontem, **razem ze wszystkimi sesjami i ankietami**, choćby miała innych członków: sama nikomu nie przechodzi. Kto chce ją zachować, najpierw ją przekazuje (zob. *Przekazanie kampanii* w [handover.md](handover.md)).

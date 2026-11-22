@@ -21,7 +21,7 @@ import {
   type YearZeroResult,
 } from '@chronomancer/engine';
 import { discordIdOf } from '../accounts-oauth';
-import { accessTo, AVATAR_AT, mayReadCard, shareCampaign } from '../access';
+import { accessTo, AVATAR_AT, mayEditCard, mayReadCard, shareCampaign } from '../access';
 import { avatarFileName, decodeBase64, MAX_AVATAR_BYTES, sniffImage, type AvatarMime } from '../avatar';
 import { limit, MIN, type App } from '../context';
 import { all, nowIso, one, run, tx, type CharacterRow, type UserRow } from '../db';
@@ -81,6 +81,17 @@ export function registerCharacterRoutes(r: Router, app: App) {
     // Someone else's card looks exactly like a missing one.
     if (!c) throw new HttpError(404, 'not_found');
     return c;
+  };
+
+  /**
+   * The card whose values `ctx`'s user may change: their own, or the shared card of a campaign they are a member of (`campaign_shared_cards`).
+   * Only the values go through here; the notes, the settings, the picture, the links and everything else still need `owned`.
+   */
+  const editable = (ctx: Ctx): CharacterRow => {
+    const user = requireUser(app, ctx);
+    const found = accessTo(app, user, ctx.params['id'] ?? '');
+    if (!found || !mayEditCard(found.access)) throw new HttpError(404, 'not_found');
+    return found.card;
   };
 
   r.add('GET', '/api/characters', (ctx) => {
@@ -180,7 +191,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
    * unconditional (the last one wins), which keeps older clients and scripts working.
    */
   r.add('PUT', '/api/characters/:id', (ctx) => {
-    const c = owned(ctx);
+    const c = editable(ctx);
     const loaded = app.catalog.templates.get(c.template_id);
     if (!loaded) throw new HttpError(409, 'template_missing');
     const body = ctx.object();

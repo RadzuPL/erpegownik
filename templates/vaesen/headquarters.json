@@ -1,0 +1,165 @@
+{
+  "id": "vaesen-headquarters",
+  "system": "vaesen",
+  "variant": "headquarters",
+  "version": 1,
+  "shared": "headquarters",
+  "sections": [
+    {
+      "id": "identity",
+      "layout": "grid",
+      "tab": "headquarters",
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "building"
+        },
+        {
+          "type": "text",
+          "id": "location"
+        },
+        {
+          "type": "number",
+          "id": "points",
+          "min": 0
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "layout": "stack",
+      "tab": "headquarters",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "history",
+          "rows": 8
+        }
+      ]
+    },
+    {
+      "id": "facilities",
+      "layout": "stack",
+      "tab": "upgrades",
+      "fields": [
+        {
+          "type": "table",
+          "id": "facilities",
+          "columns": [
+            {
+              "type": "text",
+              "id": "fac_name",
+              "width": 24
+            },
+            {
+              "type": "textarea",
+              "id": "fac_function",
+              "width": 40,
+              "inline": true
+            },
+            {
+              "type": "textarea",
+              "id": "fac_asset",
+              "width": 36,
+              "inline": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "discovered",
+      "layout": "stack",
+      "tab": "upgrades",
+      "fields": [
+        {
+          "type": "table",
+          "id": "discovered",
+          "columns": [
+            {
+              "type": "text",
+              "id": "disc_name",
+              "width": 24
+            },
+            {
+              "type": "textarea",
+              "id": "disc_function",
+              "width": 40,
+              "inline": true
+            },
+            {
+              "type": "textarea",
+              "id": "disc_asset",
+              "width": 36,
+              "inline": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "contacts",
+      "layout": "stack",
+      "tab": "upgrades",
+      "fields": [
+        {
+          "type": "table",
+          "id": "contacts",
+          "columns": [
+            {
+              "type": "text",
+              "id": "con_name",
+              "width": 24
+            },
+            {
+              "type": "textarea",
+              "id": "con_function",
+              "width": 40,
+              "inline": true
+            },
+            {
+              "type": "textarea",
+              "id": "con_asset",
+              "width": 36,
+              "inline": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "staff",
+      "layout": "stack",
+      "tab": "upgrades",
+      "fields": [
+        {
+          "type": "table",
+          "id": "staff",
+          "columns": [
+            {
+              "type": "text",
+              "id": "staff_name",
+              "width": 24
+            },
+            {
+              "type": "textarea",
+              "id": "staff_function",
+              "width": 40,
+              "inline": true
+            },
+            {
+              "type": "textarea",
+              "id": "staff_asset",
+              "width": 36,
+              "inline": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

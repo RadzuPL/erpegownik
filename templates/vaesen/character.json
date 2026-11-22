@@ -1,0 +1,448 @@
+{
+  "id": "vaesen-character",
+  "system": "vaesen",
+  "variant": "character",
+  "version": 1,
+  "roll": "yearzero",
+  "conditions": [
+    {
+      "id": "physical",
+      "attributes": [
+        "physique",
+        "precision"
+      ],
+      "fields": [
+        "cond_exhausted",
+        "cond_battered",
+        "cond_wounded"
+      ],
+      "exhausted": "cond_body_broken"
+    },
+    {
+      "id": "mental",
+      "attributes": [
+        "logic",
+        "empathy"
+      ],
+      "fields": [
+        "cond_angry",
+        "cond_scared",
+        "cond_hopeless"
+      ],
+      "exhausted": "cond_mind_broken"
+    }
+  ],
+  "sections": [
+    {
+      "id": "identity",
+      "layout": "grid",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        },
+        {
+          "type": "text",
+          "id": "age_group"
+        },
+        {
+          "type": "text",
+          "id": "archetype"
+        }
+      ]
+    },
+    {
+      "id": "life",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "motivation",
+          "rows": 2
+        },
+        {
+          "type": "textarea",
+          "id": "trauma",
+          "rows": 2
+        },
+        {
+          "type": "textarea",
+          "id": "dark_secret",
+          "rows": 2
+        }
+      ]
+    },
+    {
+      "id": "relations",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "relations",
+          "rows": 5
+        }
+      ]
+    },
+    {
+      "id": "talents",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "talents",
+          "rows": 5
+        }
+      ]
+    },
+    {
+      "id": "gifts",
+      "layout": "stack",
+      "tab": "character",
+      "beside": true,
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "gifts_flaws",
+          "rows": 5
+        }
+      ]
+    },
+    {
+      "id": "advantages",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "advantages",
+          "rows": 4
+        }
+      ]
+    },
+    {
+      "id": "abilities",
+      "layout": "grid",
+      "tab": "abilities",
+      "fields": [
+        {
+          "type": "number",
+          "id": "physique",
+          "group": "physique",
+          "min": 1,
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "number",
+          "id": "agility",
+          "group": "physique",
+          "min": 0,
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "physique"
+        },
+        {
+          "type": "number",
+          "id": "force",
+          "group": "physique",
+          "min": 0,
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "physique"
+        },
+        {
+          "type": "number",
+          "id": "close_combat",
+          "group": "physique",
+          "min": 0,
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "physique"
+        },
+        {
+          "type": "number",
+          "id": "precision",
+          "group": "precision",
+          "min": 1,
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "number",
+          "id": "medicine",
+          "group": "precision",
+          "min": 0,
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "precision"
+        },
+        {
+          "type": "number",
+          "id": "stealth",
+          "group": "precision",
+          "min": 0,
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "precision"
+        },
+        {
+          "type": "number",
+          "id": "ranged_combat",
+          "group": "precision",
+          "min": 0,
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "precision"
+        },
+        {
+          "type": "number",
+          "id": "logic",
+          "group": "logic",
+          "min": 1,
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "number",
+          "id": "vigilance",
+          "group": "logic",
+          "min": 0,
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "logic"
+        },
+        {
+          "type": "number",
+          "id": "investigation",
+          "group": "logic",
+          "min": 0,
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "logic"
+        },
+        {
+          "type": "number",
+          "id": "learning",
+          "group": "logic",
+          "min": 0,
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "logic"
+        },
+        {
+          "type": "number",
+          "id": "empathy",
+          "group": "empathy",
+          "min": 1,
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "number",
+          "id": "inspiration",
+          "group": "empathy",
+          "min": 0,
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "empathy"
+        },
+        {
+          "type": "number",
+          "id": "manipulation",
+          "group": "empathy",
+          "min": 0,
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "empathy"
+        },
+        {
+          "type": "number",
+          "id": "insight",
+          "group": "empathy",
+          "min": 0,
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "empathy"
+        }
+      ]
+    },
+    {
+      "id": "conditions",
+      "layout": "grid",
+      "tab": "abilities",
+      "beside": true,
+      "fields": [
+        {
+          "type": "checkbox",
+          "id": "cond_exhausted",
+          "group": "cond_physical"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_battered",
+          "group": "cond_physical"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_wounded",
+          "group": "cond_physical"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_body_broken",
+          "group": "cond_physical"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_angry",
+          "group": "cond_mental"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_scared",
+          "group": "cond_mental"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_hopeless",
+          "group": "cond_mental"
+        },
+        {
+          "type": "checkbox",
+          "id": "cond_mind_broken",
+          "group": "cond_mental"
+        }
+      ]
+    },
+    {
+      "id": "resources",
+      "layout": "grid",
+      "tab": "abilities",
+      "beside": true,
+      "fields": [
+        {
+          "type": "number",
+          "id": "resources",
+          "group": "resources",
+          "min": 1,
+          "max": 8
+        }
+      ]
+    },
+    {
+      "id": "progress",
+      "layout": "grid",
+      "tab": "abilities",
+      "beside": true,
+      "fields": [
+        {
+          "type": "dots",
+          "id": "xp",
+          "group": "xp",
+          "max": 10,
+          "shape": "box"
+        }
+      ]
+    },
+    {
+      "id": "gear",
+      "layout": "stack",
+      "tab": "gear",
+      "fields": [
+        {
+          "type": "table",
+          "id": "gear",
+          "columns": [
+            {
+              "type": "text",
+              "id": "gear_item",
+              "width": 75
+            },
+            {
+              "type": "number",
+              "id": "gear_mod",
+              "width": 25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "armor",
+      "layout": "grid",
+      "tab": "gear",
+      "fields": [
+        {
+          "type": "text",
+          "id": "armor"
+        },
+        {
+          "type": "number",
+          "id": "armor_points",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "type": "number",
+          "id": "armor_penalty",
+          "min": -5,
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "weapons",
+      "layout": "stack",
+      "tab": "gear",
+      "fields": [
+        {
+          "type": "table",
+          "id": "weapons",
+          "columns": [
+            {
+              "type": "text",
+              "id": "weapon",
+              "width": 40
+            },
+            {
+              "type": "number",
+              "id": "damage",
+              "width": 20
+            },
+            {
+              "type": "text",
+              "id": "range",
+              "width": 20
+            },
+            {
+              "type": "number",
+              "id": "weapon_mod",
+              "width": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "keepsake",
+      "layout": "stack",
+      "tab": "gear",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "keepsake",
+          "rows": 3
+        }
+      ]
+    }
+  ]
+}

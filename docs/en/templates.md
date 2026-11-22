@@ -120,6 +120,14 @@ At server start and in `npm test`: ids are unique, every formula parses, every n
 
 A system can be a whole family: `templates/wod/` (World of Darkness) is meant to hold one sheet per game, each its own entry of `variants`. A card stores the **id of its template** (`mage-handbook`), never the folder or the system id, so moving a sheet to another system or renaming its `variant` leaves the cards, exported files and links as they were; what must not change is the `id` inside the template. The folder name must equal the `id` in `system.json`.
 
+## Shared cards and Conditions of kinds
+
+Two optional keys of a template (`schema.ts`, `validate.ts`):
+
+- `"shared": "headquarters"` marks a sheet as a card of that **kind** that a campaign has one of and all its members edit (see [characters.md](characters.md#shared-cards-of-a-campaign)). The kind is a short id; the label `shared.name` gives its name in both languages. Another system's ship sheet would use `"shared": "ship"`.
+- `"conditions": [{ "id", "attributes", "fields", "exhausted" }]` (Year Zero sheets only, `roll: "yearzero"`): the Conditions are of **kinds**. `attributes` are ids of `pool: attribute` fields; `fields` are the checkbox ids that take a die away; `exhausted` is the checkbox of the kind's extreme state, after which the sheet does not roll. Every Attribute must be in exactly one kind. A sheet with no `conditions` key (the Loop and the Flood) has the four Conditions that count for every roll.
+- The label `yz.item` renames the *Special Item* chip of the roll bar when a game calls it something else.
+
 ## Versions
 
 Each sheet remembers the `version` of the template it was last saved with. When you change a template in a way that **renames or removes** a field id, raise `version` and plan how old data should move; adding fields, changing labels and changing formulas needs nothing.

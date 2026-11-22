@@ -516,12 +516,28 @@ interface BarProps {
   yz?: YearZeroCtl;
 }
 
+/** A tick box of a Condition as the sheet has it now. */
+export interface ConditionBox {
+  id: string;
+  label: string;
+  ticked: boolean;
+}
+
+/**
+ * The Conditions that count for some of the Attributes: the Loop's four count for every roll (`attributes` null); Vaesen has a physical
+ * kind (Physique and Precision) and a mental one (Logic and Empathy), each with its own three boxes and its own Exhaustion.
+ */
+export interface ConditionKindCtl {
+  attributes: string[] | null;
+  /** The boxes that take a die away, in the book's order. */
+  boxes: ConditionBox[];
+  /** Exhaustion (Wycieńczenie): the sheet does not roll. */
+  exhausted: ConditionBox;
+}
+
 /** What a Year Zero sheet gives the roll bar: the Conditions (a -1 die each, a push ticks one) and what an automatic success is spent from. */
 export interface YearZeroCtl {
-  /** The four Conditions that take a die away, in the book's order; `ticked` as the sheet has them now. */
-  conditions: Array<{ id: string; label: string; ticked: boolean }>;
-  /** Exhaustion (Wycieńczenie): every roll fails. */
-  exhausted: { id: string; label: string; ticked: boolean };
+  kinds: ConditionKindCtl[];
   tick(id: string): void;
   /** Luck points left and the way to spend one; null when the sheet has no Luck (the Flood) or no value. */
   luck: { now: number | null; spend(): void } | null;
@@ -530,6 +546,10 @@ export interface YearZeroCtl {
   /** Scars not yet used (the Flood): the rows and the way to mark one used. */
   scars: { options: Array<{ index: number; text: string }>; mark(index: number): void } | null;
 }
+
+/** The kind of Conditions that count for a roll of `attribute`; none when the Attribute is not known and there is more than one kind. */
+export const kindFor = (yz: YearZeroCtl, attribute: string | undefined): ConditionKindCtl | undefined =>
+  yz.kinds.find((k) => k.attributes === null || (attribute !== undefined && k.attributes.includes(attribute))) ?? (yz.kinds.length === 1 ? yz.kinds[0] : undefined);
 
 const DICE_CHOICES: Array<[number, string, TKey]> = [
   [-2, '−2', 'roll.penalty2'],
@@ -752,14 +772,19 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                   </span>
                 </div>
               )}
-              {result.kind === 'yearzero' && yz && isAsking === 'yzpush' && (
+              {result.kind === 'yearzero' && yz && isAsking === 'yzpush' && (() => {
+                // the Conditions that a push ticks are the ones of the kind of the Attribute that was rolled (all of them when it is not known)
+                const kind = kindFor(yz, result.attribute);
+                const pushBoxes = kind ? kind.boxes : yz.kinds.flatMap((k) => k.boxes);
+                const pushKind = kind ?? yz.kinds[0]!;
+                return (
                 <div className="roll-ask" role="group" aria-label={t('roll.pushTitle')}>
                   <p className="small">
                     <b>{t('roll.pushTitle')}.</b> {t('roll.yz.pushText')}
-                    {yz.conditions.every((c) => c.ticked) && <> {t('roll.yz.pushExhausted')}</>}
+                    {pushBoxes.every((c) => c.ticked) && <> {t(yz.kinds.some((k) => k.attributes !== null) ? 'roll.yz.pushExhaustedKind' : 'roll.yz.pushExhausted')}</>}
                   </p>
                   <span className="roll-actions">
-                    {(yz.conditions.some((c) => !c.ticked) ? yz.conditions.filter((c) => !c.ticked) : [yz.exhausted]).map((c) => (
+                    {(pushBoxes.some((c) => !c.ticked) ? pushBoxes.filter((c) => !c.ticked) : [pushKind.exhausted]).map((c) => (
                       <button
                         key={c.id}
                         type="button"
@@ -779,7 +804,8 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                     </button>
                   </span>
                 </div>
-              )}
+                );
+              })()}
               {result.kind === 'yearzero' && yz?.luck && isAsking === 'yzluck' && (
                 <div className="roll-ask" role="group" aria-label={t('roll.luck')}>
                   <p className="small">{t('roll.yz.luckText', { n: String(yz.luck.now ?? 0) })}</p>
@@ -917,15 +943,17 @@ function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'templa
     const v = id ? ev.value(id) : 0;
     return typeof v === 'number' ? v : 0;
   };
-  const penalty = yz.conditions.filter((c) => c.ticked).length;
-  const broken = yz.exhausted.ticked;
+  // the Conditions of the kind of the Attribute take dice away; an Exhaustion of any kind stops every roll (Vaesen p. 24)
+  const penalty = kindFor(yz, attr)?.boxes.filter((c) => c.ticked).length ?? 0;
+  const brokenBox = yz.kinds.map((k) => k.exhausted).find((c) => c.ticked);
+  const broken = brokenBox !== undefined;
   const extra = bonus + (item ? 2 : 0);
   const size = Math.max(1, rating(attr) + rating(skill) + extra - penalty); // at least one die, whatever the Conditions (Flood p. 78)
 
   function submit() {
     if (!attr || broken) return;
     const label = skill ? `${L(skill)} (${L(attr)})` : L(attr);
-    void rolls.roll({ kind: 'yearzero', label, dice: size, parts: { attribute: rating(attr), skill: rating(skill), bonus: extra, penalty } });
+    void rolls.roll({ kind: 'yearzero', label, dice: size, attribute: attr, parts: { attribute: rating(attr), skill: rating(skill), bonus: extra, penalty } });
     setBonus(0);
     setItem(false);
   }
@@ -974,13 +1002,13 @@ function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'templa
           </button>
         </span>
         <button type="button" className={`chip toggle${item ? ' on' : ''}`} name="yz-item" aria-pressed={item} onClick={() => setItem(!item)}>
-          {t('roll.yz.item')}
+          {labels['yz.item'] ?? t('roll.yz.item')}
         </button>
       </span>
       {penalty > 0 && <small className="muted yz-penalty">{t('roll.yz.conditions', { n: String(penalty) })}</small>}
       {broken && (
         <small className="msg error" role="status">
-          {t('roll.yz.exhausted', { name: yz.exhausted.label })}
+          {t('roll.yz.exhausted', { name: brokenBox?.label ?? '' })}
         </small>
       )}
       <button type="submit" className="btn primary" disabled={rolls.busy || broken || !attr}>

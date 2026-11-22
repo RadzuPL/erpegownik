@@ -24,6 +24,8 @@ export const YEARZERO_BOOSTS: readonly YearZeroBoost[] = ['pride', 'shame', 'sca
 export interface YearZeroResult {
   kind: 'yearzero';
   label: string;
+  /** The id of the Attribute that was rolled (a sheet with Conditions of kinds ticks the ones of its kind when the roll is pushed). */
+  attribute?: string;
   /** What the pool was made of: Attribute, Skill, bonus dice and the Conditions taken away (to be shown, they are not used to roll). */
   parts?: { attribute: number; skill: number; bonus: number; penalty: number };
   /** The dice as they stand now (a pushed roll shows the new value of a die that was rolled again). */
@@ -43,6 +45,7 @@ export interface YearZeroResult {
 export interface YearZeroInput {
   label: string;
   dice: number;
+  attribute?: string;
   parts?: { attribute: number; skill: number; bonus: number; penalty: number };
 }
 
@@ -54,7 +57,7 @@ const count = (dice: number[], rerolled: boolean[], boosts: YearZeroBoost[]) => 
 export function rollYearZero(req: YearZeroInput, rng: Rng): YearZeroResult {
   const dice = Array.from({ length: Math.max(0, Math.min(YEARZERO_MAX_DICE, req.dice)) }, () => rng.int(1, 6));
   const rerolled = dice.map(() => false);
-  return { kind: 'yearzero', label: req.label, ...(req.parts ? { parts: req.parts } : {}), dice, boosts: [], ...count(dice, rerolled, []) };
+  return { kind: 'yearzero', label: req.label, ...(req.attribute ? { attribute: req.attribute } : {}), ...(req.parts ? { parts: req.parts } : {}), dice, boosts: [], ...count(dice, rerolled, []) };
 }
 
 /** The roll has no success yet, whatever was done to it. */

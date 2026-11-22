@@ -110,10 +110,13 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
   /** The numbers of the last change of the settings and of the picture that this window knows of (the server refuses an older one). */
   const [settingsRev, setSettingsRev] = useState<number | undefined>(undefined);
   const [avatarRev, setAvatarRev] = useState<number | undefined>(undefined);
-  const [access, setAccess] = useState<'owner' | 'admin' | 'gm' | 'shared'>(token ? 'shared' : 'owner');
+  const [access, setAccess] = useState<'owner' | 'editor' | 'admin' | 'gm' | 'shared'>(token ? 'shared' : 'owner');
   const [sharedInfo, setSharedInfo] = useState<SharedInfo | null>(null);
   const [owner, setOwner] = useState<{ displayName: string; email?: string }>({ displayName: '' });
-  const readOnly = access !== 'owner';
+  // An editor is a member of a campaign whose game master put the card in as the shared card of its kind: they change its values like its
+  // owner, and nothing else of it (the notes, the settings, the picture and the rolls that are posted stay with the owner).
+  const ownsCard = access === 'owner';
+  const readOnly = access !== 'owner' && access !== 'editor';
   const readOnlyRef = useRef(false);
   readOnlyRef.current = readOnly;
   const barRef = useCssHeight('--bar-h');
@@ -142,7 +145,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
           setLoaded({ template: c.template, labels: c.labels });
           return;
         }
-        const c = await api<{ character: { templateId: string; values: Values; rev?: number; settings?: unknown; avatarVersion?: string | null; settingsRev?: number; avatarRev?: number; access?: 'owner' | 'admin' | 'gm'; owner?: { displayName: string; email?: string } } }>('GET', `/api/characters/${id}`);
+        const c = await api<{ character: { templateId: string; values: Values; rev?: number; settings?: unknown; avatarVersion?: string | null; settingsRev?: number; avatarRev?: number; access?: 'owner' | 'editor' | 'admin' | 'gm'; owner?: { displayName: string; email?: string } } }>('GET', `/api/characters/${id}`);
         const tpl = await api<LoadedTemplate>('GET', `/api/templates/${c.character.templateId}`);
         if (!alive) return;
         revRef.current = c.character.rev;
@@ -154,7 +157,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
         setAvatarRev(c.character.avatarRev);
         setAccess(c.character.access ?? 'owner');
         setOwner(c.character.owner ?? { displayName: '' });
-        readOnlyRef.current = (c.character.access ?? 'owner') !== 'owner';
+        readOnlyRef.current = c.character.access !== undefined && c.character.access !== 'owner' && c.character.access !== 'editor';
         setTemplateId(c.character.templateId);
         setLoaded(tpl);
       } catch (e) {
@@ -308,9 +311,9 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
   const api_: SheetApi | null = useMemo(
     () =>
       ev
-        ? { ev, values, labels, lang, t, tpl: templateId, L: (key: string) => labels[key] ?? key, name: (id: string) => nameOf(labels, id), set, readOnly, ownerName: owner.displayName, rolls: template?.roll && !readOnly ? rolls : null, rollKind: template?.roll, dev: devSkills.length > 0 && !readOnly ? dev : null }
+        ? { ev, values, labels, lang, t, tpl: templateId, L: (key: string) => labels[key] ?? key, name: (id: string) => nameOf(labels, id), set, readOnly, ownerName: owner.displayName, rolls: template?.roll && ownsCard ? rolls : null, rollKind: template?.roll, dev: devSkills.length > 0 && ownsCard ? dev : null }
         : null,
-    [ev, values, labels, lang, t, templateId, set, rolls, template, dev, devSkills, readOnly, owner.displayName],
+    [ev, values, labels, lang, t, templateId, set, rolls, template, dev, devSkills, readOnly, ownsCard, owner.displayName],
   );
 
   const name = str(values['name']).trim();
@@ -345,7 +348,12 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
     <SheetCtx.Provider value={api_}>
       <div className="sheet">
         <div className="sheet-bar" ref={barRef}>
-          {!token && (
+          {!token && access === 'editor' && (
+            <button type="button" className="btn ghost sm" title={t('common.back')} onClick={() => window.history.back()}>
+              ← {t('common.back')}
+            </button>
+          )}
+          {!token && access !== 'editor' && (
             <Link
               to="/cards"
               className="btn ghost sm"
@@ -354,7 +362,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
               ← {t('common.back')}
             </Link>
           )}
-          {readOnly ? (
+          {!ownsCard ? (
             pictureSrc && <img className="avatar-static" src={pictureSrc} alt="" />
           ) : (
             <AvatarPicker
@@ -397,6 +405,11 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
             </div>
           </div>
         )}
+        {access === 'editor' && (
+          <p className="readonly-note shared-note" role="note">
+            {t('sheet.sharedNote', { player: owner.displayName || t('campaign.noName') })}
+          </p>
+        )}
         {readOnly && (
           <p className="readonly-note" role="note">
             {token
@@ -417,7 +430,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
             setSettingsRev(rev);
           }}
           onSettingsConflict={reloadExtras}
-          avatar={pictureSrc} readOnly={readOnly} />
+          avatar={pictureSrc} readOnly={readOnly} ownsCard={ownsCard} />
       </div>
     </SheetCtx.Provider>
   );
@@ -462,11 +475,13 @@ function SheetTabs(props: {
   onSettingsConflict(): Promise<void>;
   avatar: string | null;
   readOnly: boolean;
+  /** The notes and the settings of a card are its owner's: a view that is read only or edited by a member of a campaign has neither tab. */
+  ownsCard: boolean;
 }) {
-  const { template, characterId, settings, settingsRev, campaigns, onSettings, onSettingsConflict, avatar, readOnly } = props;
+  const { template, characterId, settings, settingsRev, campaigns, onSettings, onSettingsConflict, avatar, readOnly, ownsCard } = props;
   const s = useSheet();
   // Every card has a last tab with its own settings; it is not part of the template.
-  const tabs = useMemo(() => [...tabsOf(template.sections), ...(readOnly ? [] : [{ id: NOTES_TAB, sections: [] as Section[] }, { id: SETTINGS_TAB, sections: [] as Section[] }])], [template, readOnly]);
+  const tabs = useMemo(() => [...tabsOf(template.sections), ...(readOnly || !ownsCard ? [] : [{ id: NOTES_TAB, sections: [] as Section[] }, { id: SETTINGS_TAB, sections: [] as Section[] }])], [template, readOnly, ownsCard]);
   const [wanted, setWanted] = useState(hashTab);
   const navRef = useRef<HTMLElement | null>(null);
   const measureNav = useCssHeight('--nav-h');
@@ -598,13 +613,15 @@ function SheetTabs(props: {
  */
 function yearZeroCtl(template: Template, s: SheetApi): YearZeroCtl {
   const has = (id: string) => template.sections.some((sec) => sec.fields.some((f) => f.id === id));
-  const cond = (c: string) => ({ id: `cond_${c}`, label: s.L(`cond_${c}`), ticked: s.values[`cond_${c}`] === true });
+  const box = (id: string) => ({ id, label: s.L(id), ticked: s.values[id] === true });
   const luckNow = has('luck_now') ? s.ev.value('luck_now') : null;
   const boastKind = has('pride') ? 'pride' : has('shame') ? 'shame' : null;
   const rows = Array.isArray(s.values['scars']) ? (s.values['scars'] as Array<Record<string, unknown>>) : [];
   return {
-    conditions: ['nervous', 'scared', 'tired', 'hurt'].map(cond),
-    exhausted: cond('exhausted'),
+    // Vaesen lists its kinds of Conditions in the template; the Loop and the Flood have the four that count for every roll
+    kinds: template.conditions
+      ? template.conditions.map((k) => ({ attributes: k.attributes, boxes: k.fields.map(box), exhausted: box(k.exhausted) }))
+      : [{ attributes: null, boxes: ['nervous', 'scared', 'tired', 'hurt'].map((c) => box(`cond_${c}`)), exhausted: box('cond_exhausted') }],
     tick: (id) => s.set(id, true),
     luck: has('luck_now') ? { now: typeof luckNow === 'number' ? luckNow : null, spend: () => typeof luckNow === 'number' && s.set('luck_now', Math.max(0, luckNow - 1)) } : null,
     boast: boastKind ? { kind: boastKind, used: s.values[`${boastKind}_used`] === true, mark: () => s.set(`${boastKind}_used`, true) } : null,

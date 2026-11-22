@@ -245,12 +245,32 @@ export const creationSchema = z.object({
 });
 export type Creation = z.output<typeof creationSchema>;
 
+/**
+ * A kind of Condition on a Year Zero sheet whose Conditions are not all alike (Vaesen. Mityczne istoty, pp. 24, 40): the Attributes it
+ * takes a die from, the three boxes (a die each, in the book's order) and the box of Exhaustion that comes after them. A push ticks
+ * a box of the kind of the Attribute that was rolled; a sheet with no such list has the Loop's four Conditions that count for every roll.
+ */
+export const conditionKindSchema = z.object({
+  id: ident,
+  attributes: z.array(ident).min(1),
+  fields: z.array(ident).length(3),
+  exhausted: ident,
+});
+export type ConditionKind = z.output<typeof conditionKindSchema>;
+
 export const templateSchema = z.object({
   id: z.string().min(1),
   system: ident,
   variant: ident,
   version: z.number().int().positive(),
   rules: z.string().optional(),
+  /**
+   * The sheet is of a kind that a campaign has one of for all its members (a headquarters, a ship): the game master puts their own
+   * card of this kind into the campaign and every member of it edits it. The name of the kind is the label `shared.name`.
+   */
+  shared: ident.optional(),
+  /** Year Zero: Conditions of kinds (see `conditionKindSchema`). */
+  conditions: z.array(conditionKindSchema).min(1).optional(),
   /**
    * How rolls work on this sheet: `percentile` (d100 against a value), `pool` (d10 against a difficulty), `graal`
    * (Mroczny Graal: the d6 of an Archetype; the number fields with `roll: true` are the Archetypes) or `yearzero`

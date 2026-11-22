@@ -4,6 +4,7 @@ import { all, nowIso, one, run, tx, type UserRow } from '../db';
 import { runsCampaign, runsSession } from '../access';
 import { HttpError, type Router } from '../http';
 import { notify } from '../notify';
+import { dropSharedOf } from '../shared-cards';
 import { newToken } from '../security';
 import { requireUser } from '../session';
 import { readText } from '../validate';
@@ -186,6 +187,7 @@ export function registerGroupRoutes(r: Router, app: App) {
       const mine = one<{ name: string }>(app.db, 'SELECT name FROM campaign_members WHERE campaign_id = ? AND user_id = ?', row.id, user.id);
       run(app.db, 'DELETE FROM campaign_members WHERE campaign_id = ? AND user_id = ?', row.id, user.id);
       run(app.db, 'UPDATE campaigns SET transfer_to = NULL WHERE id = ? AND transfer_to = ?', row.id, user.id);
+      dropSharedOf(app, row.id, user.id);
       notify(app, [row.owner_id], 'member_left', { campaignId: row.id, campaign: row.name, name: mine?.name || displayName(user) });
     });
     ctx.empty();
@@ -206,6 +208,7 @@ export function registerGroupRoutes(r: Router, app: App) {
     tx(app.db, () => {
       run(app.db, 'DELETE FROM campaign_members WHERE id = ?', member.id);
       run(app.db, 'UPDATE campaigns SET transfer_to = NULL WHERE id = ? AND transfer_to = ?', c.id, member.user_id);
+      dropSharedOf(app, c.id, member.user_id);
       notify(app, [member.user_id], 'member_removed', { campaignId: null, campaign: c.name });
     });
     ctx.empty();
@@ -234,6 +237,7 @@ export function registerGroupRoutes(r: Router, app: App) {
     if (member.role !== role) {
       tx(app.db, () => {
         run(app.db, 'UPDATE campaign_members SET role = ? WHERE id = ?', role, member.id);
+        if (role !== 'gm') dropSharedOf(app, c.id, member.user_id);
         notify(app, [member.user_id], 'campaign_role', { campaignId: c.id, campaign: c.name, role });
       });
     }

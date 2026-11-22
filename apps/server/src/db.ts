@@ -554,6 +554,19 @@ export const MIGRATIONS: string[] = [
      AND typeof(json_extract(data, '$.notes')) = 'text'
      AND trim(json_extract(data, '$.notes')) <> '';
   `,
+  // 27: the card of a campaign that all its members edit (a headquarters, a ship). One slot per kind (the `shared` of the card's template) in
+  // a campaign; the card is a game master's own and stays theirs, the table only says that the members of the campaign may change its values.
+  // The row goes with the campaign and with the card.
+  `
+  CREATE TABLE campaign_shared_cards (
+    campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    set_at TEXT NOT NULL,
+    PRIMARY KEY (campaign_id, kind)
+  );
+  CREATE INDEX campaign_shared_cards_character ON campaign_shared_cards(character_id);
+  `,
 ];
 
 export function openDb(file: string): DB {

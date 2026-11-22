@@ -120,6 +120,14 @@ Przy starcie serwera i w `npm test`: id są unikalne, każda formuła się parsu
 
 System może być całą rodziną: `templates/wod/` (Świat Mroku) ma mieć po jednej karcie na grę, każda jako osobny wpis w `variants`. Postać zapamiętuje **id swojego szablonu** (`mage-handbook`), nigdy folder ani id systemu, więc przeniesienie karty do innego systemu albo zmiana jej `variant` nie rusza postaci, plików eksportu ani linków; nie wolno zmieniać tylko `id` wewnątrz szablonu. Nazwa folderu musi być równa `id` w `system.json`.
 
+## Karty wspólne i Stany rodzajów
+
+Dwa opcjonalne klucze szablonu (`schema.ts`, `validate.ts`):
+
+- `"shared": "headquarters"` oznacza kartę jako kartę danego **rodzaju**, której kampania ma jedną i którą edytują wszyscy jej członkowie (patrz [characters.md](characters.md#karty-wspólne-kampanii)). Rodzaj to krótkie id; etykieta `shared.name` daje jego nazwę w obu językach. Karta statku innego systemu użyje `"shared": "ship"`.
+- `"conditions": [{ "id", "attributes", "fields", "exhausted" }]` (tylko karty Year Zero, `roll: "yearzero"`): Stany są **rodzajów**. `attributes` to id pól `pool: attribute`; `fields` to id pól wyboru, które zabierają kość; `exhausted` to pole wyboru skrajnego stanu rodzaju, po którym karta nie rzuca. Każdy Atrybut musi być w dokładnie jednym rodzaju. Karta bez klucza `conditions` (Pętla i Powódź) ma cztery Stany, które liczą się w każdym rzucie.
+- Etykieta `yz.item` zmienia nazwę przycisku *Wyjątkowy Przedmiot* na pasku rzutów, gdy gra nazywa go inaczej.
+
 ## Wersje
 
 Każda karta pamięta `version` szablonu, z którym była ostatnio zapisana. Gdy zmieniasz szablon tak, że **zmieniasz nazwę lub usuwasz** id pola, podnieś `version` i zaplanuj, jak mają przejść stare dane; dodanie pól, zmiana etykiet i zmiana formuł nie wymagają niczego.
