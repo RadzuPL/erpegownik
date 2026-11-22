@@ -9,7 +9,7 @@ export CHRONO_URL="http://127.0.0.1:8099"
 export CHRONO_EMAIL="admin@example.test"
 CHRONO_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(14))')"
 export CHRONO_PASSWORD
-DATA_DIR="$data" DISCORD_CLIENT_ID=111111111111111111 DISCORD_CLIENT_SECRET=not-a-real-secret TEMPLATES_DIR="$PWD/templates" ADMIN_EMAIL="$CHRONO_EMAIL" ADMIN_PASSWORD="$CHRONO_PASSWORD" PORT=8099 PUID=0 PGID=0 node dist/server.mjs >"$data/server.log" 2>&1 &
+TRUST_PROXY=true DATA_DIR="$data" DISCORD_CLIENT_ID=111111111111111111 DISCORD_CLIENT_SECRET=not-a-real-secret TEMPLATES_DIR="$PWD/templates" ADMIN_EMAIL="$CHRONO_EMAIL" ADMIN_PASSWORD="$CHRONO_PASSWORD" PORT=8099 PUID=0 PGID=0 node dist/server.mjs >"$data/server.log" 2>&1 &
 pid=$!
 fake_pid=""
 trap 'kill "$pid" 2>/dev/null || true; if [ -n "$fake_pid" ]; then kill "$fake_pid" 2>/dev/null || true; fi; rm -rf "$data"' EXIT

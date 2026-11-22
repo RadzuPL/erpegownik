@@ -118,6 +118,11 @@ export function isSharedWith(app: App, cardId: string, userId: string): boolean 
   );
 }
 
+/** The template has a section its card shows to the people of the campaign or the session (`public` in the template): the basics of a character. */
+export function hasPublicSection(app: App, templateId: string): boolean {
+  return app.catalog.templates.get(templateId)?.template.sections.some((sec) => sec.public) ?? false;
+}
+
 /** The card as a whole (not just its public profile) may be read. */
 export const mayReadCard = (access: Access): boolean => access !== 'member';
 

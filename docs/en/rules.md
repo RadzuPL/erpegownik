@@ -185,11 +185,42 @@ The Polish book the maintainer supplied (*Vaesen. Mityczne istoty*, Year Zero En
 | Conditions come in two **kinds**: physical (Exhausted, Battered, Wounded) for Physique and Precision, mental (Angry, Frightened, Hopeless) for Logic and Empathy; each ticked Condition of the kind of the rolled Attribute takes one die away | the `conditions` key of the template (`kinds`), the roll bar counts the ones of the rolled Attribute's kind | pp. 24, 40 |
 | A character with all three Conditions of a kind who takes the next one is *Broken* in that kind and cannot roll Attributes of it | one extra box per kind (`exhausted` of the kind); with it ticked the sheet does not roll | pp. 24, 40 |
 | A push (*forsowanie*): once, straight after a roll, tick a Condition **of the kind of the Attribute** and roll every die that is not a 6 again; no Luck, Pride or Shame in this game | the roll bar asks for a box of the kind of the rolled Attribute (the server keeps the Attribute id of the roll) | p. 39 |
-| Resources (*Zasobność*) and the Keeper-less Keepsake as one number and one text | `resources` (0-5) and `keepsake` | p. 22 |
+| Resources (*Zasobność*) and the Keeper-less Keepsake as one number and one text | `resources` (1-8, rolled as that many dice with no push, pp. 22 and 73) and `keepsake` | p. 22 |
 | The Advantages, Gifts and Flaws, Relations, Motivation, Trauma and Dark Secret are text | text boxes on the *Character* tab | pp. 17-19, 42 |
 | Development points of the party's Headquarters and its upgrades (Facilities, Discoveries, Contacts, Staff) | `templates/vaesen/headquarters.json`: four tables and a number of points | pp. 86-95 |
 
-Not built: the creation wizard (age groups and their points, p. 18, archetypes), the rolls of the Headquarters, experience, healing times (pp. 71-72) and the rules of armour and gear beyond the boxes of the sheet (pp. 73-74). The Headquarters is a separate sheet that a campaign shares: see [characters.md](characters.md).
+Not built: the rolls of the Headquarters, experience, healing times (pp. 71-72) the table of Resources levels and buying gear by availability (p. 73) and rolling armour against damage (p. 73). The Headquarters is a separate sheet that a campaign shares: see [characters.md](characters.md).
+
+### Vaesen: the creation wizard (done)
+
+| Rule or fact | In Erpegownik | Book |
+|---|---|---|
+| The steps of making a character: archetype, age, name, Attributes, skills and Resources, talent, Motivation, Trauma, Dark Secret, Relations | the wizard: *Archetype*, *Age and Attributes*, *Skills and Resources*, *Story* (name, talent, the four texts) | p. 18 |
+| Age groups and their points: Young (17-25) 15 for the Attributes and 10 for the skills; Mature (26-50) 14 and 12; Old (over 50) 13 and 14 | `creation.ages` of `templates/vaesen/character.json`; the points must be spent exactly | p. 18 |
+| An Attribute is 2 at least and 4 at most at creation; the best Attribute of the archetype may be 5 | `attributeMin` 2, `attributeMax` 4, `bestAttributeMax` 5; the sheet keeps an Attribute between 2 and 5 | p. 20 |
+| A skill is 2 at most at creation; the best skill of the archetype may be 3 | `skillMax` 2, `bestSkillMax` 3 | p. 21 |
+| One talent of the three of the archetype | a choice in the last step; written into the *Talents* box | pp. 21, 26-35 |
+| Resources: the archetype gives a range; the game starts at the lowest, and every point of the skills raises it by one, up to the highest, only before play | a counter in the skills step; a point in Resources is a point less for the skills | p. 21, p. 22 |
+| The ten archetypes and what each gives (best Attribute, best skill, talents, Resources) | `creation.archetypes`, one page each (see the table below) | pp. 26-35 |
+| Resources are rolled in the preparation phase: as many dice as the value, every success buys gear | the dice on the **Resources** field of the sheet: that many six-sided dice, **no push, no Luck, no Pride** (`plain` in the roll request) | p. 73 (the raising of Resources before play: p. 22) |
+
+| Archetype (PL) | Page | Best Attribute | Best skill | Talents | Resources |
+|---|---|---|---|---|---|
+| Ksiądz (Priest) | 26 | Empathy | Insight | Confessor, Absolution, Blessing | 4-6 |
+| Myśliwa (Hunter) | 27 | Precision | Ranged Combat | Hawk Eye, Tracker, Herbalism | 2-4 |
+| Oficer (Officer) | 28 | Precision | Ranged Combat | Gentleman, Tactical Sense, Battle-hardened | 3-7 |
+| Pani doktór (Doctor) | 29 | Logic | Medicine | Field Medicine, Veteran, Aesculapius | 4-6 |
+| Pisarka (Writer) | 30 | Empathy | Inspiration | Automatic Writing, Journalist's Trade, Word Magic | 2-5 |
+| Powsinoga (Vagabond) | 31 | Physique | Manipulation | Wanderer, Like a Shadow, Suspicious | 1-3 |
+| Prywatny detektyw (Private Detective) | 32 | Logic | Investigation | Elementary!, Quick Mind, Concentration | 2-5 |
+| Sługa (Servant) | 33 | Physique | Force | Loyalty, Iron Fist, Toughness | 2-4 |
+| Uczona (Academic) | 34 | Logic | Learning | Bookworm, Erudition, Lens and Eye | 4-6 |
+| Wiedźma (Witch) | 35 | Precision | Stealth | Illusionism, Medium, Chill of Fear | 1-4 |
+
+The names, the pages and the numbers were read from the page images of the book (the Polish names are the book's, the English ones are mine). The suggestions of Motivation, Trauma, Dark Secret, Relations and Equipment printed under each archetype are prose and are **not copied**: the wizard asks for the texts, the book (page of the archetype) has the suggestions. "Precision" is *Koordynacja* in the Polish book. Not built: the equipment of an archetype and the Keepsake roll.
+
+**Modifiers (pp. 73-74, done in the roll bar).** The book gives an item or a weapon a *modifier*: as many extra dice on the test it is used for (p. 74). The roll bar has a list *Gear or weapon* built from the rows of the *Gear* and *Weapons* tables that have a modifier above 0; choosing one adds those dice to the pool and puts its name in the log. A worn armour has a penalty that takes dice from Agility tests (p. 73): the number in `armor_penalty` is taken off the pool, and only when the Attribute rolled is Agility's (the roll bar shows *armour −n*). The pool is never smaller than one die. **Not built:** the table of what Resources give (p. 73: capital, bonuses and penalties by level), buying gear by availability, and rolling the armour dice against damage (the armour points stay a box).
+
 
 ## How the dice were checked
 

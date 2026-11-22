@@ -361,7 +361,7 @@ describe('a game master of a campaign that they do not own', () => {
     const card = await make(t.owner, 'Harvey');
     // Ola is a game master now (see above), Wrubel a player
     assert.equal((await t.other.get(`/api/characters/${card}`)).status, 200, 'a game master who owns nothing reads it');
-    assert.equal((await t.gm.get(`/api/characters/${card}`)).status, 404, 'a player does not open it (the profile is in the list of the campaign)');
+    assert.equal((await t.gm.get(`/api/characters/${card}`)).json.character.access, 'member', 'a player reads only the basics of it');
     const list = (await t.other.get(`/api/campaigns/${t.campaignId}/cards`)).json.members as { character: null | { canOpen: boolean } }[];
     assert.equal(list.find((m) => m.character)?.character?.canOpen, true);
     assert.equal((await t.stranger.get(`/api/characters/${card}`)).status, 404);

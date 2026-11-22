@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
-import { attributeBudget, creationLayout, creationProblems, creationValues, sanitizeValues, skillCap, templateSchema, type CreationChoice } from '../src';
+import { attributeBudget, creationLayout, creationProblems, creationValues, sanitizeValues, skillCap, templateSchema, yearZeroCreation, type CreationChoice } from '../src';
 
 const dir = join(fileURLToPath(new URL('.', import.meta.url)), '../../../templates/loop');
 const load = (f: string) => templateSchema.parse(JSON.parse(readFileSync(join(dir, f), 'utf8')));
@@ -67,9 +67,9 @@ describe('creation of a Year Zero character (Loop and Flood p. 61)', () => {
 
   it('every Type of both books can be filled in with the points the book gives', () => {
     for (const t of [loop, flood]) {
-      const age = t.creation!.age.min;
+      const age = yearZeroCreation(t)!.age.min;
       const budget = attributeBudget(t, age);
-      for (const ty of t.creation!.types) {
+      for (const ty of yearZeroCreation(t)!.types) {
         // the 10 points: 3 + 3 + 3 on the key skills, 1 more on another
         const other = creationLayout(t).skills.find((s) => !ty.keySkills.includes(s.id))!.id;
         const skills = { [ty.keySkills[0]!]: 3, [ty.keySkills[1]!]: 3, [ty.keySkills[2]!]: 3, [other]: 1 };

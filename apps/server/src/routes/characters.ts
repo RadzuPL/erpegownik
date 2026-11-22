@@ -165,13 +165,21 @@ export function registerCharacterRoutes(r: Router, app: App) {
     const user = requireUser(app, ctx);
     const found = accessTo(app, user, ctx.params['id'] ?? '');
     // A card of someone else that this user has no business with looks exactly like a missing one.
-    if (!found || !mayReadCard(found.access)) throw new HttpError(404, 'not_found');
+    if (!found) throw new HttpError(404, 'not_found');
     const { card: c, access } = found;
+    // The people of the campaign or the session read the basics only: the sections the template marks `public`, and nothing when it marks none.
+    let values = JSON.parse(c.data) as Record<string, unknown>;
+    if (!mayReadCard(access)) {
+      const template = app.catalog.templates.get(c.template_id)?.template;
+      const open = new Set((template?.sections ?? []).filter((sec) => sec.public).flatMap((sec) => sec.fields.map((f) => f.id)));
+      if (open.size === 0) throw new HttpError(404, 'not_found');
+      values = Object.fromEntries(Object.entries(values).filter(([k]) => open.has(k)));
+    }
     const owner = one<UserRow>(app.db, 'SELECT * FROM users WHERE id = ?', c.owner_id);
     ctx.json(200, {
       character: {
         ...summary(c),
-        values: JSON.parse(c.data) as unknown,
+        values,
         rev: c.rev,
         // the same for what is kept apart from the values: the settings and the picture (see PUT .../settings and .../avatar)
         settingsRev: c.settings_rev,

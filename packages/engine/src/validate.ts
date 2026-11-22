@@ -95,7 +95,8 @@ export function validateTemplate(t: Template): string[] {
   if (t.roll === 'graal' && rollable.some((f) => f.type !== 'number')) errors.push('roll "graal": only number fields can have roll: true');
   // the Wind of Corruption is optional (some fan sheets have none; their rolls never apply it), but a field called wind must be one the roll can read
   if (t.roll === 'graal' && flat.some((f) => f.id === 'wind' && f.type !== 'number' && f.type !== 'dots')) errors.push('roll "graal": the field "wind" must be a number or dots');
-  if (t.roll !== 'percentile' && t.roll !== 'graal' && rollable.length > 0) errors.push('Fields have roll: true but the template roll is not "percentile" or "graal"');
+  if (t.roll !== 'percentile' && t.roll !== 'graal' && t.roll !== 'yearzero' && rollable.length > 0) errors.push('Fields have roll: true but the template roll is not "percentile", "graal" or "yearzero"');
+  if (t.roll === 'yearzero' && rollable.some((f) => f.type !== 'number')) errors.push('roll "yearzero": only number fields can have roll: true (they roll that many dice, with no push)');
   if (t.roll === 'pool') {
     for (const kind of ['attribute', 'ability'] as const) {
       if (!pools.some((f) => f.type === 'dots' && f.pool === kind)) errors.push(`roll "pool" but no dots field has pool: "${kind}"`);
@@ -127,7 +128,24 @@ export function validateTemplate(t: Template): string[] {
     }
     for (const a of attributes) if (!seenAttr.has(a)) errors.push(`conditions: the Attribute "${a}" has no kind of Condition`);
   }
-  if (t.creation) {
+  if (t.creation?.kind === 'archetype') {
+    const c = t.creation;
+    if (t.roll !== 'yearzero') errors.push('creation "archetype" needs roll "yearzero"');
+    for (const [role, id] of Object.entries(c.fields)) if (!flat.some((f) => f.id === id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);
+    for (const id of c.text) if (!flat.some((f) => f.id === id && (f.type === 'text' || f.type === 'textarea'))) errors.push(`creation.text: "${id}" is not a text field`);
+    const skills = new Set(pools.filter((f) => (f.type === 'dots' || f.type === 'number') && f.pool === 'ability').map((f) => f.id));
+    const attrs = new Set(pools.filter((f) => (f.type === 'dots' || f.type === 'number') && f.pool === 'attribute').map((f) => f.id));
+    const ids = new Set<string>();
+    for (const a of c.archetypes) {
+      if (ids.has(a.id)) errors.push(`creation: duplicate archetype "${a.id}"`);
+      ids.add(a.id);
+      if (!attrs.has(a.bestAttribute)) errors.push(`creation.archetypes.${a.id}: best Attribute "${a.bestAttribute}" is not an Attribute of the sheet`);
+      if (!skills.has(a.bestSkill)) errors.push(`creation.archetypes.${a.id}: best skill "${a.bestSkill}" is not a skill of the sheet`);
+      if (a.resources.min > a.resources.max) errors.push(`creation.archetypes.${a.id}: the lowest Resources is above the highest`);
+    }
+    if (new Set(c.ages.map((a) => a.id)).size !== c.ages.length) errors.push('creation: duplicate age group');
+  }
+  if (t.creation?.kind === 'yearzero') {
     const c = t.creation;
     if (t.roll !== 'yearzero') errors.push('creation "yearzero" needs roll "yearzero"');
     for (const [role, id] of Object.entries(c.fields)) if (!flat.some((f) => f.id === id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);

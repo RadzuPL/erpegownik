@@ -74,8 +74,13 @@ describe('the cards of a campaign', () => {
   it('shows everybody the name of the character, and opens the whole card for its owner and the GM only', async () => {
     const seenByKuba = await cards(kuba);
     const harvey = seenByKuba.find((m) => m.character?.name === 'Harvey')!;
-    assert.equal(harvey.character?.canOpen, false, 'a player does not open the card of another player');
-    assert.equal((await kuba.get(`/api/characters/${olaCard}`)).status, 404, 'and the card itself answers 404');
+    assert.equal(harvey.character?.canOpen, true, 'a player opens the basics of the card of another player');
+    const basics = await kuba.get(`/api/characters/${olaCard}`);
+    assert.equal(basics.status, 200);
+    assert.equal(basics.json.character.access, 'member');
+    assert.ok(Object.keys(basics.json.character.values).every((k) => ['name', 'player', 'occupation', 'age', 'gender', 'residence', 'birthplace'].includes(k)), 'only the identity section is sent');
+    assert.equal((await kuba.put(`/api/characters/${olaCard}`, { values: { name: 'Zmiana' } })).status, 404, 'and cannot change it');
+    assert.equal((await kuba.get(`/api/characters/${olaCard}/notes`)).status, 404, 'nor read its notes');
     const seenByGm = await cards(gm);
     assert.equal(seenByGm.find((m) => m.character?.name === 'Harvey')!.character?.canOpen, true);
     const read = await gm.get(`/api/characters/${olaCard}`);

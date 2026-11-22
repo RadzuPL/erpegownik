@@ -201,7 +201,8 @@
           "min": 10,
           "max": 15
         }
-      ]
+      ],
+      "public": true
     },
     {
       "id": "life",

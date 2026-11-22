@@ -42,7 +42,8 @@
           "type": "text",
           "id": "birthplace"
         }
-      ]
+      ],
+      "public": true
     },
     {
       "id": "characteristics",

@@ -185,11 +185,42 @@ Polski podręcznik od maintainera (*Vaesen. Mityczne istoty*, Year Zero Engine).
 | Stany są dwóch **rodzajów**: fizyczne (Wyczerpany, Poobijany, Ranny) dla Krzepy i Precyzji, psychiczne (Wściekły, Przerażony, Beznadziejny) dla Logiki i Empatii; każdy zaznaczony Stan rodzaju rzucanego Atrybutu zabiera jedną kość | klucz `conditions` w szablonie (`kinds`), pasek rzutów liczy Stany rodzaju rzucanego Atrybutu | s. 24, 40 |
 | Postać z kompletem trzech Stanów jednego rodzaju, która dostaje kolejny, jest w tym rodzaju *Złamana* i nie rzuca jego Atrybutami | jedno dodatkowe pole na rodzaj (`exhausted` rodzaju); po zaznaczeniu karta nie rzuca | s. 24, 40 |
 | Forsowanie: raz, zaraz po rzucie, zaznacz Stan **rodzaju Atrybutu** i rzuć jeszcze raz każdą kość, która nie jest szóstką; w tej grze nie ma Szczęścia, Dumy ani Wstydu | pasek rzutów pyta o pole rodzaju rzuconego Atrybutu (serwer pamięta id Atrybutu rzutu) | s. 39 |
-| Zasobność i Pamiątka jako jedna liczba i jeden tekst | `resources` (0-5) i `keepsake` | s. 22 |
+| Zasobność i Pamiątka jako jedna liczba i jeden tekst | `resources` (1-8, rzut tyloma kośćmi, bez forsowania, s. 22 i 73) i `keepsake` | s. 22 |
 | Przewagi, Dary i Skazy, Relacje, Motywacja, Trauma i Mroczny sekret to tekst | pola tekstowe na karcie *Postać* | s. 17-19, 42 |
 | Punkty rozwoju Siedziby drużyny i jej ulepszenia (Wyposażenie, Odkrycia, Kontakty, Personel) | `templates/vaesen/headquarters.json`: cztery tabele i liczba punktów | s. 86-95 |
 
-Niezrobione: kreator postaci (grupy wiekowe i ich punkty, s. 18, archetypy), rzuty Siedziby, doświadczenie, czasy leczenia (s. 71-72) i zasady pancerza oraz ekwipunku poza polami karty (s. 73-74). Siedziba to osobna karta, którą kampania współdzieli: patrz [characters.md](characters.md).
+Niezrobione: rzuty Siedziby, doświadczenie, czasy leczenia (s. 71-72) i zasady pancerza oraz ekwipunku poza polami karty (s. 73-74). Siedziba to osobna karta, którą kampania współdzieli: patrz [characters.md](characters.md).
+
+### Vaesen: kreator postaci (zrobione)
+
+| Zasada lub fakt | W Erpegowniku | Podręcznik |
+|---|---|---|
+| Kroki tworzenia postaci: archetyp, wiek, imię i nazwisko, Cechy, umiejętności i Zasobność, talent, Motywacja, Trauma, Mroczny sekret, Relacje | kreator: *Archetyp*, *Wiek i Cechy*, *Umiejętności i Zasobność*, *Historia* (imię, talent, cztery teksty) | s. 18 |
+| Grupy wiekowe i ich punkty: Młoda (17-25) 15 na Cechy i 10 na umiejętności; Dojrzała (26-50) 14 i 12; Stara (powyżej 50) 13 i 14 | `creation.ages` w `templates/vaesen/character.json`; punkty trzeba wydać co do jednego | s. 18 |
+| Cecha ma przy tworzeniu najmniej 2 i najwyżej 4; najlepsza Cecha archetypu może mieć 5 | `attributeMin` 2, `attributeMax` 4, `bestAttributeMax` 5; karta trzyma Cechę między 2 a 5 | s. 20 |
+| Umiejętność ma przy tworzeniu najwyżej 2; najlepsza umiejętność archetypu może mieć 3 | `skillMax` 2, `bestSkillMax` 3 | s. 21 |
+| Jeden talent z trzech archetypu | wybór w ostatnim kroku; trafia do pola *Talenty* | s. 21, 26-35 |
+| Zasobność: archetyp daje przedział; grę zaczyna się od najniższej wartości, a każdy punkt umiejętności podnosi ją o jeden, do najwyższej, tylko przed rozpoczęciem gry | licznik w kroku umiejętności; punkt w Zasobności to punkt mniej na umiejętności | s. 21, s. 22 |
+| Dziesięć archetypów i co każdy daje (najlepsza Cecha, najlepsza umiejętność, talenty, Zasobność) | `creation.archetypes`, po jednej stronie na archetyp (tabela niżej) | s. 26-35 |
+| Zasobność rzuca się w fazie przygotowań: tyle kości, ile wynosi wartość, każdy sukces kupuje rynsztunek | kostka przy polu **Zasobność** na karcie: tyle kości k6, **bez forsowania, Szczęścia i Dumy** (`plain` w żądaniu rzutu) | s. 73 (podnoszenie Zasobności przed grą: s. 22) |
+
+| Archetyp | Strona | Najlepsza Cecha | Najlepsza umiejętność | Talenty | Zasobność |
+|---|---|---|---|---|---|
+| Ksiądz | 26 | Empatia | Przenikliwość | Spowiednik, Odpuszczenie grzechów, Błogosławienie | 4-6 |
+| Myśliwa | 27 | Koordynacja | Walka dystansowa | Sokole Oko, Tropicielka, Zielarstwo | 2-4 |
+| Oficer | 28 | Koordynacja | Walka dystansowa | Dżentelmen, Zmysł taktyczny, Hart bojowy | 3-7 |
+| Pani doktór | 29 | Logika | Medycyna | Medycyna ratunkowa, Weteranka, Eskulap nad eskulapy | 4-6 |
+| Pisarka | 30 | Empatia | Inspirowanie | Pismo automatyczne, Fach żurnalistki, Magia słów | 2-5 |
+| Powsinoga | 31 | Krzepa | Manipulacja | Obieżyświat, Jak cień, Podejrzliwość | 1-3 |
+| Prywatny detektyw | 32 | Logika | Śledztwo | To elementarne!, Bystry umysł, Koncentracja | 2-5 |
+| Sługa | 33 | Krzepa | Siła | Lojalność, Kamienna pięść, Tężyzna | 2-4 |
+| Uczona | 34 | Logika | Uczoność | Mól książkowy, Erudycja, Szkiełko i oko | 4-6 |
+| Wiedźma | 35 | Koordynacja | Podstępność | Iluzjonizm, Medium, Tchnienie strachu | 1-4 |
+
+Nazwy, strony i liczby odczytano z obrazów stron podręcznika (polskie nazwy są z książki, angielskie są moje). Propozycje Motywacji, Traumy, Mrocznego sekretu, Relacji i Rynsztunku wydrukowane pod każdym archetypem to proza i **nie są kopiowane**: kreator pyta o teksty, a propozycje są w książce (strona archetypu). Niezrobione: rynsztunek archetypu i rzut na Pamiątkę.
+
+**Modyfikatory (s. 73-74, działają w pasku rzutów).** Podręcznik daje przedmiotowi i broni *modyfikator*: tyle dodatkowych kości do testu, w którym ich użyjesz (s. 74). Pasek rzutów ma listę *Rynsztunek lub broń*, zbudowaną z wierszy tabel *Rynsztunek* i *Broń*, które mają modyfikator większy od 0; wybranie pozycji dodaje te kości do puli i zapisuje jej nazwę w logu. Noszony pancerz ma karę, która odbiera kości w testach Gibkości (s. 73): liczba z pola `armor_penalty` jest odejmowana od puli, ale tylko gdy rzucana Cecha to Gibkość (pasek pokazuje *pancerz −n*). Pula nigdy nie jest mniejsza niż jedna kość. **Nie zrobione:** tabela tego, co dają poziomy Zasobności (s. 73: kapitał, premie i kary), kupowanie rynsztunku według dostępności i rzut kośćmi pancerza przeciw obrażeniom (punkty pancerza zostają polem).
+
 
 ## Jak sprawdzono kości
 

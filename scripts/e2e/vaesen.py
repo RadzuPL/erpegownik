@@ -43,17 +43,19 @@ with sync_playwright() as pw:
     adm_ctx = browser.new_context(viewport={'width': 1280, 'height': 900}, locale='pl-PL', storage_state=OUT + '/admin-state.json')
     adm = adm_ctx.new_page(); watch(adm)
     adm.goto(BASE + '/'); adm.wait_for_selector('.nav')
-    for email in ('mg-vaesen@example.test', 'gracz-vaesen@example.test'):
+    for email in ('mg-vaesen@example.test', 'gracz-vaesen@example.test', 'gracz2-vaesen@example.test'):
         r = call(adm, 'POST', '/api/admin/users', {'email': email, 'password': PW, 'role': 'user', 'locale': 'pl'})
         assert r['status'] in (201, 409), r
 
     mg_ctx, mg = login(browser, 'mg-vaesen@example.test', 'Mistrz Vaesen')
     pl_ctx, pl = login(browser, 'gracz-vaesen@example.test', 'Gracz Vaesen')
+    p2_ctx, p2 = login(browser, 'gracz2-vaesen@example.test', 'Gracz Drugi')
 
     # ---- the campaign: the game master owns it, the player joins by the link
     cid = call(mg, 'POST', '/api/campaigns', {'name': 'Kampania Vaesen E2E', 'myRole': 'gm', 'people': []})['body']['campaign']['id']
     token = call(mg, 'POST', f'/api/campaigns/{cid}/invite', {})['body']['invite']['token']
     assert call(pl, 'POST', f'/api/invites/{token}/accept', {})['body']['joined'] is True
+    assert call(p2, 'POST', f'/api/invites/{token}/accept', {})['body']['joined'] is True
 
     # ---- the character sheet: Conditions of two kinds in the roll bar
     ch = call(pl, 'POST', '/api/characters', {'templateId': 'vaesen-character'})['body']['character']['id']
@@ -79,6 +81,37 @@ with sync_playwright() as pw:
     stored = call(pl, 'GET', f'/api/characters/{ch}')['body']['character']['values']
     assert stored.get('cond_battered') is True and 'cond_angry' not in stored, stored
     pl.screenshot(path=OUT + '/vaesen-sheet.png', full_page=True)
+
+
+    # ---- Resources are rolled as that many dice, and nothing can be done about the roll afterwards (p. 22)
+    assert call(pl, 'PUT', f'/api/characters/{ch}', {'values': {'name': 'Elsa Test', 'physique': 4, 'logic': 3, 'empathy': 2, 'resources': 3}})['status'] == 200
+    pl.goto(BASE + f'/c/{ch}#abilities'); pl.reload(); pl.wait_for_selector('form.yz')   # the same document: a reload brings the values the API saved
+    before = pl.locator('.rolllog li.roll').count()
+    dice(pl, 1, 2, 3)
+    pl.locator('[data-tip=resources] .rollbtn').click(); expect(pl.locator('.rolllog li.roll')).to_have_count(before + 1)
+    last = pl.locator('.rolllog li.roll').nth(0)
+    assert last.locator('[data-yz=push]').count() == 0 and last.locator('[data-yz=luck]').count() == 0, 'a Resources roll cannot be pushed'
+    expect(last).to_contain_text('Zasobność')
+    pl.screenshot(path=OUT + '/vaesen-resources-roll.png', full_page=True)
+
+    # ---- the cards of the campaign: the player pins the sheet, the game master opens it from the session and Back returns to the session
+    assert call(pl, 'PUT', f'/api/campaigns/{cid}/character', {'characterId': ch})['status'] == 200
+    sid = call(mg, 'POST', '/api/sessions', {'date': '2031-05-01', 'time': '18:00', 'status': 'planned', 'title': 'Sesja Vaesen E2E', 'campaignId': cid})['body']['session']['id']
+    mg.goto(BASE + f'/sessions/{sid}?tab=people'); mg.wait_for_selector('.people-list')
+    mg.locator('.people-list a', has_text='Elsa Test').first.click(); mg.wait_for_selector('.sheet')
+    mg.locator('.sheet-bar button', has_text='Wróć').click()
+    mg.wait_for_url(f'**/sessions/{sid}?tab=people'); mg.wait_for_selector('.people-list')
+
+    # ---- a fellow player reads the basics of the card (the identity and the talents) and nothing else
+    seen = call(p2, 'GET', f'/api/characters/{ch}')
+    assert seen['status'] == 200 and seen['body']['character']['access'] == 'member', seen
+    assert set(seen['body']['character']['values']) <= {'name', 'player', 'age_group', 'archetype', 'talents'}, seen['body']['character']['values']
+    assert call(p2, 'PUT', f'/api/characters/{ch}', {'values': {'name': 'Zmiana'}})['status'] == 404
+    p2.goto(BASE + f'/c/{ch}'); p2.wait_for_selector('.sheet')
+    tabs2 = p2.locator('.sec-nav button').all_inner_texts()
+    assert tabs2 == ['Postać'], tabs2
+    assert p2.locator('[data-tip=physique]').count() == 0, 'no Attributes for a fellow player'
+    p2.screenshot(path=OUT + '/vaesen-basics.png', full_page=True)
 
     # ---- the headquarters: made by the player, a copy sent to the game master, set by the game master
     hq = call(pl, 'POST', '/api/characters', {'templateId': 'vaesen-headquarters'})['body']['character']['id']
@@ -109,12 +142,64 @@ with sync_playwright() as pw:
     # a phone
     pl.set_viewport_size({'width': 390, 'height': 800}); pl.screenshot(path=OUT + '/vaesen-shared-phone.png', full_page=True)
 
+    # ---- the headquarters is on the page of the session as well, so that the game master can set it from there
+    mg.goto(BASE + f'/sessions/{sid}?tab=people'); mg.wait_for_selector('[data-panel=shared-cards]')
+    expect(mg.locator('li[data-shared-kind=headquarters]')).to_be_visible()
+    mg.screenshot(path=OUT + '/vaesen-session-people.png', full_page=True)
+
     # ---- the game master takes it out: nobody but the owner opens it any more
     mg.goto(BASE + f'/campaigns/{cid}?tab=people'); mg.wait_for_selector('li[data-shared-kind=headquarters]')
     mg.locator('li[data-shared-kind=headquarters] .row-menu-btn').click()
     mg.locator('[data-action=unset]').click(); mg.locator('[data-action=unset]').click()
     expect(mg.locator('li[data-shared-kind=headquarters]')).to_have_count(0)
     assert call(pl, 'GET', f'/api/characters/{copy[0]["id"]}')['status'] == 404
+
+
+    # ---- the creation wizard: a priest, young, 15 points for the Attributes, 10 for the skills and the Resources
+    w = p2
+    w.goto(BASE + '/cards/new'); w.wait_for_selector('select[name=system]')
+    w.select_option('select[name=system]', label='Vaesen. Mityczne istoty'); w.select_option('select[name=variant]', label='Vaesen: Karta postaci')
+    expect(w.locator('button[name=wizard]')).to_be_enabled(timeout=8000)
+    w.click('button[name=wizard]'); w.wait_for_selector('.wizard [data-step=archetype]')
+    assert w.locator('.wiz-type').count() == 10, 'ten archetypes in the book'
+    expect(w.locator('button[name=wiz-next]')).to_be_disabled()
+    w.click('.wiz-type[data-type=priest]'); w.screenshot(path=OUT + '/vaesen-wizard-archetype.png', full_page=True)
+    w.click('button[name=wiz-next]'); w.wait_for_selector('[data-step=attributes]')
+    assert w.locator('[data-step=attributes] .wiz-left').get_attribute('data-left') == '7', '15 points, 8 already given (two in each)'
+    def more(name, times):
+        for _ in range(times): w.click(f'button[aria-label="Więcej: {name}"]')
+    more('Empatia', 3); more('Krzepa', 2); more('Koordynacja', 2)
+    assert w.locator('[data-step=attributes] .wiz-left').get_attribute('data-left') == '0'
+    expect(w.locator('button[aria-label="Więcej: Logika"]')).to_be_disabled()        # nothing left to give
+    w.click('button[aria-label="Mniej: Koordynacja"]'); expect(w.locator('button[name=wiz-next]')).to_be_disabled()   # a point is unspent
+    w.click('button[aria-label="Więcej: Koordynacja"]')
+    w.screenshot(path=OUT + '/vaesen-wizard-attributes.png', full_page=True)
+    w.click('button[name=wiz-next]'); w.wait_for_selector('[data-step=skills]')
+    assert w.locator('[data-step=skills] .wiz-left').get_attribute('data-left') == '10'
+    more('Przenikliwość', 3); more('Czujność', 2); more('Uczoność', 2); more('Śledztwo', 2)
+    expect(w.locator('button[aria-label="Więcej: Gibkość"]')).to_be_enabled()
+    w.click('button[aria-label="Więcej: Zasobność"]')                                  # 4 -> 5, one point of the ten
+    assert w.locator('[data-step=skills] .wiz-left').get_attribute('data-left') == '0'
+    expect(w.locator('button[aria-label="Więcej: Zasobność"]')).to_be_disabled()
+    w.screenshot(path=OUT + '/vaesen-wizard-skills.png', full_page=True)
+    w.click('button[name=wiz-next]'); w.wait_for_selector('[data-step=story]')
+    expect(w.locator('button[name=wiz-create]')).to_be_disabled()                       # a talent has to be picked
+    w.fill('input[name=wiz-name]', 'Anders "Wielebny" Ek'); w.locator('input[name=wiz-talent]').first.check()
+    w.fill('[name=wiz-motivation]', 'Chcę ocalić parafię')
+    w.screenshot(path=OUT + '/vaesen-wizard-story.png', full_page=True)
+    w.click('button[name=wiz-create]'); w.wait_for_url('**/c/*'); w.wait_for_selector('.sheet')
+    made = w.url.rsplit('/', 1)[1]
+    got = call(w, 'GET', f'/api/characters/{made}')['body']['character']['values']
+    assert got['empathy'] == 5 and got['physique'] == 4 and got['precision'] == 4 and got['logic'] == 2, got
+    assert got['insight'] == 3 and got['vigilance'] == 2 and got['learning'] == 2 and got['investigation'] == 2 and got['resources'] == 5, got
+    assert got['archetype'] == 'Ksiądz' and got['age_group'].startswith('Młoda') and got['talents'] == 'Spowiednik', got
+    assert got['name'] == 'Anders "Wielebny" Ek' and got['motivation'] == 'Chcę ocalić parafię', got
+    w.screenshot(path=OUT + '/vaesen-wizard-result.png', full_page=True)
+    w.set_viewport_size({'width': 390, 'height': 800}); w.goto(BASE + '/cards/new'); w.wait_for_selector('select[name=system]')
+    w.select_option('select[name=system]', label='Vaesen. Mityczne istoty'); w.select_option('select[name=variant]', label='Vaesen: Karta postaci')
+    expect(w.locator('button[name=wizard]')).to_be_enabled(timeout=8000); w.click('button[name=wizard]'); w.wait_for_selector('.wiz-type')
+    assert w.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), 'the wizard does not scroll sideways on a phone'
+    w.screenshot(path=OUT + '/vaesen-wizard-phone.png', full_page=True)
 
     browser.close()
 

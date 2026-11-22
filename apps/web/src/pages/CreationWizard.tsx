@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { attributeBudget, creationLayout, creationProblems, creationValues, skillCap, type CreationChoice } from '@chronomancer/engine';
+import { attributeBudget, creationLayout, creationProblems, creationValues, skillCap, yearZeroCreation, type CreationChoice } from '@chronomancer/engine';
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { useI18n } from '../i18n';
 import { navigate } from '../router';
@@ -15,7 +15,7 @@ const STEPS: Step[] = ['type', 'attributes', 'skills', 'story'];
 export function CreationWizard({ loaded, onCancel }: { loaded: LoadedTemplate; onCancel(): void }) {
   const { t, err, lang } = useI18n();
   const template = loaded.template;
-  const c = template.creation!;
+  const c = yearZeroCreation(template)!;
   const labels = loaded.labels[lang] ?? {};
   const L = (key: string) => labels[key] ?? key;
   const layout = useMemo(() => creationLayout(template), [template]);
@@ -69,7 +69,7 @@ export function CreationWizard({ loaded, onCancel }: { loaded: LoadedTemplate; o
       id = r.character.id;
       const values = creationValues(template, choice, { name, typeLabel: L(`creation.type.${type}`), item, text });
       await api('PUT', `/api/characters/${id}`, { values });
-      navigate(`/c/${id}`);
+      navigate(`/c/${id}`, true);
     } catch (e) {
       // no half-made card is left behind
       if (id) await api('DELETE', `/api/characters/${id}`).catch(() => undefined);
@@ -245,7 +245,7 @@ export function CreationWizard({ loaded, onCancel }: { loaded: LoadedTemplate; o
 }
 
 /** A number with − and + buttons, kept between `min` and `max`; the plus is off when there are no points left to give. */
-function Counter({ name, value, min, max, canRaise, onChange }: { name: string; value: number; min: number; max: number; canRaise: boolean; onChange(n: number): void }) {
+export function Counter({ name, value, min, max, canRaise, onChange }: { name: string; value: number; min: number; max: number; canRaise: boolean; onChange(n: number): void }) {
   const { t } = useI18n();
   return (
     <span className="stepper">

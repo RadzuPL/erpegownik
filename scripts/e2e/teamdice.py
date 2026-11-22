@@ -65,8 +65,8 @@ with sync_playwright() as pw:
     if not me['displayName']:
         M.evaluate("fetch('/api/auth/me',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({displayName:'Mistrz Radzu'})})"); M.wait_for_timeout(300)
     M.click('.nav a:has-text("Kości z ekipą")'); M.wait_for_selector('input[name=room]'); M.fill('input[name=room]','Ekipa testowa'); M.click('button:has-text("Otwórz pokój")'); M.wait_for_selector('.td-picker')
-    M.fill('input[name=character]','Gandalf'); plus(M,6).click(); M.click('button.td-rollbtn'); M.wait_for_selector('.td-roll')
-    sig=M.locator('.td-roll').first.locator('.td-name').inner_text(); print('signed in roll:', sig); assert re.match(r'^Gandalf – (?!gość).+',sig), sig
+    M.fill('input[name=character]','Gandalf'); plus(M,6).click(); M.click('button.td-rollbtn'); M.wait_for_selector('.td-roll:has-text("Gandalf")')
+    sig=M.locator('.td-roll:has-text("Gandalf")').first.locator('.td-name').inner_text(); print('signed in roll:', sig); assert re.match(r'^Gandalf – (?!gość).+',sig), sig
     assert M.locator('.td-roll').first.locator('.td-guest').count()==0
     expect(A.locator('.td-roll').first.locator('.td-name')).to_contain_text('Gandalf')
     acct=M.evaluate("fetch('/api/auth/me').then(r=>r.json())")['user']['displayName']

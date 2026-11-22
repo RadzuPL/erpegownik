@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
-import { CardEvaluator, sanitizeValues, systemSchema, templateSchema, validateTemplate, type Labels } from '../src';
+import { CardEvaluator, sanitizeValues, systemSchema, templateSchema, validateTemplate, yearZeroCreation, type Labels } from '../src';
 
 const dir = join(fileURLToPath(new URL('.', import.meta.url)), '../../../templates/loop');
 const read = (f: string) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
@@ -38,7 +38,7 @@ for (const variant of ['loop', 'flood'] as const) {
           if (f.type === 'table') for (const c of f.columns) needed.push(`${f.id}.${c.id}`);
         }
       }
-      for (const ty of template.creation!.types) {
+      for (const ty of yearZeroCreation(template)!.types) {
         needed.push(`creation.type.${ty.id}`);
         for (const it of ty.items) needed.push(`creation.item.${it}`);
       }
@@ -71,7 +71,7 @@ for (const variant of ['loop', 'flood'] as const) {
     });
 
     it(`has ${loop ? 10 : 12} Types, each with three different key skills of the sheet and Items to pick from`, () => {
-      const types = template.creation!.types;
+      const types = yearZeroCreation(template)!.types;
       assert.equal(types.length, loop ? 10 : 12);
       for (const ty of types) {
         assert.equal(new Set(ty.keySkills).size, 3, ty.id);
@@ -84,7 +84,7 @@ for (const variant of ['loop', 'flood'] as const) {
     });
 
     it('the creation rules are the books\' (Loop p. 72, Flood p. 74): points, caps, ages', () => {
-      const c = template.creation!;
+      const c = yearZeroCreation(template)!;
       assert.equal(c.skillPoints, 10);
       assert.equal(c.keySkillMax, 3);
       assert.equal(c.otherSkillMax, 1);
@@ -96,7 +96,7 @@ for (const variant of ['loop', 'flood'] as const) {
     });
 
     it('the wizard writes only to fields the sheet has, and its text fields are texts', () => {
-      for (const id of Object.values(template.creation!.fields)) assert.ok(fields.some((f) => f.id === id), id);
+      for (const id of Object.values(yearZeroCreation(template)!.fields)) assert.ok(fields.some((f) => f.id === id), id);
     });
   });
 }

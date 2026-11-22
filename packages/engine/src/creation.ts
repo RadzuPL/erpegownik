@@ -1,5 +1,5 @@
 import type { Values } from './compute';
-import type { Template } from './schema';
+import type { ArchetypeCreation, Creation, Template } from './schema';
 
 /**
  * The creation wizard of the Year Zero sheets (Tajemnice Pętli p. 61, Tajemnice Powodzi p. 61): the arithmetic of the steps, apart from the screen,
@@ -33,15 +33,16 @@ export interface CreationChoice {
 /** How many points go to the Attributes: the age in the Loop, a fixed number in the Flood (p. 61 of both books). */
 export function attributeBudget(t: Template, age: number): number {
   const c = t.creation;
-  if (!c) return 0;
+  if (c?.kind !== 'yearzero') return 0;
   return c.attributePoints === 'age' ? age : c.attributePoints;
 }
 
 /** The most dots a skill can get at creation: the key skills of the Type up to `keySkillMax`, the others up to `otherSkillMax` (p. 61). */
 export function skillCap(t: Template, type: string, skill: string): number {
   const c = t.creation;
-  const ty = c?.types.find((x) => x.id === type);
-  if (!c || !ty) return 0;
+  if (c?.kind !== 'yearzero') return 0;
+  const ty = c.types.find((x) => x.id === type);
+  if (!ty) return 0;
   return ty.keySkills.includes(skill) ? c.keySkillMax : c.otherSkillMax;
 }
 
@@ -50,7 +51,7 @@ export type CreationProblem = 'type' | 'age' | 'attribute_range' | 'attribute_po
 /** What is still wrong with the choices; empty when the character can be made. */
 export function creationProblems(t: Template, choice: CreationChoice): CreationProblem[] {
   const c = t.creation;
-  if (!c) return ['type'];
+  if (c?.kind !== 'yearzero') return ['type'];
   const out: CreationProblem[] = [];
   const layout = creationLayout(t);
   if (!c.types.some((x) => x.id === choice.type)) out.push('type');
@@ -76,7 +77,7 @@ export interface CreationExtras {
 /** The values of the new sheet: only what was chosen (a skill with no dots is not stored). Luck and the like are worked out by the sheet. */
 export function creationValues(t: Template, choice: CreationChoice, extras: CreationExtras): Values {
   const c = t.creation;
-  if (!c) return {};
+  if (c?.kind !== 'yearzero') return {};
   const layout = creationLayout(t);
   const v: Values = {};
   const put = (id: string, value: string | undefined) => {
@@ -91,4 +92,106 @@ export function creationValues(t: Template, choice: CreationChoice, extras: Crea
   for (const s of layout.skills) if ((choice.skills[s.id] ?? 0) > 0) v[s.id] = choice.skills[s.id];
   for (const [id, text] of Object.entries(extras.text ?? {})) if (c.text.includes(id)) put(id, text);
   return v;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Archetypes and age groups (Vaesen. Mityczne istoty, printed pp. 17-35)
+
+export interface ArchetypeChoice {
+  archetype: string;
+  /** The id of the age group. */
+  age: string;
+  attributes: Record<string, number>;
+  skills: Record<string, number>;
+  /** Resources the player ends with: the archetype's lowest, plus one for every skill point put into it (p. 22). */
+  resources: number;
+}
+
+const archetypeOf = (t: Template, id: string) => (t.creation?.kind === 'archetype' ? t.creation.archetypes.find((a) => a.id === id) : undefined);
+const ageOf = (t: Template, id: string) => (t.creation?.kind === 'archetype' ? t.creation.ages.find((a) => a.id === id) : undefined);
+
+/** The most an Attribute can have at creation: the archetype's best Attribute one more than the others (p. 20). */
+export function archetypeAttributeCap(t: Template, archetype: string, attribute: string): number {
+  const c = t.creation;
+  if (c?.kind !== 'archetype') return 0;
+  return archetypeOf(t, archetype)?.bestAttribute === attribute ? c.bestAttributeMax : c.attributeMax;
+}
+
+/** The most a skill can have at creation: the archetype's best skill one more than the others (p. 21). */
+export function archetypeSkillCap(t: Template, archetype: string, skill: string): number {
+  const c = t.creation;
+  if (c?.kind !== 'archetype') return 0;
+  return archetypeOf(t, archetype)?.bestSkill === skill ? c.bestSkillMax : c.skillMax;
+}
+
+export function archetypeAttributeBudget(t: Template, age: string): number {
+  return ageOf(t, age)?.attributePoints ?? 0;
+}
+
+/** The points that go to the skills and to raising the Resources together (p. 21, p. 22). */
+export function archetypeSkillBudget(t: Template, age: string): number {
+  return ageOf(t, age)?.skillPoints ?? 0;
+}
+
+export type ArchetypeProblem = 'archetype' | 'age' | 'attribute_range' | 'attribute_points' | 'skill_range' | 'resources_range' | 'skill_points';
+
+/** What is still wrong with the choices; empty when the character can be made. */
+export function archetypeProblems(t: Template, choice: ArchetypeChoice): ArchetypeProblem[] {
+  const c = t.creation;
+  if (c?.kind !== 'archetype') return ['archetype'];
+  const out: ArchetypeProblem[] = [];
+  const arch = archetypeOf(t, choice.archetype);
+  if (!arch) out.push('archetype');
+  if (!ageOf(t, choice.age)) out.push('age');
+  const layout = creationLayout(t);
+  const attr = layout.attributes.map((id) => choice.attributes[id] ?? 0);
+  if (attr.some((n, i) => !Number.isInteger(n) || n < c.attributeMin || n > archetypeAttributeCap(t, choice.archetype, layout.attributes[i]!))) out.push('attribute_range');
+  if (attr.reduce((a, b) => a + b, 0) !== archetypeAttributeBudget(t, choice.age)) out.push('attribute_points');
+  const skills = layout.skills.map((s) => choice.skills[s.id] ?? 0);
+  if (skills.some((n, i) => !Number.isInteger(n) || n < 0 || n > archetypeSkillCap(t, choice.archetype, layout.skills[i]!.id))) out.push('skill_range');
+  if (arch && (!Number.isInteger(choice.resources) || choice.resources < arch.resources.min || choice.resources > arch.resources.max)) out.push('resources_range');
+  const spent = skills.reduce((a, b) => a + b, 0) + (arch ? choice.resources - arch.resources.min : 0);
+  if (spent !== archetypeSkillBudget(t, choice.age)) out.push('skill_points');
+  return out;
+}
+
+export interface ArchetypeExtras {
+  name?: string;
+  /** The archetype and the age group as the player will read them (in the language of the sheet). */
+  archetypeLabel: string;
+  ageLabel: string;
+  talent?: string;
+  /** The short texts of the last step, by field id. */
+  text?: Record<string, string>;
+}
+
+/** The values of the new sheet: only what was chosen (a skill with no points is not stored). */
+export function archetypeValues(t: Template, choice: ArchetypeChoice, extras: ArchetypeExtras): Values {
+  const c = t.creation;
+  if (c?.kind !== 'archetype') return {};
+  const layout = creationLayout(t);
+  const v: Values = {};
+  const put = (id: string, value: string | undefined) => {
+    const s = (value ?? '').trim();
+    if (s) v[id] = s;
+  };
+  put(c.fields.name, extras.name);
+  put(c.fields.archetype, extras.archetypeLabel);
+  put(c.fields.age, extras.ageLabel);
+  put(c.fields.talent, extras.talent);
+  v[c.fields.resources] = choice.resources;
+  for (const id of layout.attributes) v[id] = choice.attributes[id] ?? c.attributeMin;
+  for (const s of layout.skills) if ((choice.skills[s.id] ?? 0) > 0) v[s.id] = choice.skills[s.id];
+  for (const [id, text] of Object.entries(extras.text ?? {})) if (c.text.includes(id)) put(id, text);
+  return v;
+}
+
+/** The creation block of a Year Zero sheet with Types (the Loop and the Flood); undefined for any other kind. */
+export function yearZeroCreation(t: Template): Creation | undefined {
+  return t.creation?.kind === 'yearzero' ? t.creation : undefined;
+}
+
+/** The creation block of a sheet built on archetypes (Vaesen); undefined for any other kind. */
+export function archetypeCreation(t: Template): ArchetypeCreation | undefined {
+  return t.creation?.kind === 'archetype' ? t.creation : undefined;
 }

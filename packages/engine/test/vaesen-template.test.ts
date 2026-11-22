@@ -83,11 +83,17 @@ describe('Vaesen character sheet template', () => {
     }
   });
 
-  it('keeps Resources between 1 and 8 and the experience in ten boxes (pp. 22, 25)', () => {
+  it('keeps Resources between 1 and 8 (rolled as that many dice) and the experience as a plain number (pp. 22, 25)', () => {
     const r = fields.find((f) => f.id === 'resources');
-    assert.ok(r && r.type === 'number' && r.min === 1 && r.max === 8);
+    assert.ok(r && r.type === 'number' && r.min === 1 && r.max === 8 && r.roll === true);
     const xp = fields.find((f) => f.id === 'xp');
-    assert.ok(xp && xp.type === 'dots' && xp.max === 10);
+    assert.ok(xp && xp.type === 'number' && xp.min === 0);
+    const damage = (fields.find((f) => f.id === 'weapons') as { columns: Array<{ id: string; type: string }> }).columns.find((c) => c.id === 'damage');
+    assert.equal(damage?.type, 'text');
+  });
+
+  it('shows fellow players the identity and the talents only (public sections)', () => {
+    assert.deepEqual(template.sections.filter((sec) => sec.public).map((sec) => sec.id), ['identity', 'talents']);
   });
 
   it('stores only what was typed, and the Conditions as ticks', () => {
@@ -100,11 +106,11 @@ describe('Vaesen character sheet template', () => {
     assert.equal(ev.value('agility'), null);
   });
 
-  it('keeps an Attribute within 1-5 and a skill within 0-5, as every number field is kept', () => {
+  it('keeps an Attribute within 2-5 (p. 20) and a skill within 0-5, as every number field is kept', () => {
     const { values } = sanitizeValues(template, { physique: 6, force: -1, logic: 0 });
     assert.equal(values['physique'], 5);
     assert.equal(values['force'], 0);
-    assert.equal(values['logic'], 1);
+    assert.equal(values['logic'], 2);
   });
 });
 

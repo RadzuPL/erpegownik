@@ -2812,6 +2812,10 @@ textarea {
   vertical-align: top;
 }
 
+.grid-table th.num {
+  text-align: center;
+}
+
 .grid-table td.num input {
   text-align: center;
   min-width: 3.6rem;
@@ -5226,19 +5230,20 @@ html.print-page body {
 }
 
 .group.pool-group .fld.num .num-line input {
-  width: 3.6rem;
+  width: 2.7rem;
+  min-width: 0;
   text-align: center;
 }
 
-/* The sheet of Year Zero: Attributes and skills beside the Conditions and the progress */
+/* The sheet of Year Zero: Attributes and skills beside the Conditions and the progress; the four groups stand in one row when there is room */
 .sec-abilities .layout-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9.6rem, 1fr));
 }
 
 /* Sections that stand side by side (`beside` in the template): the first takes the room it needs, the rest share what is left */
 .sec-row {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 16rem);
   gap: 1rem;
   align-items: start;
 }
@@ -5290,4 +5295,12 @@ html.print-page body {
 }
 .shared-note {
   border-style: dashed;
+}
+
+/* Vaesen: the name has room for a nickname */
+.sheet-body[data-system='vaesen'] .sec-identity .layout-grid {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+}
+.sheet-body[data-system='vaesen'] .sec-identity .layout-grid .fld:has(input[name='name']) {
+  grid-column: span 2;
 }

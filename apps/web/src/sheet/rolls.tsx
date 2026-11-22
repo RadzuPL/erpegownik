@@ -947,15 +947,35 @@ function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'templa
   const penalty = kindFor(yz, attr)?.boxes.filter((c) => c.ticked).length ?? 0;
   const brokenBox = yz.kinds.map((k) => k.exhausted).find((c) => c.ticked);
   const broken = brokenBox !== undefined;
-  const extra = bonus + (item ? 2 : 0);
-  const size = Math.max(1, rating(attr) + rating(skill) + extra - penalty); // at least one die, whatever the Conditions (Flood p. 78)
+  // Vaesen pp. 73-74: an item or a weapon adds as many dice as its modifier says, a worn armour takes dice from Agility tests (the sheet's tables and boxes)
+  const gearOptions = useMemo(() => {
+    const out: Array<{ key: string; name: string; mod: number }> = [];
+    for (const [table, nameCol, modCol] of [['gear', 'gear_item', 'gear_mod'], ['weapons', 'weapon', 'weapon_mod']] as const) {
+      const rows = ev.values[table];
+      if (!Array.isArray(rows)) continue;
+      rows.forEach((row, i) => {
+        const r = row as Record<string, unknown>;
+        const mod = Number(r[modCol]);
+        const name = typeof r[nameCol] === 'string' ? (r[nameCol] as string).trim() : '';
+        if (Number.isInteger(mod) && mod > 0) out.push({ key: `${table}:${i}`, name: name || labels[`${table}.${nameCol}`] || table, mod });
+      });
+    }
+    return out;
+  }, [ev, labels]);
+  const [gearKey, setGearKey] = useState('');
+  const gear = gearOptions.find((g) => g.key === gearKey);
+  const armour = skill === 'agility' ? Math.min(5, Math.abs(Number(ev.values['armor_penalty']) || 0)) : 0;
+  const extra = bonus + (item ? 2 : 0) + (gear?.mod ?? 0);
+  const size = Math.max(1, rating(attr) + rating(skill) + extra - penalty - armour); // at least one die, whatever the Conditions (Flood p. 78)
 
   function submit() {
     if (!attr || broken) return;
-    const label = skill ? `${L(skill)} (${L(attr)})` : L(attr);
+    const base = skill ? `${L(skill)} (${L(attr)})` : L(attr);
+    const label = `${base}${gear ? ` + ${gear.name}` : ''}${armour > 0 ? ` · ${t('roll.yz.armour', { n: String(armour) })}` : ''}`;
     void rolls.roll({ kind: 'yearzero', label, dice: size, attribute: attr, parts: { attribute: rating(attr), skill: rating(skill), bonus: extra, penalty } });
     setBonus(0);
     setItem(false);
+    setGearKey('');
   }
 
   return (
@@ -1005,6 +1025,20 @@ function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'templa
           {labels['yz.item'] ?? t('roll.yz.item')}
         </button>
       </span>
+      {gearOptions.length > 0 && (
+        <label>
+          <span>{t('roll.yz.gear')}</span>
+          <select name="yz-gear" value={gearKey} onChange={(e) => setGearKey(e.target.value)}>
+            <option value="">—</option>
+            {gearOptions.map((g) => (
+              <option key={g.key} value={g.key}>
+                {g.name} (+{g.mod})
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {armour > 0 && <small className="muted yz-penalty">{t('roll.yz.armour', { n: String(armour) })}</small>}
       {penalty > 0 && <small className="muted yz-penalty">{t('roll.yz.conditions', { n: String(penalty) })}</small>}
       {broken && (
         <small className="msg error" role="status">
@@ -1203,6 +1237,18 @@ export function RollButton({
 }
 
 /** The test of Mroczny Graal made with the dice an Archetype has now (the Test die is added by the roll). */
+/** A number that is rolled as that many dice and nothing more: no push, no Luck, no Pride (Resources, Vaesen p. 22). */
+export function DiceCountButton({ label, dice, rolls }: { label: string; dice: unknown; rolls: RollCtl }) {
+  const { t } = useI18n();
+  const n = typeof dice === 'number' && Number.isInteger(dice) && dice >= 1 ? dice : null;
+  const title = n === null ? label : t('roll.dice.for', { name: label, n: String(n) });
+  return (
+    <button type="button" className="rollbtn" title={title} aria-label={title} disabled={n === null || rolls.busy} onClick={() => n !== null && void rolls.roll({ kind: 'yearzero', label, dice: n, plain: true })}>
+      🎲
+    </button>
+  );
+}
+
 export function GraalButton({ label, archetype, windSix, noWind, rolls }: { label: string; archetype: unknown; windSix: boolean; noWind?: boolean; rolls: RollCtl }) {
   const { t } = useI18n();
   const n = typeof archetype === 'number' && Number.isInteger(archetype) ? archetype : null;

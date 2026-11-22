@@ -90,7 +90,7 @@ Dalej, z dawnego Charmancera, nierozpoczęte:
 
 ### Vaesen i karty wspólne (gotowe)
 
-Karta **Vaesen** (Year Zero; Stany dwóch rodzajów, forsowanie zaznacza rodzaj rzuconego Atrybutu) i jej karta **Siedziby**, współdzielona przez kampanię: patrz [rules.md](rules.md) i *Karty wspólne kampanii* w [characters.md](characters.md). Ten sam mechanizm ma służyć kartom statków w innych systemach. Niezrobione: kreator postaci Vaesen, rzuty Siedziby, karta wspólna dla sesji jednorazowej, ostrzeżenie dla właściciela karty, że inni ją edytują. Nie uruchomione na prawdziwym serwerze; sprawdzone w `scripts/e2e/vaesen.py` i `shared-cards.test.ts`.
+Karta **Vaesen** (Year Zero; Stany dwóch rodzajów, forsowanie zaznacza rodzaj rzuconego Atrybutu) i jej karta **Siedziby**, współdzielona przez kampanię: patrz [rules.md](rules.md) i *Karty wspólne kampanii* w [characters.md](characters.md). Ten sam mechanizm ma służyć kartom statków w innych systemach. Kreator postaci Vaesen jest gotowy (archetyp, wiek, Cechy, umiejętności i Zasobność, historia; s. 18-35), Zasobność można rzucać, modyfikatory rynsztunku, broni i pancerza liczy pasek rzutów (s. 73-74), pozostali gracze kampanii czytają podstawy karty, a MG ustawia Siedzibę ze strony sesji. Niezrobione: tabela poziomów Zasobności i kupowanie rynsztunku (s. 73), rzuty Siedziby, karta wspólna dla sesji jednorazowej, ostrzeżenie dla właściciela karty, że inni ją edytują. Nie uruchomione na prawdziwym serwerze; sprawdzone w `scripts/e2e/vaesen.py` i `shared-cards.test.ts`.
 
 ### Znane ograniczenia kart
 

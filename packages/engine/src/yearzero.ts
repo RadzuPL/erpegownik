@@ -40,12 +40,15 @@ export interface YearZeroResult {
   successes: number;
   pushed?: true;
   luck?: true;
+  /** Nothing can be done about this roll afterwards (Resources). */
+  plain?: true;
 }
 
 export interface YearZeroInput {
   label: string;
   dice: number;
   attribute?: string;
+  plain?: boolean;
   parts?: { attribute: number; skill: number; bonus: number; penalty: number };
 }
 
@@ -57,7 +60,7 @@ const count = (dice: number[], rerolled: boolean[], boosts: YearZeroBoost[]) => 
 export function rollYearZero(req: YearZeroInput, rng: Rng): YearZeroResult {
   const dice = Array.from({ length: Math.max(0, Math.min(YEARZERO_MAX_DICE, req.dice)) }, () => rng.int(1, 6));
   const rerolled = dice.map(() => false);
-  return { kind: 'yearzero', label: req.label, ...(req.attribute ? { attribute: req.attribute } : {}), ...(req.parts ? { parts: req.parts } : {}), dice, boosts: [], ...count(dice, rerolled, []) };
+  return { kind: 'yearzero', label: req.label, ...(req.attribute ? { attribute: req.attribute } : {}), ...(req.plain ? { plain: true as const } : {}), ...(req.parts ? { parts: req.parts } : {}), dice, boosts: [], ...count(dice, rerolled, []) };
 }
 
 /** The roll has no success yet, whatever was done to it. */
@@ -67,13 +70,13 @@ export const yearZeroFailed = (r: YearZeroResult): boolean => r.successes === 0;
 const hasLoose = (r: YearZeroResult): boolean => r.dice.some((d) => d !== 6);
 
 /** A roll can be pushed once, after a failure or, to buy more Effects, after a success (L p. 83, F p. 86). */
-export const canPushYearZero = (r: YearZeroResult): boolean => !r.pushed && hasLoose(r);
+export const canPushYearZero = (r: YearZeroResult): boolean => !r.plain && !r.pushed && hasLoose(r);
 
 /** Luck (the Loop only): after a failure, once per roll, before or after a push (L p. 81, 83). */
-export const canLuckYearZero = (r: YearZeroResult): boolean => !r.luck && yearZeroFailed(r) && hasLoose(r);
+export const canLuckYearZero = (r: YearZeroResult): boolean => !r.plain && !r.luck && yearZeroFailed(r) && hasLoose(r);
 
 /** Pride, Shame or a Scar can be used once each on a roll, before or after the roll, also after a success (L pp. 74, 81; F pp. 76, 85). */
-export const canBoostYearZero = (r: YearZeroResult, boost: YearZeroBoost): boolean => !r.boosts.includes(boost);
+export const canBoostYearZero = (r: YearZeroResult, boost: YearZeroBoost): boolean => !r.plain && !r.boosts.includes(boost);
 
 /** Anything at all can still be done about this roll. */
 export const canActYearZero = (r: YearZeroResult): boolean => canPushYearZero(r) || canLuckYearZero(r) || YEARZERO_BOOSTS.some((b) => canBoostYearZero(r, b));

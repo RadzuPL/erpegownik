@@ -19,7 +19,8 @@
           "id": "player",
           "defaultFrom": "account_name"
         }
-      ]
+      ],
+      "public": true
     },
     {
       "id": "description",

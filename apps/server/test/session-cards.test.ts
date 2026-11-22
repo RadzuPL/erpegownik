@@ -125,8 +125,8 @@ describe('the characters of a one-shot', () => {
     await gm.put(`/api/sessions/${sid}/character`, { characterId: gmCard });
     const again = (await roster(ola, sid)).find((m) => m.organiser)!;
     assert.equal(again.character?.name, 'Pan Burmistrz', 'the game master may bring a card too (an NPC, say)');
-    assert.equal(again.character?.canOpen, false, 'a player does not open it');
-    assert.equal((await ola.get(`/api/characters/${gmCard}`)).status, 404, 'the card itself answers 404: a player gets the profile from the list only');
+    assert.equal(again.character?.canOpen, true, 'a player opens the basics of it');
+    assert.equal((await ola.get(`/api/characters/${gmCard}`)).json.character.access, 'member', 'and reads the basics only');
   });
 
   it('makes a player a game master of the session only on the organiser\'s word', async () => {
@@ -140,14 +140,14 @@ describe('the characters of a one-shot', () => {
     const organiserRow = (await roster(gm, sid)).find((m) => m.organiser)!;
     assert.equal((await gm.put(`/api/sessions/${sid}/participants/${organiserRow.rowId}/role`, { role: 'player' })).status, 404, "not the organiser's own row");
     assert.equal((await gm.put(`/api/sessions/${sid}/participants/99999/role`, { role: 'gm' })).status, 404);
-    assert.equal((await ola.get(`/api/characters/${kubaCard}`)).status, 404, 'before: another player has no access');
-    assert.equal((await kuba.get(`/api/characters/${olaCard}`)).status, 404, 'before: a player does not open the card of another');
+    assert.equal((await ola.get(`/api/characters/${kubaCard}`)).json.character.access, 'member', 'before: another player reads the basics');
+    assert.equal((await kuba.get(`/api/characters/${olaCard}`)).json.character.access, 'member', 'before: a player reads the basics of the card of another');
     assert.equal((await gm.put(`/api/sessions/${sid}/participants/${kubaRow.rowId}/role`, { role: 'gm' })).status, 200);
     assert.equal((await kuba.get(`/api/characters/${olaCard}`)).json.character.access, 'gm', 'after: the second game master opens the cards');
     assert.equal((await kuba.get(`/api/sessions/${sid}/cards`)).json.myRole, 'gm');
     assert.equal((await kuba.put(`/api/sessions/${sid}`, { title: 'Przejęta' })).status, 404, 'but the session stays the organiser\'s');
     assert.equal((await gm.put(`/api/sessions/${sid}/participants/${kubaRow.rowId}/role`, { role: 'player' })).status, 200);
-    assert.equal((await kuba.get(`/api/characters/${olaCard}`)).status, 404, 'and back');
+    assert.equal((await kuba.get(`/api/characters/${olaCard}`)).json.character.access, 'member', 'and back to the basics');
   });
 
   it('takes the access away with the card, and with the participant', async () => {

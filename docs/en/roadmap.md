@@ -89,7 +89,7 @@ Next, from the former Charmancer, not started:
 
 ### Vaesen and shared cards (done)
 
-The sheet of **Vaesen** (Year Zero; Conditions of two kinds, a push that ticks the kind of the rolled Attribute) and its **Headquarters** card, shared by a campaign: see [rules.md](rules.md) and *Shared cards of a campaign* in [characters.md](characters.md). The same mechanism is meant for a ship sheet of another system. Not built: the creation wizard of Vaesen, rolls of the Headquarters, a shared card for a one-shot session, a warning to a card's owner that others edit it. Not run on a real server; checked in `scripts/e2e/vaesen.py` and `shared-cards.test.ts`.
+The sheet of **Vaesen** (Year Zero; Conditions of two kinds, a push that ticks the kind of the rolled Attribute) and its **Headquarters** card, shared by a campaign: see [rules.md](rules.md) and *Shared cards of a campaign* in [characters.md](characters.md). The same mechanism is meant for a ship sheet of another system. The creation wizard of Vaesen is done (archetype, age, Attributes, skills and Resources, story; pp. 18-35), Resources can be rolled, the modifiers of gear, weapons and armour are applied by the roll bar (pp. 73-74), the other players of a campaign read the basics of a sheet and a GM sets the Headquarters from the session page. Not built: the table of Resources levels and buying gear (p. 73), rolls of the Headquarters, a shared card for a one-shot session, a warning to a card's owner that others edit it. Not run on a real server; checked in `scripts/e2e/vaesen.py` and `shared-cards.test.ts`.
 
 ### Known limitations of the sheets
 

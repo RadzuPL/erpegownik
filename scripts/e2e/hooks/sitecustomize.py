@@ -19,9 +19,17 @@ try:
     from playwright.sync_api import Browser
 
     _original = Browser.new_context
+    _counter = [0]
 
     def new_context(self, *args, **kwargs):
         context = _original(self, *args, **kwargs)
+        # every context comes from its own address (the server trusts X-Forwarded-For, see run.sh), so that the whole run does not
+        # share the 40 logins per 15 minutes that one address gets
+        _counter[0] += 1
+        n = _counter[0] + os.getpid() % 200 * 1000
+        headers = dict(kwargs.get('extra_http_headers') or {})
+        headers.setdefault('X-Forwarded-For', f'10.{(n >> 16) & 255}.{(n >> 8) & 255}.{n & 255}')
+        context.set_extra_http_headers(headers)
         if os.environ.get('CHRONO_NO_CONSENT_HOOK') != '1':
             context.add_init_script(_SCRIPT)
         return context

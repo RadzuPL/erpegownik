@@ -205,6 +205,8 @@ export const sectionSchema = z.object({
   tab: ident.optional(),
   /** Shown next to the section before it on a wide screen (Attributes and skills with the Conditions); below it on a narrow one. */
   beside: z.boolean().optional(),
+  /** The people of the same campaign or session, who are not the game master, may read this section of the card (the basics: who the character is). Nothing else of the card is shown to them. */
+  public: z.boolean().optional(),
   /** `tabs`: every `group` of the section is a small tab of its own (the nine Spheres of a mage, each with its texts). */
   layout: z.enum(['grid', 'skills', 'stack', 'tabs']).default('grid'),
   fields: z.array(fieldSchema).min(1),
@@ -246,6 +248,44 @@ export const creationSchema = z.object({
 export type Creation = z.output<typeof creationSchema>;
 
 /**
+ * The creation wizard of a sheet built on archetypes and age groups (Vaesen. Mityczne istoty, printed pp. 17-35): pick an archetype (its best
+ * Attribute and best skill, three talents to choose one from, a range of Resources), an age group (points for the Attributes and for the
+ * skills), spread the points, then fill in the short texts. Only names, numbers and page numbers are data here.
+ * Labels: `creation.archetype.<id>`, `creation.age.<id>` and `creation.talent.<id>`.
+ */
+export const archetypeCreationSchema = z.object({
+  kind: z.literal('archetype'),
+  /** The sheet's fields the wizard writes the picked archetype, the age group, the name, the talent and the Resources to. */
+  fields: z.object({ name: ident, archetype: ident, age: ident, talent: ident, resources: ident }),
+  /** Printed page of the table of the age groups. */
+  page: z.number().int().positive(),
+  ages: z.array(z.object({ id: ident, attributePoints: z.number().int().positive(), skillPoints: z.number().int().positive() })).min(1),
+  attributeMin: z.number().int().min(0),
+  attributeMax: z.number().int().positive(),
+  /** The Attribute that is the best of the archetype can go one higher. */
+  bestAttributeMax: z.number().int().positive(),
+  skillMax: z.number().int().positive(),
+  bestSkillMax: z.number().int().positive(),
+  /** Text fields shown on the last step, in this order. */
+  text: z.array(ident),
+  archetypes: z
+    .array(
+      z.object({
+        id: ident,
+        page: z.number().int().positive(),
+        bestAttribute: ident,
+        bestSkill: ident,
+        talents: z.array(ident).min(1),
+        /** Resources at the start (the lowest) and the highest the archetype allows; skill points raise it one by one (p. 22). */
+        resources: z.object({ min: z.number().int().min(0), max: z.number().int().positive() }),
+      }),
+    )
+    .min(1),
+});
+export type ArchetypeCreation = z.output<typeof archetypeCreationSchema>;
+export const anyCreationSchema = z.discriminatedUnion('kind', [creationSchema, archetypeCreationSchema]);
+
+/**
  * A kind of Condition on a Year Zero sheet whose Conditions are not all alike (Vaesen. Mityczne istoty, pp. 24, 40): the Attributes it
  * takes a die from, the three boxes (a die each, in the book's order) and the box of Exhaustion that comes after them. A push ticks
  * a box of the kind of the Attribute that was rolled; a sheet with no such list has the Loop's four Conditions that count for every roll.
@@ -278,7 +318,7 @@ export const templateSchema = z.object({
    */
   roll: z.enum(['percentile', 'pool', 'graal', 'yearzero']).optional(),
   /** The creation wizard, when the sheet has one. */
-  creation: creationSchema.optional(),
+  creation: anyCreationSchema.optional(),
   sections: z.array(sectionSchema).min(1),
 });
 

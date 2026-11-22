@@ -30,11 +30,11 @@ import { Area } from '../area';
 import { useAuth } from '../auth';
 import { useI18n, type TKey } from '../i18n';
 import { useCssHeight } from '../measure';
-import { Link, navigate } from '../router';
+import { goBack, navigate } from '../router';
 import { AvatarPicker, avatarUrl } from './avatar';
 import { NotesPanel } from './notes';
 import { nameOf, tip, TipLayer } from './tips';
-import { CardSettingsPanel, DevelopmentPanel, DiceButton, GraalButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type LogCampaign, type RollCtl, type YearZeroCtl } from './rolls';
+import { CardSettingsPanel, DevelopmentPanel, DiceButton, DiceCountButton, GraalButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type LogCampaign, type RollCtl, type YearZeroCtl } from './rolls';
 
 type Row = Record<string, unknown>;
 type SaveStatus = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
@@ -110,7 +110,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
   /** The numbers of the last change of the settings and of the picture that this window knows of (the server refuses an older one). */
   const [settingsRev, setSettingsRev] = useState<number | undefined>(undefined);
   const [avatarRev, setAvatarRev] = useState<number | undefined>(undefined);
-  const [access, setAccess] = useState<'owner' | 'editor' | 'admin' | 'gm' | 'shared'>(token ? 'shared' : 'owner');
+  const [access, setAccess] = useState<'owner' | 'editor' | 'admin' | 'gm' | 'member' | 'shared'>(token ? 'shared' : 'owner');
   const [sharedInfo, setSharedInfo] = useState<SharedInfo | null>(null);
   const [owner, setOwner] = useState<{ displayName: string; email?: string }>({ displayName: '' });
   // An editor is a member of a campaign whose game master put the card in as the shared card of its kind: they change its values like its
@@ -145,7 +145,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
           setLoaded({ template: c.template, labels: c.labels });
           return;
         }
-        const c = await api<{ character: { templateId: string; values: Values; rev?: number; settings?: unknown; avatarVersion?: string | null; settingsRev?: number; avatarRev?: number; access?: 'owner' | 'editor' | 'admin' | 'gm'; owner?: { displayName: string; email?: string } } }>('GET', `/api/characters/${id}`);
+        const c = await api<{ character: { templateId: string; values: Values; rev?: number; settings?: unknown; avatarVersion?: string | null; settingsRev?: number; avatarRev?: number; access?: 'owner' | 'editor' | 'admin' | 'gm' | 'member'; owner?: { displayName: string; email?: string } } }>('GET', `/api/characters/${id}`);
         const tpl = await api<LoadedTemplate>('GET', `/api/templates/${c.character.templateId}`);
         if (!alive) return;
         revRef.current = c.character.rev;
@@ -159,7 +159,8 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
         setOwner(c.character.owner ?? { displayName: '' });
         readOnlyRef.current = c.character.access !== undefined && c.character.access !== 'owner' && c.character.access !== 'editor';
         setTemplateId(c.character.templateId);
-        setLoaded(tpl);
+        // a fellow player reads the basics only: the sections the template marks `public`
+        setLoaded(c.character.access === 'member' ? { ...tpl, template: { ...tpl.template, sections: tpl.template.sections.filter((sec) => sec.public) } } : tpl);
       } catch (e) {
         if (!alive) return;
         if (e instanceof ApiError && e.status === 404) setMissing(true);
@@ -348,19 +349,10 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
     <SheetCtx.Provider value={api_}>
       <div className="sheet">
         <div className="sheet-bar" ref={barRef}>
-          {!token && access === 'editor' && (
-            <button type="button" className="btn ghost sm" title={t('common.back')} onClick={() => window.history.back()}>
+          {!token && (
+            <button type="button" className="btn ghost sm" title={t('common.back')} onClick={() => goBack('/cards')}>
               ← {t('common.back')}
             </button>
-          )}
-          {!token && access !== 'editor' && (
-            <Link
-              to="/cards"
-              className="btn ghost sm"
-              title={t('common.back')}
-            >
-              ← {t('common.back')}
-            </Link>
           )}
           {!ownsCard ? (
             pictureSrc && <img className="avatar-static" src={pictureSrc} alt="" />
@@ -559,7 +551,7 @@ function SheetTabs(props: {
           </button>
         ))}
       </nav>
-      <div className={`sheet-body${s.rolls ? ' with-rolls' : ''}`}>
+      <div className={`sheet-body${s.rolls ? ' with-rolls' : ''}`} data-system={template?.system}>
         <fieldset id="sheet-panel" className="sheet-panel sheet-fieldset" disabled={readOnly} role="tabpanel" aria-labelledby={`tab-${active.id}`} key={active.id}>
           {active.id === NOTES_TAB ? (
             <NotesPanel cardId={characterId} />
@@ -674,7 +666,7 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
           ))}
         </div>
         {rest.map((f) => (
-          <FieldView key={f.id} f={f} sectionSize={sec.fields.length} />
+          <FieldView key={f.id} f={f} sectionSize={sec.fields.length} sectionId={sec.id} />
         ))}
       </>
     );
@@ -692,11 +684,11 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
             >
               {s.labels[`group.${g.group}`] && <h3 className="group-title">{s.labels[`group.${g.group}`]}</h3>}
               {g.fields.map((f) => (
-                <FieldView key={f.id} f={f} sectionSize={sec.fields.length} />
+                <FieldView key={f.id} f={f} sectionSize={sec.fields.length} sectionId={sec.id} />
               ))}
             </div>
           ) : (
-            <FieldView key={g.fields[0]!.id} f={g.fields[0]!} sectionSize={sec.fields.length} />
+            <FieldView key={g.fields[0]!.id} f={g.fields[0]!} sectionSize={sec.fields.length} sectionId={sec.id} />
           ),
         )}
       </div>
@@ -720,7 +712,7 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
   );
 }
 
-function FieldView({ f, sectionSize }: { f: Field; sectionSize: number }) {
+function FieldView({ f, sectionSize, sectionId }: { f: Field; sectionSize: number; sectionId: string }) {
   const s = useSheet();
   switch (f.type) {
     case 'text':
@@ -741,11 +733,13 @@ function FieldView({ f, sectionSize }: { f: Field; sectionSize: number }) {
           />
         </div>
       );
-    case 'textarea':
+    case 'textarea': {
+      // the only field of a section that is named like the section needs no second heading (the label stays for a screen reader)
+      const echo = sectionSize === 1 && s.L(f.id) === s.L(`section.${sectionId}`);
       return (
         <div className="fld area">
           <span className="lab-row marked">
-            <label htmlFor={`f-${f.id}`}>{s.L(f.id)}</label>
+            <label htmlFor={`f-${f.id}`} className={echo ? 'sr-only' : undefined}>{s.L(f.id)}</label>
             {f.mark && <MarkBox id={f.id} />}
           </span>
           <Area
@@ -759,6 +753,7 @@ function FieldView({ f, sectionSize }: { f: Field; sectionSize: number }) {
           />
         </div>
       );
+    }
     case 'checkbox':
       return (
         <label className="chk">
@@ -884,7 +879,8 @@ function NumberFld({ f }: { f: NumberField & { type: 'number' } }) {
         {f.roll && s.rolls && s.rollKind === 'graal' && (
           <GraalButton label={graalLabel(s, f)} archetype={s.ev.value(f.id)} windSix={!!s.ev.field('wind') && Number(s.ev.value('wind')) >= 6} noWind={!s.ev.field('wind')} rolls={s.rolls} />
         )}
-        {f.roll && s.rolls && s.rollKind !== 'graal' && <RollButton label={s.name(f.id)} target={s.ev.value(f.id)} rolls={s.rolls} test={f.test} />}
+        {f.roll && s.rolls && s.rollKind === 'yearzero' && <DiceCountButton label={s.name(f.id)} dice={s.ev.value(f.id)} rolls={s.rolls} />}
+        {f.roll && s.rolls && s.rollKind !== 'graal' && s.rollKind !== 'yearzero' && <RollButton label={s.name(f.id)} target={s.ev.value(f.id)} rolls={s.rolls} test={f.test} />}
       </span>
       <span className="num-line">
         <NumberInput
@@ -1156,7 +1152,7 @@ function TabbedGroups({ sec }: { sec: Section }) {
       </div>
       <div className="subpanel" role="tabpanel">
         {active.fields.map((f) => (
-          <FieldView key={f.id} f={f} sectionSize={sec.fields.length} />
+          <FieldView key={f.id} f={f} sectionSize={sec.fields.length} sectionId={sec.id} />
         ))}
       </div>
     </div>

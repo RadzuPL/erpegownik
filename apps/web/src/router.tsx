@@ -9,6 +9,13 @@ const notify = () => listeners.forEach((l) => l());
 // where the page stands now, so that a Back the person did not mean (a form with unsaved changes) can be undone
 let settled = typeof window !== 'undefined' ? window.location.pathname + window.location.search : '';
 
+// how many pages of this app the person has gone through to get here (kept in the history entry, so a Back and a Forward keep it right):
+// 0 means the page was opened directly, and there is nothing of ours to go back to
+const stateIndex = (): number => {
+  const i = (window.history.state as { idx?: number } | null)?.idx;
+  return typeof i === 'number' ? i : 0;
+};
+
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', () => {
     if (!confirmLeave()) {
@@ -24,10 +31,16 @@ export function navigate(to: string, replace = false): void {
   if (to === window.location.pathname + window.location.search) return;
   if (!confirmLeave()) return;
   settled = to;
-  if (replace) window.history.replaceState(null, '', to);
-  else window.history.pushState(null, '', to);
+  if (replace) window.history.replaceState({ idx: stateIndex() }, '', to);
+  else window.history.pushState({ idx: stateIndex() + 1 }, '', to);
   notify();
   window.scrollTo(0, 0);
+}
+
+/** Back to the page the person came from inside the app; when the page was opened directly, to `fallback`. */
+export function goBack(fallback: string): void {
+  if (stateIndex() > 0) window.history.back();
+  else navigate(fallback);
 }
 
 function subscribe(cb: () => void) {

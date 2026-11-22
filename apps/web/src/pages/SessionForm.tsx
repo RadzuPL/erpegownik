@@ -5,6 +5,7 @@ import { useI18n, type TKey } from '../i18n';
 import { navigate, useQuery } from '../router';
 import { InviteFriends } from '../invitations';
 import { SessionCards } from '../session-cards';
+import { SharedCardPanel } from '../shared-card';
 import { AddToCalendar, SignupPanel } from '../signups';
 import { Announcements } from '../social';
 import { PageTabs, tabFromQuery } from '../tabs';
@@ -341,6 +342,7 @@ export function SessionForm({ id }: { id?: string }) {
         </section>
       )}
       {id && saved && on === 'people' && <SessionCards sessionId={id} />}
+      {id && saved?.session.campaignId && on === 'people' && <SharedCardPanel campaignId={saved.session.campaignId} />}
       {id && saved?.signup && on === 'people' && saved.session.status === 'planned' && <InviteFriends kind="session" id={id} />}
       {id && saved?.signup && on === 'signups' && (
         <SignupPanel

@@ -3,6 +3,7 @@ import { api, ApiError, type LoadedTemplate } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Link, navigate } from '../router';
+import { ArchetypeWizard } from './ArchetypeWizard';
 import { CreationWizard } from './CreationWizard';
 
 export function NewCharacter() {
@@ -53,7 +54,7 @@ export function NewCharacter() {
     setError(null);
     try {
       const r = await api<{ character: { id: string } }>('POST', '/api/characters', { templateId: variant.templateId });
-      navigate(`/c/${r.character.id}`);
+      navigate(`/c/${r.character.id}`, true);
     } catch (e) {
       setError(err(e instanceof ApiError ? e.code : 'default'));
       setBusy(false);
@@ -66,7 +67,11 @@ export function NewCharacter() {
         <h1>{t('new.title')}</h1>
       </div>
       {wizard && loaded?.template.creation ? (
-        <CreationWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        loaded.template.creation.kind === 'archetype' ? (
+          <ArchetypeWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        ) : (
+          <CreationWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        )
       ) : (
       <section className="panel form">
         <label className="form-field">

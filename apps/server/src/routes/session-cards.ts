@@ -4,7 +4,7 @@ import { HttpError, type Ctx, type Router } from '../http';
 import { requireUser } from '../session';
 import { notify } from '../notify';
 import { rebalance, sessionLabel } from './signups';
-import { ROLE_IN_SESSION, roleParams, VISIBLE_SESSION, visibleParams } from '../access';
+import { hasPublicSection, ROLE_IN_SESSION, roleParams, VISIBLE_SESSION, visibleParams } from '../access';
 
 interface SessionBrief {
   id: string;
@@ -140,8 +140,8 @@ export function registerSessionCardRoutes(r: Router, app: App) {
               templateId: ch.template_id,
               avatarVersion: ch.avatar_at,
               fromCampaign: fromSession === undefined,
-              // the whole card: its owner or a game master of the session (the server decides again when it is opened)
-              canOpen: you || gm,
+              // the whole card: its owner or a game master of the session; the others read the basics when the template has any (the server decides again when it is opened)
+              canOpen: you || gm || (ch.template_id !== null && hasPublicSection(app, ch.template_id)),
             }
           : null,
       };

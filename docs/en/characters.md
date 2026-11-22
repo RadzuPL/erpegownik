@@ -11,7 +11,7 @@ Character sheets came into Erpegownik from the former Charmancer, a separate app
 | **Owner** | all, and the only one who changes it | – | – |
 | **Administrator** | all | all, **read only**, every sheet there is (**Administrator settings** → **All sheets**) | all |
 | **GM** of a campaign | all | the whole sheet of every character that a member of that campaign put in, **read only** | yes |
-| **Player** of a campaign | all | nothing (the sheet answers "not found") | yes, for the characters put into the same campaign |
+| **Player** of a campaign | all | the **basics** only: the sections a template marks `public` (the identity section: character, player, age, archetype), also from a session the sheet is brought to; the rest answers "not found" | yes, for the characters put into the same campaign |
 | Anyone else | – | nothing ("not found") | nothing |
 
 Read only means it: the sheet opens with everything disabled, no **Settings** tab, no roll column, nothing is saved. Where the rolls of a sheet go is the owner's business and is not shown to others. The **notes** of a sheet (the *Session notes* tab) are the one thing that an administrator and a GM never see: they are the owner's alone, and a copy of a sheet sent to someone does not carry them.
@@ -23,7 +23,7 @@ An administrator reading every sheet is a rule brought over from Erpegownik. It 
 - A campaign is made, edited and deleted in the diary part (**Sessions** → **My campaigns**), by its organiser. Members come in through an invitation link, an invitation addressed to a friend, or by being listed by name and taking over that entry when they join. See [concept](concept.md).
 - **GM** is the role of a member in the campaign: the organiser who picked *GM* as their own role, or a person who joined as an entry that the organiser listed as a GM. Everybody else is a **player**. A campaign can have more than one GM.
 - **A member chooses the character** that goes into the campaign, on the campaign page (section **Characters in this campaign**, field **Your character in this campaign**), from their own sheets: one per campaign, changed or taken back at any time. Nobody puts somebody else's sheet in. The same sheet can be in several campaigns.
-- The section lists every member with the card they put in. A GM, and the owner of the sheet, open it (read only for the GM); a player sees the others' character name, player name and picture, and the name is not a link.
+- The section lists every member with the card they put in. A GM, and the owner of the sheet, open it (read only for the GM); a player sees the others' character name, player name and picture, and the name opens the basics of that sheet (read only).
 - Leaving a campaign, being removed from it, or deleting the sheet takes the sheet out. A person who is not a member sees nothing of the section ("not found").
 - E-mail addresses are never shown to players or GMs, only to an administrator.
 
@@ -88,3 +88,5 @@ The counters are whole numbers that only grow (a timestamp could be the same for
 ## Where it is in the code
 
 `apps/server/src/access.ts` (`accessTo`, `mayReadCard`, `shareCampaign`) decides who may read a sheet, in one place; everything that writes goes through the owner check in `apps/server/src/routes/characters.ts`. The cards of a campaign are `apps/server/src/routes/campaign-cards.ts`, the column `campaign_members.character_id` (migration 9) holds the choice. The cards of a session are `apps/server/src/routes/session-cards.ts` (`GET /api/sessions/:id/cards`, `PUT /api/sessions/:id/character`, `PUT /api/sessions/:id/participants/:rowId/role`, which only the organiser may call) and the column `session_participants.character_id` (migration 17); `accessTo` reads both. See also [data-model](data-model.md).
+
+**Opening a sheet from a session or a campaign.** *Back* on a sheet goes to the page the person came from (the session, the campaign page, the list of sheets), not always to the list of sheets; when the sheet was opened directly (a new tab, a bookmark) it goes to the list. A sheet that has just been made replaces the form that made it in the history, so *Back* never returns to an empty wizard. On the page of a session a GM sees the shared cards of the campaign (the Headquarters) in the panel *Shared cards* and opens them from there.

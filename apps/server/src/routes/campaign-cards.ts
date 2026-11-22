@@ -1,4 +1,5 @@
 import { parseSettings } from '@chronomancer/engine';
+import { hasPublicSection } from '../access';
 import type { App } from '../context';
 import { all, one, run } from '../db';
 import { HttpError, type Ctx, type Router } from '../http';
@@ -86,8 +87,8 @@ export function registerCampaignCardRoutes(r: Router, app: App) {
                   name: m.char_name,
                   templateId: m.template_id,
                   avatarVersion: m.avatar_at,
-                  // the whole card: its owner, a GM of this campaign or an administrator
-                  canOpen: m.user_id === user.id || role === 'gm' || user.role === 'admin',
+                  // the whole card: its owner, a GM of this campaign or an administrator; the others read the basics when the template has any
+                  canOpen: m.user_id === user.id || role === 'gm' || user.role === 'admin' || (m.template_id !== null && hasPublicSection(app, m.template_id)),
                 }
               : null,
         };

@@ -142,6 +142,8 @@ const yearzeroRequest = z.object({
   dice: z.number().int().min(1).max(YEARZERO_MAX_DICE),
   /** The id of the Attribute that was rolled: a sheet whose Conditions are of kinds (Vaesen) needs it to know which Conditions a push ticks. */
   attribute: z.string().regex(/^[a-z][a-z0-9_]*$/).max(40).optional(),
+  /** A roll that cannot be pushed, bought up with Luck or helped by Pride, Shame or a Scar: Resources, rolled in the preparation phase (Vaesen p. 22). */
+  plain: z.boolean().optional(),
   parts: z
     .object({
       attribute: z.number().int().min(0).max(5),
