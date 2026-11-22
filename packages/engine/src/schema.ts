@@ -71,6 +71,8 @@ const dotsField = z.object({
    * a dice pool but are not part of the rating itself.
    */
   temp: z.boolean().optional(),
+  /** The dots stand to the left of the name, like the circles of a State on a printed sheet (default: at the right edge). */
+  markFirst: z.boolean().optional(),
 });
 
 /**
@@ -110,11 +112,14 @@ const computedField = z.object({
   test: testKind,
 });
 
+/** What every column has: its id and, optionally, its share of the width of the table in per cent (give it to all of them). */
+const col = { id: ident, width: z.number().int().min(5).max(95).optional() };
+
 const tableColumn = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('text'), id: ident }),
+  z.object({ type: z.literal('text'), ...col }),
   z.object({
     type: z.literal('number'),
-    id: ident,
+    ...col,
     formula: formula.optional(),
     /** The value comes from the field picked in this `select` column of the same row, unless a number is typed. */
     from: ident.optional(),
@@ -122,18 +127,18 @@ const tableColumn = z.discriminatedUnion('type', [
   /** A pick from a list of fields of the sheet (their labels are the choices); stores the id of the field. */
   z.object({
     type: z.literal('select'),
-    id: ident,
+    ...col,
     options: z.array(ident).min(1),
     /** Id of a table with `skills`: its rows (the extra skills the player added) are offered as well, stored as `<table>:<row id>`. */
     plus: ident.optional(),
   }),
   /** A pick from a short list of kinds; the labels are `<table>.<column>.<option>`. */
-  z.object({ type: z.literal('choice'), id: ident, options: z.array(ident).min(1) }),
-  z.object({ type: z.literal('computed'), id: ident, formula }),
+  z.object({ type: z.literal('choice'), ...col, options: z.array(ident).min(1) }),
+  z.object({ type: z.literal('computed'), ...col, formula }),
   /** Rated in dots, like a `dots` field (a background of a mage and how high it is). */
-  z.object({ type: z.literal('dots'), id: ident, max: z.number().int().positive().max(10).optional() }),
-  /** A longer text for the row (shown under the row, as wide as the table). */
-  z.object({ type: z.literal('textarea'), id: ident }),
+  z.object({ type: z.literal('dots'), ...col, max: z.number().int().positive().max(10).optional() }),
+  /** A longer text for the row: shown under the row, as wide as the table, or, with `inline`, as a cell of the row that can be stretched downwards. */
+  z.object({ type: z.literal('textarea'), ...col, inline: z.boolean().optional() }),
 ]);
 
 /** A row that exists in every card and is not editable (e.g. "Unarmed" in the weapons table). */
@@ -150,8 +155,6 @@ const tableField = z.object({
   fixedRows: z.array(fixedRow).optional(),
   /** Every row gets an id of its own (stored as `_id`), so that other fields can point at it. */
   rowIds: z.boolean().optional(),
-  /** A table with a fixed number of places (six Pokémon): no more rows than this can be added or saved. */
-  maxRows: z.number().int().positive().max(100).optional(),
   /**
    * A table of extra skills: a `choice` column with the kind ("Fighting"), the name ("Whip"), the base and the typed value.
    * Every row gets a 🎲, and the rows of the kinds in `combat` (and those with no kind) can be picked as the skill of a weapon.

@@ -111,19 +111,19 @@ describe('the sheets of Mroczny Graal', () => {
     assert.equal(values['cargo'], 'rum');
   });
 
-  it('pokemon: eight badges, a table of at most six pokémon with a type, a backpack and a pokédex', () => {
+  it('pokemon: a table of pokémon with a type and a description, no limit, a backpack and a pokédex', () => {
     const t = templateSchema.parse(read('pokemon.json'));
     const f = t.sections.flatMap((s) => s.fields);
-    assert.equal(f.filter((x) => x.id.startsWith('badge_')).length, 8);
+    assert.equal(f.filter((x) => x.id.startsWith('badge_')).length, 0, 'the sheet has nothing to tick but the Archetypes');
     const team = f.find((x) => x.id === 'pokemon_team');
-    assert.ok(team && team.type === 'table' && team.maxRows === 6);
-    const row = { creature: 'Pikachu', kind: 'Elektryczny' };
-    const ok = sanitizeValues(t, { pokemon_team: Array(6).fill(row), badge_2: true, backpack: 'x', pokedex: 'y', age: '10', other: 'z' });
+    assert.ok(team && team.type === 'table');
+    assert.deepEqual(team.columns.map((c) => [c.id, c.type, c.width]), [['creature', 'text', 25], ['kind', 'text', 25], ['note', 'textarea', 50]]);
+    assert.ok(team.columns[2]?.type === 'textarea' && team.columns[2].inline === true);
+    const row = { creature: 'Pikachu', kind: 'Elektryczny', note: 'Dostał od Asha\nlubi jagody' };
+    const ok = sanitizeValues(t, { pokemon_team: Array(9).fill(row), backpack: 'x', pokedex: 'y', age: '10', other: 'z' });
     assert.deepEqual(ok.errors, []);
+    assert.equal((ok.values['pokemon_team'] as unknown[]).length, 9, 'more than six are kept');
     assert.deepEqual((ok.values['pokemon_team'] as unknown[])[0], row);
-    assert.equal(ok.values['badge_2'], true);
-    const seven = sanitizeValues(t, { pokemon_team: Array(7).fill(row) });
-    assert.ok(seven.errors.some((e) => e.includes('too many rows (max 6)')), 'a seventh row is refused');
   });
 
   it('the plus and minus lines are called Plusy and Minusy on every sheet that has them', () => {
@@ -145,7 +145,7 @@ describe('the sheets of Mroczny Graal', () => {
     const f = t.sections.flatMap((s) => s.fields);
     const states = f.filter((x) => x.id.startsWith('st_'));
     assert.equal(states.length, 9);
-    assert.ok(states.every((x) => x.type === 'dots'), 'every State is drawn the same way');
+    assert.ok(states.every((x) => x.type === 'dots' && x.markFirst === true), 'every State is drawn the same way, its circles before the name');
     assert.deepEqual(states.map((x) => (x.type === 'dots' ? x.max : 0)), [1, 2, 2, 1, 1, 1, 1, 1, 1]);
     assert.ok(f.some((x) => x.id === 'trait_other'), 'the third line under Plusy and Minusy');
     const { values } = sanitizeValues(t, { st_wounded: 5, st_cursed: 1, st_tired: 1, karma: 9 });

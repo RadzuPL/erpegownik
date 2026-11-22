@@ -132,47 +132,56 @@
         {
           "type": "dots",
           "id": "st_tired",
-          "max": 1
+          "max": 1,
+          "markFirst": true
         },
         {
           "type": "dots",
           "id": "st_wounded",
-          "max": 2
+          "max": 2,
+          "markFirst": true
         },
         {
           "type": "dots",
           "id": "st_cursed",
-          "max": 2
+          "max": 2,
+          "markFirst": true
         },
         {
           "type": "dots",
           "id": "st_charmed",
-          "max": 1
+          "max": 1,
+          "markFirst": true
         },
         {
           "type": "dots",
           "id": "st_rage",
-          "max": 1
+          "max": 1,
+          "markFirst": true
         },
         {
           "type": "dots",
           "id": "st_jealous",
-          "max": 1
+          "max": 1,
+          "markFirst": true
         },
         {
           "type": "dots",
           "id": "st_scared",
-          "max": 1
+          "max": 1,
+          "markFirst": true
         },
         {
           "type": "dots",
           "id": "st_dazed",
-          "max": 1
+          "max": 1,
+          "markFirst": true
         },
         {
           "type": "dots",
           "id": "st_out",
-          "max": 1
+          "max": 1,
+          "markFirst": true
         }
       ]
     },

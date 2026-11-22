@@ -904,8 +904,31 @@ function DotsFld({ f }: { f: DotsField }) {
   const name = s.L(f.id);
   // A name in the roll builder's reach picks itself in the roller when clicked (an ability brings its usual attribute)
   const pick = f.pool && s.rolls ? s.rolls : null;
+  const dotsBlock = (
+    <span className="dots-wrap">
+      <DotRow value={value} max={max} shape={f.shape} auto={!typed} label={name} onPick={click} />
+      {f.temp && (
+        <span className="dots temp-dots" role="group" aria-label={`${name}: ${s.t('sheet.tempLabel')}`}>
+          {Array.from({ length: temp }, (_, i) => i + 1).map((k) => (
+            <button
+              key={k}
+              type="button"
+              className="dot on temp"
+              title={s.t('sheet.tempRemove')}
+              aria-label={`${name}: ${s.t('sheet.tempLabel')} ${k}`}
+              onClick={() => setTemp(k === temp ? k - 1 : k)}
+            />
+          ))}
+          <button type="button" className="temp-add" title={s.t('sheet.tempAdd')} aria-label={`${name}: ${s.t('sheet.tempAdd')}`} disabled={temp >= MAX_TEMP_DOTS} onClick={() => setTemp(temp + 1)}>
+            +
+          </button>
+        </span>
+      )}
+    </span>
+  );
   return (
-    <div className="fld dots-fld" data-dots={f.id} {...tip(f.id)}>
+    <div className={`fld dots-fld${f.markFirst ? ' mark-first' : ''}`} data-dots={f.id} {...tip(f.id)}>
+      {f.markFirst && dotsBlock}
       {pick ? (
         <button
           type="button"
@@ -918,26 +941,7 @@ function DotsFld({ f }: { f: DotsField }) {
       ) : (
         <span className="dots-label">{name}</span>
       )}
-      <span className="dots-wrap">
-        <DotRow value={value} max={max} shape={f.shape} auto={!typed} label={name} onPick={click} />
-        {f.temp && (
-          <span className="dots temp-dots" role="group" aria-label={`${name}: ${s.t('sheet.tempLabel')}`}>
-            {Array.from({ length: temp }, (_, i) => i + 1).map((k) => (
-              <button
-                key={k}
-                type="button"
-                className="dot on temp"
-                title={s.t('sheet.tempRemove')}
-                aria-label={`${name}: ${s.t('sheet.tempLabel')} ${k}`}
-                onClick={() => setTemp(k === temp ? k - 1 : k)}
-              />
-            ))}
-            <button type="button" className="temp-add" title={s.t('sheet.tempAdd')} aria-label={`${name}: ${s.t('sheet.tempAdd')}`} disabled={temp >= MAX_TEMP_DOTS} onClick={() => setTemp(temp + 1)}>
-              +
-            </button>
-          </span>
-        )}
-      </span>
+      {!f.markFirst && dotsBlock}
       {/* the slot is always there, so that the dots do not jump sideways when the button appears */}
       <span className="reset-slot">
         <ResetButton id={f.id} />
@@ -1137,8 +1141,9 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
   const rows: Row[] = Array.isArray(stored) ? (stored as Row[]) : [];
   const colLabel = (cid: string) => s.L(`${f.id}.${cid}`);
   // A longer text of a row goes on a line of its own under the row, as wide as the table
-  const cols = f.columns.filter((c) => c.type !== 'textarea');
-  const longCols = f.columns.filter((c) => c.type === 'textarea');
+  const cols = f.columns.filter((c) => c.type !== 'textarea' || c.inline);
+  const longCols = f.columns.filter((c) => c.type === 'textarea' && !c.inline);
+  const widths = cols.some((c) => c.width !== undefined);
   const sk = f.skills;
   /** "Walka Wręcz (Bicz)": the kind and the name of an extra skill, as it is called in the log and in the weapons list. */
   const skillName = (r: Row): string => {
@@ -1183,15 +1188,15 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
     <div className="tbl">
       {showLabel && <h3>{s.L(f.id)}</h3>}
       <div className="table-wrap">
-        <table className={`grid-table t-${f.id}`}>
+        <table className={`grid-table t-${f.id}${widths ? ' sized' : ''}`}>
           <thead>
             <tr>
               {cols.map((c) => (
-                <th key={c.id} className={c.type === 'text' || c.type === 'select' || c.type === 'choice' ? '' : 'num'}>
+                <th key={c.id} className={c.type === 'text' || c.type === 'textarea' || c.type === 'select' || c.type === 'choice' ? '' : 'num'} style={c.width !== undefined ? { width: `${c.width}%` } : undefined}>
                   {colLabel(c.id)}
                 </th>
               ))}
-              <th aria-hidden="true" />
+              <th aria-hidden="true" className="rm-col" />
             </tr>
           </thead>
           <tbody>
@@ -1208,7 +1213,7 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
                     const damageSpec = rr ? fr.cells[rr.damage] : undefined;
                     const damageText = damageSpec?.textKey ? s.L(damageSpec.textKey) : '';
                     return (
-                      <td key={c.id} className={c.type === 'text' || c.type === 'select' || c.type === 'choice' ? '' : 'num'}>
+                      <td key={c.id} className={c.type === 'text' || c.type === 'textarea' || c.type === 'select' || c.type === 'choice' ? '' : 'num'}>
                         {text}
                         {weaponButtons(c.id, name, cells, undefined, damageText)}
                       </td>
@@ -1226,7 +1231,7 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
                 <Fragment key={i}>
                 <tr>
                   {cols.map((c) => (
-                    <td key={c.id} className={`${c.type === 'text' || c.type === 'select' || c.type === 'choice' ? '' : 'num'}${(rr && (c.id === rr.attack || c.id === rr.damage)) || (sk && c.id === sk.value) ? ' has-roll' : ''}`}>
+                    <td key={c.id} className={`${c.type === 'text' || c.type === 'textarea' || c.type === 'select' || c.type === 'choice' ? '' : 'num'}${(rr && (c.id === rr.attack || c.id === rr.damage)) || (sk && c.id === sk.value) ? ' has-roll' : ''}`}>
                       {sk && c.id === sk.value && s.rolls && (
                         <RollButton
                           label={skillName(row)}
@@ -1280,7 +1285,16 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
                           label={colLabel(c.id)}
                           onPick={(k) => setCell(i, c.id, k === row[c.id] ? k - 1 : k)}
                         />
-                      ) : c.type === 'textarea' ? null : (
+                      ) : c.type === 'textarea' ? (
+                        <textarea
+                          rows={1}
+                          maxLength={5000}
+                          name={`${f.id}_${i}_${c.id}`}
+                          aria-label={colLabel(c.id)}
+                          value={str(row[c.id])}
+                          onChange={(e) => setCell(i, c.id, e.target.value)}
+                        />
+                      ) : (
                         <NumberInput
                           id={`${f.id}_${i}_${c.id}`}
                           min={0}
@@ -1326,11 +1340,9 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
           </tbody>
         </table>
       </div>
-      {(f.maxRows === undefined || rows.length < f.maxRows) && (
-        <button type="button" className="btn sm" onClick={() => s.set(f.id, [...rows, f.rowIds ? { _id: newRowId() } : {}])}>
-          + {s.t('sheet.addRow')}
-        </button>
-      )}
+      <button type="button" className="btn sm" onClick={() => s.set(f.id, [...rows, f.rowIds ? { _id: newRowId() } : {}])}>
+        + {s.t('sheet.addRow')}
+      </button>
     </div>
   );
 }

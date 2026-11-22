@@ -174,16 +174,17 @@ function PTable({ f, c, showLabel }: { f: TableField & { type: 'table' }; c: Pri
   // two empty rows to write in by hand
   const blanks = 2;
   // a longer text of a row goes on a line of its own under the row
-  const cols = f.columns.filter((col) => col.type !== 'textarea');
-  const longCols = f.columns.filter((col) => col.type === 'textarea');
+  const cols = f.columns.filter((col) => col.type !== 'textarea' || col.inline);
+  const longCols = f.columns.filter((col) => col.type === 'textarea' && !col.inline);
+  const widths = cols.some((col) => col.width !== undefined);
   return (
     <div className="p-tbl">
       {showLabel && <h3>{L(c, f.id)}</h3>}
-      <table className={`p-table t-${f.id}`}>
+      <table className={`p-table t-${f.id}${widths ? ' sized' : ''}`}>
         <thead>
           <tr>
             {cols.map((col) => (
-              <th key={col.id} className={col.type === 'text' || col.type === 'select' || col.type === 'choice' ? '' : 'num'}>
+              <th key={col.id} className={col.type === 'text' || col.type === 'textarea' || col.type === 'select' || col.type === 'choice' ? '' : 'num'} style={col.width !== undefined ? { width: `${col.width}%` } : undefined}>
                 {L(c, `${f.id}.${col.id}`)}
               </th>
             ))}
@@ -198,7 +199,7 @@ function PTable({ f, c, showLabel }: { f: TableField & { type: 'table' }; c: Pri
                   const spec = fr.cells[col.id];
                   const v = cells[col.id] ?? null;
                   return (
-                    <td key={col.id} className={col.type === 'text' || col.type === 'select' || col.type === 'choice' ? '' : 'num'}>
+                    <td key={col.id} className={col.type === 'text' || col.type === 'textarea' || col.type === 'select' || col.type === 'choice' ? '' : 'num'}>
                       {spec?.textKey ? L(c, spec.textKey) : shown(c, v)}
                     </td>
                   );
@@ -212,7 +213,7 @@ function PTable({ f, c, showLabel }: { f: TableField & { type: 'table' }; c: Pri
               <Fragment key={`r${i}`}>
                 <tr>
                   {cols.map((col) => (
-                    <td key={col.id} className={col.type === 'text' || col.type === 'select' || col.type === 'choice' ? '' : 'num'}>
+                    <td key={col.id} className={col.type === 'text' || col.type === 'textarea' || col.type === 'select' || col.type === 'choice' ? '' : 'num'}>
                       {cellText(f, col, row, cells, c)}
                     </td>
                   ))}

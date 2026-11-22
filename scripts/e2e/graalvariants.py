@@ -67,12 +67,13 @@ with sync_playwright() as pw:
     assert p.locator('[data-tip=flaw_level]').count()==0 and p.locator('[data-tip=wind]').count()==0
     tabs=p.locator('[role=tab]').all_inner_texts(); assert 'Pokémony' in tabs, tabs
     p.fill('input[name=trainer]','1'); p.fill('input[name=age]','10')
-    p.locator('input[name=badge_2]').click()
     p.click('[role=tab]:has-text("Pokémony")')
-    for n in range(6): p.click('button:has-text("Dodaj wiersz")')
-    assert p.locator('.t-pokemon_team tbody tr').count()==6, 'six places, then no more'
-    assert p.locator('button:has-text("Dodaj wiersz")').count()==0
-    p.locator('.t-pokemon_team tbody tr').nth(0).locator('input').nth(0).fill('Pikachu'); p.locator('.t-pokemon_team tbody tr').nth(0).locator('input').nth(1).fill('Elektryczny')
+    for n in range(8): p.click('button:has-text("Dodaj wiersz")')
+    assert p.locator('.t-pokemon_team tbody tr').count()==8, 'no limit of six'
+    row0=p.locator('.t-pokemon_team tbody tr').nth(0)
+    row0.locator('input').nth(0).fill('Pikachu'); row0.locator('input').nth(1).fill('Elektryczny'); row0.locator('textarea').fill('Dostał od Asha')
+    w=[row0.locator(sel).bounding_box()['width'] for sel in ('input >> nth=0','input >> nth=1','textarea')]
+    assert abs(w[0]-w[1])<4 and 1.8<w[2]/w[0]<2.2, ('Pokemon 25%, Type 25%, Description 50%', w)
     p.click('[role=tab]:has-text("Postać")')
     p.evaluate("window.__queue=[3,2,0]")  # Test die 4, Archetype die 3, Graal die 1: a Doom on a Graal die with no 6
     p.click('.graalbar button[aria-label="Jedna kość Graala więcej"]'); p.locator('[data-tip=trainer_now] .rollbtn').click(); p.wait_for_selector('.rolllog li.roll')
@@ -84,6 +85,8 @@ with sync_playwright() as pw:
     # ilvermorny: nine States, two with two circles
     create('ilvermorny')
     assert p.locator('input[name^=st_]').count()==0, 'no checkbox among the States: all are circles'
+    nb=p.locator('[data-tip=st_tired] .dots-label').bounding_box(); db=p.locator('[data-tip=st_tired] .dot').first.bounding_box()
+    assert db['x']<nb['x'], 'the circle stands to the left of the name'
     assert all(p.locator(f'[data-tip=st_{k}]').count()==1 for k in ('tired','wounded','cursed','charmed','rage','jealous','scared','dazed','out'))
     assert p.locator('[data-tip=trait_other], input[name=trait_other]').count()>=1 and 'Plusy' in p.inner_text('body') and 'Minusy' in p.inner_text('body')
     p.locator('[data-tip=st_tired] .dot, [data-tip=st_tired] button').nth(0).click()

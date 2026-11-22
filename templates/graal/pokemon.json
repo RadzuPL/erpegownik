@@ -2,7 +2,7 @@
   "id": "graal-pokemon",
   "system": "graal",
   "variant": "pokemon",
-  "version": 2,
+  "version": 1,
   "roll": "graal",
   "sections": [
     {
@@ -133,45 +133,6 @@
       ]
     },
     {
-      "id": "badges",
-      "layout": "grid",
-      "tab": "character",
-      "fields": [
-        {
-          "type": "checkbox",
-          "id": "badge_1"
-        },
-        {
-          "type": "checkbox",
-          "id": "badge_2"
-        },
-        {
-          "type": "checkbox",
-          "id": "badge_3"
-        },
-        {
-          "type": "checkbox",
-          "id": "badge_4"
-        },
-        {
-          "type": "checkbox",
-          "id": "badge_5"
-        },
-        {
-          "type": "checkbox",
-          "id": "badge_6"
-        },
-        {
-          "type": "checkbox",
-          "id": "badge_7"
-        },
-        {
-          "type": "checkbox",
-          "id": "badge_8"
-        }
-      ]
-    },
-    {
       "id": "team",
       "layout": "stack",
       "tab": "pokemon",
@@ -179,15 +140,22 @@
         {
           "type": "table",
           "id": "pokemon_team",
-          "maxRows": 6,
           "columns": [
             {
               "type": "text",
-              "id": "creature"
+              "id": "creature",
+              "width": 25
             },
             {
               "type": "text",
-              "id": "kind"
+              "id": "kind",
+              "width": 25
+            },
+            {
+              "type": "textarea",
+              "id": "note",
+              "inline": true,
+              "width": 50
             }
           ]
         }

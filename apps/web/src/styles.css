@@ -1531,6 +1531,11 @@ td.num {
   white-space: nowrap;
   pointer-events: none;
 }
+/* the sheet has its own tooltip layer (tips.tsx) that reads the same attribute: no second bubble with the bare field id */
+.sheet [data-tip]:hover::after,
+.sheet [data-tip]:focus-visible::after {
+  content: none;
+}
 .col:first-child:hover::after,
 .col:first-child:focus-visible::after {
   left: 0;
@@ -2772,6 +2777,31 @@ textarea {
   padding: 0.25rem 0.4rem;
 }
 
+.grid-table.sized {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.grid-table .rm-col {
+  width: 2.2rem;
+}
+
+/* a text of a row that sits in the row: one line like the other cells, taller when it is dragged or filled */
+.grid-table textarea {
+  display: block;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0.25rem 0.4rem;
+  resize: vertical;
+  field-sizing: content;
+}
+
+.grid-table.sized td,
+.grid-table.sized th {
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
 .grid-table td.num input {
   text-align: center;
   min-width: 3.6rem;
@@ -2895,6 +2925,22 @@ textarea {
 }
 
 /* up to three dots (the States of a sheet: one or two circles) never wrap into a column, whatever the length of the label */
+.dots-fld.mark-first {
+  justify-content: flex-start;
+}
+
+/* the circles stand before the name, in a place as wide as two of them, so that the names line up whether a State has one circle or two */
+.dots-fld.mark-first .dots-wrap {
+  flex: none;
+  min-width: 38px;
+  margin-left: 0;
+  justify-content: flex-start;
+}
+
+.dots-fld.mark-first .reset-slot {
+  margin-left: auto;
+}
+
 .dots-wrap:not(:has(.dot:nth-child(4))),
 .dots-wrap:not(:has(.dot:nth-child(4))) .dots {
   flex: none;
@@ -4097,6 +4143,16 @@ html.print-page body {
   width: 100%;
   border-collapse: collapse;
   font-size: 7pt;
+}
+
+.p-table.sized {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.p-table.sized td {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .p-table th {
