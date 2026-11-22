@@ -116,6 +116,8 @@ At server start and in `npm test`: ids are unique, every formula parses, every n
 3. If the system needs a table or a rule that a formula cannot express, add a rule module.
 4. Rebuild the image. Existing sheets of other systems are not touched.
 
+A system can be a whole family: `templates/wod/` (World of Darkness) is meant to hold one sheet per game, each its own entry of `variants`. A card stores the **id of its template** (`mage-handbook`), never the folder or the system id, so moving a sheet to another system or renaming its `variant` leaves the cards, exported files and links as they were; what must not change is the `id` inside the template. The folder name must equal the `id` in `system.json`.
+
 ## Versions
 
 Each sheet remembers the `version` of the template it was last saved with. When you change a template in a way that **renames or removes** a field id, raise `version` and plan how old data should move; adding fields, changing labels and changing formulas needs nothing.

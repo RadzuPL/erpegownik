@@ -1,0 +1,17 @@
+{
+  "id": "wod",
+  "name": {
+    "pl": "Świat Mroku",
+    "en": "World of Darkness"
+  },
+  "variants": [
+    {
+      "id": "mage",
+      "file": "mage",
+      "name": {
+        "pl": "Mag: Wstąpienie (2. edycja, podręcznik główny)",
+        "en": "Mage: The Ascension (2nd edition, main handbook)"
+      }
+    }
+  ]
+}

@@ -116,6 +116,8 @@ Przy starcie serwera i w `npm test`: id są unikalne, każda formuła się parsu
 3. Jeśli system potrzebuje tabeli lub reguły, której formuła nie wyrazi, dodaj moduł reguł.
 4. Zbuduj obraz od nowa. Istniejące karty innych systemów pozostają nietknięte.
 
+System może być całą rodziną: `templates/wod/` (Świat Mroku) ma mieć po jednej karcie na grę, każda jako osobny wpis w `variants`. Postać zapamiętuje **id swojego szablonu** (`mage-handbook`), nigdy folder ani id systemu, więc przeniesienie karty do innego systemu albo zmiana jej `variant` nie rusza postaci, plików eksportu ani linków; nie wolno zmieniać tylko `id` wewnątrz szablonu. Nazwa folderu musi być równa `id` w `system.json`.
+
 ## Wersje
 
 Każda karta pamięta `version` szablonu, z którym była ostatnio zapisana. Gdy zmieniasz szablon tak, że **zmieniasz nazwę lub usuwasz** id pola, podnieś `version` i zaplanuj, jak mają przejść stare dane; dodanie pól, zmiana etykiet i zmiana formuł nie wymagają niczego.

@@ -27,6 +27,14 @@ describe('the catalog of sheet templates', () => {
     assert.equal(tpl.labels.pl.str, 'S');
     assert.equal((await user.get('/api/templates/nope')).status, 404);
   });
+
+  it('World of Darkness is one system and the Mage sheet keeps its template id', async () => {
+    const user = await app.user('catalog-wod@example.com');
+    const wod = (await user.get('/api/catalog/systems')).json.systems.find((s: { id: string }) => s.id === 'wod');
+    assert.equal(wod.name.pl, 'Świat Mroku');
+    assert.deepEqual(wod.variants.map((v: { templateId: string }) => v.templateId), ['mage-handbook']);
+    assert.equal((await user.get('/api/templates/mage-handbook')).json.template.system, 'wod');
+  });
 });
 
 describe('characters', () => {

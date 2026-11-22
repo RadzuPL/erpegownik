@@ -5,14 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import { CardEvaluator, sanitizeValues, systemSchema, templateSchema, validateTemplate, type Labels } from '../src';
 
-const dir = join(fileURLToPath(new URL('.', import.meta.url)), '../../../templates/mage');
+const dir = join(fileURLToPath(new URL('.', import.meta.url)), '../../../templates/wod');
 const read = (f: string) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
-const template = templateSchema.parse(read('handbook.json'));
-const labels: Record<string, Labels> = { pl: read('handbook.pl.json'), en: read('handbook.en.json') };
+const template = templateSchema.parse(read('mage.json'));
+const labels: Record<string, Labels> = { pl: read('mage.pl.json'), en: read('mage.en.json') };
 
 describe('mage handbook template', () => {
   it('matches the schemas and passes static validation', () => {
-    assert.equal(systemSchema.parse(read('system.json')).id, 'mage');
+    assert.equal(systemSchema.parse(read('system.json')).id, 'wod');
     assert.deepEqual(validateTemplate(template), []);
   });
 
@@ -219,10 +219,10 @@ describe('mage: what each Sphere and each of its dots allows', () => {
   });
 
   it('is checked: a levels field must point at a dots field, and a tabs layout needs groups', () => {
-    const bad = JSON.parse(JSON.stringify(read('handbook.json')));
+    const bad = JSON.parse(JSON.stringify(read('mage.json')));
     bad.sections.find((s: { id: string }) => s.id === 'sphere_abilities').fields[1].of = 'name';
     assert.ok(validateTemplate(templateSchema.parse(bad)).some((e) => e.includes('is not a dots field')));
-    const bad2 = JSON.parse(JSON.stringify(read('handbook.json')));
+    const bad2 = JSON.parse(JSON.stringify(read('mage.json')));
     delete bad2.sections.find((s: { id: string }) => s.id === 'sphere_abilities').fields[0].group;
     assert.ok(validateTemplate(templateSchema.parse(bad2)).some((e) => e.includes('needs a group')));
   });
