@@ -101,4 +101,31 @@ describe('migrations', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+  it('turns the typed notes of the Graal and Mage sheets into notes of the sheet (migration 26) and leaves the others alone', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chronomancer-mig26-'));
+    try {
+      const file = join(dir, 'old.sqlite');
+      const old = new DatabaseSync(file);
+      old.exec('PRAGMA foreign_keys = ON');
+      for (const m of MIGRATIONS.slice(0, 25)) old.exec(m);
+      old.exec('PRAGMA user_version = 25');
+      const now = new Date().toISOString();
+      old.exec(`INSERT INTO users (id, email, password_hash, role, status, created_at) VALUES ('u1', 'a@x.pl', 'h', 'user', 'active', '${now}')`);
+      const card = (id: string, template: string, data: object) =>
+        old.prepare('INSERT INTO characters (id, owner_id, template_id, template_version, data, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?, ?)').run(id, 'u1', template, JSON.stringify(data), now, now);
+      card('g1', 'graal-sheet', { notes: 'Dług u kowala', equipment: 'Miecz' });
+      card('g2', 'graal-sheet', { notes: '   ' });
+      card('m1', 'mage-handbook', { notes: 'Zeszyt Marii' });
+      card('c1', 'coc7-modern', { notes: 'to zostaje' });
+      old.close();
+
+      const db = openDb(file);
+      const notes = db.prepare('SELECT character_id, title, body FROM character_notes ORDER BY character_id').all() as { character_id: string; title: string; body: string }[];
+      assert.deepEqual(notes.map((n) => [n.character_id, n.body]), [['g1', 'Dług u kowala'], ['m1', 'Zeszyt Marii']]);
+      assert.ok(notes.every((n) => n.title !== ''));
+      db.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

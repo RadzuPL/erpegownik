@@ -2,7 +2,7 @@
   "id": "graal-universal",
   "system": "graal",
   "variant": "universal",
-  "version": 1,
+  "version": 2,
   "roll": "graal",
   "sections": [
     {
@@ -201,17 +201,6 @@
         {
           "type": "textarea",
           "id": "equipment"
-        }
-      ]
-    },
-    {
-      "id": "notes",
-      "layout": "stack",
-      "tab": "notes",
-      "fields": [
-        {
-          "type": "textarea",
-          "id": "notes"
         }
       ]
     }

@@ -33,7 +33,8 @@ for (const variant of ['loop', 'flood'] as const) {
         if (s.tab) needed.push(`tab.${s.tab}`);
         for (const f of s.fields) {
           needed.push(f.id);
-          if (f.group) needed.push(`group.${f.group}`);
+          // a group with no label has no heading of its own (the Attributes: the name of the Attribute is the heading), so its label is not required
+          if ((f.type === 'text' || f.type === 'textarea') && f.mark) needed.push(`${f.id}.mark`);
           if (f.type === 'table') for (const c of f.columns) needed.push(`${f.id}.${c.id}`);
         }
       }
@@ -56,13 +57,13 @@ for (const variant of ['loop', 'flood'] as const) {
     it('has four Attributes of up to five dots and twelve skills, three under each (Loop pp. 86-89, Flood pp. 90-94)', () => {
       for (const [attr, skills] of Object.entries(ATTRIBUTES)) {
         const a = fields.find((f) => f.id === attr);
-        assert.ok(a && a.type === 'dots' && a.pool === 'attribute' && a.max === 5 && a.min === 1, attr);
+        assert.ok(a && a.type === 'number' && a.pool === 'attribute' && a.max === 5 && a.min === 1, attr);
         for (const s of skills) {
           const f = fields.find((x) => x.id === s);
-          assert.ok(f && f.type === 'dots' && f.pool === 'ability' && f.max === 5 && f.defaultAttribute === attr, s);
+          assert.ok(f && f.type === 'number' && f.pool === 'ability' && f.max === 5 && f.defaultAttribute === attr, s);
         }
       }
-      assert.equal(fields.filter((f) => f.type === 'dots' && f.pool === 'ability').length, 12);
+      assert.equal(fields.filter((f) => f.type === 'number' && f.pool === 'ability').length, 12);
     });
 
     it('has the five Conditions of the books (Loop p. 76, Flood p. 78)', () => {
@@ -123,7 +124,18 @@ describe('Tajemnice Powodzi: no Luck, Scars', () => {
   const ids = template.sections.flatMap((s) => s.fields).map((f) => f.id);
   it('has no Luck (the Flood book has none) and no Pride, but Shame and a table of Scars (pp. 76-78)', () => {
     assert.ok(!ids.includes('luck') && !ids.includes('pride'));
-    assert.ok(ids.includes('shame') && ids.includes('shame_used') && ids.includes('scars'));
+    assert.ok(ids.includes('shame') && ids.includes('scars'));
+    assert.ok(template.sections.flatMap((s) => s.fields).some((f) => f.id === 'shame' && f.type === 'textarea' && f.mark === true));
+  });
+  it('keeps the Pride or Shame tick next to the text ("used in this Mystery", Loop p. 74)', () => {
+    const r = sanitizeValues(template, { age: 16, shame: 'Spóźniłem się', shame_used: true });
+    assert.deepEqual(r.errors, []);
+    assert.equal(r.values['shame_used'], true);
+  });
+  it('has the Conditions beside the Attributes and the skills, one tab for both, and no tab of notes of its own', () => {
+    const tabs = new Set(template.sections.map((s) => s.tab ?? s.id));
+    assert.ok(!tabs.has('notes') && !tabs.has('state'));
+    assert.equal(template.sections.find((s) => s.id === 'conditions')!.tab, 'abilities');
   });
   it('keeps the Scars as typed, with a mark for the one that was used (p. 78)', () => {
     const r = sanitizeValues(template, { age: 16, scars: [{ scar: 'Strach przed wodą', used: 1 }, { scar: 'Blizna na policzku' }] });

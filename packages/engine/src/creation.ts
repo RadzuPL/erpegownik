@@ -15,8 +15,8 @@ export interface CreationLayout {
 export function creationLayout(t: Template): CreationLayout {
   const flat = t.sections.flatMap((s) => s.fields);
   return {
-    attributes: flat.filter((f) => f.type === 'dots' && f.pool === 'attribute').map((f) => f.id),
-    skills: flat.flatMap((f) => (f.type === 'dots' && f.pool === 'ability' && f.defaultAttribute ? [{ id: f.id, attribute: f.defaultAttribute }] : [])),
+    attributes: flat.filter((f) => (f.type === 'dots' || f.type === 'number') && f.pool === 'attribute').map((f) => f.id),
+    skills: flat.flatMap((f) => ((f.type === 'dots' || f.type === 'number') && f.pool === 'ability' && f.defaultAttribute ? [{ id: f.id, attribute: f.defaultAttribute }] : [])),
   };
 }
 

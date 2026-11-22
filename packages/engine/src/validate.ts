@@ -40,10 +40,11 @@ export function validateTemplate(t: Template): string[] {
     if (f.type === 'skill' && f.mark && fieldIds.has(`${f.id}_used`)) errors.push(`Field "${f.id}_used" collides with the tick of "${f.id}"`);
     if (f.type === 'skill' && f.named && fieldIds.has(`${f.id}_name`)) errors.push(`Field "${f.id}_name" collides with the name of "${f.id}"`);
     if (f.type === 'dots' && f.temp && fieldIds.has(`${f.id}_temp`)) errors.push(`Field "${f.id}_temp" collides with the temporary dots of "${f.id}"`);
-    if (f.type === 'dots' && f.defaultAttribute) {
+    if ((f.type === 'text' || f.type === 'textarea') && f.mark && fieldIds.has(`${f.id}_used`)) errors.push(`Field "${f.id}_used" collides with the tick of "${f.id}"`);
+    if ((f.type === 'dots' || f.type === 'number') && f.defaultAttribute) {
       const target = flat0.find((x) => x.id === f.defaultAttribute);
       if (!f.pool) errors.push(`Field "${f.id}": defaultAttribute needs pool`);
-      else if (target?.type !== 'dots' || target.pool !== 'attribute') errors.push(`Field "${f.id}": defaultAttribute "${f.defaultAttribute}" is not an attribute of the pool`);
+      else if ((target?.type !== 'dots' && target?.type !== 'number') || target.pool !== 'attribute') errors.push(`Field "${f.id}": defaultAttribute "${f.defaultAttribute}" is not an attribute of the pool`);
     }
     if (f.type === 'dots' && f.temp && f.pool !== 'attribute') errors.push(`Field "${f.id}": temp is only for attributes of the pool`);
     if (f.type === 'levels') {
@@ -88,7 +89,7 @@ export function validateTemplate(t: Template): string[] {
     if (col(f.rolls.damage)?.type !== 'text') errors.push(`Table "${f.id}": rolls.damage must be a text column`);
     if (f.rolls.malfunction && col(f.rolls.malfunction)?.type !== 'text') errors.push(`Table "${f.id}": rolls.malfunction must be a text column`);
   }
-  const pools = flat.filter((f) => f.type === 'dots' && f.pool);
+  const pools = flat.filter((f) => (f.type === 'dots' || f.type === 'number') && f.pool);
   if (t.roll === 'percentile' && rollable.length === 0) errors.push('roll "percentile" but no field has roll: true');
   if (t.roll === 'graal' && rollable.length === 0) errors.push('roll "graal" but no field has roll: true');
   if (t.roll === 'graal' && rollable.some((f) => f.type !== 'number')) errors.push('roll "graal": only number fields can have roll: true');
@@ -102,16 +103,16 @@ export function validateTemplate(t: Template): string[] {
   }
   if (t.roll === 'yearzero') {
     for (const kind of ['attribute', 'ability'] as const) {
-      if (!pools.some((f) => f.type === 'dots' && f.pool === kind)) errors.push(`roll "yearzero" but no dots field has pool: "${kind}"`);
+      if (!pools.some((f) => (f.type === 'dots' || f.type === 'number') && f.pool === kind)) errors.push(`roll "yearzero" but no dots or number field has pool: "${kind}"`);
     }
-    for (const f of pools) if (f.type === 'dots' && f.pool === 'ability' && !f.defaultAttribute) errors.push(`roll "yearzero": the skill "${f.id}" needs a defaultAttribute (the Attribute it is rolled with)`);
+    for (const f of pools) if ((f.type === 'dots' || f.type === 'number') && f.pool === 'ability' && !f.defaultAttribute) errors.push(`roll "yearzero": the skill "${f.id}" needs a defaultAttribute (the Attribute it is rolled with)`);
   }
   if (t.creation) {
     const c = t.creation;
     if (t.roll !== 'yearzero') errors.push('creation "yearzero" needs roll "yearzero"');
     for (const [role, id] of Object.entries(c.fields)) if (!flat.some((f) => f.id === id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);
     for (const id of c.text) if (!flat.some((f) => f.id === id && (f.type === 'text' || f.type === 'textarea'))) errors.push(`creation.text: "${id}" is not a text field`);
-    const skills = new Set(pools.filter((f) => f.type === 'dots' && f.pool === 'ability').map((f) => f.id));
+    const skills = new Set(pools.filter((f) => (f.type === 'dots' || f.type === 'number') && f.pool === 'ability').map((f) => f.id));
     const typeIds = new Set<string>();
     const itemIds = new Set<string>();
     for (const ty of c.types) {

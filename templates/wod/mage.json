@@ -2,7 +2,7 @@
   "id": "mage-handbook",
   "system": "wod",
   "variant": "mage",
-  "version": 2,
+  "version": 3,
   "roll": "pool",
   "sections": [
     {
@@ -788,11 +788,6 @@
           "type": "textarea",
           "id": "specialties",
           "rows": 4
-        },
-        {
-          "type": "textarea",
-          "id": "notes",
-          "rows": 8
         }
       ]
     }

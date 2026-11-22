@@ -201,7 +201,7 @@ export class CardEvaluator {
         else if (fx?.textKey) v = fx.textKey;
         else if (col.type === 'computed') v = this.evalFormula(col.formula, env);
         else if (col.type === 'text' || col.type === 'textarea') v = typeof typed === 'string' ? typed : '';
-        else if (col.type === 'dots') v = numOrNull(typed);
+        else if (col.type === 'dots' || col.type === 'checkbox') v = numOrNull(typed);
         else if (col.type === 'select') v = typeof typed === 'string' && (col.options.includes(typed) || (col.plus && isExtraRef(typed))) ? typed : '';
         else if (col.type === 'choice') v = typeof typed === 'string' && col.options.includes(typed) ? typed : '';
         else {

@@ -551,7 +551,20 @@ function SheetTabs(props: {
           ) : active.id === SETTINGS_TAB ? (
             <CardSettingsPanel characterId={characterId} settings={settings} rev={settingsRev} onSaved={onSettings} onConflict={onSettingsConflict} campaigns={campaigns} luckRule={template.roll === 'percentile'} poolRules={template.roll === 'pool'} />
           ) : (
-            active.sections.map((sec) => <SectionView key={sec.id} sec={sec} showTitle={active.sections.length > 1} />)
+            sectionRows(active.sections).map((row) =>
+              row.length === 1 ? (
+                <SectionView key={row[0]!.id} sec={row[0]!} showTitle={active.sections.length > 1} />
+              ) : (
+                <div key={row[0]!.id} className="sec-row">
+                  <SectionView sec={row[0]!} showTitle />
+                  <div className="sec-col">
+                    {row.slice(1).map((sec) => (
+                      <SectionView key={sec.id} sec={sec} showTitle />
+                    ))}
+                  </div>
+                </div>
+              ),
+            )
           )}
         </fieldset>
         {s.rolls && (
@@ -616,6 +629,16 @@ function groupFields(fields: Field[]): Array<{ group?: string; fields: Field[] }
   return out;
 }
 
+/** A section with `beside` joins the row of the one before it. */
+function sectionRows(sections: Section[]): Section[][] {
+  const rows: Section[][] = [];
+  for (const sec of sections) {
+    if (sec.beside && rows.length > 0) rows[rows.length - 1]!.push(sec);
+    else rows.push([sec]);
+  }
+  return rows;
+}
+
 function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
   const s = useSheet();
   const title = s.L(`section.${sec.id}`);
@@ -647,7 +670,7 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
           g.group ? (
             <div
               key={g.fields[0]!.id}
-              className={`group${g.fields.every((f) => f.type === 'dots') ? ' dots-group' : ''}`}
+              className={`group${g.fields.every((f) => f.type === 'dots') ? ' dots-group' : ''}${g.fields.every((f) => f.type === 'number' && f.pool) ? ' pool-group' : ''}`}
               data-group={g.group}
             >
               {s.labels[`group.${g.group}`] && <h3 className="group-title">{s.labels[`group.${g.group}`]}</h3>}
@@ -685,9 +708,13 @@ function FieldView({ f, sectionSize }: { f: Field; sectionSize: number }) {
   switch (f.type) {
     case 'text':
       return (
-        <label className="fld">
-          <span>{s.L(f.id)}</span>
+        <div className="fld">
+          <span className="lab-row marked">
+            <label htmlFor={`f-${f.id}`}>{s.L(f.id)}</label>
+            {f.mark && <MarkBox id={f.id} />}
+          </span>
           <input
+            id={`f-${f.id}`}
             type="text"
             name={f.id}
             maxLength={500}
@@ -695,13 +722,17 @@ function FieldView({ f, sectionSize }: { f: Field; sectionSize: number }) {
             placeholder={f.defaultFrom === 'account_name' ? s.ownerName : undefined}
             onChange={(e) => s.set(f.id, e.target.value)}
           />
-        </label>
+        </div>
       );
     case 'textarea':
       return (
-        <label className="fld area">
-          <span>{s.L(f.id)}</span>
+        <div className="fld area">
+          <span className="lab-row marked">
+            <label htmlFor={`f-${f.id}`}>{s.L(f.id)}</label>
+            {f.mark && <MarkBox id={f.id} />}
+          </span>
           <Area
+            id={`f-${f.id}`}
             where={`${s.tpl}:${f.id}`}
             name={f.id}
             rows={f.rows ?? 4}
@@ -709,7 +740,7 @@ function FieldView({ f, sectionSize }: { f: Field; sectionSize: number }) {
             value={str(s.values[f.id])}
             onChange={(e) => s.set(f.id, e.target.value)}
           />
-        </label>
+        </div>
       );
     case 'checkbox':
       return (
@@ -742,6 +773,17 @@ function FieldView({ f, sectionSize }: { f: Field; sectionSize: number }) {
     case 'table':
       return <TableFld f={f} showLabel={sectionSize > 1} />;
   }
+}
+
+/** The tick box at the right end of the label of a text field with `mark` ("used in this Mystery"); stored under `<id>_used`. */
+function MarkBox({ id }: { id: string }) {
+  const s = useSheet();
+  return (
+    <label className="mark-chk">
+      <input type="checkbox" name={usedKey(id)} checked={s.values[usedKey(id)] === true} onChange={(e) => s.set(usedKey(id), e.target.checked)} />
+      <span>{s.L(`${id}.mark`)}</span>
+    </label>
+  );
 }
 
 function NumberInput(props: {
@@ -808,9 +850,20 @@ function NumberFld({ f }: { f: NumberField & { type: 'number' } }) {
   const s = useSheet();
   const raw = s.values[f.id];
   return (
-    <div className={`fld num${f.thresholds ? ' chr' : ''}`} {...tip(f.id)}>
+    <div className={`fld num${f.thresholds ? ' chr' : ''}${f.pool ? ` pool-${f.pool}` : ''}`} {...tip(f.id)}>
       <span className="lab-row">
-        <span className="lab-text">{s.name(f.id)}</span>
+        {f.pool && s.rolls ? (
+          <button
+            type="button"
+            className="lab-text pick"
+            title={s.t('sheet.pickRoll', { name: s.name(f.id) })}
+            onClick={() => s.rolls!.pickPool(f.pool === 'attribute' ? { attribute: f.id } : { ability: f.id, ...(f.defaultAttribute ? { attribute: f.defaultAttribute } : {}) })}
+          >
+            {s.name(f.id)}
+          </button>
+        ) : (
+          <span className="lab-text">{s.name(f.id)}</span>
+        )}
         {f.roll && s.rolls && s.rollKind === 'graal' && (
           <GraalButton label={graalLabel(s, f)} archetype={s.ev.value(f.id)} windSix={!!s.ev.field('wind') && Number(s.ev.value('wind')) >= 6} noWind={!s.ev.field('wind')} rolls={s.rolls} />
         )}
@@ -1305,6 +1358,14 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
                           aria-label={colLabel(c.id)}
                           value={str(row[c.id])}
                           onChange={(e) => setCell(i, c.id, e.target.value)}
+                        />
+                      ) : c.type === 'checkbox' ? (
+                        <input
+                          type="checkbox"
+                          name={`${f.id}_${i}_${c.id}`}
+                          aria-label={colLabel(c.id)}
+                          checked={row[c.id] === 1}
+                          onChange={(e) => setCell(i, c.id, e.target.checked ? 1 : '')}
                         />
                       ) : c.type === 'dots' ? (
                         <DotRow

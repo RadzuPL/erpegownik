@@ -160,6 +160,7 @@ function cellText(f: TableField & { type: 'table' }, col: TableField['columns'][
     return '';
   }
   if (col.type === 'text' || col.type === 'textarea') return str(row[col.id]);
+  if (col.type === 'checkbox') return row[col.id] === 1 ? '☑' : '☐';
   if (col.type === 'dots') {
     const max = col.max ?? 5;
     const v = typeof row[col.id] === 'number' ? Math.min(max, row[col.id] as number) : 0;
@@ -247,7 +248,10 @@ function PField({ f, c, sectionSize }: { f: Field; c: PrintCtx; sectionSize: num
       const typed = str(c.values[f.id]);
       return (
         <div className="p-fld p-text">
-          <span className="p-lab">{L(c, f.id)}</span>
+          <span className="p-lab">
+            {L(c, f.id)}
+            {f.mark && <span className="p-mark"> {c.values[`${f.id}_used`] === true ? '☑' : '☐'} {L(c, `${f.id}.mark`)}</span>}
+          </span>
           <span className="p-val">{typed || (f.defaultFrom === 'account_name' ? c.ownerName : '')}</span>
         </div>
       );
@@ -255,7 +259,10 @@ function PField({ f, c, sectionSize }: { f: Field; c: PrintCtx; sectionSize: num
     case 'textarea':
       return (
         <div className="p-fld p-area">
-          <span className="p-lab">{L(c, f.id)}</span>
+          <span className="p-lab">
+            {L(c, f.id)}
+            {f.mark && <span className="p-mark"> {c.values[`${f.id}_used`] === true ? '☑' : '☐'} {L(c, `${f.id}.mark`)}</span>}
+          </span>
           <span className="p-val p-long">{str(c.values[f.id])}</span>
         </div>
       );

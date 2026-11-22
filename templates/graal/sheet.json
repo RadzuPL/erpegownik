@@ -2,7 +2,7 @@
   "id": "graal-sheet",
   "system": "graal",
   "variant": "sheet",
-  "version": 1,
+  "version": 2,
   "roll": "graal",
   "sections": [
     {
@@ -174,17 +174,6 @@
         {
           "type": "textarea",
           "id": "equipment"
-        }
-      ]
-    },
-    {
-      "id": "notes",
-      "tab": "notes",
-      "layout": "stack",
-      "fields": [
-        {
-          "type": "textarea",
-          "id": "notes"
         }
       ]
     }

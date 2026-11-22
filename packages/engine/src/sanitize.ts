@@ -117,6 +117,9 @@ export function sanitizeValues(template: Template, input: unknown): SanitizeResu
             } else if (c.type === 'textarea') {
               if (typeof cell !== 'string' || cell.length > LIMITS.rowText) errors.push(`${f.id}.${c.id}: invalid text (max ${LIMITS.rowText})`);
               else row[c.id] = cell;
+            } else if (c.type === 'checkbox') {
+              if (cell === true || cell === 1) row[c.id] = 1;
+              else if (cell !== false && cell !== 0) errors.push(`${f.id}.${c.id}: expected true/false`);
             } else if (c.type === 'dots') {
               const n = cleanNumber(cell, { min: 0, max: c.max ?? 5 });
               if (n === undefined) errors.push(`${f.id}.${c.id}: expected a number`);
@@ -167,7 +170,7 @@ export function sanitizeValues(template: Template, input: unknown): SanitizeResu
   // Ticks of the development phase live next to their skill, under `<id>_used`; only a set tick is stored.
   for (const s of template.sections) {
     for (const f of s.fields) {
-      if (f.type !== 'skill' || !f.mark) continue;
+      if (!((f.type === 'skill' || f.type === 'text' || f.type === 'textarea') && f.mark)) continue;
       const raw = input[usedKey(f.id)];
       if (raw === undefined || raw === null) continue;
       if (typeof raw !== 'boolean') errors.push(`${usedKey(f.id)}: expected true/false`);

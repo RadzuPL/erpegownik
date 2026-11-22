@@ -87,15 +87,21 @@ with sync_playwright() as pw:
     assert 'Porażka' in entries.nth(0).inner_text(), entries.nth(0).inner_text()
     p.screenshot(path=SHOTS+'/loop-roll-failed.png', full_page=True)
     entries.nth(0).locator('[data-yz=push]').click(); p.locator('[data-condition=cond_nervous]').click()
+    expect(entries).to_have_count(2, timeout=8000)                              # the push is a new entry, the roll that was made stays
     expect(entries.nth(0)).to_contain_text('1 sukces', timeout=8000)
+    assert 'Porażka' in entries.nth(1).inner_text() and entries.nth(1).locator('.td-val').count()==4, 'the first roll is as it was'
+    assert entries.nth(1).locator('[data-yz]').count()==0, 'the old roll has no buttons left'
+    assert entries.nth(0).locator('.td-val.again').count()>0, 'the new entry shows the dice that were rolled again'
     assert p.locator('[data-yz=push]').count()==0, 'a roll is pushed once'
-    p.locator('[role=tab]').nth(2).click()                                     # the State tab: Conditions, Luck
+    p.locator('[role=tab]').nth(1).click()                                     # the tab of the Attributes and the Conditions
     expect(p.locator('input[name=cond_nervous]')).to_be_checked()
     expect(p.locator('form.yz button[type=submit]')).to_contain_text('(3)')      # a ticked Condition takes a die away
-    p.click('form.yz button[type=submit]'); expect(entries).to_have_count(2)
+    p.click('form.yz button[type=submit]'); expect(entries).to_have_count(3)
     entries.nth(0).locator('[data-yz=luck]').click(); p.locator('[data-yz-luck-go]').click()
+    expect(entries).to_have_count(4, timeout=8000)                              # Luck is a new entry too
     luck=p.input_value('input[name=luck_now]'); assert luck in ('2',''), luck       # 15 - 12 = 3 points, one spent
     entries.nth(0).locator('[data-yz=pride]').click()
+    expect(entries).to_have_count(5, timeout=8000)
     expect(entries.nth(0)).to_contain_text('Duma', timeout=8000)
     p.screenshot(path=SHOTS+'/loop-sheet.png', full_page=True)
     # the Exhausted Condition: the sheet does not roll
@@ -132,8 +138,10 @@ with sync_playwright() as pw:
     dice(p,1,1,1,1,1); p.click('form.yz button[type=submit]'); expect(entries).to_have_count(1)  # a new page load: its own queue
     assert p.locator('[data-yz=luck]').count()==0, 'the Flood has no Luck'
     assert p.locator('[data-yz=pride]').count()==0, 'and no Pride'
-    p.locator('[data-yz=shame]').click(); expect(entries.nth(0)).to_contain_text('Wstyd', timeout=8000)
+    p.locator('[data-yz=shame]').click(); expect(entries).to_have_count(2, timeout=8000); expect(entries.nth(0)).to_contain_text('Wstyd', timeout=8000)
     p.screenshot(path=SHOTS+'/flood-sheet.png', full_page=True)
+    p.locator('[role=tab]').nth(1).click(); p.wait_for_selector('table input[type=checkbox], .sec-scars')
+    p.screenshot(path=SHOTS+'/flood-sheet-state.png', full_page=True)
 
     # ---- someone else's roll and a Flood sheet cannot use the Loop's Luck, whatever a page says
     r=call(p,'POST',f'/api/characters/{flood_id}/roll',{'request':{'kind':'yearzero','label':'x','dice':2},'lang':'pl'})

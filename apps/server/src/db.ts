@@ -542,6 +542,18 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX roll_log_session ON roll_log(session_id, id);
   CREATE INDEX roll_log_campaign ON roll_log(campaign_id, id);
   `,
+  // 26: the sheets of Mroczny Graal and of the Mage handbook lose their own "Notes" box, which doubled the notes of the sheet (a title and a text
+  // each, kept apart from the values). What was typed there becomes a note of the same sheet, so that nothing is lost when the values are saved again.
+  `
+  INSERT INTO character_notes (id, character_id, title, body, created_at, updated_at)
+  SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))), 2) || '-a' || substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6))),
+         id, 'Notatki z karty', json_extract(data, '$.notes'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    FROM characters
+   WHERE template_id IN ('graal-sheet', 'graal-universal', 'graal-ilvermorny', 'graal-potter', 'graal-starwars', 'mage-handbook')
+     AND json_valid(data)
+     AND typeof(json_extract(data, '$.notes')) = 'text'
+     AND trim(json_extract(data, '$.notes')) <> '';
+  `,
 ];
 
 export function openDb(file: string): DB {

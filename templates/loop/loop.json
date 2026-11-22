@@ -2,7 +2,7 @@
   "id": "loop-kids",
   "system": "loop",
   "variant": "loop",
-  "version": 1,
+  "version": 2,
   "roll": "yearzero",
   "creation": {
     "kind": "yearzero",
@@ -205,30 +205,29 @@
     },
     {
       "id": "life",
-      "layout": "grid",
+      "layout": "stack",
       "tab": "character",
       "fields": [
         {
-          "type": "text",
-          "id": "item"
+          "type": "textarea",
+          "id": "item",
+          "rows": 2
         },
         {
-          "type": "text",
-          "id": "problem"
+          "type": "textarea",
+          "id": "problem",
+          "rows": 2
         },
         {
-          "type": "text",
-          "id": "motivation"
+          "type": "textarea",
+          "id": "motivation",
+          "rows": 2
         },
         {
-          "type": "text",
+          "type": "textarea",
           "id": "pride",
-          "group": "pride"
-        },
-        {
-          "type": "checkbox",
-          "id": "pride_used",
-          "group": "pride"
+          "rows": 2,
+          "mark": true
         }
       ]
     },
@@ -238,8 +237,9 @@
       "tab": "character",
       "fields": [
         {
-          "type": "text",
-          "id": "anchor"
+          "type": "textarea",
+          "id": "anchor",
+          "rows": 5
         },
         {
           "type": "textarea",
@@ -261,8 +261,9 @@
           "id": "description"
         },
         {
-          "type": "text",
-          "id": "song"
+          "type": "textarea",
+          "id": "song",
+          "rows": 2
         },
         {
           "type": "textarea",
@@ -276,129 +277,145 @@
       "tab": "abilities",
       "fields": [
         {
-          "type": "dots",
+          "type": "number",
           "id": "body",
           "group": "body",
           "min": 1,
           "max": 5,
+          "base": 1,
           "pool": "attribute"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "sneak",
           "group": "body",
+          "min": 0,
           "max": 5,
           "pool": "ability",
           "defaultAttribute": "body"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "force",
           "group": "body",
+          "min": 0,
           "max": 5,
           "pool": "ability",
           "defaultAttribute": "body"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "move",
           "group": "body",
+          "min": 0,
           "max": 5,
           "pool": "ability",
           "defaultAttribute": "body"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "tech",
           "group": "tech",
           "min": 1,
           "max": 5,
+          "base": 1,
           "pool": "attribute"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "tinker",
           "group": "tech",
+          "min": 0,
           "max": 5,
           "pool": "ability",
           "defaultAttribute": "tech"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "program",
           "group": "tech",
+          "min": 0,
           "max": 5,
           "pool": "ability",
           "defaultAttribute": "tech"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "analyze",
           "group": "tech",
+          "min": 0,
           "max": 5,
           "pool": "ability",
           "defaultAttribute": "tech"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "heart",
           "group": "heart",
           "min": 1,
           "max": 5,
+          "base": 1,
           "pool": "attribute"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "contacts",
           "group": "heart",
+          "min": 0,
           "max": 5,
           "pool": "ability",
           "defaultAttribute": "heart"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "charm",
           "group": "heart",
+          "min": 0,
           "max": 5,
           "pool": "ability",
           "defaultAttribute": "heart"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "lead",
           "group": "heart",
+          "min": 0,
           "max": 5,
           "pool": "ability",
           "defaultAttribute": "heart"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "mind",
           "group": "mind",
           "min": 1,
           "max": 5,
+          "base": 1,
           "pool": "attribute"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "investigate",
           "group": "mind",
+          "min": 0,
           "max": 5,
           "pool": "ability",
           "defaultAttribute": "mind"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "comprehend",
           "group": "mind",
+          "min": 0,
           "max": 5,
           "pool": "ability",
           "defaultAttribute": "mind"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "empathy",
           "group": "mind",
+          "min": 0,
           "max": 5,
           "pool": "ability",
           "defaultAttribute": "mind"
@@ -408,7 +425,7 @@
     {
       "id": "conditions",
       "layout": "grid",
-      "tab": "state",
+      "tab": "abilities",
       "fields": [
         {
           "type": "checkbox",
@@ -435,12 +452,13 @@
           "id": "cond_exhausted",
           "group": "conditions"
         }
-      ]
+      ],
+      "beside": true
     },
     {
       "id": "progress",
       "layout": "grid",
-      "tab": "state",
+      "tab": "abilities",
       "fields": [
         {
           "type": "number",
@@ -464,18 +482,8 @@
           "min": 0,
           "group": "xp"
         }
-      ]
-    },
-    {
-      "id": "notes",
-      "layout": "stack",
-      "tab": "notes",
-      "fields": [
-        {
-          "type": "textarea",
-          "id": "notes"
-        }
-      ]
+      ],
+      "beside": true
     }
   ]
 }

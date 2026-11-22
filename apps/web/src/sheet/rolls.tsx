@@ -25,6 +25,7 @@ import {
   type CardSettings,
   type DevelopmentRollResult,
   type DotsField,
+  type NumberField,
   type Labels,
   type Locale,
   type LuckLevel,
@@ -358,20 +359,24 @@ export function useRolls(
       return guarded(async () => {
         let result: YearZeroResult | undefined;
         let extra: Partial<RollEntry> = {};
+        let nextId: string | undefined;
         if (e.rollId) {
           const a = await api<Answer>('POST', `/api/characters/${characterId}/roll/${e.rollId}/yearzero`, { action, lang, today: localDay() });
           result = a.result.kind === 'yearzero' ? a.result : undefined;
           extra = fromAnswer(a, e.logged === true);
+          nextId = a.rollId;
         } else {
           result = action === 'push' ? pushYearZero(before, localRng) : action === 'luck' ? luckYearZero(before, localRng) : boostYearZero(before, action);
           extra = { sent: false };
         }
         if (!result) throw new RollError('empty_pool'); // cannot happen: the buttons only offer what is possible
-        patch(entryId, { result, ...extra, actions: actionable(result) });
+        // the roll that was made stays as it was, and the push, Luck or boost is a new entry that shows how it came about
+        patch(entryId, { actions: false });
+        add({ result, request: e.request, ...extra, rollId: nextId, actions: actionable(result) && (!e.rollId || nextId !== undefined) });
         return result;
       });
     },
-    [guarded, characterId, lang, patch, errText],
+    [guarded, characterId, lang, add, patch, errText],
   );
 
   const rollDamage = useCallback(
@@ -876,13 +881,13 @@ export function YearZeroBody({ r }: { r: YearZeroResult }) {
   );
 }
 
-type PoolField = DotsField & { pool: 'attribute' | 'ability' };
+type PoolField = (DotsField | NumberField) & { pool: 'attribute' | 'ability' };
 
 /** Tajemnice Pętli / Powodzi: an Attribute, a skill, bonus dice; the Conditions take dice away (Loop pp. 76, 80; Flood pp. 78, 84). */
 function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'template' | 'ev' | 'labels' | 'lang' | 'rolls'> & { yz: YearZeroCtl }) {
   const { t } = useI18n();
   const L = (id: string) => labels[id] ?? id;
-  const fields = useMemo(() => template.sections.flatMap((s) => s.fields).filter((f): f is PoolField => f.type === 'dots' && f.pool !== undefined), [template]);
+  const fields = useMemo(() => template.sections.flatMap((s) => s.fields).filter((f): f is PoolField => (f.type === 'dots' || f.type === 'number') && f.pool !== undefined), [template]);
   const attributes = fields.filter((f) => f.pool === 'attribute');
   const skills = fields.filter((f) => f.pool === 'ability');
   const [attr, setAttr] = useState(attributes[0]?.id ?? '');
@@ -993,7 +998,7 @@ function PoolBuilder({ template, ev, labels, lang, rolls }: Pick<BarProps, 'temp
     () =>
       template.sections
         .flatMap((s) => s.fields)
-        .filter((f): f is PoolField => f.type === 'dots' && f.pool !== undefined),
+        .filter((f): f is PoolField => (f.type === 'dots' || f.type === 'number') && f.pool !== undefined),
     [template],
   );
   const attributes = fields.filter((f) => f.pool === 'attribute');

@@ -9,8 +9,12 @@ const group = ident.optional();
 const testKind = z.enum(TEST_KINDS).optional();
 
 /** `defaultFrom: "account_name"`: what the field shows until the user types something is the name of the account ("Player"). */
-const textField = z.object({ type: z.literal('text'), id: ident, group, defaultFrom: z.literal('account_name').optional() });
-const textareaField = z.object({ type: z.literal('textarea'), id: ident, group, rows: z.number().int().positive().optional() });
+/**
+ * `mark: true` puts a tick box in the line of the label, at its right end (label `<id>.mark`, stored under `<id>_used`): "used in this Mystery"
+ * next to a Pride or a Shame.
+ */
+const textField = z.object({ type: z.literal('text'), id: ident, group, defaultFrom: z.literal('account_name').optional(), mark: z.boolean().optional() });
+const textareaField = z.object({ type: z.literal('textarea'), id: ident, group, rows: z.number().int().positive().optional(), mark: z.boolean().optional() });
 const checkboxField = z.object({ type: z.literal('checkbox'), id: ident, group });
 
 /** Number typed by the user. Optional `formula`/`base` give a default that the user can override. */
@@ -26,6 +30,10 @@ const numberField = z.object({
   /** A button next to the field rolls a percentile test against its value (needs `roll: "percentile"` on the template); on a `roll: "graal"` template it is an Archetype and rolls a Graal test. */
   roll: z.boolean().optional(),
   test: testKind,
+  /** Can be picked as a part of a dice pool (a `roll: "yearzero"` sheet that keeps its Attributes and skills as numbers). */
+  pool: z.enum(['attribute', 'ability']).optional(),
+  /** The Attribute that usually goes with this skill (a click on its name picks both in the roll bar). */
+  defaultAttribute: ident.optional(),
 });
 
 /** A skill: like a number field, but shown as name | base | value | 1/2 | 1/5. */
@@ -137,6 +145,8 @@ const tableColumn = z.discriminatedUnion('type', [
   z.object({ type: z.literal('computed'), ...col, formula }),
   /** Rated in dots, like a `dots` field (a background of a mage and how high it is). */
   z.object({ type: z.literal('dots'), ...col, max: z.number().int().positive().max(10).optional() }),
+  /** A tick box (stored as 1, like a dots column of one): a Scar that was used. */
+  z.object({ type: z.literal('checkbox'), ...col }),
   /** A longer text for the row: shown under the row, as wide as the table, or, with `inline`, as a cell of the row that can be stretched downwards. */
   z.object({ type: z.literal('textarea'), ...col, inline: z.boolean().optional() }),
 ]);
@@ -193,6 +203,8 @@ export const sectionSchema = z.object({
   id: ident,
   /** Sections with the same `tab` are shown together on one tab; without it the section is its own tab. */
   tab: ident.optional(),
+  /** Shown next to the section before it on a wide screen (Attributes and skills with the Conditions); below it on a narrow one. */
+  beside: z.boolean().optional(),
   /** `tabs`: every `group` of the section is a small tab of its own (the nine Spheres of a mage, each with its texts). */
   layout: z.enum(['grid', 'skills', 'stack', 'tabs']).default('grid'),
   fields: z.array(fieldSchema).min(1),

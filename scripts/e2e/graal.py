@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     options=p.locator('select[name=system] option').all_inner_texts(); assert 'Mroczny Graal' in options, options
     p.select_option('select[name=system]', label='Mroczny Graal'); p.click('text=Utwórz pustą kartę'); p.wait_for_url('**/c/*'); p.wait_for_selector('.sheet')
     card_id=p.url.rsplit('/',1)[1]
-    tabs=p.locator('[role=tab]').all_inner_texts(); assert tabs[:2]==['Postać','Ekwipunek i notatki'], tabs
+    tabs=p.locator('[role=tab]').all_inner_texts(); assert tabs[:2]==['Postać','Ekwipunek'], tabs
     for k,n in [('knight',3),('hunter',1),('rogue',0),('priest',0),('sorcerer',2)]: p.fill(f'input[name={k}]',str(n))
     assert p.get_attribute('input[name=knight_now]','placeholder')=='3' and p.input_value('input[name=knight_now]')==''
     p.fill('input[name=knight_now]','2'); p.fill('input[name=flaw]','Bestia')
@@ -67,7 +67,7 @@ with sync_playwright() as pw:
     expect(p.locator('.sheet-bar .save')).to_have_text('Zapisano', timeout=8000)
 
     # print version
-    p.click('[role=tab]:has-text("Ekwipunek i notatki")'); p.fill('textarea[name=equipment]','Miecz, tarcza, lina'); p.wait_for_timeout(2500)
+    p.click('[role=tab]:has-text("Ekwipunek")'); p.fill('textarea[name=equipment]','Miecz, tarcza, lina'); p.wait_for_timeout(2500)
     p.goto(BASE+'/c/'+card_id+'/print'); p.wait_for_selector('.p-page'); text=p.inner_text('body')
     assert 'Bestia' in text and 'Miecz' in text, text[:200]
     p.screenshot(path=SHOTS+'/graal-print.png', full_page=True)
