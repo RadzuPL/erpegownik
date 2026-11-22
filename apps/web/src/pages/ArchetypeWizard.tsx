@@ -14,7 +14,7 @@ import { api, ApiError, type LoadedTemplate } from '../api';
 import { useI18n } from '../i18n';
 import { navigate } from '../router';
 import { Hint } from '../ui';
-import { Counter } from './CreationWizard';
+import { Counter, listed, WizardSummary, type SummaryRow } from './CreationWizard';
 
 type Step = 'archetype' | 'attributes' | 'skills' | 'story';
 const STEPS: Step[] = ['archetype', 'attributes', 'skills', 'story'];
@@ -98,6 +98,19 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
 
   const stepLabel = (s: Step) => (s === 'archetype' ? t('wiz.step.archetype') : s === 'skills' ? t('wiz.step.skillsRes') : t(`wiz.step.${s}` as const));
 
+  // what the steps before the open one chose
+  const summary: SummaryRow[] = [];
+  if (picked) summary.push({ label: t('wiz.step.archetype'), value: L(`creation.archetype.${picked.id}`) });
+  if (at >= 2) {
+    summary.push({ label: L(c.fields.age), value: L(`creation.age.${age}`) });
+    summary.push({ label: t('wiz.sum.attributes'), value: listed(layout.attributes.map((id) => [L(id), attributes[id] ?? c.attributeMin])) });
+  }
+  if (at >= 3) {
+    const given = layout.skills.filter((s) => (skills[s.id] ?? 0) > 0);
+    summary.push({ label: t('wiz.sum.skills'), value: given.length > 0 ? listed(given.map((s) => [L(s.id), skills[s.id]!])) : t('wiz.sum.none') });
+    summary.push({ label: L(c.fields.resources), value: String(resources) });
+  }
+
   return (
     <section className="panel form wizard" aria-label={t('wiz.title')}>
       <h2>{t('wiz.title')}</h2>
@@ -108,6 +121,8 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
           </li>
         ))}
       </ol>
+
+      {at > 0 && <WizardSummary rows={summary} />}
 
       {step === 'archetype' && (
         <div data-step="archetype">

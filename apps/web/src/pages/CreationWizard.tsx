@@ -80,6 +80,18 @@ export function CreationWizard({ loaded, onCancel }: { loaded: LoadedTemplate; o
 
   const stepLabel = (s: Step) => t(`wiz.step.${s}` as const);
 
+  // what the steps before the open one chose
+  const summary: SummaryRow[] = [];
+  if (picked) summary.push({ label: stepLabel('type'), value: L(`creation.type.${picked.id}`) });
+  if (at >= 2) {
+    summary.push({ label: L(c.fields.age), value: String(age) });
+    summary.push({ label: t('wiz.sum.attributes'), value: listed(layout.attributes.map((id) => [L(id), attributes[id] ?? c.attributeMin])) });
+  }
+  if (at >= 3) {
+    const given = layout.skills.filter((s) => (skills[s.id] ?? 0) > 0);
+    summary.push({ label: t('wiz.sum.skills'), value: given.length > 0 ? listed(given.map((s) => [L(s.id), skills[s.id]!])) : t('wiz.sum.none') });
+  }
+
   return (
     <section className="panel form wizard" aria-label={t('wiz.title')}>
       <h2>{t('wiz.title')}</h2>
@@ -90,6 +102,8 @@ export function CreationWizard({ loaded, onCancel }: { loaded: LoadedTemplate; o
           </li>
         ))}
       </ol>
+
+      {at > 0 && <WizardSummary rows={summary} />}
 
       {step === 'type' && (
         <div data-step="type">
@@ -241,6 +255,31 @@ export function CreationWizard({ loaded, onCancel }: { loaded: LoadedTemplate; o
         )}
       </div>
     </section>
+  );
+}
+
+/** One line of the summary of the earlier steps. */
+export interface SummaryRow {
+  label: string;
+  value: string;
+}
+
+/** The names of the things that have a number, as `Name 3 · Name 2` (what the earlier steps of a wizard chose). */
+export const listed = (items: Array<[string, number]>): string => items.map(([name, n]) => `${name} ${n}`).join(' · ');
+
+/** A short summary of what the earlier steps chose, above the step that is open: the person does not have to go back to check it. */
+export function WizardSummary({ rows }: { rows: SummaryRow[] }) {
+  const { t } = useI18n();
+  if (rows.length === 0) return null;
+  return (
+    <dl className="wiz-summary" data-wiz-summary aria-label={t('wiz.sum')}>
+      {rows.map((r) => (
+        <div key={r.label}>
+          <dt>{r.label}</dt>
+          <dd>{r.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

@@ -45,7 +45,9 @@ with sync_playwright() as pw:
     assert p.locator('.wiz-type').count()==10, 'ten Types in the Loop book'
     p.click('.wiz-type[data-type=weirdo]'); expect(p.locator('.wiz-type.on')).to_have_count(1)
     p.screenshot(path=SHOTS+'/loop-wizard-type.png', full_page=True)
+    assert p.locator('[data-wiz-summary]').count()==0, 'nothing is chosen yet on the first step'
     p.click('button[name=wiz-next]'); p.wait_for_selector('[data-step=attributes]')
+    expect(p.locator('[data-wiz-summary]')).to_contain_text('Typ')
     p.select_option('select[name=wiz-age]', '12')
     assert p.locator('[data-step=attributes] .wiz-left').get_attribute('data-left')=='8', '12 points, 4 already given (one in each)'
     plus(p,'Ciało',3); plus(p,'Technika',1); plus(p,'Serce',2); plus(p,'Umysł',2)
@@ -56,6 +58,7 @@ with sync_playwright() as pw:
     p.click('button[aria-label="Więcej: Ciało"]')
     p.screenshot(path=SHOTS+'/loop-wizard-attributes.png', full_page=True)
     p.click('button[name=wiz-next]'); p.wait_for_selector('[data-step=skills]')
+    expect(p.locator('[data-wiz-summary]')).to_contain_text('12'); expect(p.locator('[data-wiz-summary]')).to_contain_text('Ciało 4')
     for k in weirdo['keySkills']:
         row=p.locator(f'li[data-skill={k}]'); plus_btn=row.locator('button[aria-label^="Więcej"]')
         for _ in range(3): plus_btn.click()
@@ -66,6 +69,8 @@ with sync_playwright() as pw:
     assert p.locator('[data-step=skills] .wiz-left').get_attribute('data-left')=='0'
     p.screenshot(path=SHOTS+'/loop-wizard-skills.png', full_page=True)
     p.click('button[name=wiz-next]'); p.wait_for_selector('[data-step=story]')
+    expect(p.locator('[data-wiz-summary]')).to_contain_text('Umiejętności')
+    p.screenshot(path=SHOTS+'/loop-wizard-summary.png', full_page=True)
     p.fill('input[name=wiz-name]','Mira'); p.locator('input[name=wiz-item]').first.check()
     p.fill('[name=wiz-problem]','Boję się wody')
     p.screenshot(path=SHOTS+'/loop-wizard-story.png', full_page=True)

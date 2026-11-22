@@ -5079,6 +5079,31 @@ html.print-page body {
 .wiz-steps .done {
   color: var(--text);
 }
+/* what the earlier steps chose, above the open step */
+.wiz-summary {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0 0 0.9rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--glow);
+  font-size: 0.88rem;
+}
+.wiz-summary > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+}
+.wiz-summary dt {
+  flex: 0 0 9.5rem;
+  color: var(--muted);
+}
+.wiz-summary dd {
+  flex: 1 1 12rem;
+  margin: 0;
+  min-width: 0;
+}
 .wiz-types {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));

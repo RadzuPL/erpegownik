@@ -200,7 +200,9 @@ with sync_playwright() as pw:
     assert w.locator('.wiz-type').count() == 10, 'ten archetypes in the book'
     expect(w.locator('button[name=wiz-next]')).to_be_disabled()
     w.click('.wiz-type[data-type=priest]'); w.screenshot(path=OUT + '/vaesen-wizard-archetype.png', full_page=True)
+    assert w.locator('[data-wiz-summary]').count() == 0, 'nothing is chosen yet on the first step'
     w.click('button[name=wiz-next]'); w.wait_for_selector('[data-step=attributes]')
+    summ = w.locator('[data-wiz-summary]'); expect(summ).to_contain_text('Archetyp'); expect(summ).to_contain_text('Ksiądz')
     assert w.locator('[data-step=attributes] .wiz-left').get_attribute('data-left') == '7', '15 points, 8 already given (two in each)'
     def more(name, times):
         for _ in range(times): w.click(f'button[aria-label="Więcej: {name}"]')
@@ -211,6 +213,7 @@ with sync_playwright() as pw:
     w.click('button[aria-label="Więcej: Koordynacja"]')
     w.screenshot(path=OUT + '/vaesen-wizard-attributes.png', full_page=True)
     w.click('button[name=wiz-next]'); w.wait_for_selector('[data-step=skills]')
+    expect(summ).to_contain_text('Młoda'); expect(summ).to_contain_text('Empatia 5'); expect(summ).to_contain_text('Krzepa 4')
     assert w.locator('[data-step=skills] .wiz-left').get_attribute('data-left') == '10'
     more('Przenikliwość', 3); more('Czujność', 2); more('Uczoność', 2); more('Śledztwo', 2)
     expect(w.locator('button[aria-label="Więcej: Gibkość"]')).to_be_enabled()
@@ -219,6 +222,8 @@ with sync_playwright() as pw:
     expect(w.locator('button[aria-label="Więcej: Zasobność"]')).to_be_disabled()
     w.screenshot(path=OUT + '/vaesen-wizard-skills.png', full_page=True)
     w.click('button[name=wiz-next]'); w.wait_for_selector('[data-step=story]')
+    expect(summ).to_contain_text('Przenikliwość 3'); expect(summ.locator('div', has_text='Zasobność').locator('dd')).to_have_text('5'); expect(summ).to_contain_text('Empatia 5')
+    w.screenshot(path=OUT + '/vaesen-wizard-summary.png', full_page=True)
     expect(w.locator('button[name=wiz-create]')).to_be_disabled()                       # a talent has to be picked
     expect(w.locator('.wiz-radio .wiz-desc').first).to_be_visible(); w.screenshot(path=OUT + '/vaesen-wizard-talents.png', full_page=True)
     w.fill('input[name=wiz-name]', 'Anders "Wielebny" Ek'); w.locator('input[name=wiz-talent]').first.check()
