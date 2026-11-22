@@ -244,4 +244,50 @@ describe('the shared card of a campaign', () => {
     assert.equal((await kuba.get(`/api/characters/${copy.id}`)).json.character.values.history, 'Stary zamek');
     assert.equal((await ola.get(`/api/characters/${own}`)).json.character.access, 'owner', 'the original stays with the player');
   });
+
+  it('can be made from scratch by the game master of a campaign whose game system has such a card, and by nobody else', async () => {
+    const sys = (await gm.post('/api/systems', { name: 'Vaesen. Mityczne istoty' })).json.system.id as string;
+    const c = (await gm.post('/api/campaigns', { name: 'Czwarta', myRole: 'gm', people: [], systemId: sys })).json.campaign.id as string;
+    const token = (await gm.post(`/api/campaigns/${c}/invite`)).json.invite.token;
+    assert.equal((await ola.post(`/api/invites/${token}/accept`, {})).json.joined, true);
+    const offer = (await gm.get(`/api/campaigns/${c}/shared`)).json as { creatable: Array<{ templateId: string; kind: string }> };
+    assert.deepEqual(offer.creatable.map((x) => [x.templateId, x.kind]), [['vaesen-headquarters', 'headquarters']]);
+    assert.deepEqual(((await ola.get(`/api/campaigns/${c}/shared`)).json as { creatable: unknown[] }).creatable, [], 'a player is offered nothing');
+    // a campaign with no game system, or with another one, offers nothing
+    const none = (await gm.get(`/api/campaigns/${campaignId}/shared`)).json as { creatable: unknown[] };
+    assert.deepEqual(none.creatable, []);
+
+    const url = `/api/campaigns/${c}/shared/headquarters/create`;
+    assert.equal((await ola.post(url, { templateId: 'vaesen-headquarters', name: 'X' })).status, 404, 'a player may not');
+    assert.equal((await stranger.post(url, { templateId: 'vaesen-headquarters', name: 'X' })).status, 404);
+    assert.equal((await gm.post(url, { templateId: 'vaesen-character', name: 'X' })).status, 400, 'a sheet of a person is not a headquarters');
+    assert.equal((await gm.post(url, { templateId: 'no-such-template', name: 'X' })).status, 400);
+    assert.equal((await gm.post(url, { templateId: 'vaesen-headquarters', name: 'x'.repeat(81) })).status, 400);
+
+    const made = await gm.post(url, { templateId: 'vaesen-headquarters', name: 'Dwór nad jeziorem' });
+    assert.equal(made.status, 201);
+    const id = made.json.id as string;
+    const view = await shared(ola);
+    assert.ok(view);
+    const mine = (await gm.get(`/api/campaigns/${c}/shared`)).json as { slots: Slot[]; creatable: unknown[] };
+    assert.equal(mine.slots[0]!.card.id, id);
+    assert.equal(mine.slots[0]!.card.mine, true);
+    assert.deepEqual(mine.creatable, [], 'one headquarters per campaign');
+    assert.equal((await ola.get(`/api/characters/${id}`)).json.character.values.name, 'Dwór nad jeziorem', 'a member reads it at once');
+    assert.equal((await gm.post(url, { templateId: 'vaesen-headquarters', name: 'Drugi' })).status, 409, 'the place is taken');
+    assert.equal(all(app.running.app.db, "SELECT 1 FROM characters WHERE name = 'Drugi'").length, 0, 'and no orphan card is left');
+  });
+
+  it('tells the owner of a card in which campaigns others change it, and nobody else', async () => {
+    const c = (await gm.post('/api/campaigns', { name: 'Piąta', myRole: 'gm', people: [] })).json.campaign.id as string;
+    const token = (await gm.post(`/api/campaigns/${c}/invite`)).json.invite.token;
+    assert.equal((await kuba.post(`/api/invites/${token}/accept`, {})).json.joined, true);
+    const own = await make(gm, 'vaesen-headquarters', { name: 'Własna' });
+    assert.deepEqual((await gm.get(`/api/characters/${own}`)).json.character.sharedIn, []);
+    assert.equal((await gm.put(`/api/campaigns/${c}/shared/headquarters`, { characterId: own })).status, 200);
+    assert.deepEqual((await gm.get(`/api/characters/${own}`)).json.character.sharedIn, ['Piąta']);
+    const seen = await kuba.get(`/api/characters/${own}`);
+    assert.equal(seen.status, 200);
+    assert.deepEqual(seen.json.character.sharedIn, [], 'a member is not told');
+  });
 });

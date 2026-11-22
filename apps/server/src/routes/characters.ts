@@ -32,7 +32,7 @@ import { areFriends } from './friends';
 import { accessIn, diceBotFor, linkedDiscordId, viaDiceBot } from './dicebot';
 import { recordRoll, validTarget } from './roll-log';
 
-const MAX_CHARACTERS_PER_USER = 200;
+export const MAX_CHARACTERS_PER_USER = 200;
 
 /**
  * The number of a revision the sender last saw (`rev` in a body or in the query), or undefined for a change that does not
@@ -176,9 +176,15 @@ export function registerCharacterRoutes(r: Router, app: App) {
       values = Object.fromEntries(Object.entries(values).filter(([k]) => open.has(k)));
     }
     const owner = one<UserRow>(app.db, 'SELECT * FROM users WHERE id = ?', c.owner_id);
+    // the owner is told when their card is the shared card of a campaign: everybody in it changes its values
+    const sharedIn =
+      access === 'owner'
+        ? all<{ name: string }>(app.db, 'SELECT ca.name FROM campaign_shared_cards s JOIN campaigns ca ON ca.id = s.campaign_id WHERE s.character_id = ? ORDER BY ca.name COLLATE NOCASE', c.id).map((x) => x.name)
+        : [];
     ctx.json(200, {
       character: {
         ...summary(c),
+        sharedIn,
         values,
         rev: c.rev,
         // the same for what is kept apart from the values: the settings and the picture (see PUT .../settings and .../avatar)

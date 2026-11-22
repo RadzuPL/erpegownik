@@ -113,6 +113,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
   const [access, setAccess] = useState<'owner' | 'editor' | 'admin' | 'gm' | 'member' | 'shared'>(token ? 'shared' : 'owner');
   const [sharedInfo, setSharedInfo] = useState<SharedInfo | null>(null);
   const [owner, setOwner] = useState<{ displayName: string; email?: string }>({ displayName: '' });
+  const [sharedIn, setSharedIn] = useState<string[]>([]);
   // An editor is a member of a campaign whose game master put the card in as the shared card of its kind: they change its values like its
   // owner, and nothing else of it (the notes, the settings, the picture and the rolls that are posted stay with the owner).
   const ownsCard = access === 'owner';
@@ -145,7 +146,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
           setLoaded({ template: c.template, labels: c.labels });
           return;
         }
-        const c = await api<{ character: { templateId: string; values: Values; rev?: number; settings?: unknown; avatarVersion?: string | null; settingsRev?: number; avatarRev?: number; access?: 'owner' | 'editor' | 'admin' | 'gm' | 'member'; owner?: { displayName: string; email?: string } } }>('GET', `/api/characters/${id}`);
+        const c = await api<{ character: { templateId: string; values: Values; rev?: number; settings?: unknown; avatarVersion?: string | null; settingsRev?: number; avatarRev?: number; access?: 'owner' | 'editor' | 'admin' | 'gm' | 'member'; sharedIn?: string[]; owner?: { displayName: string; email?: string } } }>('GET', `/api/characters/${id}`);
         const tpl = await api<LoadedTemplate>('GET', `/api/templates/${c.character.templateId}`);
         if (!alive) return;
         revRef.current = c.character.rev;
@@ -157,6 +158,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
         setAvatarRev(c.character.avatarRev);
         setAccess(c.character.access ?? 'owner');
         setOwner(c.character.owner ?? { displayName: '' });
+        setSharedIn(c.character.sharedIn ?? []);
         readOnlyRef.current = c.character.access !== undefined && c.character.access !== 'owner' && c.character.access !== 'editor';
         setTemplateId(c.character.templateId);
         // a fellow player reads the basics only: the sections the template marks `public`
@@ -396,6 +398,11 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
               </button>
             </div>
           </div>
+        )}
+        {access === 'owner' && sharedIn.length > 0 && (
+          <p className="readonly-note shared-note" role="note" data-shared-owner>
+            {t('sheet.sharedOwnerNote', { campaigns: sharedIn.join(', ') })}
+          </p>
         )}
         {access === 'editor' && (
           <p className="readonly-note shared-note" role="note">
@@ -738,7 +745,7 @@ function FieldView({ f, sectionSize, sectionId }: { f: Field; sectionSize: numbe
       const echo = sectionSize === 1 && s.L(f.id) === s.L(`section.${sectionId}`);
       return (
         <div className="fld area">
-          <span className="lab-row marked">
+          <span className={echo && !f.mark ? 'sr-only' : 'lab-row marked'}>
             <label htmlFor={`f-${f.id}`} className={echo ? 'sr-only' : undefined}>{s.L(f.id)}</label>
             {f.mark && <MarkBox id={f.id} />}
           </span>

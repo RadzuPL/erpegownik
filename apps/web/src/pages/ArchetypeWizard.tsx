@@ -13,6 +13,7 @@ import {
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { useI18n } from '../i18n';
 import { navigate } from '../router';
+import { Hint } from '../ui';
 import { Counter } from './CreationWizard';
 
 type Step = 'archetype' | 'attributes' | 'skills' | 'story';
@@ -30,6 +31,8 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
   const c = archetypeCreation(template)!;
   const labels = loaded.labels[lang] ?? {};
   const L = (key: string) => labels[key] ?? key;
+  /** The explanation of a field of the sheet (the same text as its tooltip there), as a bubble next to the name. */
+  const tip = (id: string) => (labels[`${id}.desc`] ? <Hint text={labels[`${id}.desc`]!} /> : null);
   const layout = useMemo(() => creationLayout(template), [template]);
   const fresh = () => Object.fromEntries(layout.attributes.map((id) => [id, c.attributeMin]));
 
@@ -116,6 +119,7 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
                   <strong>{L(`creation.archetype.${a.id}`)}</strong>
                   <small>{t('wiz.arch.best', { attr: L(a.bestAttribute), skill: L(a.bestSkill) })}</small>
                   <small>{t('wiz.arch.res', { min: a.resources.min, max: a.resources.max })}</small>
+                  <small>{t('wiz.arch.talents', { list: a.talents.map((id) => L(`creation.talent.${id}`)).join(', ') })}</small>
                   <small className="muted">{t('wiz.type.page', { page: a.page })}</small>
                 </button>
               </li>
@@ -127,7 +131,9 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
       {step === 'attributes' && picked && (
         <div data-step="attributes">
           <label className="form-field inline">
-            <span>{L(c.fields.age)}</span>
+            <span>
+              {L(c.fields.age)} <Hint text={t('wiz.age.tip')} />
+            </span>
             <select name="wiz-age" value={age} onChange={(e) => pickAge(e.target.value)}>
               {c.ages.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -141,7 +147,7 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
             {layout.attributes.map((id) => (
               <li key={id} data-attribute={id}>
                 <span className="wiz-name">
-                  {L(id)} {id === picked.bestAttribute && <small className="wiz-key">★ {t('wiz.best')}</small>}
+                  {L(id)} {tip(id)} {id === picked.bestAttribute && <small className="wiz-key">★ {t('wiz.best')}</small>}
                 </span>
                 <Counter
                   name={L(id)}
@@ -174,7 +180,7 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
                   .map((s) => (
                     <li key={s.id} data-skill={s.id}>
                       <span className="wiz-name">
-                        {L(s.id)} {s.id === picked.bestSkill && <small className="wiz-key">★ {t('wiz.best')}</small>}
+                        {L(s.id)} {tip(s.id)} {s.id === picked.bestSkill && <small className="wiz-key">★ {t('wiz.best')}</small>}
                       </span>
                       <Counter name={L(s.id)} value={skills[s.id] ?? 0} min={0} max={archetypeSkillCap(template, archetype, s.id)} canRaise={skillLeft > 0} onChange={(n) => setSkills({ ...skills, [s.id]: n })} />
                     </li>
@@ -183,7 +189,9 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
             </div>
           ))}
           <div className="wiz-group">
-            <h3>{L(c.fields.resources)}</h3>
+            <h3>
+              {L(c.fields.resources)} {tip(c.fields.resources)}
+            </h3>
             <ul className="wiz-rows">
               <li data-resources>
                 <span className="wiz-name">{t('wiz.arch.res', { min: picked.resources.min, max: picked.resources.max })}</span>
@@ -205,11 +213,16 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
             <input type="text" name="wiz-name" maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <fieldset className="wiz-items">
-            <legend>{t('wiz.talent')}</legend>
+            <legend>
+              {t('wiz.talent')} <Hint text={t('wiz.talent.tip')} />
+            </legend>
             {picked.talents.map((id) => (
               <label key={id} className="wiz-radio">
                 <input type="radio" name="wiz-talent" checked={talent === id} onChange={() => setTalent(id)} />
-                {L(`creation.talent.${id}`)}
+                <span>
+                  <strong>{L(`creation.talent.${id}`)}</strong>
+                  {L(`creation.talent.${id}.desc`) !== `creation.talent.${id}.desc` && <small className="wiz-desc">{L(`creation.talent.${id}.desc`)}</small>}
+                </span>
               </label>
             ))}
           </fieldset>

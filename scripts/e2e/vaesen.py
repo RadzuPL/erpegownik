@@ -154,6 +154,42 @@ with sync_playwright() as pw:
     expect(mg.locator('li[data-shared-kind=headquarters]')).to_have_count(0)
     assert call(pl, 'GET', f'/api/characters/{copy[0]["id"]}')['status'] == 404
 
+    # ---- a campaign of the game system Vaesen: the game master makes the Headquarters from the page of a session, with nothing of their own to offer
+    sysid = call(mg, 'POST', '/api/systems', {'name': 'Vaesen. Mityczne istoty'})['body']['system']['id']
+    cid2 = call(mg, 'POST', '/api/campaigns', {'name': 'Kampania Vaesen z systemem', 'myRole': 'gm', 'people': [], 'systemId': sysid})['body']['campaign']['id']
+    sid2 = call(mg, 'POST', '/api/sessions', {'date': '2031-06-01', 'time': '18:00', 'status': 'planned', 'title': 'Druga sesja', 'campaignId': cid2})['body']['session']['id']
+    mg.goto(BASE + f'/sessions/{sid2}?tab=people'); mg.wait_for_selector('[data-panel=shared-cards]')
+    assert mg.locator('[data-shared-create=headquarters]').count() == 1, 'the game master can make a Headquarters here'
+    mg.fill('input[name=shared-new-name]', 'Zamek Gyllencreutz'); mg.click('button[name=shared-create]')
+    expect(mg.locator('li[data-shared-kind=headquarters]')).to_be_visible(timeout=8000)
+    assert mg.locator('[data-shared-create]').count() == 0, 'one Headquarters per campaign'
+    mg.screenshot(path=OUT + '/vaesen-session-create.png', full_page=True)
+    assert call(pl, 'GET', f'/api/campaigns/{cid}/shared')['body']['creatable'] == [], 'a player makes nothing here'
+
+    # ---- the owner of a shared card is told that others change it
+    mg.click('[data-shared-open=headquarters] a'); mg.wait_for_selector('.sheet')
+    expect(mg.locator('[data-shared-owner]')).to_contain_text('Kampania Vaesen z systemem')
+
+    # ---- the table of Resources, the armour roll, the cover roll and the standard of living when bartering (pp. 73-74)
+    assert call(pl, 'PUT', f'/api/characters/{ch}', {'values': {'name': 'Elsa Test', 'physique': 4, 'logic': 3, 'empathy': 2, 'resources': 5, 'manipulation': 1, 'armor_points': 4, 'armor_penalty': -2, 'cover': 3}})['status'] == 200
+    pl.set_viewport_size({'width': 1280, 'height': 900})
+    pl.goto(BASE + f'/c/{ch}#abilities'); pl.reload(); pl.wait_for_selector('form.yz')
+    expect(pl.locator('[data-tip=living_mod]')).to_contain_text('1')      # Resources 5: +1 die, Capital 3
+    expect(pl.locator('[data-tip=capital]')).to_contain_text('3')
+    before = pl.locator('.rolllog li.roll').count()
+    pl.goto(BASE + f'/c/{ch}#gear'); pl.reload(); pl.wait_for_selector('form.yz')
+    dice(pl, 6, 2, 3, 6, 1, 2, 3)
+    pl.locator('[data-tip=armor_points] .rollbtn').click(); expect(pl.locator('.rolllog li.roll')).to_have_count(before + 1)
+    expect(pl.locator('.rolllog li.roll').nth(0)).to_contain_text('4k6')
+    pl.locator('[data-tip=cover] .rollbtn').click(); expect(pl.locator('.rolllog li.roll')).to_have_count(before + 2)
+    expect(pl.locator('.rolllog li.roll').nth(0)).to_contain_text('3k6')
+    pl.select_option('select[name=yz-attribute]', 'empathy'); pl.select_option('select[name=yz-skill]', 'manipulation')
+    expect(pl.locator('form.yz button[type=submit]')).to_contain_text('(3)')      # Empathy 2 + Manipulation 1
+    pl.click('button[name=yz-trade]'); expect(pl.locator('form.yz button[type=submit]')).to_contain_text('(4)')   # + the modifier of the standard of living
+    pl.select_option('select[name=yz-skill]', 'agility'); pl.select_option('select[name=yz-attribute]', 'physique')
+    expect(pl.locator('button[name=yz-trade]')).to_have_count(0)
+    pl.screenshot(path=OUT + '/vaesen-gear.png', full_page=True)
+
 
     # ---- the creation wizard: a priest, young, 15 points for the Attributes, 10 for the skills and the Resources
     w = p2
@@ -184,6 +220,7 @@ with sync_playwright() as pw:
     w.screenshot(path=OUT + '/vaesen-wizard-skills.png', full_page=True)
     w.click('button[name=wiz-next]'); w.wait_for_selector('[data-step=story]')
     expect(w.locator('button[name=wiz-create]')).to_be_disabled()                       # a talent has to be picked
+    expect(w.locator('.wiz-radio .wiz-desc').first).to_be_visible(); w.screenshot(path=OUT + '/vaesen-wizard-talents.png', full_page=True)
     w.fill('input[name=wiz-name]', 'Anders "Wielebny" Ek'); w.locator('input[name=wiz-talent]').first.check()
     w.fill('[name=wiz-motivation]', 'Chcę ocalić parafię')
     w.screenshot(path=OUT + '/vaesen-wizard-story.png', full_page=True)

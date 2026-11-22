@@ -61,7 +61,9 @@ Niektóre gry mają kartę całej grupy: Siedziba w Vaesen, kiedyś statek inneg
 - **Gracz, który chce własną Siedzibę**, robi kartę w *Moich kartach*, potem na stronie kampanii wybiera ją i MG i naciska **Wyślij kopię** (ta sama kopia co *Wyślij kopię* w *Moich kartach*). MG dostaje ją jako własną kartę i ustawia z panelu. Oryginał zostaje graczowi.
 - MG zdejmuje kartę menu **⋯** wiersza (**Zdejmij z kampanii**); karta zostaje u właściciela i nikt inny jej już nie otwiera. Schodzi też, gdy jej właściciel opuści kampanię, zostanie usunięty, przestanie być MG, przekaże kampanię albo usunie kartę lub konto.
 - Kartę czytają ci, którzy mogą czytać każdą kartę kampanii, a poza tym każdy członek (jako `editor`; `access.ts`). Administrator czyta ją tylko do odczytu, jak zawsze.
-- Sesja jednorazowa nie ma kampanii, więc nie ma wspólnej karty.
+- **MG, który nie ma czego wstawić, może zrobić kartę na miejscu**: gdy system gry kampanii ma taką kartę (Vaesen), panel *Wspólne karty* (na stronie kampanii i na stronie sesji) pokazuje pole z nazwą i przycisk **Utwórz Siedzibę**. Karta powstaje na koncie MG, jest od razu ustawiona i otwiera się przyciskiem *Otwórz*; na jeden rodzaj można zrobić tylko jedną (druga próba odpowiada 409 `slot_taken`: zastąp ją własną kartą). Gracz nie dostaje takiej propozycji. System gry z dziennika jest dobierany do systemów kart po nazwie, luźno (wielkość liter, interpunkcja, nazwa zawierająca drugą), więc działa i *Vaesen. Mityczne istoty*, i *Vaesen*.
+- **Właściciel wspólnej karty dowiaduje się o tym na jej arkuszu** (informacja nad kartą: w jakich kampaniach inni zmieniają jej wartości), bo „moja karta” nie jest już tylko moja.
+- Sesja jednorazowa nie ma kampanii, więc nie ma wspólnej karty (niezrobione: potrzebowałaby osobnej tabeli).
 
 ## Wolne kości
 

@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { all, nowIso, one, run } from '../db';
 import type { App } from '../context';
 import { HttpError, type Ctx, type Router } from '../http';
 import { notify } from '../notify';
 import { requireUser } from '../session';
+import { MAX_CHARACTERS_PER_USER } from './characters';
 
 interface SlotRow {
   kind: string;
@@ -13,6 +15,23 @@ interface SlotRow {
   owner_id: string;
   owner_name: string | null;
   avatar_at: string | null;
+}
+
+/** Does the name of a game system of the diary (typed by the person) name the same game as a system of the catalog? Compared without case, accents and punctuation; one containing the other is enough ("Vaesen" and "Vaesen. Mityczne istoty"). */
+function sameSystem(diaryName: string, catalogNames: string[]): boolean {
+  const norm = (x: string) =>
+    x
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  const a = norm(diaryName);
+  if (a.length < 3) return false;
+  return catalogNames.some((n) => {
+    const b = norm(n);
+    return b.length >= 3 && (a === b || a.includes(b) || b.includes(a));
+  });
 }
 
 /**
@@ -61,8 +80,22 @@ export function registerSharedCardRoutes(r: Router, app: App) {
       campaignId,
       user.id,
     );
+    // what a game master can make from here: a new card of every shared kind that the game system of the campaign has and that has no place taken yet
+    const systemName = one<{ name: string }>(app.db, 'SELECT s.name FROM campaigns c JOIN systems s ON s.id = c.system_id WHERE c.id = ?', campaignId)?.name ?? '';
+    const taken = new Set(slots.map((s) => s.kind));
+    const creatable =
+      role === 'gm'
+        ? app.catalog.systems.flatMap((sys) => {
+            if (!sameSystem(systemName, Object.values(sys.name))) return [];
+            return sys.variants.flatMap((v) => {
+              const kind = app.catalog.templates.get(v.templateId)?.template.shared;
+              return kind && !taken.has(kind) ? [{ templateId: v.templateId, kind, kindName: kindName(v.templateId) }] : [];
+            });
+          })
+        : [];
     ctx.json(200, {
       myRole: role,
+      creatable,
       slots: slots.map((s) => ({
         kind: s.kind,
         kindName: kindName(s.template_id),
@@ -106,6 +139,43 @@ export function registerSharedCardRoutes(r: Router, app: App) {
       notify(app, others.map((m) => m.user_id), 'shared_card_set', { campaignId, campaign, card: card.name });
     }
     ctx.json(200, { ok: true });
+  });
+
+  /** A game master makes a new card of a shared kind (a Headquarters) and puts it in at once: the same as making it on *My sheets* and setting it. */
+  r.add('POST', '/api/campaigns/:id/shared/:kind/create', (ctx) => {
+    const { user, campaignId, role } = membership(ctx);
+    if (role !== 'gm') throw new HttpError(404, 'not_found');
+    const kind = ctx.params['kind'] ?? '';
+    const body = ctx.object();
+    const templateId = body['templateId'];
+    const loaded = typeof templateId === 'string' ? app.catalog.templates.get(templateId) : undefined;
+    if (!loaded) throw new HttpError(400, 'unknown_template');
+    if (loaded.template.shared !== kind) throw new HttpError(400, 'wrong_kind');
+    const rawName = typeof body['name'] === 'string' ? body['name'].trim() : '';
+    if (rawName.length > 80) throw new HttpError(400, 'invalid_body');
+    // a second click, or a second window, must not leave an orphan card behind: replacing is done with the card of one's own (PUT)
+    if (one(app.db, 'SELECT 1 FROM campaign_shared_cards WHERE campaign_id = ? AND kind = ?', campaignId, kind)) throw new HttpError(409, 'slot_taken');
+    const count = one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM characters WHERE owner_id = ?', user.id)?.n ?? 0;
+    if (count >= MAX_CHARACTERS_PER_USER) throw new HttpError(409, 'character_limit');
+    const id = randomUUID();
+    const now = nowIso();
+    run(
+      app.db,
+      'INSERT INTO characters (id, owner_id, template_id, template_version, name, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      id,
+      user.id,
+      loaded.template.id,
+      loaded.template.version,
+      rawName,
+      JSON.stringify(rawName ? { name: rawName } : {}),
+      now,
+      now,
+    );
+    run(app.db, 'INSERT INTO campaign_shared_cards (campaign_id, kind, character_id, set_at) VALUES (?, ?, ?, ?)', campaignId, kind, id, now);
+    const campaign = one<{ name: string }>(app.db, 'SELECT name FROM campaigns WHERE id = ?', campaignId)?.name ?? '';
+    const others = all<{ user_id: string }>(app.db, 'SELECT user_id FROM campaign_members WHERE campaign_id = ? AND user_id IS NOT NULL AND user_id <> ?', campaignId, user.id);
+    notify(app, others.map((m) => m.user_id), 'shared_card_set', { campaignId, campaign, card: rawName });
+    ctx.json(201, { id });
   });
 
   /** A game master takes the card out of the campaign; the card stays with its owner. */

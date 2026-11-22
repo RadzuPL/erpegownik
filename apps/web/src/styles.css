@@ -5146,9 +5146,22 @@ html.print-page body {
 }
 .wiz-radio {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0.2rem 0;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0.45rem 0;
+}
+.wiz-radio input {
+  margin-top: 0.3rem;
+}
+.wiz-radio > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.wiz-desc {
+  color: var(--muted);
+  font-size: 0.85em;
+  line-height: 1.35;
 }
 
 /* Year Zero: a chip that is off is plain (the struck-through look of the other toggles reads as "not allowed"), and the numbers of a stepper get room */

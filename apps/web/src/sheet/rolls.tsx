@@ -920,6 +920,7 @@ function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'templa
   const [skill, setSkill] = useState('');
   const [bonus, setBonus] = useState(0);
   const [item, setItem] = useState(false);
+  const [trade, setTrade] = useState(false);
   const form = useRef<HTMLFormElement>(null);
 
   // A click on a name on the sheet picks it here: a skill brings its Attribute, an Attribute alone is rolled bare
@@ -965,17 +966,23 @@ function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'templa
   const [gearKey, setGearKey] = useState('');
   const gear = gearOptions.find((g) => g.key === gearKey);
   const armour = skill === 'agility' ? Math.min(5, Math.abs(Number(ev.values['armor_penalty']) || 0)) : 0;
-  const extra = bonus + (item ? 2 : 0) + (gear?.mod ?? 0);
+  // the modifier of the standard of living counts when bartering, an opposed Manipulation test (Vaesen p. 73); the sheet that has it shows it in `living_mod`
+  const livingValue = ev.field('living_mod') ? ev.value('living_mod') : null;
+  const living = typeof livingValue === 'number' ? livingValue : null;
+  const tradeOn = trade && skill === 'manipulation' && living !== null;
+  const tradeMod = tradeOn ? living : 0;
+  const extra = bonus + (item ? 2 : 0) + (gear?.mod ?? 0) + tradeMod;
   const size = Math.max(1, rating(attr) + rating(skill) + extra - penalty - armour); // at least one die, whatever the Conditions (Flood p. 78)
 
   function submit() {
     if (!attr || broken) return;
     const base = skill ? `${L(skill)} (${L(attr)})` : L(attr);
-    const label = `${base}${gear ? ` + ${gear.name}` : ''}${armour > 0 ? ` · ${t('roll.yz.armour', { n: String(armour) })}` : ''}`;
-    void rolls.roll({ kind: 'yearzero', label, dice: size, attribute: attr, parts: { attribute: rating(attr), skill: rating(skill), bonus: extra, penalty } });
+    const label = `${base}${gear ? ` + ${gear.name}` : ''}${armour > 0 ? ` · ${t('roll.yz.armour', { n: String(armour) })}` : ''}${tradeOn ? ` · ${t('roll.yz.trade', { n: `${tradeMod > 0 ? '+' : ''}${tradeMod}` })}` : ''}`;
+    void rolls.roll({ kind: 'yearzero', label, dice: size, attribute: attr, parts: { attribute: rating(attr), skill: rating(skill), bonus: Math.max(0, Math.min(extra, 30)), penalty } });
     setBonus(0);
     setItem(false);
     setGearKey('');
+    setTrade(false);
   }
 
   return (
@@ -1025,6 +1032,11 @@ function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'templa
           {labels['yz.item'] ?? t('roll.yz.item')}
         </button>
       </span>
+      {skill === 'manipulation' && living !== null && (
+        <button type="button" className={`chip toggle${trade ? ' on' : ''}`} name="yz-trade" aria-pressed={trade} onClick={() => setTrade(!trade)}>
+          {t('roll.yz.tradeChip', { n: `${living > 0 ? '+' : ''}${living}` })}
+        </button>
+      )}
       {gearOptions.length > 0 && (
         <label>
           <span>{t('roll.yz.gear')}</span>

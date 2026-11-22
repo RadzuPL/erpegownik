@@ -61,7 +61,9 @@ Some games have a card that belongs to the whole group: the Headquarters of Vaes
 - **A player who wants a Headquarters of their own** makes the card on *My sheets*, then on the campaign page picks it and a GM and presses **Send a copy** (the same copy as *Send a copy* on *My sheets*). The GM receives it as a sheet of their own and sets it from the panel. The player's original stays theirs.
 - The GM takes the card out with the **⋯** menu of the row (**Take out of the campaign**); the card stays with its owner and nobody else opens it any more. It also goes out when its owner leaves the campaign, is removed, stops being a GM, hands the campaign over, or deletes the card or the account.
 - The card is read by those who may read any sheet of the campaign and, besides, by every member (as `editor`; `access.ts`). Administrators read it read only, as always.
-- A one-shot session has no campaign, so it has no shared card.
+- **A GM who has nothing to put in can make the card on the spot**: when the game system of the campaign is one that has such a card (Vaesen), the panel *Shared cards* (on the campaign page and on the page of a session) shows a field with a name and a button **Make Headquarters**. The card is made on the GM's account, put in at once and opened with *Open*; only one can be made per kind (a second try answers 409 `slot_taken`: replace it with a card of your own instead). A player is offered nothing. The game system of the diary is matched to the sheet systems by name, loosely (capitals, punctuation and a name that contains the other count), so *Vaesen. Mityczne istoty* and *Vaesen* both work.
+- **The owner of a shared card is told on its sheet** (a note above the sheet: in which campaigns the others change its values), because "my sheet" is not only mine any more.
+- A one-shot session has no campaign, so it has no shared card (not built: it would need a table of its own).
 
 ## Free dice
 

@@ -26,8 +26,15 @@ interface Candidate {
   kindName: KindName;
 }
 
+interface Creatable {
+  templateId: string;
+  kind: string;
+  kindName: KindName;
+}
+
 interface SharedState {
   myRole: 'player' | 'gm';
+  creatable: Creatable[];
   slots: Slot[];
   candidates: Candidate[];
   gms: Array<{ userId: string; name: string }>;
@@ -47,6 +54,7 @@ export function SharedCardPanel(props: { campaignId: string }) {
   const [note, setNote] = useState<string | null>(null);
   const [pickId, setPickId] = useState('');
   const [gm, setGm] = useState('');
+  const [newName, setNewName] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -79,7 +87,7 @@ export function SharedCardPanel(props: { campaignId: string }) {
   const isGm = state.myRole === 'gm';
   // a game master offers their own cards of a kind; a card that is already in is not offered again
   const offered = state.candidates.filter((c) => !state.slots.some((s) => s.card.id === c.id));
-  if (state.slots.length === 0 && offered.length === 0) return null;
+  if (state.slots.length === 0 && offered.length === 0 && state.creatable.length === 0) return null;
   const chosen = offered.find((c) => c.id === pickId) ?? offered[0];
   const chosenGm = state.gms.find((g) => g.userId === gm) ?? state.gms[0];
 
@@ -131,6 +139,23 @@ export function SharedCardPanel(props: { campaignId: string }) {
           ))}
         </ul>
       )}
+      {isGm &&
+        state.creatable.map((c) => (
+          <div className="shared-offer" key={c.kind} data-shared-create={c.kind}>
+            <label>
+              <span>{t('shared.createName', { kind: name(c.kindName) })}</span>
+              <input name="shared-new-name" value={newName} maxLength={80} onChange={(e) => setNewName(e.target.value)} />
+            </label>
+            <button
+              type="button"
+              className="btn primary sm"
+              name="shared-create"
+              onClick={() => void run(() => api('POST', `/api/campaigns/${props.campaignId}/shared/${encodeURIComponent(c.kind)}/create`, { templateId: c.templateId, name: newName.trim() }).then(() => setNewName('')), t('shared.setDone'))}
+            >
+              {t('shared.create', { kind: name(c.kindName) })}
+            </button>
+          </div>
+        ))}
       {offered.length > 0 && chosen && (
         <div className="shared-offer">
           <label>
