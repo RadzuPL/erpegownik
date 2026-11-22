@@ -9,6 +9,7 @@ import {
   canPushYearZero,
   canSpendLuck,
   luckYearZero,
+  OBSCURE_MAX_ENERGY,
   pushYearZero,
   YEARZERO_BOOSTS,
   createRng,
@@ -32,6 +33,7 @@ import {
   type PercentileRequest,
   type PercentileResult,
   type GraalRollResult,
+  type ObscureRollResult,
   type PoolRequest,
   type TestKind,
   type YearZeroBoost,
@@ -99,6 +101,8 @@ export interface RollEntry {
   damage?: { label: string; expr: string };
   /** The Wind of Corruption was raised from this Mroczny Graal roll (the button is gone). */
   windRaised?: boolean;
+  /** The Energy Points a failed OBSCURE test cost were taken off the card from this entry (the button is gone). */
+  peTaken?: boolean;
   /** A failure that can still be pushed or bought up (pp. 95-96, 110, 111): what exactly depends on the test, see `canPush` and `canSpendLuck`. */
   actions?: boolean;
 }
@@ -155,6 +159,8 @@ export interface RollCtl {
   rollDamage(entryId: number): Promise<void>;
   /** Remembers that the Wind of Corruption was raised from this entry. */
   markWindRaised(entryId: number): void;
+  /** Remembers that the Energy Points a failed OBSCURE test cost were taken off the card from this entry. */
+  markPeTaken(entryId: number): void;
   note(title: string, lines: string[]): void;
   clear(): void;
 }
@@ -183,6 +189,7 @@ function plausible(e: unknown): e is RollEntry {
   if (r.kind === 'development') return isNum(r.roll) && isNum(r.value) && isNum(r.after) && typeof r.improved === 'boolean';
   if (r.kind === 'dice') return Array.isArray(r.terms) && isNum(r.total);
   if (r.kind === 'graal') return Array.isArray(r.dice) && isNum(r.dooms) && isNum(r.value) && typeof r.outcome === 'string';
+  if (r.kind === 'obscure') return Array.isArray(r.dice) && Array.isArray(r.energyDice) && Array.isArray(r.fearDice) && isNum(r.total) && typeof r.panic === 'boolean';
   if (r.kind === 'yearzero') return Array.isArray(r.dice) && Array.isArray(r.rerolled) && Array.isArray(r.boosts) && isNum(r.sixes) && isNum(r.successes);
   if (r.kind === 'pool') return Array.isArray(r.dice) && Array.isArray(r.parts) && isNum(r.difficulty) && isNum(r.successes) && typeof r.outcome === 'string';
   return false;
@@ -393,12 +400,13 @@ export function useRolls(
   const note = useCallback((title: string, lines: string[]) => add({ note: { title, lines } }), [add]);
   const clear = useCallback(() => setLog([]), []);
   const markWindRaised = useCallback((entryId: number) => patch(entryId, { windRaised: true }), [patch]);
+  const markPeTaken = useCallback((entryId: number) => patch(entryId, { peTaken: true }), [patch]);
 
   const [pick, setPick] = useState<PoolPick | null>(null);
   const pickCounter = useRef(0);
   const pickPool = useCallback((p: Omit<PoolPick, 'n'>) => setPick({ ...p, n: ++pickCounter.current }), []);
 
-  return { settings, campaign, toCampaign, setToCampaign, pick, pickPool, log, busy, error, dice, setDice, graal, setGraal, roll, push, spendLuck, yearZero, rollDamage, markWindRaised, note, clear };
+  return { settings, campaign, toCampaign, setToCampaign, pick, pickPool, log, busy, error, dice, setDice, graal, setGraal, roll, push, spendLuck, yearZero, rollDamage, markWindRaised, markPeTaken, note, clear };
 }
 
 // ---------------------------------------------------------------------------
@@ -514,6 +522,8 @@ interface BarProps {
   avatar?: string | null;
   /** Tajemnice Pętli / Powodzi: what the sheet has to say about Conditions, Luck, Pride, Shame and Scars. */
   yz?: YearZeroCtl;
+  /** OBSCURE: the Energy and Fear Points, the equipment and the food of the sheet, and the way to take Energy Points off it. */
+  ob?: ObscureCtl;
 }
 
 /** A tick box of a Condition as the sheet has it now. */
@@ -559,7 +569,7 @@ const DICE_CHOICES: Array<[number, string, TKey]> = [
   [2, '+2', 'roll.bonus2'],
 ];
 
-export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz }: BarProps) {
+export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz, ob }: BarProps) {
   const { t } = useI18n();
   const target = rolls.settings.roll;
   const where =
@@ -619,6 +629,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
       {template.roll === 'percentile' && <DiceRoller rolls={rolls} />}
       {template.roll === 'graal' && <GraalBar rolls={rolls} />}
       {template.roll === 'pool' && <PoolBuilder template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} />}
+      {template.roll === 'obscure' && ob && <ObscureBar rolls={rolls} ob={ob} />}
       {template.roll === 'yearzero' && yz && <YearZeroBar template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} yz={yz} />}
       {rolls.error && (
         <p className="msg error" role="alert">
@@ -627,6 +638,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
       )}
       {rolls.log.length === 0 && waiting === 0 && template.roll === 'percentile' && <p className="muted small">{t('roll.hint')}</p>}
       {rolls.log.length === 0 && template.roll === 'graal' && <p className="muted small">{t('roll.graal.hint')}</p>}
+      {rolls.log.length === 0 && template.roll === 'obscure' && <p className="muted small">{t('roll.obscure.hint')}</p>}
       {rolls.log.length === 0 && template.roll === 'yearzero' && <p className="muted small">{t('roll.yz.hint')}</p>}
       <ol className="rolllog" aria-label={t('roll.latest')} aria-live="polite">
         {waiting > 0 && dev && (
@@ -660,6 +672,8 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
               <span className="roll-label">{result.label}</span>
               {result.kind === 'graal' ? (
                 <GraalBody r={result} />
+              ) : result.kind === 'obscure' ? (
+                <ObscureBody r={result} />
               ) : result.kind === 'yearzero' ? (
                 <YearZeroBody r={result} />
               ) : (
@@ -683,6 +697,25 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                       {t('roll.markUsed')}
                     </button>
                   ))}
+                {result.kind === 'obscure' && !!result.shortfall && ob && !ob.dead && (
+                  e.peTaken ? (
+                    <small className="roll-sent">{t('roll.obscure.taken')}</small>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn sm"
+                      data-pe-lose
+                      disabled={ob.pe === null}
+                      title={t('roll.obscure.loseTitle')}
+                      onClick={() => {
+                        ob.lose(result.shortfall!);
+                        rolls.markPeTaken(e.id);
+                      }}
+                    >
+                      {t('roll.obscure.lose', { n: result.shortfall })}
+                    </button>
+                  )
+                )}
                 {result.kind === 'graal' && result.windRises && wind && (
                   e.windRaised ? (
                     <small className="roll-sent">{t('roll.graal.windRaised')}</small>
@@ -1282,6 +1315,206 @@ export function GraalButton({ label, archetype, windSix, noWind, rolls }: { labe
 const GRAAL_WORDS = { doom: 'td.graal.doom', complication: 'td.graal.complication', minor: 'td.graal.minor', major: 'td.graal.major' } as const;
 
 /** A Mroczny Graal roll in the log: the dice as tiles (the look of the team dice), the result big, the pool and the Wind under them. */
+/**
+ * What an OBSCURE sheet gives the roll bar (built in `Sheet.tsx`): the Energy Points now (null when none are typed), the Fear Points, whether the character is dead,
+ * how to take Energy Points off the card, the equipment that can add to a test (a modifier each) and the food and drink that heal.
+ */
+export interface ObscureCtl {
+  pe: number | null;
+  fear: number;
+  dead: boolean;
+  /** Energy Points the player declared for a test: taken off the card at once. */
+  spend(n: number): void;
+  /** Energy Points a failed test cost (p. 6): taken off the card when the player presses the button on the roll. */
+  lose(n: number): void;
+  gear: Array<{ key: string; label: string; mod: number }>;
+  food: Array<{ key: string; label: string; mod: number }>;
+}
+
+/** The roll bar of OBSCURE: an Effort Test (pp. 6-9) and the die of a meal or a drink (p. 7). */
+function ObscureBar({ rolls, ob }: { rolls: RollCtl; ob: ObscureCtl }) {
+  const { t } = useI18n();
+  const [energy, setEnergy] = useState(0);
+  const [advantage, setAdvantage] = useState(false);
+  const [gearKey, setGearKey] = useState('');
+  const [extra, setExtra] = useState(0);
+  const [st, setSt] = useState('');
+  const [foodKey, setFoodKey] = useState('');
+  const room = ob.pe ?? OBSCURE_MAX_ENERGY;
+  const spend = Math.min(energy, room);
+  const item = ob.gear.find((g) => g.key === gearKey);
+  const modifier = Math.max(-10, Math.min(10, (item?.mod ?? 0) + extra));
+  const typed = st.trim() === '' ? NaN : Math.round(Number(st));
+  const difficulty = Number.isFinite(typed) ? Math.max(1, Math.min(40, typed)) : undefined;
+  const meal = ob.food.find((g) => g.key === foodKey);
+  const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
+
+  async function test() {
+    const req: RollRequest = {
+      kind: 'obscure',
+      label: t('roll.obscure.title'),
+      energy: spend,
+      fear: Math.min(ob.fear, 12),
+      modifier,
+      ...(advantage ? { advantage: true } : {}),
+      ...(difficulty !== undefined ? { difficulty } : {}),
+    };
+    const r = await rolls.roll(req);
+    if (!r) return;
+    if (spend > 0) ob.spend(spend);
+    setEnergy(0);
+    setAdvantage(false);
+    setGearKey('');
+    setExtra(0);
+  }
+
+  async function eat() {
+    if (!meal) return;
+    const expr = `1d3${meal.mod > 0 ? `+${meal.mod}` : meal.mod < 0 ? `-${Math.abs(meal.mod)}` : ''}`;
+    await rolls.roll({ kind: 'dice', label: t('roll.obscure.foodLabel', { name: meal.label }), expr });
+  }
+
+  return (
+    <div className="obscurebar">
+      {ob.dead && <p className="muted small" role="note">{t('roll.obscure.dead')}</p>}
+      <div className="obscurebar-row">
+        <span className="graalbar-label" id="ob-energy-label">
+          {t('roll.obscure.energy')}
+        </span>
+        <span className="stepper" role="group" aria-labelledby="ob-energy-label">
+          <button type="button" className="btn sm" aria-label={t('roll.obscure.energyLess')} disabled={spend <= 0} onClick={() => setEnergy(Math.max(0, spend - 1))}>
+            −
+          </button>
+          <output className="stepper-value" aria-live="polite" data-ob-energy>
+            {spend}
+          </output>
+          <button type="button" className="btn sm" aria-label={t('roll.obscure.energyMore')} disabled={spend >= room} onClick={() => setEnergy(Math.min(room, spend + 1))}>
+            +
+          </button>
+        </span>
+        <span className="muted small" data-ob-fear>
+          {t('roll.obscure.fear', { n: ob.fear })}
+        </span>
+      </div>
+      <div className="obscurebar-row">
+        <button type="button" className={`chip toggle${advantage ? ' on' : ''}`} name="ob-advantage" aria-pressed={advantage} title={t('roll.obscure.advantageTitle')} onClick={() => setAdvantage(!advantage)}>
+          {t('roll.obscure.advantage')}
+        </button>
+        <label className="obscurebar-gear">
+          <span className="sr-only">{t('roll.obscure.gear')}</span>
+          <select name="ob-gear" value={gearKey} onChange={(e) => setGearKey(e.target.value)}>
+            <option value="">{t('roll.obscure.gearNone')}</option>
+            {ob.gear.map((g) => (
+              <option key={g.key} value={g.key}>
+                {g.label} ({signed(g.mod)})
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="graalbar-label" id="ob-modifier-label">
+          {t('roll.obscure.modifier')}
+        </span>
+        <span className="stepper" role="group" aria-labelledby="ob-modifier-label">
+          <button type="button" className="btn sm" aria-label={t('roll.obscure.modifierLess')} disabled={modifier <= -10} onClick={() => setExtra(extra - 1)}>
+            −
+          </button>
+          <output className="stepper-value" aria-live="polite" data-ob-modifier>
+            {signed(modifier)}
+          </output>
+          <button type="button" className="btn sm" aria-label={t('roll.obscure.modifierMore')} disabled={modifier >= 10} onClick={() => setExtra(extra + 1)}>
+            +
+          </button>
+        </span>
+      </div>
+      <div className="obscurebar-row">
+        <label className="obscurebar-st">
+          <span>{t('roll.obscure.st')}</span>
+          <input type="number" name="ob-st" min={1} max={40} inputMode="numeric" placeholder={t('roll.obscure.stPlaceholder')} value={st} onChange={(e) => setSt(e.target.value)} />
+        </label>
+        <button type="button" className="btn primary sm" name="ob-test" disabled={rolls.busy || ob.dead} onClick={() => void test()}>
+          {t('roll.obscure.go')}
+        </button>
+      </div>
+      {ob.food.length > 0 && (
+        <div className="obscurebar-row">
+          <label className="obscurebar-gear">
+            <span className="sr-only">{t('roll.obscure.food')}</span>
+            <select name="ob-food" value={foodKey} onChange={(e) => setFoodKey(e.target.value)}>
+              <option value="">{t('roll.obscure.food')}</option>
+              {ob.food.map((g) => (
+                <option key={g.key} value={g.key}>
+                  {g.label} (k3 {signed(g.mod)})
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className="btn sm" name="ob-eat" disabled={rolls.busy || !meal} onClick={() => void eat()}>
+            {t('roll.obscure.eat')}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const OBSCURE_TONE = (r: ObscureRollResult): string => (r.panic ? 'fumble' : r.passed === undefined ? 'neutral' : r.passed ? 'good' : 'warn');
+
+/** An OBSCURE roll in the log: the dice of the test, the Energy Dice and the Fear Dice as tiles (the die that counts is marked), and the result. */
+export function ObscureBody({ r }: { r: ObscureRollResult }) {
+  const { t } = useI18n();
+  const tone = OBSCURE_TONE(r);
+  const counted = (list: number[], value: number): number => list.indexOf(value);
+  const eHi = counted(r.energyDice, r.energyAdded);
+  const fLo = counted(r.fearDice, r.fearAdded);
+  return (
+    <div className="roll-obscure" data-obscure-total={r.total}>
+      <div className="td-roll-body">
+        <div className="td-groups">
+          <span className="td-group">
+            <span className="muted small">{t('roll.obscure.group.test')}</span>
+            {r.dice.map((d, i) => (
+              <span key={i} className={`td-val${i === r.dropped ? ' cancelled' : ''}`} title={i === r.dropped ? t('roll.obscure.dropped') : undefined}>
+                {d}
+              </span>
+            ))}
+          </span>
+          {r.energyDice.length > 0 && (
+            <span className="td-group">
+              <span className="muted small">{t('roll.obscure.group.energy')}</span>
+              {r.energyDice.map((d, i) => (
+                <span key={i} className={`td-val${i === eHi ? ' hi' : ' cancelled'}`}>
+                  {d}
+                </span>
+              ))}
+            </span>
+          )}
+          {r.fearDice.length > 0 && (
+            <span className="td-group">
+              <span className="muted small">{t('roll.obscure.group.fear')}</span>
+              {r.fearDice.map((d, i) => (
+                <span key={i} className={`td-val grail${i === fLo ? (d === 1 ? ' lo' : '') : ' cancelled'}`}>
+                  {d}
+                </span>
+              ))}
+            </span>
+          )}
+        </div>
+        <div className={`td-result tone-${tone}`} data-outcome={r.passed === undefined ? 'none' : r.passed ? 'success' : 'failure'}>
+          <div className="td-total">{r.total}</div>
+          {r.difficulty !== undefined && (
+            <div className="td-outcome">
+              {r.passed ? t('roll.obscure.success', { st: r.difficulty }) : t('roll.obscure.failure', { st: r.difficulty })}
+            </div>
+          )}
+        </div>
+      </div>
+      {r.modifier !== 0 && <small className="roll-detail">{t('roll.obscure.modifier')}: {r.modifier > 0 ? `+${r.modifier}` : `−${Math.abs(r.modifier)}`}</small>}
+      {r.panic && <small className="td-wind" data-panic>{t('roll.obscure.panic')}</small>}
+      {r.difficulty !== undefined && !r.passed && !!r.shortfall && <small className="roll-detail">{t('roll.obscure.short', { n: r.shortfall })}</small>}
+    </div>
+  );
+}
+
 export function GraalBody({ r }: { r: GraalRollResult }) {
   const { t } = useI18n();
   const tone = r.outcome === 'major' ? 'critical' : r.outcome === 'minor' ? 'good' : r.outcome === 'complication' ? 'warn' : 'fumble';

@@ -1,0 +1,17 @@
+{
+  "id": "obscure",
+  "name": {
+    "pl": "OBSCURE. Gra fabularna inspirowana horrorami found footage",
+    "en": "OBSCURE: a found-footage horror roleplaying game"
+  },
+  "variants": [
+    {
+      "id": "character",
+      "file": "character",
+      "name": {
+        "pl": "OBSCURE: Karta postaci",
+        "en": "OBSCURE: Character sheet"
+      }
+    }
+  ]
+}

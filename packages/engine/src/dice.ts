@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GRAAL_MAX_PART, GraalError, rollGraal, type GraalResult } from './graal';
+import { OBSCURE_MAX_ENERGY, OBSCURE_MAX_FEAR, rollObscure, type ObscureResult } from './obscure';
 import { YEARZERO_MAX_DICE, rollYearZero, type YearZeroResult } from './yearzero';
 
 /**
@@ -154,7 +155,21 @@ const yearzeroRequest = z.object({
     .optional(),
 });
 
-export const rollRequestSchema = z.discriminatedUnion('kind', [percentileRequest, poolRequest, developmentRequest, diceRequest, graalRequest, yearzeroRequest]);
+/**
+ * OBSCURE: an Effort Test (see `obscure.ts`). The sheet reads the Fear Points from the card; the Energy Points are the ones the player declares.
+ * Without a `difficulty` the roll only says the result.
+ */
+const obscureRequest = z.object({
+  kind: z.literal('obscure'),
+  label,
+  energy: z.number().int().min(0).max(OBSCURE_MAX_ENERGY).default(0),
+  fear: z.number().int().min(0).max(OBSCURE_MAX_FEAR).default(0),
+  advantage: z.boolean().optional(),
+  modifier: z.number().int().min(-10).max(10).default(0),
+  difficulty: z.number().int().min(1).max(40).optional(),
+});
+
+export const rollRequestSchema = z.discriminatedUnion('kind', [percentileRequest, poolRequest, developmentRequest, diceRequest, graalRequest, yearzeroRequest, obscureRequest]);
 export type RollRequest = z.output<typeof rollRequestSchema>;
 export type PercentileRequest = z.output<typeof percentileRequest>;
 /** What a caller may leave out (`dice`, `test`): the rolling functions fill it in. */
@@ -164,6 +179,7 @@ export type DevelopmentRequest = z.output<typeof developmentRequest>;
 export type DiceRequest = z.output<typeof diceRequest>;
 export type GraalRollRequest = z.output<typeof graalRequest>;
 export type YearZeroRollRequest = z.output<typeof yearzeroRequest>;
+export type ObscureRollRequest = z.output<typeof obscureRequest>;
 
 export type SuccessLevel = 'critical' | 'extreme' | 'hard' | 'regular' | 'fail' | 'fumble';
 
@@ -245,7 +261,11 @@ export interface GraalRollResult extends GraalResult {
   label: string;
 }
 
-export type RollResult = PercentileResult | PoolResult | DevelopmentRollResult | DiceResult | GraalRollResult | YearZeroResult;
+export interface ObscureRollResult extends ObscureResult {
+  label: string;
+}
+
+export type RollResult = PercentileResult | PoolResult | DevelopmentRollResult | DiceResult | GraalRollResult | YearZeroResult | ObscureRollResult;
 
 export class RollError extends Error {
   constructor(readonly code: 'empty_pool' | 'specialty_needs_4' | 'bad_expression' | 'too_many_dice' | 'too_big') {
@@ -623,6 +643,7 @@ export function performRoll(req: RollRequest, rng: Rng): RollResult {
     }
   }
   if (req.kind === 'yearzero') return rollYearZero(req, rng);
+  if (req.kind === 'obscure') return { ...rollObscure(req, rng), label: req.label };
   return { kind: 'development', label: req.label, ...rollDevelopment(req.value, rng) };
 }
 
@@ -824,6 +845,25 @@ export function describeRoll(r: RollResult, lang: Lang): RollText {
     if (r.dooms > 0) extras.push(pl ? `Zagłady: ${r.dooms} (w nawiasach: odrzucone)` : `Dooms: ${r.dooms} (in brackets: set aside)`);
     if (r.windRises) extras.push(pl ? 'Wiatr Spaczenia rośnie o 1 (s. 7)' : 'The Wind of Corruption rises by 1 (p. 7)');
     return { headline: `${r.value} – ${name}`, detail: extras.join(' · '), tone: GRAAL_TONE[r.outcome] };
+  }
+
+  if (r.kind === 'obscure') {
+    const extras: string[] = [];
+    const shown = r.dice.map((d, i) => (i === r.dropped ? `(${d})` : String(d))).join(', ');
+    extras.push(`Test [${shown}]${r.dropped !== undefined ? (pl ? ' – Przewaga: najniższa odrzucona' : ' – Advantage: the lowest is thrown away') : ''}`);
+    if (r.energyDice.length > 0) extras.push(`${pl ? 'Energia' : 'Energy'} [${r.energyDice.join(', ')}] → +${r.energyAdded}`);
+    if (r.fearDice.length > 0) extras.push(`${pl ? 'Lęk' : 'Fear'} [${r.fearDice.join(', ')}] → +${r.fearAdded}`);
+    if (r.modifier !== 0) extras.push(`${pl ? 'Modyfikator' : 'Modifier'} ${r.modifier > 0 ? '+' : '−'}${Math.abs(r.modifier)}`);
+    if (r.panic) extras.push(pl ? 'PANIKA: jedynka na Kości Lęku' : 'PANIC: a 1 on a Fear Die');
+    let headline = String(r.total);
+    let tone: Tone = r.passed === undefined ? 'neutral' : r.passed ? 'good' : 'bad';
+    if (r.difficulty !== undefined) {
+      const verdict = r.passed ? (pl ? 'Sukces' : 'Success') : pl ? 'Porażka' : 'Failure';
+      headline = `${r.total}/${r.difficulty} – ${verdict}`;
+      if (!r.passed && r.shortfall) extras.push(pl ? `Brakuje ${r.shortfall} (tyle PE traci postać w niebezpiecznej sytuacji)` : `Short by ${r.shortfall} (the Energy Points lost in a dangerous situation)`);
+    }
+    if (r.panic) tone = 'fumble';
+    return { headline, detail: extras.join(' · '), tone };
   }
 
   if (r.kind === 'yearzero') {

@@ -288,6 +288,21 @@ function PField({ f, c, sectionSize }: { f: Field; c: PrintCtx; sectionSize: num
       return <PSkill f={f} c={c} />;
     case 'dots':
       return <PDots f={f} c={c} />;
+    case 'afterlife': {
+      // OBSCURE: a dead character's back of the card, as text (the kind of ghost and the actions used); the switch itself says only that the character is dead
+      if (f.part === 'switch') return c.values[f.id] === true ? <div className="p-chk"><span>☑</span> {L(c, f.id)}</div> : <></>;
+      const kind = c.values[f.id];
+      return (
+        <div className="p-fld p-area">
+          <span className="p-lab">{L(c, f.id)}{typeof kind === 'string' ? `: ${L(c, `${f.id}.${kind}`)}` : ''}</span>
+          {typeof kind === 'string' && (
+            <span className="p-val p-long">
+              {[1, 2, 3].map((n) => `${c.values[`${f.id}_${kind}_${n}`] === true ? '☑' : '☐'} ${L(c, `${f.id}.${kind}.${n}`)}`).join('\n')}
+            </span>
+          )}
+        </div>
+      );
+    }
     case 'tug':
       return <PTug f={f} c={c} />;
     case 'levels': {
@@ -499,9 +514,11 @@ export function PrintCard({ id }: { id: string }) {
           <span className="p-meta">{t('print.printed', { date: date(new Date().toISOString()) })}</span>
         </header>
         <div className="p-cols">
-          {loaded.template.sections.map((sec) => (
-            <PSection key={sec.id} sec={sec} c={c} />
-          ))}
+          {loaded.template.sections
+            .filter((sec) => !sec.when || c.values[sec.when] === true)
+            .map((sec) => (
+              <PSection key={sec.id} sec={sec} c={c} />
+            ))}
           {notes.length > 0 && (
             <section className="p-sec p-notes">
               <h2>{t('sheet.notes')}</h2>

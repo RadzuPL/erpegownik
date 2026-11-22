@@ -389,11 +389,13 @@
             {
               "type": "number",
               "id": "gear_mod",
+              "align": "left",
               "width": 20
             },
             {
               "type": "number",
               "id": "gear_avail",
+              "align": "left",
               "min": 1,
               "max": 5,
               "width": 20
@@ -460,11 +462,13 @@
             {
               "type": "number",
               "id": "weapon_mod",
+              "align": "left",
               "width": 16
             },
             {
               "type": "number",
               "id": "weapon_avail",
+              "align": "left",
               "min": 1,
               "max": 5,
               "width": 16

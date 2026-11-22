@@ -225,6 +225,33 @@ Nazwy, strony i liczby odczytano z obrazów stron podręcznika (polskie nazwy s�
 **Modyfikatory (s. 73-74, działają w pasku rzutów).** Podręcznik daje przedmiotowi i broni *modyfikator*: tyle dodatkowych kości do testu, w którym ich użyjesz (s. 74). Pasek rzutów ma listę *Rynsztunek lub broń*, zbudowaną z wierszy tabel *Rynsztunek* i *Broń*, które mają modyfikator większy od 0; wybranie pozycji dodaje te kości do puli i zapisuje jej nazwę w logu. Noszony pancerz ma karę, która odbiera kości w testach Gibkości (s. 73): liczba z pola `armor_penalty` jest odejmowana od puli, ale tylko gdy rzucana Cecha to Gibkość (pasek pokazuje *pancerz −n*). Pula nigdy nie jest mniejsza niż jedna kość. Tabela tego, co daje Zasobność (s. 73), jest na karcie jako `living_mod` i `capital`; chip *Handel* w pasku rzutów (widoczny przy Manipulacji) dodaje do puli modyfikator ze standardu życia, ujemny odbiera kości, a log o tym mówi. **Nie zrobione:** kupowanie rynsztunku według dostępności.
 
 
+## OBSCURE: sprawdzone z podręcznikiem
+
+Polski podręcznik od maintainera (*OBSCURE*, horror found footage), czytany z tekstu po OCR. **Numery stron 6-9 mogą być przesunięte o jeden** (OCR wymieszał kolumny, a stopka stoi między zasadą o Punktach Energii a zasadą o Przewadze); resztę odczytano ze stopek. Angielskie nazwy (Energy Points, Fear Points, Effort Test, Observer, Advantage) są moje.
+
+| Zasada lub fakt | W Erpegowniku | Podręcznik |
+|---|---|---|
+| **Test Wysiłku** to 2k6 przeciwko Stopniowi Trudności (ST) ustalonemu przez Obserwatora; wynik musi być **wyższy** od ST | `readObscure` / `rollObscure` w `packages/engine/src/obscure.ts`. „Wyższy” to słowo podręcznika; wynik równy ST nie jest więc sukcesem i, w mojej interpretacji, nic nie kosztuje | s. 6-7 |
+| **Punkty Energii** (PE) wydaje się przed testem, po jednej k6 (Kość Energii) za punkt; dodaje się tylko **najwyższą** Kość Energii | stepper w pasku rzutów; karta sama odejmuje wydane PE (jedyne miejsce, w którym karta zmienia się sama, bo to rzut wydaje PE) | s. 6 |
+| Pasujący ekwipunek daje **+1** do wyniku | pasek rzutów wylicza ekwipunek z karty z domyślnym +1 i własnym modyfikatorem tam, gdzie podaje go podręcznik | s. 6 |
+| Gdy test w niebezpiecznej sytuacji się nie uda, postać traci PE (zwykle tyle, ile brakuje, decyduje Obserwator) | log pokazuje przycisk *Odejmij N PE*, który naciska gracz; nic nie odejmuje się samo | s. 6 |
+| **Punkty Lęku** (PL): każdy PL to k6 (Kość Lęku) w każdym teście; do wyniku dodaje się **najniższą**; **1** na dowolnej Kości Lęku to **panika** | `fear` w żądaniu, `panic` w wyniku; rzut idzie na czat ze słowem PANIKA | s. 7 |
+| **Fobia** może dać 2 PL zamiast 1 | podpowiedź w kreatorze; niczego nie liczy | s. 7 |
+| **Przewaga**: trzecia zwykła k6 w teście, najniższa kość odpada | przycisk *Przewaga* w pasku rzutów | s. 8-9 |
+| **Flashbacki**: k3 na start, liczba na sesję | kreator rzuca k3; karta ma trzy pola | s. 12, 15 |
+| Tworzenie: **6 + k6** PE, to też maksimum; Fobia i osobista agenda; **6 elementów** ekwipunku, scenariusz może dać gotową listę | kreator (`creation` z `kind: "obscure"`, `obscureProblems`, `obscureValues`); najwyżej 6 elementów, żeby lista ze scenariusza działała | s. 14-15 |
+| Propozycje ekwipunku (urządzenia, broń i narzędzia, jedzenie i picie z modyfikatorami, np. piersiówka -2) | listy w `creation.equipment`; **wzięte z tekstu po OCR, więc sprawdź nazwy i liczby ze s. 16** | s. 16 |
+| **Śmierć postaci**: odwróć kartę; rzuć k6: **1-3 zły duch, 4-6 pomocny**; trzy akcje, każda raz, w dowolnym momencie do końca gry; podręcznik podaje po trzy akcje dla każdego rodzaju | sekcja *Umarłeś* (`when: dead`): `ghostFor`, etykiety `ghost.<rodzaj>.1-3` (własnymi słowami) i sześć pól; akcje drugiego rodzaju też widać, wyszarzone | s. 21 |
+
+Co aplikacja dodaje do podręcznika (projekt maintainera, 2026-11-22):
+
+- Rewers karty **nie istnieje, dopóki postać żyje**: nie ma zakładki ani niczego do obejrzenia, a wersja do druku go pomija. To obietnica tylko na poziomie ekranu: teksty są w plikach etykiet, które pobiera przeglądarka, więc nie chroni przed kimś, kto je otworzy.
+- Rzut po śmierci to **zwykłe `1d6` o nazwie „Rzut po śmierci”**, więc czat i log rzutów kampanii pokazują tylko `Suma: 2`, nigdy rodzaju ducha. Sama karta mówi to graczowi.
+- Oba rodzaje są na karcie z **przełącznikiem aktywnej wersji**; trzy pola można odhaczać tylko w aktywnej; odhaczenia drugiego rodzaju zostają. Przełącznik pozwala też graczowi nadpisać rzut, tak jak prosił.
+- **Powrót do żywej karty** (*Cofnij śmierć*) zapomina ducha i jego odhaczenia; kolejna śmierć to nowy rzut. Śmierć i powrót pytają o potwierdzenie.
+
+Nie zbudowane: gotowe postaci (s. 18-19), **rzut na ekwipunek** ze s. 16, którego OCR nie oddał (kreator każe wybrać lub wpisać; prześlij obraz strony, a dopiszę), Tabela Paniki (s. 26), rozwój umiejętności specjalnych (s. 22), odzyskiwanie PE przez odpoczynek i punkty wyposażenia kampanii jako krok kreatora.
+
 ## Jak sprawdzono kości
 
 Zanim napisano kod kości, przeprowadzono audyt bota kostkowego grupy (`ganz-graf-dice-roller`). Bierze on liczby z modułu `random` Pythona (Mersenne Twister zasiany przez system operacyjny), nigdy nie zasiewa go ręcznie, a każdą kość robi przez `randint`, który odrzuca losowania faworyzujące małe wyniki zamiast składać je modulo. Puszczono go na milionie rzutów na test: k2 do k1000, sumy dwóch kości, pary kolejnych rzutów, kości eksplodujące, tabela dzikiej magii bez powtórzeń. Każdy test chi-kwadrat przeszedł (27 z 27), a dwanaście świeżych startów dało dwanaście różnych ciągów. Limity liczby kości i rerolli też trzymają. Jedna rzecz nie jest idealna i nie została skopiowana: Mersenne Twister nie jest generatorem kryptograficznym.

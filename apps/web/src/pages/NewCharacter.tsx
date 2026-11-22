@@ -5,6 +5,7 @@ import { useI18n } from '../i18n';
 import { Link, navigate } from '../router';
 import { ArchetypeWizard } from './ArchetypeWizard';
 import { CreationWizard } from './CreationWizard';
+import { ObscureWizard } from './ObscureWizard';
 
 export function NewCharacter() {
   const { t, err, lang } = useI18n();
@@ -69,6 +70,8 @@ export function NewCharacter() {
       {wizard && loaded?.template.creation ? (
         loaded.template.creation.kind === 'archetype' ? (
           <ArchetypeWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        ) : loaded.template.creation.kind === 'obscure' ? (
+          <ObscureWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : (
           <CreationWizard loaded={loaded} onCancel={() => setWizard(false)} />
         )

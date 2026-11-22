@@ -8,6 +8,7 @@ export { buildFor, damageBonusFor, moveFor } from './rules/coc7';
 export { getRuleFunctions, hasRules } from './rules';
 export * from './dice';
 export * from './graal';
+export * from './obscure';
 export * from './yearzero';
 export * from './creation';
 export * from './settings';

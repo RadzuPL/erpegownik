@@ -1,0 +1,393 @@
+{
+  "id": "obscure-character",
+  "system": "obscure",
+  "variant": "character",
+  "version": 1,
+  "roll": "obscure",
+  "creation": {
+    "kind": "obscure",
+    "fields": {
+      "name": "name",
+      "occupation": "occupation",
+      "age": "age",
+      "phobia": "phobia",
+      "background": "background",
+      "pe": "pe",
+      "peMax": "pe_max",
+      "flashbacks": "flashbacks"
+    },
+    "page": 15,
+    "energy": {
+      "base": 6,
+      "die": 6
+    },
+    "flashbacks": {
+      "die": 3
+    },
+    "text": [
+      "agenda",
+      "background"
+    ],
+    "startItems": 6,
+    "equipment": [
+      {
+        "id": "devices",
+        "table": "devices",
+        "name": "device",
+        "items": [
+          {
+            "id": "photo_camera"
+          },
+          {
+            "id": "flashlight"
+          },
+          {
+            "id": "walkman"
+          },
+          {
+            "id": "night_camcorder"
+          },
+          {
+            "id": "night_vision"
+          },
+          {
+            "id": "mobile"
+          },
+          {
+            "id": "polaroid"
+          },
+          {
+            "id": "dictaphone"
+          }
+        ]
+      },
+      {
+        "id": "weapons",
+        "table": "weapons",
+        "name": "weapon",
+        "mod": "weapon_mod",
+        "items": [
+          {
+            "id": "pocketknife"
+          },
+          {
+            "id": "hunting_knife",
+            "mod": 2
+          },
+          {
+            "id": "axe",
+            "mod": 3
+          },
+          {
+            "id": "trench_tool"
+          },
+          {
+            "id": "toolbox"
+          },
+          {
+            "id": "blunt"
+          },
+          {
+            "id": "flare_pistol"
+          },
+          {
+            "id": "revolver",
+            "mod": 3
+          },
+          {
+            "id": "hunting_rifle",
+            "mod": 3
+          },
+          {
+            "id": "shotgun",
+            "mod": 4
+          }
+        ]
+      },
+      {
+        "id": "food",
+        "table": "food",
+        "name": "food_item",
+        "mod": "food_mod",
+        "items": [
+          {
+            "id": "chips"
+          },
+          {
+            "id": "chocolate"
+          },
+          {
+            "id": "energy_bar",
+            "mod": 1
+          },
+          {
+            "id": "sandwich",
+            "mod": 2
+          },
+          {
+            "id": "fruit"
+          },
+          {
+            "id": "canned",
+            "mod": 2
+          },
+          {
+            "id": "water"
+          },
+          {
+            "id": "soft_drink",
+            "mod": 1
+          },
+          {
+            "id": "energy_drink",
+            "mod": 2
+          },
+          {
+            "id": "flask",
+            "mod": -2
+          },
+          {
+            "id": "cigarettes",
+            "mod": -2
+          }
+        ]
+      },
+      {
+        "id": "other",
+        "table": "other",
+        "name": "other_item",
+        "items": [
+          {
+            "id": "rope"
+          },
+          {
+            "id": "first_aid"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "identity",
+      "tab": "character",
+      "public": true,
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        },
+        {
+          "type": "text",
+          "id": "occupation"
+        },
+        {
+          "type": "number",
+          "id": "age",
+          "min": 0,
+          "max": 120
+        },
+        {
+          "type": "text",
+          "id": "phobia"
+        },
+        {
+          "type": "textarea",
+          "id": "agenda",
+          "rows": 2
+        },
+        {
+          "type": "textarea",
+          "id": "background",
+          "rows": 4
+        }
+      ]
+    },
+    {
+      "id": "energy",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "pe",
+          "shape": "box",
+          "max": 12
+        },
+        {
+          "type": "number",
+          "id": "pe_max",
+          "min": 0,
+          "max": 12
+        },
+        {
+          "type": "dots",
+          "id": "pl",
+          "shape": "box",
+          "max": 5
+        },
+        {
+          "type": "dots",
+          "id": "flashbacks",
+          "shape": "box",
+          "max": 3
+        }
+      ]
+    },
+    {
+      "id": "states",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "table",
+          "id": "states",
+          "columns": [
+            {
+              "type": "text",
+              "id": "state",
+              "width": 40
+            },
+            {
+              "type": "text",
+              "id": "effect",
+              "width": 60
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "death",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "afterlife",
+          "id": "dead",
+          "part": "switch"
+        }
+      ]
+    },
+    {
+      "id": "points",
+      "tab": "gear",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "eq_points",
+          "shape": "box",
+          "max": 12
+        }
+      ]
+    },
+    {
+      "id": "devices",
+      "tab": "gear",
+      "fields": [
+        {
+          "type": "table",
+          "id": "devices",
+          "columns": [
+            {
+              "type": "text",
+              "id": "device",
+              "width": 60
+            },
+            {
+              "type": "dots",
+              "id": "battery",
+              "max": 6,
+              "width": 40
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapons",
+      "tab": "gear",
+      "fields": [
+        {
+          "type": "table",
+          "id": "weapons",
+          "columns": [
+            {
+              "type": "text",
+              "id": "weapon",
+              "width": 50
+            },
+            {
+              "type": "text",
+              "id": "ammo",
+              "width": 25
+            },
+            {
+              "type": "number",
+              "id": "weapon_mod",
+              "min": -5,
+              "max": 5,
+              "align": "left",
+              "width": 25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "food",
+      "tab": "gear",
+      "fields": [
+        {
+          "type": "table",
+          "id": "food",
+          "columns": [
+            {
+              "type": "text",
+              "id": "food_item",
+              "width": 70
+            },
+            {
+              "type": "number",
+              "id": "food_mod",
+              "min": -5,
+              "max": 5,
+              "align": "left",
+              "width": 30
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "tab": "gear",
+      "fields": [
+        {
+          "type": "table",
+          "id": "other",
+          "columns": [
+            {
+              "type": "text",
+              "id": "other_item"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ghost",
+      "when": "dead",
+      "fields": [
+        {
+          "type": "afterlife",
+          "id": "ghost",
+          "part": "ghost",
+          "of": "dead"
+        }
+      ]
+    }
+  ]
+}

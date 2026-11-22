@@ -92,6 +92,10 @@ Dalej, z dawnego Charmancera, nierozpoczęte:
 
 Karta **Vaesen** (Year Zero; Stany dwóch rodzajów, forsowanie zaznacza rodzaj rzuconego Atrybutu) i jej karta **Siedziby**, współdzielona przez kampanię: patrz [rules.md](rules.md) i *Karty wspólne kampanii* w [characters.md](characters.md). Ten sam mechanizm ma służyć kartom statków w innych systemach. Kreator postaci Vaesen jest gotowy (archetyp, wiek, Cechy, umiejętności i Zasobność, historia; s. 18-35), Zasobność można rzucać, modyfikatory rynsztunku, broni i pancerza liczy pasek rzutów (s. 73-74), pozostali gracze kampanii czytają podstawy karty, a MG ustawia Siedzibę ze strony sesji. Niezrobione: tabela poziomów Zasobności i kupowanie rynsztunku (s. 73), rzuty Siedziby, karta wspólna dla sesji jednorazowej, ostrzeżenie dla właściciela karty, że inni ją edytują. Nie uruchomione na prawdziwym serwerze; sprawdzone w `scripts/e2e/vaesen.py` i `shared-cards.test.ts`.
 
+### OBSCURE (gotowe)
+
+Karta **OBSCURE** (system `obscure`, szablon `obscure-character`): Test Wysiłku z Kośćmi Energii i Lęku, Przewagą i modyfikatorami ekwipunku; **rewers karty zmarłej postaci** (rzut po śmierci, który na czacie jest tylko liczbą, oba rodzaje ducha z przełącznikiem aktywnej wersji, pola odhaczane tylko w aktywnej, droga powrotna do żywej karty; przed śmiercią nic z tego się nie rysuje) i kreator postaci. Strony i to, czego nie zbudowano: [rules.md](rules.md).
+
 ### Znane ograniczenia kart
 
 - Wysyłanie na Discorda pokrywają testy na fałszywym API Discorda; właściciel widział też rzuty pod własnym imieniem i obrazkiem na swoim prawdziwym serwerze (2026-11-16). Jeśli bot nie może pisać na kanale albo rzutu nie da się wysłać jako gracz, karta to mówi i zachowuje rzut.

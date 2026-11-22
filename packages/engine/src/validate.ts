@@ -1,6 +1,7 @@
 import { CardEvaluator } from './compute';
 import { builtins, collectNames, ExprError, parseExpr } from './expr';
 import { getRuleFunctions, hasRules } from './rules';
+import { ghostKeys } from './obscure';
 import type { Template } from './schema';
 
 /** Static checks of a template. Returns a list of problems (empty = OK). */
@@ -127,6 +128,49 @@ export function validateTemplate(t: Template): string[] {
       }
     }
     for (const a of attributes) if (!seenAttr.has(a)) errors.push(`conditions: the Attribute "${a}" has no kind of Condition`);
+  }
+  // OBSCURE: the back of the card and the rolls
+  for (const f of flat0) {
+    if (f.type !== 'afterlife') continue;
+    if (f.part === 'switch') {
+      if (f.of) errors.push(`Field "${f.id}": a switch has no "of"`);
+      continue;
+    }
+    const sw = flat0.find((x) => x.id === f.of);
+    if (sw?.type !== 'afterlife' || sw.part !== 'switch') errors.push(`Field "${f.id}": of "${f.of}" is not the switch of the afterlife`);
+    for (const key of ghostKeys(f.id)) if (fieldIds.has(key)) errors.push(`Field "${key}" collides with a tick of the ghost "${f.id}"`);
+  }
+  for (const s of t.sections) {
+    if (!s.when) continue;
+    const sw = flat0.find((x) => x.id === s.when);
+    if (sw?.type !== 'afterlife' || sw.part !== 'switch') errors.push(`Section "${s.id}": when "${s.when}" is not the switch of an afterlife`);
+  }
+  if (t.roll === 'obscure') {
+    for (const id of ['pe', 'pl']) {
+      const f = flat0.find((x) => x.id === id);
+      if (f?.type !== 'dots' && f?.type !== 'number') errors.push(`roll "obscure": the field "${id}" (Energy or Fear Points) must be dots or a number`);
+    }
+  }
+  if (t.creation?.kind === 'obscure') {
+    const c = t.creation;
+    if (t.roll !== 'obscure') errors.push('creation "obscure" needs roll "obscure"');
+    for (const [role, id] of Object.entries(c.fields)) if (!flat.some((f) => f.id === id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);
+    for (const id of c.text) if (!flat.some((f) => f.id === id && (f.type === 'text' || f.type === 'textarea'))) errors.push(`creation.text: "${id}" is not a text field`);
+    const seen = new Set<string>();
+    for (const cat of c.equipment) {
+      const table = flat.find((f) => f.id === cat.table);
+      if (table?.type !== 'table') {
+        errors.push(`creation.equipment.${cat.id}: "${cat.table}" is not a table`);
+        continue;
+      }
+      if (table.columns.find((col) => col.id === cat.name)?.type !== 'text') errors.push(`creation.equipment.${cat.id}: "${cat.name}" is not a text column of "${cat.table}"`);
+      if (cat.mod && table.columns.find((col) => col.id === cat.mod)?.type !== 'number') errors.push(`creation.equipment.${cat.id}: "${cat.mod}" is not a number column of "${cat.table}"`);
+      for (const it of cat.items) {
+        if (seen.has(it.id)) errors.push(`creation: duplicate item "${it.id}"`);
+        seen.add(it.id);
+        if (it.mod !== undefined && !cat.mod) errors.push(`creation.equipment.${cat.id}: the item "${it.id}" has a modifier but the category has no modifier column`);
+      }
+    }
   }
   if (t.creation?.kind === 'archetype') {
     const c = t.creation;

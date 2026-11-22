@@ -107,6 +107,23 @@ const levelsField = z.object({
   max: z.number().int().positive().max(10),
 });
 
+/**
+ * OBSCURE: the death of a character and what comes after it (Polish edition p. 21; the back of the printed card). Two parts, both with an id of their own:
+ * - `part: "switch"`: the flag that the character is dead, stored as `true`. It draws the button that marks the death (asking first) and, once dead, the
+ *   button that brings the character back to the living card (asking first, and forgetting the ghost: dying again is a new ghost).
+ * - `part: "ghost"` (`of` = the id of the switch): the back of the card. It exists only for a dead character and is meant to sit in a section with
+ *   `when` = the switch, so the living card cannot be used to look at it. The die rolled after death (1-3 a bad ghost, 4-6 a helpful one) sets
+ *   the active kind, stored as the text `bad` or `helpful` under the field's id; both kinds are shown, a switch changes the active one, and the three
+ *   actions of a kind can be ticked only while that kind is active (`<id>_<kind>_<1..3>`, see `ghostKey`). Labels: `ghost.<kind>`, `ghost.<kind>.<1..3>`.
+ */
+const afterlifeField = z.object({
+  type: z.literal('afterlife'),
+  id: ident,
+  group,
+  part: z.enum(['switch', 'ghost']),
+  of: ident.optional(),
+});
+
 /** Read-only derived value. */
 const computedField = z.object({
   type: z.literal('computed'),
@@ -131,6 +148,11 @@ const tableColumn = z.discriminatedUnion('type', [
     formula: formula.optional(),
     /** The value comes from the field picked in this `select` column of the same row, unless a number is typed. */
     from: ident.optional(),
+    /** The lowest and the highest number the column takes (default 0 and 9999): OBSCURE's modifiers go below zero (a flask is -2). */
+    min: z.number().optional(),
+    max: z.number().optional(),
+    /** `left`: the column is aligned like text (Vaesen's Modifier and Availability); numbers are centred by default. */
+    align: z.literal('left').optional(),
   }),
   /** A pick from a list of fields of the sheet (their labels are the choices); stores the id of the field. */
   z.object({
@@ -196,6 +218,7 @@ export const fieldSchema = z.discriminatedUnion('type', [
   computedField,
   tugField,
   levelsField,
+  afterlifeField,
   tableField,
 ]);
 
@@ -205,6 +228,8 @@ export const sectionSchema = z.object({
   tab: ident.optional(),
   /** Shown next to the section before it on a wide screen (Attributes and skills with the Conditions); below it on a narrow one. */
   beside: z.boolean().optional(),
+  /** The section (and the tab it makes) exists only while this switch field of the card is on: the back of an OBSCURE card, once the character is dead. */
+  when: ident.optional(),
   /** The people of the same campaign or session, who are not the game master, may read this section of the card (the basics: who the character is). Nothing else of the card is shown to them. */
   public: z.boolean().optional(),
   /** `tabs`: every `group` of the section is a small tab of its own (the nine Spheres of a mage, each with its texts). */
@@ -283,7 +308,40 @@ export const archetypeCreationSchema = z.object({
     .min(1),
 });
 export type ArchetypeCreation = z.output<typeof archetypeCreationSchema>;
-export const anyCreationSchema = z.discriminatedUnion('kind', [creationSchema, archetypeCreationSchema]);
+/**
+ * The creation wizard of OBSCURE (Polish edition, printed pp. 15-16): name, short history, occupation, a Phobia and an agenda; one die for the number of
+ * flashbacks per session; the Energy Points (a fixed number plus one die, and that is also the maximum); the equipment. Only names, numbers and page
+ * numbers are data here. Labels: `creation.eq.<item id>`.
+ */
+export const obscureCreationSchema = z.object({
+  kind: z.literal('obscure'),
+  /** The sheet's fields the wizard writes to. */
+  fields: z.object({ name: ident, occupation: ident, age: ident, phobia: ident, background: ident, pe: ident, peMax: ident, flashbacks: ident }),
+  /** Printed page where the creation is described. */
+  page: z.number().int().positive(),
+  /** Energy Points at the start: `base` plus one die of `die` sides (p. 15). */
+  energy: z.object({ base: z.number().int().min(0), die: z.number().int().min(2).max(20) }),
+  /** Flashbacks per session: one die of `die` sides (p. 15). */
+  flashbacks: z.object({ die: z.number().int().min(2).max(20) }),
+  /** Text fields shown on the first step after the name, in this order. */
+  text: z.array(ident),
+  /** The equipment the character starts with (p. 15: six items). */
+  startItems: z.number().int().positive(),
+  /** What can be picked at the equipment step: a table of the sheet, the columns that take the name and the modifier, and suggestions with the numbers printed on p. 16. */
+  equipment: z
+    .array(
+      z.object({
+        id: ident,
+        table: ident,
+        name: ident,
+        mod: ident.optional(),
+        items: z.array(z.object({ id: ident, mod: z.number().int().min(-5).max(5).optional() })),
+      }),
+    )
+    .min(1),
+});
+export type ObscureCreation = z.output<typeof obscureCreationSchema>;
+export const anyCreationSchema = z.discriminatedUnion('kind', [creationSchema, archetypeCreationSchema, obscureCreationSchema]);
 
 /**
  * A kind of Condition on a Year Zero sheet whose Conditions are not all alike (Vaesen. Mityczne istoty, pp. 24, 40): the Attributes it
@@ -314,9 +372,10 @@ export const templateSchema = z.object({
   /**
    * How rolls work on this sheet: `percentile` (d100 against a value), `pool` (d10 against a difficulty), `graal`
    * (Mroczny Graal: the d6 of an Archetype; the number fields with `roll: true` are the Archetypes) or `yearzero`
-   * (Tajemnice Pętli and Powodzi: Attribute + skill dice, sixes are successes; `pool: attribute` and `pool: ability` dots).
+   * (Tajemnice Pętli and Powodzi: Attribute + skill dice, sixes are successes; `pool: attribute` and `pool: ability` dots) or `obscure`
+   * (OBSCURE: 2d6 plus Energy and Fear dice, see `obscure.ts`; the fields `pe` and `pl` are the Energy and Fear Points).
    */
-  roll: z.enum(['percentile', 'pool', 'graal', 'yearzero']).optional(),
+  roll: z.enum(['percentile', 'pool', 'graal', 'yearzero', 'obscure']).optional(),
   /** The creation wizard, when the sheet has one. */
   creation: anyCreationSchema.optional(),
   sections: z.array(sectionSchema).min(1),
@@ -344,6 +403,7 @@ export type ComputedField = z.output<typeof computedField>;
 export type TugField = z.output<typeof tugField>;
 export type LevelsField = z.output<typeof levelsField>;
 export type TableField = z.output<typeof tableField>;
+export type AfterlifeField = z.output<typeof afterlifeField>;
 export type TableColumn = z.output<typeof tableColumn>;
 export type FixedRow = z.output<typeof fixedRow>;
 export type Section = z.output<typeof sectionSchema>;

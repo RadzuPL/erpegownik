@@ -1,0 +1,146 @@
+# OBSCURE in Chromium: the creation wizard, the Effort Test (Energy spent by the sheet, Fear Dice from the PL, a panic, Advantage, food), and the back of the
+# card "Umarłeś": it does not exist while the character lives, dying needs a confirmation, the die after death is a bare number in the log, both kinds of
+# ghost are shown with a switch of the active one, the three boxes can be ticked only in the active kind, and the way back to the living card works.
+# It also checks that the Modifier and Availability columns of a Vaesen sheet are aligned to the left.
+# Needs a fresh instance (run.sh starts one) and runs after cards.py, whose second account it uses.
+from playwright.sync_api import sync_playwright, expect
+import os, re
+BASE=os.environ.get('CHRONO_URL','http://127.0.0.1:8099')
+SHOTS='/tmp/chronomancer-shots'
+USER=os.environ.get('CHRONO_USER_EMAIL','gracz3@example.test'); USER_PW=os.environ.get('CHRONO_USER_PASSWORD','tymczasowe-haslo-3')
+errs=[]
+def watch(page):
+    page.on('pageerror', lambda e: errs.append(str(e)))
+    page.on('console', lambda m: errs.append(m.text) if m.type=='error' and 'Failed to load resource' not in m.text else None)
+def call(page, method, path, body=None):
+    return page.evaluate("""async([m,p,b])=>{const r=await fetch(p,{method:m,headers:b===null?{}:{'Content-Type':'application/json'},body:b===null?undefined:JSON.stringify(b)});return {status:r.status,body:await r.json().catch(()=>null)}}""",[method,path,body])
+def dice(p, *faces):
+    """The dice of this page load, in the order they are drawn, all of them before the first roll (a word is a die minus 1)."""
+    p.evaluate("(w)=>{ window.__queue = w; }", [f-1 for f in faces])
+
+with sync_playwright() as pw:
+    b=pw.chromium.launch()
+    ctx=b.new_context(viewport={'width':1300,'height':1000}, locale='pl-PL')
+    p=ctx.new_page(); watch(p)
+    p.add_init_script("""(() => { const real = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (a) => { if (a instanceof Uint32Array && window.__queue && window.__queue.length) { const c = window.__queue.splice(0, a.length); real(a); c.forEach((w,i)=>{ a[i]=w; }); return a; } return real(a); }; })();""")
+    p.goto(BASE+'/login'); p.fill('input[name=email]',USER); p.fill('input[name=password]',USER_PW); p.click('button[type=submit]'); p.wait_for_selector('.nav')
+
+    # ---- the wizard
+    p.goto(BASE+'/cards/new'); p.wait_for_selector('select[name=system]')
+    p.select_option('select[name=system]', label='OBSCURE. Gra fabularna inspirowana horrorami found footage')
+    expect(p.locator('button[name=wizard]')).to_be_enabled()
+    p.click('button[name=wizard]'); p.wait_for_selector('.wizard [name=wiz-name]')
+    expect(p.locator('button[name=wiz-next]')).to_be_disabled()
+    p.fill('[name=wiz-name]', 'Mira Test'); p.fill('[name=wiz-occupation]', 'Dziennikarka'); p.fill('[name=wiz-phobia]', 'Ciemność')
+    p.screenshot(path=SHOTS+'/obscure-wizard-story.png', full_page=True)
+    p.click('button[name=wiz-next]')
+    expect(p.locator('[data-wiz-summary]')).to_contain_text('Mira Test')
+    dice(p, 4, 2)
+    p.click('button[name=wiz-energy-roll]'); p.click('button[name=wiz-flashbacks-roll]')
+    assert p.input_value('[name=wiz-energy]')=='4' and p.input_value('[name=wiz-flashbacks]')=='2'
+    expect(p.locator('[data-energy-result]')).to_contain_text('10 PE')
+    p.fill('[name=wiz-energy]', '7'); expect(p.locator('button[name=wiz-next]')).to_be_disabled(); p.fill('[name=wiz-energy]', '4')
+    p.screenshot(path=SHOTS+'/obscure-wizard-energy.png', full_page=True)
+    p.click('button[name=wiz-next]'); p.wait_for_selector('[data-left]')
+    for item in ('flashlight','dictaphone','hunting_knife','sandwich','flask'): p.click(f'[data-item={item}]')
+    assert p.locator('[data-left]').first.get_attribute('data-left')=='1'
+    p.fill('[name=wiz-own-other]', 'Mapa miasta'); p.click('[name=wiz-own-add-other]')
+    assert p.locator('[data-left]').first.get_attribute('data-left')=='0'
+    p.screenshot(path=SHOTS+'/obscure-wizard-gear.png', full_page=True)
+    p.click('button[name=wiz-create]'); p.wait_for_selector('form.sheet, .sheet', timeout=15000)
+    card=re.search(r'/c/([0-9a-f-]{36})', p.url).group(1)
+    v=call(p,'GET',f'/api/characters/{card}')['body']['character']['values']
+    assert v['name']=='Mira Test' and v['pe']==10 and v['pe_max']==10 and v['flashbacks']==2, v
+    assert {r['food_item'] for r in v['food']}=={'Kanapka','Piersiówka z alkoholem'} and any(r['food_mod']==-2 for r in v['food']), v['food']
+
+    # ---- before death there is no back of the card: no tab, and its address leads nowhere
+    expect(p.locator('[role=tab]', has_text='Umarłeś')).to_have_count(0)
+    p.goto(BASE+f'/c/{card}#ghost'); p.wait_for_selector('[role=tab]')
+    expect(p.locator('.afterlife')).to_have_count(0)
+    p.goto(BASE+f'/c/{card}'); p.wait_for_selector('[role=tab]')
+
+    # ---- the Effort Test: the PL give Fear Dice, the PE spent are taken off the sheet by the sheet
+    assert call(p,'PUT',f'/api/characters/{card}',{'values':{**v,'pl':2}})['status']==200
+    p.reload(); p.wait_for_selector('.obscurebar')
+    expect(p.locator('[data-ob-fear]')).to_contain_text('2')
+    p.click('button[aria-label="Więcej PE do wydania"]')
+    p.click('button[aria-label="Więcej PE do wydania"]')
+    expect(p.locator('[data-ob-energy]')).to_have_text('2')
+    p.fill('[name=ob-st]', '10')
+    dice(p, 3, 4, 6, 2, 5, 3, 2, 2, 1, 6)   # both rolls of this page load at once: the test, two Energy Dice, two Fear Dice; then a test, two Fear Dice
+    p.click('[name=ob-test]'); expect(p.locator('.rolllog li.roll')).to_have_count(1)
+    first=p.locator('.rolllog li.roll').first
+    total=int(first.locator('[data-obscure-total]').get_attribute('data-obscure-total'))
+    assert total==3+4+6+3, total   # test 3+4, the highest Energy Die 6, the lowest Fear Die 3
+    p.screenshot(path=SHOTS+'/obscure-roll.png', full_page=True)
+    # a panic
+    p.click('[name=ob-test]'); expect(p.locator('.rolllog li.roll')).to_have_count(2, timeout=8000)
+    expect(p.locator('.rolllog li.roll').first.locator('[data-panic]')).to_have_count(1)
+
+    # ---- dying: it asks first, and the back of the card appears
+    p.goto(BASE+f'/c/{card}'); p.wait_for_selector('[name=death-mark]')
+    p.click('[name=death-mark]'); expect(p.locator('.death-ask')).to_be_visible()
+    p.click('[name=death-cancel]'); expect(p.locator('[role=tab]', has_text='Umarłeś')).to_have_count(0)
+    p.click('[name=death-mark]'); p.click('[name=death-mark-yes]')
+    expect(p.locator('[role=tab]', has_text='Umarłeś')).to_have_count(1)
+    p.wait_for_selector('.afterlife')
+    expect(p.locator('[data-kind=bad] input[type=checkbox]').first).to_be_disabled()
+    expect(p.locator('[data-kind=helpful] input[type=checkbox]').first).to_be_disabled()
+    p.screenshot(path=SHOTS+'/obscure-dead-none.png', full_page=True)
+    # the roll after death: 2 is a bad ghost; what the log says is a number
+    dice(p, 2)
+    p.click('[name=ghost-roll]'); expect(p.locator('.afterlife')).to_have_attribute('data-ghost','bad', timeout=8000)
+    newest=p.locator('.rolllog li.roll').first.inner_text()
+    assert re.search(r'\b2\b', newest) and not re.search(r'(?i)duch|zły|pomocny', newest), newest
+    expect(p.locator('[data-kind=bad] input[type=checkbox]').first).to_be_enabled()
+    expect(p.locator('[data-kind=helpful] input[type=checkbox]').first).to_be_disabled()
+    p.locator('[data-kind=bad] input[type=checkbox]').nth(0).click()
+    # switching the active version: the other one opens, the old one closes and keeps its tick
+    p.click('[name=ghost-kind-helpful]'); expect(p.locator('.afterlife')).to_have_attribute('data-ghost','helpful')
+    expect(p.locator('[data-kind=bad] input[type=checkbox]').first).to_be_disabled()
+    expect(p.locator('[data-kind=bad] input[type=checkbox]').first).to_be_checked()
+    expect(p.locator('[data-kind=helpful] input[type=checkbox]').first).to_be_enabled()
+    p.locator('[data-kind=helpful] input[type=checkbox]').nth(1).click()
+    p.screenshot(path=SHOTS+'/obscure-dead-helpful.png', full_page=True)
+    p.wait_for_timeout(1800)
+    s=call(p,'GET',f'/api/characters/{card}')['body']['character']['values']
+    assert s['dead'] is True and s['ghost']=='helpful' and s['ghost_bad_1'] is True and s['ghost_helpful_2'] is True, s
+    # the Effort Test is off for the dead
+    p.click('[role=tab]:has-text("Postać")')
+    expect(p.locator('[name=ob-test]')).to_be_disabled()
+
+    # ---- back to the living card: the back disappears, and the ghost is forgotten
+    p.click('[name=death-revive]'); p.click('[name=death-revive-yes]')
+    expect(p.locator('[role=tab]', has_text='Umarłeś')).to_have_count(0)
+    expect(p.locator('[name=ob-test]')).to_be_enabled()
+    p.wait_for_timeout(1800)
+    s=call(p,'GET',f'/api/characters/{card}')['body']['character']['values']
+    assert not s.get('dead') and 'ghost' not in s and 'ghost_bad_1' not in s and 'ghost_helpful_2' not in s, s
+
+    # ---- the print version of a living card has no back
+    p.goto(BASE+f'/c/{card}/print'); p.wait_for_selector('.p-page')
+    assert 'Umarłeś' not in p.inner_text('.p-page')
+
+    # ---- a phone width, light theme
+    p.set_viewport_size({'width':390,'height':800}); p.goto(BASE+f'/c/{card}'); p.wait_for_selector('.obscurebar')
+    p.screenshot(path=SHOTS+'/obscure-phone.png', full_page=True)
+    p.set_viewport_size({'width':1300,'height':1000})
+    p.evaluate("document.documentElement.setAttribute('data-theme','light')")
+    p.screenshot(path=SHOTS+'/obscure-light.png', full_page=True)
+    p.evaluate("document.documentElement.removeAttribute('data-theme')")
+
+    # ---- Vaesen: the Modifier and Availability columns are aligned to the left
+    vc=call(p,'POST','/api/characters',{'templateId':'vaesen-character'})['body']['character']['id']
+    assert call(p,'PUT',f'/api/characters/{vc}',{'values':{'name':'Elsa','weapons':[{'weapon':'Nóż','weapon_mod':1,'weapon_avail':2}]}})['status']==200
+    p.goto(BASE+f'/c/{vc}'); p.wait_for_selector('[role=tab]')
+    p.locator('[role=tab]', has_text='Rynsztunek').first.click() if p.locator('[role=tab]', has_text='Rynsztunek').count() else None
+    cells=p.locator('td:has(input[type=number])')
+    assert cells.count()>0
+    aligns={cells.nth(i).evaluate("e => getComputedStyle(e).textAlign") for i in range(cells.count())}
+    assert aligns<= {'left','start'}, aligns
+    p.screenshot(path=SHOTS+'/vaesen-left-aligned.png', full_page=True)
+    for ch in (card, vc): call(p,'DELETE',f'/api/characters/{ch}')
+    assert not errs, errs[:5]
+    b.close()
+print('obscure.py OK')

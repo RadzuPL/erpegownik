@@ -114,6 +114,10 @@ export class CardEvaluator {
         const user = numOrNull(this.values[id]);
         return user !== null ? user : this.defaultValue(id);
       }
+      case 'afterlife': {
+        const v = this.values[id];
+        return typeof v === 'string' ? v : v === true;
+      }
       case 'table':
       case 'levels':
         return null;

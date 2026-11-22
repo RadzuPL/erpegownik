@@ -3,6 +3,11 @@ import {
   CardEvaluator,
   fifthOf,
   formatValue,
+  GHOST_ACTIONS,
+  GHOST_KINDS,
+  ghostFor,
+  ghostKey,
+  ghostKeys,
   halfOf,
   MAX_TEMP_DOTS,
   parseSettings,
@@ -10,8 +15,10 @@ import {
   tempKey,
   usedKey,
   withDamageBonus,
+  type AfterlifeField,
   type CardSettings,
   type DotsField,
+  type GhostKind,
   type Field,
   type Labels,
   type Locale,
@@ -34,7 +41,7 @@ import { goBack, navigate } from '../router';
 import { AvatarPicker, avatarUrl } from './avatar';
 import { NotesPanel } from './notes';
 import { nameOf, tip, TipLayer } from './tips';
-import { CardSettingsPanel, DevelopmentPanel, DiceButton, DiceCountButton, GraalButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type LogCampaign, type RollCtl, type YearZeroCtl } from './rolls';
+import { CardSettingsPanel, DevelopmentPanel, DiceButton, DiceCountButton, GraalButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type LogCampaign, type ObscureCtl, type RollCtl, type YearZeroCtl } from './rolls';
 
 type Row = Record<string, unknown>;
 type SaveStatus = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
@@ -72,6 +79,12 @@ function useSheet(): SheetApi {
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+
+/** A column drawn as text (left aligned, as wide as it is): text, pick and list columns, and a number column that asks for `align: "left"`. */
+function isTextColumn(c: { type: string; align?: string }): boolean {
+  return c.type === 'text' || c.type === 'textarea' || c.type === 'select' || c.type === 'choice' || c.align === 'left';
+}
 
 /** An id for a table row: 10 characters from the browser's own randomness. */
 function newRowId(): string {
@@ -480,7 +493,16 @@ function SheetTabs(props: {
   const { template, characterId, settings, settingsRev, campaigns, onSettings, onSettingsConflict, avatar, readOnly, ownsCard } = props;
   const s = useSheet();
   // Every card has a last tab with its own settings; it is not part of the template.
-  const tabs = useMemo(() => [...tabsOf(template.sections), ...(readOnly || !ownsCard ? [] : [{ id: NOTES_TAB, sections: [] as Section[] }, { id: SETTINGS_TAB, sections: [] as Section[] }])], [template, readOnly, ownsCard]);
+  // A section with `when` (the back of an OBSCURE card) exists only while its switch is on: there is no tab, and nothing to look at, before the character is dead.
+  const shownKey = template.sections.map((sec) => (!sec.when || s.values[sec.when] === true ? '1' : '0')).join('');
+  const tabs = useMemo(
+    () => [
+      ...tabsOf(template.sections.filter((sec) => !sec.when || s.values[sec.when] === true)),
+      ...(readOnly || !ownsCard ? [] : [{ id: NOTES_TAB, sections: [] as Section[] }, { id: SETTINGS_TAB, sections: [] as Section[] }]),
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [template, readOnly, ownsCard, shownKey],
+  );
   const [wanted, setWanted] = useState(hashTab);
   const navRef = useRef<HTMLElement | null>(null);
   const measureNav = useCssHeight('--nav-h');
@@ -535,6 +557,7 @@ function SheetTabs(props: {
     ? { now: typeof windNow === 'number' ? windNow : null, max: windMax, raise: () => typeof windNow === 'number' && s.set('wind', Math.min(windMax, windNow + 1)) }
     : undefined;
   const yz = template.roll === 'yearzero' ? yearZeroCtl(template, s) : undefined;
+  const ob = template.roll === 'obscure' ? obscureCtl(template, s) : undefined;
   const label = (id: string) => (id === SETTINGS_TAB ? s.t('sheet.settings') : id === NOTES_TAB ? s.t('sheet.notes') : (s.labels[`tab.${id}`] ?? s.L(`section.${id}`)));
 
   return (
@@ -597,6 +620,7 @@ function SheetTabs(props: {
             dev={s.dev}
             avatar={avatar}
             yz={yz}
+            ob={ob}
           />
         )}
       </div>
@@ -631,6 +655,162 @@ function yearZeroCtl(template: Template, s: SheetApi): YearZeroCtl {
         }
       : null,
   };
+}
+
+/**
+ * What an OBSCURE sheet gives the roll bar. The sheet's own ids are the contract: `pe` (Energy Points now), `pl` (Fear Points), the tables `weapons`
+ * (`weapon`, `weapon_mod`), `devices` (`device`), `other` (`other_item`) and `food` (`food_item`, `food_mod`), and the switch `dead`. Spending Energy Points
+ * for a test is the player's declared act, so the bar takes them off the card itself; what a failed test costs is the Observer's ruling, so that
+ * is a button on the roll in the log.
+ */
+function obscureCtl(template: Template, s: SheetApi): ObscureCtl {
+  const has = (id: string) => template.sections.some((sec) => sec.fields.some((f) => f.id === id));
+  const rows = (id: string): Array<Record<string, unknown>> => (Array.isArray(s.values[id]) ? (s.values[id] as Array<Record<string, unknown>>) : []);
+  const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+  const peNow = has('pe') ? s.ev.value('pe') : null;
+  const plNow = has('pl') ? s.ev.value('pl') : null;
+  // fitting equipment gives +1 unless the item says another modifier (p. 16)
+  const gear = [
+    ...rows('devices').flatMap((r, i) => (text(r['device']) ? [{ key: `devices:${i}`, label: text(r['device']), mod: 1 }] : [])),
+    ...rows('weapons').flatMap((r, i) => (text(r['weapon']) ? [{ key: `weapons:${i}`, label: text(r['weapon']), mod: typeof r['weapon_mod'] === 'number' ? r['weapon_mod'] : 1 }] : [])),
+    ...rows('other').flatMap((r, i) => (text(r['other_item']) ? [{ key: `other:${i}`, label: text(r['other_item']), mod: 1 }] : [])),
+  ];
+  const food = rows('food').flatMap((r, i) => (text(r['food_item']) ? [{ key: `food:${i}`, label: text(r['food_item']), mod: typeof r['food_mod'] === 'number' ? r['food_mod'] : 0 }] : []));
+  const take = (n: number) => typeof peNow === 'number' && s.set('pe', Math.max(0, peNow - n));
+  return {
+    pe: typeof peNow === 'number' ? peNow : null,
+    fear: typeof plNow === 'number' ? plNow : 0,
+    dead: s.values['dead'] === true,
+    spend: take,
+    lose: take,
+    gear,
+    food,
+  };
+}
+
+/** The tick box that says a character is dead (OBSCURE): asks before it marks the death and before it brings the character back. */
+function DeathSwitch({ f }: { f: AfterlifeField }) {
+  const s = useSheet();
+  const dead = s.values[f.id] === true;
+  const [asking, setAsking] = useState(false);
+  const ghosts = s.ev.template.sections.flatMap((sec) => sec.fields).filter((x): x is AfterlifeField => x.type === 'afterlife' && x.part === 'ghost' && x.of === f.id);
+  const mark = () => {
+    setAsking(false);
+    s.set(f.id, true);
+    // the back of the card is a tab of its own that has just come to exist
+    window.requestAnimationFrame(() => {
+      const target = s.ev.template.sections.find((sec) => sec.when === f.id);
+      if (target) window.location.hash = `#${encodeURIComponent(target.tab ?? target.id)}`;
+    });
+  };
+  const revive = () => {
+    setAsking(false);
+    // dying again is a new ghost: what was rolled and ticked is forgotten
+    for (const g of ghosts) for (const key of [g.id, ...ghostKeys(g.id)]) s.set(key, undefined);
+    s.set(f.id, undefined);
+    window.location.hash = '';
+  };
+  return (
+    <div className="fld death-switch" data-dead={dead ? 'true' : 'false'}>
+      <p className={`death-note${dead ? ' dead' : ''}`}>{dead ? s.t('death.deadNote') : s.t('death.aliveNote')}</p>
+      {asking ? (
+        <div className="death-ask" role="alertdialog" aria-label={dead ? s.t('death.reviveAsk') : s.t('death.markAsk')}>
+          <p>{dead ? s.t('death.reviveAsk') : s.t('death.markAsk')}</p>
+          <div className="btn-row inline">
+            <button type="button" className="btn primary sm" name={dead ? 'death-revive-yes' : 'death-mark-yes'} onClick={dead ? revive : mark}>
+              {dead ? s.t('death.reviveYes') : s.t('death.markYes')}
+            </button>
+            <button type="button" className="btn sm" name="death-cancel" onClick={() => setAsking(false)}>
+              {s.t('death.cancel')}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className={`btn sm${dead ? '' : ' danger'}`} name={dead ? 'death-revive' : 'death-mark'} onClick={() => setAsking(true)}>
+          {dead ? s.t('death.revive') : s.t('death.mark')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The back of an OBSCURE card, "Umarłeś" (p. 21). A die rolled once decides the active kind of ghost: it goes to the campaign's log and to Discord as
+ * a plain die with a neutral name, so only the number is read out (`Total: 2`), never which ghost it makes. Both kinds are drawn and the player can switch
+ * the active one; the three actions of a kind can be ticked only while it is the active one.
+ */
+function Ghost({ f }: { f: AfterlifeField }) {
+  const s = useSheet();
+  const raw = s.values[f.id];
+  const active: GhostKind | null = typeof raw === 'string' && (GHOST_KINDS as readonly string[]).includes(raw) ? (raw as GhostKind) : null;
+  const [rolled, setRolled] = useState<{ n: number; kind: GhostKind } | null>(null);
+  const rollable = Boolean(s.rolls) && !s.readOnly;
+  async function rollDie() {
+    const r = await s.rolls?.roll({ kind: 'dice', label: s.t('ghost.rollLabel'), expr: '1d6' });
+    if (r?.kind !== 'dice') return;
+    const kind = ghostFor(r.total);
+    setRolled({ n: r.total, kind });
+    s.set(f.id, kind);
+  }
+  return (
+    <div className="afterlife" data-ghost={active ?? 'none'}>
+      <p className="ghost-intro">{s.t('ghost.intro')}</p>
+      {rollable && (
+        <div className="ghost-roll">
+          <button type="button" className="btn primary sm" name="ghost-roll" disabled={s.rolls?.busy} onClick={() => void rollDie()}>
+            🎲 {s.t('ghost.roll')}
+          </button>
+          {rolled && (
+            <span className="ghost-rolled" role="status" data-ghost-rolled={rolled.n}>
+              {s.t('ghost.rolled', { n: rolled.n, kind: s.L(`${f.id}.${rolled.kind}`) })}
+            </span>
+          )}
+        </div>
+      )}
+      <div className="ghost-switch" role="group" aria-label={s.t('ghost.switch')}>
+        <span className="muted small">{s.t('ghost.switch')}</span>
+        {GHOST_KINDS.map((k) => (
+          <button key={k} type="button" className={`chip toggle${active === k ? ' on' : ''}`} name={`ghost-kind-${k}`} aria-pressed={active === k} onClick={() => s.set(f.id, k)}>
+            {s.L(`${f.id}.${k}`)}
+          </button>
+        ))}
+      </div>
+      {active === null && <p className="muted small">{s.t('ghost.none')}</p>}
+      <div className="ghost-kinds">
+        {GHOST_KINDS.map((k) => (
+          <section key={k} className={`ghost-kind${active === k ? ' active' : ' off'}`} data-kind={k} aria-label={s.L(`${f.id}.${k}`)}>
+            <h3>
+              {s.L(`${f.id}.${k}`)} <small className="muted">{active === k ? s.t('ghost.active') : s.t('ghost.inactive')}</small>
+            </h3>
+            <ul>
+              {Array.from({ length: GHOST_ACTIONS }, (_, i) => i + 1).map((n) => (
+                <li key={n}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      name={ghostKey(f.id, k, n)}
+                      disabled={active !== k || s.readOnly}
+                      checked={s.values[ghostKey(f.id, k, n)] === true}
+                      onChange={(e) => s.set(ghostKey(f.id, k, n), e.target.checked)}
+                    />
+                    <span>{s.L(`${f.id}.${k}.${n}`)}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <DeathSwitchRevive switchId={f.of!} />
+    </div>
+  );
+}
+
+/** The way back to the living card, on the back of the card too (the tab that shows it is the one the player is on). */
+function DeathSwitchRevive({ switchId }: { switchId: string }) {
+  const s = useSheet();
+  const field = s.ev.template.sections.flatMap((sec) => sec.fields).find((x): x is AfterlifeField => x.id === switchId && x.type === 'afterlife');
+  return field && !s.readOnly ? <DeathSwitch f={field} /> : null;
 }
 
 /** Consecutive fields that share a `group` are drawn in one box; the rest stand alone. */
@@ -789,6 +969,8 @@ function FieldView({ f, sectionSize, sectionId }: { f: Field; sectionSize: numbe
       return <TugFld f={f} />;
     case 'levels':
       return <LevelsFld f={f} />;
+    case 'afterlife':
+      return f.part === 'switch' ? <DeathSwitch f={f} /> : <Ghost f={f} />;
     case 'table':
       return <TableFld f={f} showLabel={sectionSize > 1} />;
   }
@@ -1293,7 +1475,7 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
           <thead>
             <tr>
               {cols.map((c) => (
-                <th key={c.id} className={c.type === 'text' || c.type === 'textarea' || c.type === 'select' || c.type === 'choice' ? '' : 'num'} style={c.width !== undefined ? { width: `${c.width}%` } : undefined}>
+                <th key={c.id} className={isTextColumn(c) ? '' : 'num'} style={c.width !== undefined ? { width: `${c.width}%` } : undefined}>
                   {colLabel(c.id)}
                 </th>
               ))}
@@ -1314,7 +1496,7 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
                     const damageSpec = rr ? fr.cells[rr.damage] : undefined;
                     const damageText = damageSpec?.textKey ? s.L(damageSpec.textKey) : '';
                     return (
-                      <td key={c.id} className={c.type === 'text' || c.type === 'textarea' || c.type === 'select' || c.type === 'choice' ? '' : 'num'}>
+                      <td key={c.id} className={isTextColumn(c) ? '' : 'num'}>
                         {text}
                         {weaponButtons(c.id, name, cells, undefined, damageText)}
                       </td>
@@ -1332,7 +1514,7 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
                 <Fragment key={i}>
                 <tr>
                   {cols.map((c) => (
-                    <td key={c.id} className={`${c.type === 'text' || c.type === 'textarea' || c.type === 'select' || c.type === 'choice' ? '' : 'num'}${(rr && (c.id === rr.attack || c.id === rr.damage)) || (sk && c.id === sk.value) ? ' has-roll' : ''}`}>
+                    <td key={c.id} className={`${isTextColumn(c) ? '' : 'num'}${(rr && (c.id === rr.attack || c.id === rr.damage)) || (sk && c.id === sk.value) ? ' has-roll' : ''}`}>
                       {sk && c.id === sk.value && s.rolls && (
                         <RollButton
                           label={skillName(row)}
@@ -1406,8 +1588,8 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
                       ) : (
                         <NumberInput
                           id={`${f.id}_${i}_${c.id}`}
-                          min={0}
-                          max={9999}
+                          min={c.type === 'number' ? (c.min ?? 0) : 0}
+                          max={c.type === 'number' ? (c.max ?? 9999) : 9999}
                           label={colLabel(c.id)}
                           value={typeof row[c.id] === 'number' ? (row[c.id] as number) : ''}
                           placeholder={c.from ? (cells[c.id] ?? null) : null}

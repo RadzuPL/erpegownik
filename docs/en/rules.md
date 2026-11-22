@@ -225,6 +225,33 @@ The names, the pages and the numbers were read from the page images of the book 
 **Modifiers (pp. 73-74, done in the roll bar).** The book gives an item or a weapon a *modifier*: as many extra dice on the test it is used for (p. 74). The roll bar has a list *Gear or weapon* built from the rows of the *Gear* and *Weapons* tables that have a modifier above 0; choosing one adds those dice to the pool and puts its name in the log. A worn armour has a penalty that takes dice from Agility tests (p. 73): the number in `armor_penalty` is taken off the pool, and only when the Attribute rolled is Agility's (the roll bar shows *armour −n*). The pool is never smaller than one die. The table of what Resources give (p. 73) is on the sheet as `living_mod` and `capital`; the chip *Bartering* in the roll bar (visible for Manipulation) adds the modifier of the standard of living to the pool, a negative one takes dice away, and the log says so. **Not built:** buying gear by availability.
 
 
+## OBSCURE: checked against the book
+
+The Polish book the maintainer supplied (*OBSCURE*, a found-footage horror game), read from an OCR text. **The page numbers of pp. 6-9 can be off by one** (the OCR put the columns of a page in one stream, and the footer sits between the Energy Points and the Advantage rules); the rest is read from the footers. The English names (Energy Points, Fear Points, Effort Test, Observer, Advantage) are mine.
+
+| Rule or fact | In Erpegownik | Book |
+|---|---|---|
+| An **Effort Test** is 2d6 against a Difficulty (ST) set by the Observer; the result has to be **higher** than the ST | `readObscure` / `rollObscure` in `packages/engine/src/obscure.ts`. "Higher" is the book's wording; a result equal to the ST is therefore not a pass and, in my reading, costs nothing | pp. 6-7 |
+| **Energy Points** (PE) are spent before the test, one d6 (an Energy Die) for each; only the **highest** Energy Die is added | the roll bar's stepper; the sheet takes the spent PE off the sheet by itself (the one place where a sheet changes on its own, because the PE are spent by the roll) | p. 6 |
+| Fitting equipment gives **+1** to the result | the roll bar lists the gear of the sheet with +1 by default and a modifier of its own where the book gives one | p. 6 |
+| When a test in a dangerous situation fails, the character loses PE (the shortfall is the usual cost, the Observer decides) | the log offers a button *Take off N PE*, which the player presses; nothing is taken off by itself | p. 6 |
+| **Fear Points** (PL): every PL adds a d6 (a Fear Die) to every test; the **lowest** is added to the result; a **1** on any Fear Die is a **panic** | `fear` of the request, `panic` in the result; the roll is posted with the word PANIKA | p. 7 |
+| A **Phobia** can make an experience worth 2 PL instead of 1 | a tooltip in the wizard; nothing is counted | p. 7 |
+| **Advantage**: a third plain d6 on the test, the lowest die is dropped | a chip *Advantage* in the roll bar | pp. 8-9 |
+| **Flashbacks**: one d3 at the start, the number for a session | the wizard rolls a d3; the sheet has three boxes | pp. 12, 15 |
+| Creation: **6 + d6** Energy Points, which is also the maximum; a Phobia and a personal agenda; **6 items** of equipment, a scenario can give a ready list | the wizard (`creation` with `kind: "obscure"`, `obscureProblems`, `obscureValues`); at most 6 items, so that a scenario's own list works | pp. 14-15 |
+| Suggested equipment (devices, weapons and tools, food and drink with their modifiers, e.g. a hip flask -2) | the lists of `creation.equipment`; **taken from an OCR text, so check the names and numbers against p. 16** | p. 16 |
+| **Death of a character**: turn the card over; roll a d6: **1-3 a bad ghost, 4-6 a helpful one**; three actions, each used once, at any moment until the end of the game; the book also names three actions for each kind | the section *Umarłeś* (`when: dead`): `ghostFor`, the labels `ghost.<kind>.1-3` (own words) and six boxes; the actions of the other kind are shown too, greyed out | p. 21 |
+
+What the app adds on top of the book (the maintainer's design, 2026-11-22):
+
+- The back of the card **does not exist while the character lives**: there is no tab and nothing is drawn, and the print version leaves it out. This is a screen-level promise only; the texts are in the label files the browser loads, so it is no protection against someone who opens them.
+- The die after death is rolled as a **plain `1d6` named "Roll after death"**, so the chat and the campaign's roll log show only `Total: 2`, never which kind of ghost it makes. The sheet itself says it to the player.
+- Both kinds are on the card with a **switch of the active version**; the three boxes can be ticked only in the active one; the ticks of the other kind are kept. The switch also lets the player override the roll, as asked.
+- **Going back to the living card** (*Take the death back*) forgets the ghost and its ticks; the next death is a new roll. Dying and going back both ask for confirmation.
+
+Not built: the premade characters (pp. 18-19), a **roll for equipment** on p. 16 that the OCR left unreadable (the wizard picks or types instead; send the page image to add it), the Panic Table (p. 26), improving special skills (p. 22), recovery of PE by rest, and the equipment points of a campaign as a wizard step.
+
 ## How the dice were checked
 
 Before the dice code was written, the dice bot of the group (`ganz-graf-dice-roller`) was audited. It takes its numbers from Python's `random` module (a Mersenne Twister seeded by the operating system), never seeds it by hand, and makes every die with `randint`, which discards the draws that would favour small results instead of folding them with a modulo. It was run on a million rolls per test: d2 to d1000, sums of two dice, pairs of consecutive rolls, exploding dice, the wild magic table without repeats. Every chi-square check passed (27 of 27), and twelve fresh starts gave twelve different sequences. The limits on the number of dice and of re-rolls hold too. One thing is not ideal and was not copied: a Mersenne Twister is not a cryptographic generator.

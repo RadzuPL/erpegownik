@@ -91,6 +91,10 @@ Next, from the former Charmancer, not started:
 
 The sheet of **Vaesen** (Year Zero; Conditions of two kinds, a push that ticks the kind of the rolled Attribute) and its **Headquarters** card, shared by a campaign: see [rules.md](rules.md) and *Shared cards of a campaign* in [characters.md](characters.md). The same mechanism is meant for a ship sheet of another system. The creation wizard of Vaesen is done (archetype, age, Attributes, skills and Resources, story; pp. 18-35), Resources can be rolled, the modifiers of gear, weapons and armour are applied by the roll bar (pp. 73-74), the other players of a campaign read the basics of a sheet and a GM sets the Headquarters from the session page. Not built: the table of Resources levels and buying gear (p. 73), rolls of the Headquarters, a shared card for a one-shot session, a warning to a card's owner that others edit it. Not run on a real server; checked in `scripts/e2e/vaesen.py` and `shared-cards.test.ts`.
 
+### OBSCURE (done)
+
+The sheet of **OBSCURE** (the system `obscure`, template `obscure-character`): the Effort Test with Energy and Fear Dice, an Advantage and equipment modifiers; **the back of the card for a dead character** (a die after death that is only a number in the chat, both kinds of ghost with a switch of the active one, boxes open only in the active one, a way back to the living card; nothing of it is drawn before the character dies) and a creation wizard. See [rules.md](rules.md) for the pages and for what is not built.
+
 ### Known limitations of the sheets
 
 - Posting to Discord is covered by tests against a fake Discord API; the maintainer has also seen rolls posted under his own name and picture on his real server (2026-11-16). If the bot cannot write in a channel, or a roll cannot be posted as the player, the sheet says so and keeps the roll.

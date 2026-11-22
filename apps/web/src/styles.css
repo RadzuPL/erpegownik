@@ -5342,3 +5342,113 @@ html.print-page body {
 .sheet-body[data-system='vaesen'] .sec-identity .layout-grid .fld:has(input[name='name']) {
   grid-column: span 2;
 }
+
+/* OBSCURE: the roll bar, the log, the death switch and the back of the card */
+.obscurebar {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+}
+.obscurebar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.obscurebar-gear select {
+  max-width: 14rem;
+}
+.obscurebar-st {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.obscurebar-st input {
+  width: 6.5rem;
+}
+.roll-obscure .td-val.cancelled {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.death-switch {
+  display: grid;
+  gap: 0.5rem;
+}
+.death-note.dead {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.death-ask {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.afterlife {
+  display: grid;
+  gap: 0.85rem;
+}
+.ghost-roll,
+.ghost-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ghost-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.75rem;
+}
+.ghost-kind {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.ghost-kind.active {
+  border-color: var(--accent);
+}
+.ghost-kind.off {
+  opacity: 0.6;
+}
+.ghost-kind ul {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.ghost-kind label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.wiz-die {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin: 0.5rem 0;
+}
+.wiz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+.wiz-own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.wiz-own input[type='number'] {
+  width: 6rem;
+}
+.sheet .afterlife,
+.sheet .death-switch {
+  grid-column: 1 / -1;
+}

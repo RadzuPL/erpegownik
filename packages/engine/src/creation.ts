@@ -1,5 +1,5 @@
 import type { Values } from './compute';
-import type { ArchetypeCreation, Creation, Template } from './schema';
+import type { ArchetypeCreation, Creation, ObscureCreation, Template } from './schema';
 
 /**
  * The creation wizard of the Year Zero sheets (Tajemnice Pętli p. 61, Tajemnice Powodzi p. 61): the arithmetic of the steps, apart from the screen,
@@ -194,4 +194,80 @@ export function yearZeroCreation(t: Template): Creation | undefined {
 /** The creation block of a sheet built on archetypes (Vaesen); undefined for any other kind. */
 export function archetypeCreation(t: Template): ArchetypeCreation | undefined {
   return t.creation?.kind === 'archetype' ? t.creation : undefined;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// OBSCURE (Polish edition, printed pp. 15-16)
+
+export interface ObscureChoice {
+  /** What the die for the Energy Points showed (the Energy Points are the base plus it). */
+  energyDie: number;
+  /** What the die for the number of flashbacks per session showed. */
+  flashbackDie: number;
+  /** The equipment picked: the category of the creation block, the name as it will be written and the modifier, when it has one. */
+  items: Array<{ category: string; name: string; mod?: number }>;
+}
+
+export type ObscureProblem = 'energy_die' | 'flashback_die' | 'items';
+
+const obscureBlock = (t: Template): ObscureCreation | undefined => (t.creation?.kind === 'obscure' ? t.creation : undefined);
+
+/** The Energy Points a character starts with, which are also its maximum (p. 15). */
+export function obscureEnergy(t: Template, energyDie: number): number {
+  const c = obscureBlock(t);
+  return c ? c.energy.base + energyDie : 0;
+}
+
+/** What is still wrong with the choices; empty when the character can be made. */
+export function obscureProblems(t: Template, choice: ObscureChoice): ObscureProblem[] {
+  const c = obscureBlock(t);
+  if (!c) return ['energy_die'];
+  const out: ObscureProblem[] = [];
+  if (!Number.isInteger(choice.energyDie) || choice.energyDie < 1 || choice.energyDie > c.energy.die) out.push('energy_die');
+  if (!Number.isInteger(choice.flashbackDie) || choice.flashbackDie < 1 || choice.flashbackDie > c.flashbacks.die) out.push('flashback_die');
+  // six items at the start (p. 15), never more; fewer are allowed because a scenario can bring a list of its own (p. 16)
+  const known = new Set(c.equipment.map((e) => e.id));
+  if (choice.items.length > c.startItems || choice.items.some((i) => !known.has(i.category) || i.name.trim() === '')) out.push('items');
+  return out;
+}
+
+export interface ObscureExtras {
+  name?: string;
+  occupation?: string;
+  age?: number;
+  phobia?: string;
+  /** The short texts of the first step (the history and the agenda), by field id. */
+  text?: Record<string, string>;
+}
+
+/** The values of the new sheet: only what was chosen. The equipment goes to the tables of its categories, one row each. */
+export function obscureValues(t: Template, choice: ObscureChoice, extras: ObscureExtras): Values {
+  const c = obscureBlock(t);
+  if (!c) return {};
+  const v: Values = {};
+  const put = (id: string, value: string | undefined) => {
+    const s = (value ?? '').trim();
+    if (s) v[id] = s;
+  };
+  put(c.fields.name, extras.name);
+  put(c.fields.occupation, extras.occupation);
+  put(c.fields.phobia, extras.phobia);
+  if (typeof extras.age === 'number' && Number.isFinite(extras.age) && extras.age > 0) v[c.fields.age] = Math.round(extras.age);
+  for (const [id, text] of Object.entries(extras.text ?? {})) if (c.text.includes(id)) put(id, text);
+  const energy = obscureEnergy(t, choice.energyDie);
+  v[c.fields.pe] = energy;
+  v[c.fields.peMax] = energy;
+  v[c.fields.flashbacks] = choice.flashbackDie;
+  for (const cat of c.equipment) {
+    const rows = choice.items
+      .filter((i) => i.category === cat.id && i.name.trim() !== '')
+      .map((i) => ({ [cat.name]: i.name.trim(), ...(cat.mod && typeof i.mod === 'number' ? { [cat.mod]: i.mod } : {}) }));
+    if (rows.length > 0) v[cat.table] = rows;
+  }
+  return v;
+}
+
+/** The creation block of OBSCURE; undefined for any other kind. */
+export function obscureCreation(t: Template): ObscureCreation | undefined {
+  return obscureBlock(t);
 }

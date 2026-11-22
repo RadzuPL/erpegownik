@@ -1,5 +1,6 @@
 import type { Field, Template } from './schema';
 import { isExtraRef, MAX_TEMP_DOTS, tempKey, type Values } from './compute';
+import { GHOST_KINDS, ghostKeys } from './obscure';
 
 export const LIMITS = {
   text: 500,
@@ -93,6 +94,17 @@ export function sanitizeValues(template: Template, input: unknown): SanitizeResu
         if (n !== null) values[f.id] = n;
         return;
       }
+      case 'afterlife': {
+        if (f.part === 'switch') {
+          if (typeof raw !== 'boolean') return void errors.push(`${f.id}: expected true/false`);
+          if (raw) values[f.id] = true;
+          return;
+        }
+        // the ghost: which kind is active, and the ticks of the actions (only a set tick is stored)
+        if (typeof raw !== 'string' || !(GHOST_KINDS as readonly string[]).includes(raw)) return void errors.push(`${f.id}: expected one of ${GHOST_KINDS.join(', ')}`);
+        values[f.id] = raw;
+        return;
+      }
       case 'computed':
         return;
       case 'table': {
@@ -125,7 +137,7 @@ export function sanitizeValues(template: Template, input: unknown): SanitizeResu
               if (n === undefined) errors.push(`${f.id}.${c.id}: expected a number`);
               else if (n !== null) row[c.id] = n;
             } else if (c.type === 'number') {
-              const n = cleanNumber(cell, {});
+              const n = cleanNumber(cell, { min: c.min, max: c.max });
               if (n === undefined) errors.push(`${f.id}.${c.id}: expected a number`);
               else if (n !== null) row[c.id] = n;
             }
@@ -175,6 +187,18 @@ export function sanitizeValues(template: Template, input: unknown): SanitizeResu
       if (raw === undefined || raw === null) continue;
       if (typeof raw !== 'boolean') errors.push(`${usedKey(f.id)}: expected true/false`);
       else if (raw) values[usedKey(f.id)] = true;
+    }
+  }
+  // The ticks of a ghost's actions live next to it, under `<id>_<kind>_<n>`; only a set tick is stored.
+  for (const s of template.sections) {
+    for (const f of s.fields) {
+      if (f.type !== 'afterlife' || f.part !== 'ghost') continue;
+      for (const key of ghostKeys(f.id)) {
+        const raw = input[key];
+        if (raw === undefined || raw === null) continue;
+        if (typeof raw !== 'boolean') errors.push(`${key}: expected true/false`);
+        else if (raw) values[key] = true;
+      }
     }
   }
   return { values, errors };
