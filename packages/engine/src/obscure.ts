@@ -8,7 +8,8 @@ import type { Rng } from './dice';
  * A test is two six-sided dice. Every Energy Point spent before the test adds one more die (an Energy Die), and only the highest of them
  * counts. Every Fear Point the character has adds a Fear Die, and only the lowest counts; a 1 on any Fear Die is a panic. An Advantage
  * is one more plain die from which the lowest of all is thrown away. The equipment that fits the task adds +1, a weapon or a tool the
- * modifier written on it. The test is passed with a result higher than the Difficulty (ST).
+ * modifier written on it. The test is passed with a result higher than the Difficulty (ST); with a result equal to it nothing happens (a tie: neither a
+ * pass nor a loss of Energy Points); a lower one costs the difference in Energy Points.
  */
 
 export const OBSCURE_MAX_ENERGY = 12;
@@ -45,6 +46,8 @@ export interface ObscureResult {
   difficulty?: number;
   /** Only with a Difficulty: the result has to be higher than it. */
   passed?: boolean;
+  /** Only with a Difficulty: the result is equal to it. A tie is neither a pass nor a failure: nothing happens and nothing is lost (a note in the maintainer's copy of the book). */
+  tie?: boolean;
   /** Only with a Difficulty: Energy Points lost by a test that fell short, the points it fell short by (p. 6). 0 when passed or equal. */
   shortfall?: number;
 }
@@ -82,6 +85,7 @@ export function readObscure(
   if (difficulty !== undefined) {
     result.difficulty = difficulty;
     result.passed = total > difficulty;
+    result.tie = total === difficulty;
     result.shortfall = total < difficulty ? difficulty - total : 0;
   }
   return result;
@@ -116,3 +120,23 @@ export const ghostKey = (id: string, kind: GhostKind, n: number): string => `${i
 export function ghostKeys(id: string): string[] {
   return GHOST_KINDS.flatMap((k) => Array.from({ length: GHOST_ACTIONS }, (_, i) => ghostKey(id, k, i + 1)));
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Supplies of the equipment (p. 16): the shots of a camera, the half hours of a battery, the flares of a flare pistol
+
+/** `2d6` as a number of dice and their size; undefined for anything else. */
+export function parseSupplyDice(text: string): { count: number; sides: number } | undefined {
+  const m = /^([1-4])d([2-9]|1[0-9]|20)$/.exec(text.trim().toLowerCase());
+  return m ? { count: Number(m[1]), sides: Number(m[2]) } : undefined;
+}
+
+/** How many boxes of a supply there are: the dice added up (a supply is never longer than twelve boxes on the sheet). */
+export function rollSupply(dice: string, rng: Rng): number {
+  const d = parseSupplyDice(dice);
+  if (!d) throw new Error(`not a supply: ${dice}`);
+  let total = 0;
+  for (let i = 0; i < d.count; i++) total += rng.int(1, d.sides);
+  return Math.min(total, OBSCURE_MAX_SUPPLY);
+}
+
+export const OBSCURE_MAX_SUPPLY = 12;

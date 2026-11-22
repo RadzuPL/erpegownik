@@ -14,7 +14,15 @@ const testKind = z.enum(TEST_KINDS).optional();
  * next to a Pride or a Shame.
  */
 const textField = z.object({ type: z.literal('text'), id: ident, group, defaultFrom: z.literal('account_name').optional(), mark: z.boolean().optional() });
-const textareaField = z.object({ type: z.literal('textarea'), id: ident, group, rows: z.number().int().positive().optional(), mark: z.boolean().optional() });
+const textareaField = z.object({
+  type: z.literal('textarea'),
+  id: ident,
+  group,
+  rows: z.number().int().positive().optional(),
+  mark: z.boolean().optional(),
+  /** In a section of the grid layout the text takes the whole row, under the short fields. */
+  wide: z.boolean().optional(),
+});
 const checkboxField = z.object({ type: z.literal('checkbox'), id: ident, group });
 
 /** Number typed by the user. Optional `formula`/`base` give a default that the user can override. */
@@ -63,6 +71,8 @@ const dotsField = z.object({
   id: ident,
   group,
   max: z.number().int().positive().optional(),
+  /** The number of boxes is the value of this other field of the sheet (OBSCURE: Energy Points are as many as the maximum), never more than `max`; `max` is shown while that field is empty. */
+  maxFrom: ident.optional(),
   min: z.number().int().min(0).optional(),
   base: z.number().optional(),
   formula: formula.optional(),
@@ -137,6 +147,9 @@ const computedField = z.object({
   test: testKind,
 });
 
+/** A few dice of one size, written `2d6` (a supply of a character's equipment is rolled with them). */
+export const supplyDice = z.string().regex(/^[1-4]d([2-9]|1[0-9]|20)$/);
+
 /** What every column has: its id and, optionally, its share of the width of the table in per cent (give it to all of them). */
 const col = { id: ident, width: z.number().int().min(5).max(95).optional() };
 
@@ -167,6 +180,11 @@ const tableColumn = z.discriminatedUnion('type', [
   z.object({ type: z.literal('computed'), ...col, formula }),
   /** Rated in dots, like a `dots` field (a background of a mage and how high it is). */
   z.object({ type: z.literal('dots'), ...col, max: z.number().int().positive().max(10).optional() }),
+  /**
+   * A supply that is counted out in boxes (OBSCURE: the shots of a camera, the half hours of a battery, flares): the cell is how many boxes there are (typed, or
+   * rolled with `dice`), the ones that are used are kept in the row as `<column>_used`, and the dice the row was rolled with as `<column>_dice`.
+   */
+  z.object({ type: z.literal('supply'), ...col, max: z.number().int().positive().max(12).optional(), dice: supplyDice.optional() }),
   /** A tick box (stored as 1, like a dots column of one): a Scar that was used. */
   z.object({ type: z.literal('checkbox'), ...col }),
   /** A longer text for the row: shown under the row, as wide as the table, or, with `inline`, as a cell of the row that can be stretched downwards. */
@@ -232,6 +250,8 @@ export const sectionSchema = z.object({
   when: ident.optional(),
   /** The people of the same campaign or session, who are not the game master, may read this section of the card (the basics: who the character is). Nothing else of the card is shown to them. */
   public: z.boolean().optional(),
+  /** The fields stand one under another in a single column, however wide the page is (a row of boxes that has to stay in one line). */
+  single: z.boolean().optional(),
   /** `tabs`: every `group` of the section is a small tab of its own (the nine Spheres of a mage, each with its texts). */
   layout: z.enum(['grid', 'skills', 'stack', 'tabs']).default('grid'),
   fields: z.array(fieldSchema).min(1),
@@ -335,7 +355,9 @@ export const obscureCreationSchema = z.object({
         table: ident,
         name: ident,
         mod: ident.optional(),
-        items: z.array(z.object({ id: ident, mod: z.number().int().min(-5).max(5).optional() })),
+        /** The `supply` column of that table: what the item brings, rolled in the wizard (the item's own `supply` dice, else the column's). */
+        supply: ident.optional(),
+        items: z.array(z.object({ id: ident, mod: z.number().int().min(-5).max(5).optional(), supply: supplyDice.optional() })),
       }),
     )
     .min(1),

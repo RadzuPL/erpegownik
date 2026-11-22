@@ -5452,3 +5452,63 @@ html.print-page body {
 .sheet .death-switch {
   grid-column: 1 / -1;
 }
+
+/* a section that is one column whatever the width (OBSCURE: energy, equipment): every field on a line of its own */
+.layout-grid.single,
+.layout-stack.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* a long text in a section of short fields goes on a line of its own, as wide as the section */
+.fld.area.wide {
+  grid-column: 1 / -1;
+}
+
+/* the supply of an item (the battery, the shots, the rounds): the number of boxes and the roll first, the boxes after them in one line */
+.supply-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
+}
+
+.supply-cell input {
+  width: 3.2rem;
+  min-width: 0;
+}
+
+.grid-table td.num .supply-cell input {
+  min-width: 0;
+}
+
+.supply-cell .dots {
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+
+
+.wiz-supply {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.wiz-supply input {
+  width: 3.4rem;
+}
+
+/* in a one-column section a single number (the maximum of Energy Points) is as wide as its digits need, not as the section */
+.layout-grid.single .fld:not(.area) input[type='number'] {
+  max-width: 8rem;
+}
+
+/* the boxes of Energy Points stay in one line also on a phone: the label gives way, not the boxes */
+.layout-grid.single .dots-wrap,
+.layout-grid.single .dots-wrap .dots {
+  flex-wrap: nowrap;
+}
+
+.layout-grid.single .dots-fld .dots-label {
+  min-width: 0;
+  flex: 1 1 auto;
+}

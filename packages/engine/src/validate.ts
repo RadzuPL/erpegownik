@@ -47,6 +47,10 @@ export function validateTemplate(t: Template): string[] {
       if (!f.pool) errors.push(`Field "${f.id}": defaultAttribute needs pool`);
       else if ((target?.type !== 'dots' && target?.type !== 'number') || target.pool !== 'attribute') errors.push(`Field "${f.id}": defaultAttribute "${f.defaultAttribute}" is not an attribute of the pool`);
     }
+    if (f.type === 'dots' && f.maxFrom) {
+      const target = flat0.find((x) => x.id === f.maxFrom);
+      if (target?.type !== 'number' && target?.type !== 'dots') errors.push(`Field "${f.id}": maxFrom "${f.maxFrom}" is not a number or dots field`);
+    }
     if (f.type === 'dots' && f.temp && f.pool !== 'attribute') errors.push(`Field "${f.id}": temp is only for attributes of the pool`);
     if (f.type === 'levels') {
       const target = flat0.find((x) => x.id === f.of);
@@ -165,10 +169,12 @@ export function validateTemplate(t: Template): string[] {
       }
       if (table.columns.find((col) => col.id === cat.name)?.type !== 'text') errors.push(`creation.equipment.${cat.id}: "${cat.name}" is not a text column of "${cat.table}"`);
       if (cat.mod && table.columns.find((col) => col.id === cat.mod)?.type !== 'number') errors.push(`creation.equipment.${cat.id}: "${cat.mod}" is not a number column of "${cat.table}"`);
+      if (cat.supply && table.columns.find((col) => col.id === cat.supply)?.type !== 'supply') errors.push(`creation.equipment.${cat.id}: "${cat.supply}" is not a supply column of "${cat.table}"`);
       for (const it of cat.items) {
         if (seen.has(it.id)) errors.push(`creation: duplicate item "${it.id}"`);
         seen.add(it.id);
         if (it.mod !== undefined && !cat.mod) errors.push(`creation.equipment.${cat.id}: the item "${it.id}" has a modifier but the category has no modifier column`);
+        if (it.supply !== undefined && !cat.supply) errors.push(`creation.equipment.${cat.id}: the item "${it.id}" has a supply but the category has no supply column`);
       }
     }
   }

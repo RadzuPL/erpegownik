@@ -1,6 +1,6 @@
 import type { Field, Template } from './schema';
 import { isExtraRef, MAX_TEMP_DOTS, tempKey, type Values } from './compute';
-import { GHOST_KINDS, ghostKeys } from './obscure';
+import { GHOST_KINDS, ghostKeys, parseSupplyDice } from './obscure';
 
 export const LIMITS = {
   text: 500,
@@ -120,6 +120,20 @@ export function sanitizeValues(template: Template, input: unknown): SanitizeResu
           for (const c of f.columns) {
             const cell = r[c.id];
             if (cell === undefined || cell === null || cell === '') continue;
+            if (c.type === 'supply') {
+              // how many boxes there are, how many of them are used and the dice they were rolled with
+              const total = cleanNumber(cell, { min: 1, max: c.max ?? 12 });
+              if (total === undefined) errors.push(`${f.id}.${c.id}: expected a number`);
+              else if (total !== null) {
+                row[c.id] = total;
+                const used = cleanNumber(r[`${c.id}_used`], { min: 0, max: total });
+                if (used === undefined) errors.push(`${f.id}.${c.id}_used: expected a number`);
+                else if (used !== null && used > 0) row[`${c.id}_used`] = used;
+                const dice = r[`${c.id}_dice`];
+                if (typeof dice === 'string' && parseSupplyDice(dice)) row[`${c.id}_dice`] = dice;
+              }
+              continue;
+            }
             if (c.type === 'text') {
               if (typeof cell !== 'string' || cell.length > LIMITS.text) errors.push(`${f.id}.${c.id}: invalid text`);
               else row[c.id] = cell;

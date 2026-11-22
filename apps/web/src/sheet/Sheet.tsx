@@ -11,6 +11,7 @@ import {
   halfOf,
   MAX_TEMP_DOTS,
   parseSettings,
+  parseSupplyDice,
   nameKey,
   tempKey,
   usedKey,
@@ -83,7 +84,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
 /** A column drawn as text (left aligned, as wide as it is): text, pick and list columns, and a number column that asks for `align: "left"`. */
 function isTextColumn(c: { type: string; align?: string }): boolean {
-  return c.type === 'text' || c.type === 'textarea' || c.type === 'select' || c.type === 'choice' || c.align === 'left';
+  return c.type === 'text' || c.type === 'textarea' || c.type === 'select' || c.type === 'choice' || c.type === 'supply' || c.align === 'left';
 }
 
 /** An id for a table row: 10 characters from the browser's own randomness. */
@@ -861,7 +862,7 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
     body = <TabbedGroups sec={sec} />;
   } else {
     body = (
-      <div className={`layout-${sec.layout}`}>
+      <div className={`layout-${sec.layout}${sec.single ? ' single' : ''}`}>
         {groupFields(sec.fields).map((g) =>
           g.group ? (
             <div
@@ -924,7 +925,7 @@ function FieldView({ f, sectionSize, sectionId }: { f: Field; sectionSize: numbe
       // the only field of a section that is named like the section needs no second heading (the label stays for a screen reader)
       const echo = sectionSize === 1 && s.L(f.id) === s.L(`section.${sectionId}`);
       return (
-        <div className="fld area">
+        <div className={`fld area${f.wide ? ' wide' : ''}`}>
           <span className={echo && !f.mark ? 'sr-only' : 'lab-row marked'}>
             <label htmlFor={`f-${f.id}`} className={echo ? 'sr-only' : undefined}>{s.L(f.id)}</label>
             {f.mark && <MarkBox id={f.id} />}
@@ -1150,6 +1151,38 @@ function SkillRow({ f }: { f: SkillField & { type: 'skill' } }) {
   );
 }
 
+/**
+ * A supply of the equipment: boxes, some of them used (the half hours of a battery, the shots of a camera, the rounds of a gun). The number of boxes is typed
+ * or rolled with the dice of the item (🎲); a click on a box says how many are used, a click on the last used one takes it back.
+ */
+function SupplyCell({ label, name, rowLabel, total, used, max, dice, onTotal, onUsed }: { label: string; name: string; rowLabel: string; total: number; used: number; max: number; dice?: string; onTotal(n: number | undefined, dice?: string): void; onUsed(n: number): void }) {
+  const s = useSheet();
+  const valid = dice !== undefined && parseSupplyDice(dice) !== undefined;
+  const title = rowLabel ? `${label}: ${rowLabel}` : label;
+  const roll = async () => {
+    if (!dice || !valid || !s.rolls) return;
+    const r = await s.rolls.roll({ kind: 'dice', label: s.t('sheet.supplyRollLabel', { name: rowLabel || label, dice }), expr: dice });
+    if (r && r.kind === 'dice') onTotal(Math.min(max, r.total), dice);
+  };
+  return (
+    <span className="supply-cell">
+      <NumberInput id={name} min={0} max={max} label={title} value={total > 0 ? total : ''} placeholder={null} onChange={(v) => onTotal(typeof v === 'number' && v > 0 ? v : undefined)} />
+      {valid && s.rolls && (
+        <button type="button" className="rollbtn" title={s.t('sheet.supplyRoll', { dice: dice! })} aria-label={s.t('sheet.supplyRoll', { dice: dice! })} disabled={s.rolls.busy} onClick={() => void roll()}>
+          🎲
+        </button>
+      )}
+      {total > 0 && (
+        <span className="dots" role="group" aria-label={title}>
+          {Array.from({ length: total }, (_, i) => i + 1).map((k) => (
+            <button key={k} type="button" className={`dot box${k <= used ? ' on' : ''}`} aria-pressed={k <= used} aria-label={`${title}: ${k}`} onClick={() => onUsed(k === used ? k - 1 : k)} />
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** Dots of a rating: clicking the last filled one takes it back by one. */
 function DotRow({ value, max, shape, auto, label, onPick }: { value: number; max: number; shape?: 'dot' | 'box'; auto?: boolean; label: string; onPick(n: number): void }) {
   return (
@@ -1171,7 +1204,9 @@ function DotRow({ value, max, shape, auto, label, onPick }: { value: number; max
 /** A trait rated in dots or boxes. Clicking the last filled one takes it back by one. */
 function DotsFld({ f }: { f: DotsField }) {
   const s = useSheet();
-  const max = f.max ?? 5;
+  // the boxes are as many as the maximum that is typed in another field (Energy Points: the maximum of the character), never more than `max`
+  const cap = f.maxFrom ? s.ev.value(f.maxFrom) : null;
+  const max = typeof cap === 'number' && cap >= 1 ? Math.min(f.max ?? 5, Math.round(cap)) : (f.max ?? 5);
   const min = f.min ?? 0;
   const raw = s.values[f.id];
   const typed = typeof raw === 'number';
@@ -1456,6 +1491,21 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
   }, [f.rowIds, f.id, rows, s]);
 
   const setRows = (next: Row[]) => s.set(f.id, next);
+  /** Several cells of one row in one save (a roll sets the number of boxes, empties the used ones and remembers the dice). */
+  const setCells = (index: number, changes: Record<string, unknown>) => {
+    s.set(
+      f.id,
+      rows.map((r, j) => {
+        if (j !== index) return r;
+        const copy: Row = { ...r };
+        for (const [k, v] of Object.entries(changes)) {
+          if (v === undefined || v === '') delete copy[k];
+          else copy[k] = v;
+        }
+        return copy;
+      }),
+    );
+  };
   const setCell = (index: number, col: string, value: unknown) => {
     const next = rows.map((r, i) => {
       if (i !== index) return r;
@@ -1575,6 +1625,18 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
                           max={c.max ?? 5}
                           label={colLabel(c.id)}
                           onPick={(k) => setCell(i, c.id, k === row[c.id] ? k - 1 : k)}
+                        />
+                      ) : c.type === 'supply' ? (
+                        <SupplyCell
+                          label={colLabel(c.id)}
+                          name={`${f.id}_${i}_${c.id}`}
+                          rowLabel={str(row[f.columns[0]!.id]).trim()}
+                          total={typeof row[c.id] === 'number' ? (row[c.id] as number) : 0}
+                          used={typeof row[`${c.id}_used`] === 'number' ? (row[`${c.id}_used`] as number) : 0}
+                          max={c.max ?? 12}
+                          dice={typeof row[`${c.id}_dice`] === 'string' ? (row[`${c.id}_dice`] as string) : c.dice}
+                          onTotal={(n, dice) => setCells(i, { [c.id]: n, [`${c.id}_used`]: undefined, ...(dice ? { [`${c.id}_dice`]: dice } : {}) })}
+                          onUsed={(n) => setCell(i, `${c.id}_used`, n > 0 ? n : undefined)}
                         />
                       ) : c.type === 'textarea' ? (
                         <textarea

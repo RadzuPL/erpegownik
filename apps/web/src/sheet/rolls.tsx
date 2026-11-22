@@ -1457,7 +1457,7 @@ function ObscureBar({ rolls, ob }: { rolls: RollCtl; ob: ObscureCtl }) {
   );
 }
 
-const OBSCURE_TONE = (r: ObscureRollResult): string => (r.panic ? 'fumble' : r.passed === undefined ? 'neutral' : r.passed ? 'good' : 'warn');
+const OBSCURE_TONE = (r: ObscureRollResult): string => (r.panic ? 'fumble' : r.passed === undefined || r.tie ? 'neutral' : r.passed ? 'good' : 'warn');
 
 /** An OBSCURE roll in the log: the dice of the test, the Energy Dice and the Fear Dice as tiles (the die that counts is marked), and the result. */
 export function ObscureBody({ r }: { r: ObscureRollResult }) {
@@ -1499,11 +1499,11 @@ export function ObscureBody({ r }: { r: ObscureRollResult }) {
             </span>
           )}
         </div>
-        <div className={`td-result tone-${tone}`} data-outcome={r.passed === undefined ? 'none' : r.passed ? 'success' : 'failure'}>
+        <div className={`td-result tone-${tone}`} data-outcome={r.passed === undefined ? 'none' : r.passed ? 'success' : r.tie ? 'tie' : 'failure'}>
           <div className="td-total">{r.total}</div>
           {r.difficulty !== undefined && (
             <div className="td-outcome">
-              {r.passed ? t('roll.obscure.success', { st: r.difficulty }) : t('roll.obscure.failure', { st: r.difficulty })}
+              {r.passed ? t('roll.obscure.success', { st: r.difficulty }) : r.tie ? t('roll.obscure.tie', { st: r.difficulty }) : t('roll.obscure.failure', { st: r.difficulty })}
             </div>
           )}
         </div>

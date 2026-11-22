@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { createRng, obscureCreation, obscureEnergy, obscureProblems, obscureValues, type ObscureChoice } from '@chronomancer/engine';
+import { createRng, obscureCreation, obscureEnergy, obscureProblems, obscureSupplyDice, obscureValues, rollSupply, type ObscureChoice } from '@chronomancer/engine';
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { useI18n } from '../i18n';
 import { navigate } from '../router';
@@ -49,10 +49,20 @@ export function ObscureWizard({ loaded, onCancel }: { loaded: LoadedTemplate; on
     set(String(rng.int(1, sides)));
   }
 
-  const addItem = (category: string, itemName: string, mod?: number) => {
+  /** A suggested item of a category with a supply (a battery, the shots of a camera, the flares) gets it rolled at once; a typed one is rolled on request. */
+  const addItem = (category: string, itemName: string, mod?: number, itemId?: string) => {
     if (items.length >= c.startItems || itemName.trim() === '') return;
-    setItems([...items, { category, name: itemName.trim(), ...(mod !== undefined ? { mod } : {}) }]);
+    const dice = itemId ? obscureSupplyDice(template, category, itemId) : undefined;
+    setItems([...items, { category, name: itemName.trim(), ...(mod !== undefined ? { mod } : {}), ...(dice ? { supply: rollSupply(dice, rng), supplyDice: dice } : {}) }]);
   };
+  const setSupply = (index: number, supply: number | undefined, supplyDice?: string) =>
+    setItems(
+      items.map((it, j) => {
+        if (j !== index) return it;
+        const { supply: _s, supplyDice: _d, ...rest } = it;
+        return supply === undefined ? rest : { ...rest, supply, ...(supplyDice ? { supplyDice } : {}) };
+      }),
+    );
 
   async function create() {
     if (problems.length > 0 || busy) return;
@@ -167,6 +177,34 @@ export function ObscureWizard({ loaded, onCancel }: { loaded: LoadedTemplate; on
                     {it.mod !== undefined && <small className="wiz-key"> {it.mod > 0 ? `+${it.mod}` : it.mod}</small>}
                     <small className="muted"> · {L(`section.${it.category}`)}</small>
                   </span>
+                  {c.equipment.find((e) => e.id === it.category)?.supply && (
+                    <span className="wiz-supply">
+                      <input
+                        type="number"
+                        name={`wiz-supply-${i}`}
+                        aria-label={t('ob.gear.supply', { name: it.name })}
+                        min={1}
+                        max={12}
+                        value={it.supply ?? ''}
+                        onChange={(e) => setSupply(i, e.target.value === '' ? undefined : Math.max(1, Math.min(12, Math.round(Number(e.target.value)))), it.supplyDice)}
+                      />
+                      {obscureSupplyDice(template, it.category, undefined) !== undefined || it.supplyDice ? (
+                        <button
+                          type="button"
+                          className="rollbtn"
+                          name={`wiz-supply-roll-${i}`}
+                          title={t('ob.gear.supplyRoll', { dice: it.supplyDice ?? obscureSupplyDice(template, it.category, undefined)! })}
+                          aria-label={t('ob.gear.supplyRoll', { dice: it.supplyDice ?? obscureSupplyDice(template, it.category, undefined)! })}
+                          onClick={() => {
+                            const dice = it.supplyDice ?? obscureSupplyDice(template, it.category, undefined)!;
+                            setSupply(i, rollSupply(dice, rng), dice);
+                          }}
+                        >
+                          🎲
+                        </button>
+                      ) : null}
+                    </span>
+                  )}
                   <button type="button" className="btn sm" aria-label={t('ob.gear.remove', { name: it.name })} onClick={() => setItems(items.filter((_, j) => j !== i))}>
                     ×
                   </button>
@@ -183,9 +221,10 @@ export function ObscureWizard({ loaded, onCancel }: { loaded: LoadedTemplate; on
                   {cat.items.map((it) => {
                     const itemName = L(`creation.eq.${it.id}`);
                     return (
-                      <button key={it.id} type="button" className="chip" data-item={it.id} disabled={items.length >= c.startItems} onClick={() => addItem(cat.id, itemName, it.mod)}>
+                      <button key={it.id} type="button" className="chip" data-item={it.id} disabled={items.length >= c.startItems} onClick={() => addItem(cat.id, itemName, it.mod, it.id)}>
                         + {itemName}
                         {it.mod !== undefined && ` ${it.mod > 0 ? `+${it.mod}` : it.mod}`}
+                        {it.supply !== undefined && ` (${it.supply})`}
                       </button>
                     );
                   })}

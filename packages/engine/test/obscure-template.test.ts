@@ -9,6 +9,7 @@ import {
   obscureCreation,
   obscureEnergy,
   obscureProblems,
+  obscureSupplyDice,
   obscureValues,
   sanitizeValues,
   systemSchema,
@@ -100,6 +101,20 @@ describe('what the sheet keeps of a dead character', () => {
     assert.deepEqual(values['weapons'], [{ weapon: 'Siekiera', weapon_mod: 5 }]);
   });
 
+  it('keeps the boxes of a supply, the ones used and the dice, and never more used than there are boxes', () => {
+    const { values, errors } = sanitizeValues(template, {
+      devices: [{ device: 'Aparat', battery: 8, battery_used: 3, battery_dice: '2d6' }, { device: 'Latarka', battery: 4, battery_used: 99, battery_dice: 'zzz' }, { device: 'Dyktafon', battery: 99 }],
+    });
+    assert.deepEqual(errors, []);
+    assert.deepEqual(values['devices'], [{ device: 'Aparat', battery: 8, battery_used: 3, battery_dice: '2d6' }, { device: 'Latarka', battery: 4, battery_used: 4 }, { device: 'Dyktafon', battery: 12 }]);
+  });
+
+  it('shows the number of boxes of Energy Points as the maximum of the character, but only up to what the sheet can draw', () => {
+    const pe = fields.find((f) => f.id === 'pe');
+    assert.ok(pe?.type === 'dots' && pe.maxFrom === 'pe_max' && pe.max === 12);
+    for (const id of ['agenda', 'background']) assert.equal((fields.find((f) => f.id === id) as { wide?: boolean }).wide, true, id);
+  });
+
   it('the evaluator reads the switch as true or false', () => {
     assert.equal(new CardEvaluator(template, { dead: true }).value('dead'), true);
     assert.equal(new CardEvaluator(template, {}).value('dead'), false);
@@ -155,6 +170,25 @@ describe('the OBSCURE creation (pp. 15-16)', () => {
     assert.deepEqual(errors, []);
     assert.deepEqual(values['food'], v['food']);
     assert.equal(values['pe'], 10);
+  });
+
+  it('rolls the supply of a suggested item with its own dice, else with the dice of the column, and none where the category has no supply', () => {
+    assert.equal(obscureSupplyDice(template, 'devices', 'photo_camera'), '2d6');
+    assert.equal(obscureSupplyDice(template, 'devices', 'flashlight'), '1d6');
+    assert.equal(obscureSupplyDice(template, 'devices'), '1d6');
+    assert.equal(obscureSupplyDice(template, 'weapons', 'flare_pistol'), '1d3');
+    assert.equal(obscureSupplyDice(template, 'weapons', 'shotgun'), undefined, 'the ammunition of other guns is not in the part of the book that was read');
+    assert.equal(obscureSupplyDice(template, 'food', 'chips'), undefined);
+  });
+
+  it('writes the supply of an item and the dice it was rolled with, and refuses a supply that is not a number of boxes', () => {
+    const choice: ObscureChoice = { energyDie: 4, flashbackDie: 2, items: [{ category: 'devices', name: 'Aparat', supply: 9, supplyDice: '2d6' }, { category: 'devices', name: 'Latarka', supply: 4, supplyDice: '1d6' }] };
+    assert.deepEqual(obscureProblems(template, choice), []);
+    const v = obscureValues(template, choice, { name: 'Mira' });
+    assert.deepEqual(v['devices'], [{ device: 'Aparat', battery: 9, battery_dice: '2d6' }, { device: 'Latarka', battery: 4, battery_dice: '1d6' }]);
+    assert.deepEqual(sanitizeValues(template, v).errors, []);
+    for (const supply of [0, 13, 2.5]) assert.ok(obscureProblems(template, { ...choice, items: [{ category: 'devices', name: 'X', supply }] }).includes('items'), String(supply));
+    assert.ok(obscureProblems(template, { ...choice, items: [{ category: 'devices', name: 'X', supply: 3, supplyDice: 'zzz' }] }).includes('items'));
   });
 
   it('suggests only items that have a name in both languages', () => {

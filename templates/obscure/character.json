@@ -2,7 +2,7 @@
   "id": "obscure-character",
   "system": "obscure",
   "variant": "character",
-  "version": 1,
+  "version": 2,
   "roll": "obscure",
   "creation": {
     "kind": "obscure",
@@ -36,7 +36,8 @@
         "name": "device",
         "items": [
           {
-            "id": "photo_camera"
+            "id": "photo_camera",
+            "supply": "2d6"
           },
           {
             "id": "flashlight"
@@ -54,12 +55,14 @@
             "id": "mobile"
           },
           {
-            "id": "polaroid"
+            "id": "polaroid",
+            "supply": "2d6"
           },
           {
             "id": "dictaphone"
           }
-        ]
+        ],
+        "supply": "battery"
       },
       {
         "id": "weapons",
@@ -88,7 +91,8 @@
             "id": "blunt"
           },
           {
-            "id": "flare_pistol"
+            "id": "flare_pistol",
+            "supply": "1d3"
           },
           {
             "id": "revolver",
@@ -102,7 +106,8 @@
             "id": "shotgun",
             "mod": 4
           }
-        ]
+        ],
+        "supply": "ammo"
       },
       {
         "id": "food",
@@ -199,12 +204,14 @@
         {
           "type": "textarea",
           "id": "agenda",
-          "rows": 2
+          "rows": 2,
+          "wide": true
         },
         {
           "type": "textarea",
           "id": "background",
-          "rows": 4
+          "rows": 4,
+          "wide": true
         }
       ]
     },
@@ -213,16 +220,17 @@
       "tab": "character",
       "fields": [
         {
-          "type": "dots",
-          "id": "pe",
-          "shape": "box",
-          "max": 12
-        },
-        {
           "type": "number",
           "id": "pe_max",
           "min": 0,
           "max": 12
+        },
+        {
+          "type": "dots",
+          "id": "pe",
+          "shape": "box",
+          "max": 12,
+          "maxFrom": "pe_max"
         },
         {
           "type": "dots",
@@ -236,7 +244,8 @@
           "shape": "box",
           "max": 3
         }
-      ]
+      ],
+      "single": true
     },
     {
       "id": "states",
@@ -258,7 +267,8 @@
             }
           ]
         }
-      ]
+      ],
+      "single": true
     },
     {
       "id": "death",
@@ -281,7 +291,8 @@
           "shape": "box",
           "max": 12
         }
-      ]
+      ],
+      "single": true
     },
     {
       "id": "devices",
@@ -294,17 +305,19 @@
             {
               "type": "text",
               "id": "device",
-              "width": 60
+              "width": 38
             },
             {
-              "type": "dots",
+              "type": "supply",
               "id": "battery",
-              "max": 6,
-              "width": 40
+              "max": 12,
+              "dice": "1d6",
+              "width": 62
             }
           ]
         }
-      ]
+      ],
+      "single": true
     },
     {
       "id": "weapons",
@@ -317,12 +330,13 @@
             {
               "type": "text",
               "id": "weapon",
-              "width": 50
+              "width": 40
             },
             {
-              "type": "text",
+              "type": "supply",
               "id": "ammo",
-              "width": 25
+              "max": 12,
+              "width": 45
             },
             {
               "type": "number",
@@ -330,11 +344,12 @@
               "min": -5,
               "max": 5,
               "align": "left",
-              "width": 25
+              "width": 15
             }
           ]
         }
-      ]
+      ],
+      "single": true
     },
     {
       "id": "food",
@@ -359,7 +374,8 @@
             }
           ]
         }
-      ]
+      ],
+      "single": true
     },
     {
       "id": "other",
@@ -375,7 +391,8 @@
             }
           ]
         }
-      ]
+      ],
+      "single": true
     },
     {
       "id": "ghost",

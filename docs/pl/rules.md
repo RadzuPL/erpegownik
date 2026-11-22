@@ -231,7 +231,8 @@ Polski podręcznik od maintainera (*OBSCURE*, horror found footage), czytany z t
 
 | Zasada lub fakt | W Erpegowniku | Podręcznik |
 |---|---|---|
-| **Test Wysiłku** to 2k6 przeciwko Stopniowi Trudności (ST) ustalonemu przez Obserwatora; wynik musi być **wyższy** od ST | `readObscure` / `rollObscure` w `packages/engine/src/obscure.ts`. „Wyższy” to słowo podręcznika; wynik równy ST nie jest więc sukcesem i, w mojej interpretacji, nic nie kosztuje | s. 6-7 |
+| **Test Wysiłku** to 2k6 przeciwko Stopniowi Trudności (ST) ustalonemu przez Obserwatora; wynik musi być **wyższy** od ST | `readObscure` / `rollObscure` w `packages/engine/src/obscure.ts`. „Wyższy” to słowo podręcznika; wynik równy ST to **remis**: nic się nie dzieje i nic nie kosztuje (odręczny dopisek w egzemplarzu Radzu, którego OCR nie złapał, więc bez numeru strony); niższy kosztuje różnicę w PE | s. 6-7 |
+| Zapasy ekwipunku: bateria urządzenia to k6 półgodzin, aparat lub Polaroid ma 2k6 zdjęć, pistolet sygnałowy k3 rakiet | kolumny `supply` tabel ekwipunku, `rollSupply`, `obscureSupplyDice` (`obscure.ts`, `creation.ts`); kreator rzuca je od razu dla proponowanego przedmiotu, z karty rzucasz przyciskiem kości. Amunicji innej broni palnej nie rzuca się: tej części tabeli nie dało się odczytać z OCR | s. 16 |
 | **Punkty Energii** (PE) wydaje się przed testem, po jednej k6 (Kość Energii) za punkt; dodaje się tylko **najwyższą** Kość Energii | stepper w pasku rzutów; karta sama odejmuje wydane PE (jedyne miejsce, w którym karta zmienia się sama, bo to rzut wydaje PE) | s. 6 |
 | Pasujący ekwipunek daje **+1** do wyniku | pasek rzutów wylicza ekwipunek z karty z domyślnym +1 i własnym modyfikatorem tam, gdzie podaje go podręcznik | s. 6 |
 | Gdy test w niebezpiecznej sytuacji się nie uda, postać traci PE (zwykle tyle, ile brakuje, decyduje Obserwator) | log pokazuje przycisk *Odejmij N PE*, który naciska gracz; nic nie odejmuje się samo | s. 6 |

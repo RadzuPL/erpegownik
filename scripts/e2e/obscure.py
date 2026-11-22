@@ -28,7 +28,7 @@ with sync_playwright() as pw:
 
     # ---- the wizard
     p.goto(BASE+'/cards/new'); p.wait_for_selector('select[name=system]')
-    p.select_option('select[name=system]', label='OBSCURE. Gra fabularna inspirowana horrorami found footage')
+    p.select_option('select[name=system]', label='OBSCURE')
     expect(p.locator('button[name=wizard]')).to_be_enabled()
     p.click('button[name=wizard]'); p.wait_for_selector('.wizard [name=wiz-name]')
     expect(p.locator('button[name=wiz-next]')).to_be_disabled()
@@ -36,14 +36,18 @@ with sync_playwright() as pw:
     p.screenshot(path=SHOTS+'/obscure-wizard-story.png', full_page=True)
     p.click('button[name=wiz-next]')
     expect(p.locator('[data-wiz-summary]')).to_contain_text('Mira Test')
-    dice(p, 4, 2)
+    dice(p, 4, 2, 3, 4, 2)   # the Energy die, the flashback die, then the camera's 2d6 (7) and the flare pistol's 1d3 (2) in the gear step
     p.click('button[name=wiz-energy-roll]'); p.click('button[name=wiz-flashbacks-roll]')
     assert p.input_value('[name=wiz-energy]')=='4' and p.input_value('[name=wiz-flashbacks]')=='2'
     expect(p.locator('[data-energy-result]')).to_contain_text('10 PE')
     p.fill('[name=wiz-energy]', '7'); expect(p.locator('button[name=wiz-next]')).to_be_disabled(); p.fill('[name=wiz-energy]', '4')
     p.screenshot(path=SHOTS+'/obscure-wizard-energy.png', full_page=True)
     p.click('button[name=wiz-next]'); p.wait_for_selector('[data-left]')
-    for item in ('flashlight','dictaphone','hunting_knife','sandwich','flask'): p.click(f'[data-item={item}]')
+    for item in ('photo_camera','flare_pistol','hunting_knife','sandwich','flask'): p.click(f'[data-item={item}]')
+    # the supply of a picked item is rolled at once, shown in its row, and can be typed over or rolled again
+    assert p.input_value('[name=wiz-supply-0]')=='7' and p.input_value('[name=wiz-supply-1]')=='2'
+    p.fill('[name=wiz-supply-0]', '9'); assert p.input_value('[name=wiz-supply-0]')=='9'
+    p.fill('[name=wiz-supply-0]', '7')
     assert p.locator('[data-left]').first.get_attribute('data-left')=='1'
     p.fill('[name=wiz-own-other]', 'Mapa miasta'); p.click('[name=wiz-own-add-other]')
     assert p.locator('[data-left]').first.get_attribute('data-left')=='0'
@@ -52,7 +56,29 @@ with sync_playwright() as pw:
     card=re.search(r'/c/([0-9a-f-]{36})', p.url).group(1)
     v=call(p,'GET',f'/api/characters/{card}')['body']['character']['values']
     assert v['name']=='Mira Test' and v['pe']==10 and v['pe_max']==10 and v['flashbacks']==2, v
+    assert v['devices'][0]['battery']==7 and v['devices'][0]['battery_dice']=='2d6', v['devices']
+    assert v['weapons'][0]['ammo']==2 or v['weapons'][1]['ammo']==2, v['weapons']
     assert {r['food_item'] for r in v['food']}=={'Kanapka','Piersiówka z alkoholem'} and any(r['food_mod']==-2 for r in v['food']), v['food']
+
+    # ---- the gear tab: one column, the supply of the camera as boxes in one line, the names in full, no horizontal scroll, no title said twice
+    p.click('[role=tab]:has-text("Ekwipunek")'); p.wait_for_selector('.supply-cell')
+    cam=p.locator('tr', has=p.locator('input[value="Aparat z wyświetlaczem"]'))
+    expect(cam.locator('.supply-cell .dot')).to_have_count(7)
+    tops={cam.locator('.supply-cell .dot').nth(i).evaluate("e => Math.round(e.getBoundingClientRect().top)") for i in range(7)}
+    assert len(tops)==1, tops   # the boxes are in one line
+    assert p.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), 'the page scrolls sideways'
+    assert p.locator('.table-wrap').evaluate_all("els => els.every(e => e.scrollWidth <= e.clientWidth + 1)"), 'a table scrolls sideways'
+    cam.locator('.supply-cell .dot').nth(2).click()   # three half hours or shots used
+    p.wait_for_timeout(1800)
+    s=call(p,'GET',f'/api/characters/{card}')['body']['character']['values']
+    assert s['devices'][0]['battery_used']==3, s['devices']
+    cam.locator('.supply-cell .rollbtn').click()      # rolled again from the card: a new number of boxes, the used ones start again
+    expect(p.locator('.rolllog li.roll').first).to_contain_text('2d6')
+    p.screenshot(path=SHOTS+'/obscure-gear.png', full_page=True)
+    p.click('[role=tab]:has-text("Postać")')
+    p.screenshot(path=SHOTS+'/obscure-character.png', full_page=True)
+    # the boxes of Energy Points are as many as the maximum
+    expect(p.locator('.sec-energy [aria-label^="Punkty Energii"] .dot, .sec-energy .dots-fld:first-of-type .dot')).to_have_count(10)
 
     # ---- before death there is no back of the card: no tab, and its address leads nowhere
     expect(p.locator('[role=tab]', has_text='Umarłeś')).to_have_count(0)
@@ -68,15 +94,21 @@ with sync_playwright() as pw:
     p.click('button[aria-label="Więcej PE do wydania"]')
     expect(p.locator('[data-ob-energy]')).to_have_text('2')
     p.fill('[name=ob-st]', '10')
-    dice(p, 3, 4, 6, 2, 5, 3, 2, 2, 1, 6)   # both rolls of this page load at once: the test, two Energy Dice, two Fear Dice; then a test, two Fear Dice
-    p.click('[name=ob-test]'); expect(p.locator('.rolllog li.roll')).to_have_count(1)
+    dice(p, 3, 4, 6, 2, 5, 3, 2, 2, 1, 6, 2, 2, 3, 5)   # all the rolls of this page load at once: the test, two Energy Dice, two Fear Dice; then a test and two Fear Dice (a panic); then a test and two Fear Dice that make a tie
+    p.click('[name=ob-test]'); expect(p.locator('.rolllog li.roll')).to_have_count(2)   # the other entry is the roll of the supply made on the gear tab
     first=p.locator('.rolllog li.roll').first
     total=int(first.locator('[data-obscure-total]').get_attribute('data-obscure-total'))
     assert total==3+4+6+3, total   # test 3+4, the highest Energy Die 6, the lowest Fear Die 3
     p.screenshot(path=SHOTS+'/obscure-roll.png', full_page=True)
     # a panic
-    p.click('[name=ob-test]'); expect(p.locator('.rolllog li.roll')).to_have_count(2, timeout=8000)
+    p.click('[name=ob-test]'); expect(p.locator('.rolllog li.roll')).to_have_count(3, timeout=8000)
     expect(p.locator('.rolllog li.roll').first.locator('[data-panic]')).to_have_count(1)
+    # a tie: the result is the Difficulty, nothing happens, nothing is lost
+    p.fill('[name=ob-st]', '7')
+    p.click('[name=ob-test]'); expect(p.locator('.rolllog li.roll')).to_have_count(4, timeout=8000)
+    tie=p.locator('.rolllog li.roll').first
+    expect(tie.locator('[data-outcome=tie]')).to_have_count(1)
+    expect(tie).to_contain_text('Remis'); assert 'Brakuje' not in tie.inner_text()
 
     # ---- dying: it asks first, and the back of the card appears
     p.goto(BASE+f'/c/{card}'); p.wait_for_selector('[name=death-mark]')
@@ -125,6 +157,8 @@ with sync_playwright() as pw:
     # ---- a phone width, light theme
     p.set_viewport_size({'width':390,'height':800}); p.goto(BASE+f'/c/{card}'); p.wait_for_selector('.obscurebar')
     p.screenshot(path=SHOTS+'/obscure-phone.png', full_page=True)
+    tops=p.locator('.sec-energy .dots-fld').first.locator('.dot').evaluate_all("els => [...new Set(els.map(e => Math.round(e.getBoundingClientRect().top)))]")
+    assert len(tops)==1, tops   # the boxes of Energy Points are in one line on a phone too
     p.set_viewport_size({'width':1300,'height':1000})
     p.evaluate("document.documentElement.setAttribute('data-theme','light')")
     p.screenshot(path=SHOTS+'/obscure-light.png', full_page=True)

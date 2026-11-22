@@ -96,7 +96,8 @@ function PSkill({ f, c }: { f: SkillField & { type: 'skill' }; c: PrintCtx }) {
 }
 
 function PDots({ f, c }: { f: DotsField; c: PrintCtx }) {
-  const max = f.max ?? 5;
+  const cap = f.maxFrom ? c.ev.value(f.maxFrom) : null;
+  const max = typeof cap === 'number' && cap >= 1 ? Math.min(f.max ?? 5, Math.round(cap)) : (f.max ?? 5);
   const raw = c.ev.value(f.id);
   const value = typeof raw === 'number' ? raw : 0;
   const temp = c.ev.tempDots(f.id);
@@ -161,6 +162,12 @@ function cellText(f: TableField & { type: 'table' }, col: TableField['columns'][
   }
   if (col.type === 'text' || col.type === 'textarea') return str(row[col.id]);
   if (col.type === 'checkbox') return row[col.id] === 1 ? '☑' : '☐';
+  if (col.type === 'supply') {
+    // the boxes of a supply: the ones used are filled
+    const total = typeof row[col.id] === 'number' ? Math.min(col.max ?? 12, row[col.id] as number) : 0;
+    const used = typeof row[`${col.id}_used`] === 'number' ? Math.min(total, row[`${col.id}_used`] as number) : 0;
+    return total > 0 ? '■'.repeat(used) + '□'.repeat(total - used) : '';
+  }
   if (col.type === 'dots') {
     const max = col.max ?? 5;
     const v = typeof row[col.id] === 'number' ? Math.min(max, row[col.id] as number) : 0;

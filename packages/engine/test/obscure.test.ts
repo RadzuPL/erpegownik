@@ -8,6 +8,9 @@ import {
   ghostFor,
   ghostKey,
   ghostKeys,
+  OBSCURE_MAX_SUPPLY,
+  parseSupplyDice,
+  rollSupply,
   performRoll,
   readObscure,
   rollObscure,
@@ -59,13 +62,16 @@ describe('OBSCURE: reading an Effort Test (Polish edition, pp. 6-9)', () => {
     assert.equal(readObscure([5, 5], [], [], false, -2).total, 8);
   });
 
-  it('the test has to beat the Difficulty: a result equal to it is not a pass, and costs nothing (my reading, marked in rules.md)', () => {
+  it('the test has to beat the Difficulty: a result equal to it is a tie, nothing happens and nothing is lost (a note in the maintainer\'s copy of the book)', () => {
     const equal = readObscure([4, 4], [], [], false, 0, 8);
     assert.equal(equal.passed, false);
+    assert.equal(equal.tie, true);
     assert.equal(equal.shortfall, 0);
     const above = readObscure([4, 5], [], [], false, 0, 8);
     assert.equal(above.passed, true);
+    assert.equal(above.tie, false);
     assert.equal(above.shortfall, 0);
+    assert.equal(readObscure([2, 3], [], [], false, 0, 8).tie, false);
   });
 
   it('falling short costs as many Energy Points as the difference (p. 6)', () => {
@@ -134,6 +140,14 @@ describe('OBSCURE: how a roll is told', () => {
     assert.equal(fail.tone, 'bad');
   });
 
+  it('a tie is told as a tie, in both languages, with a neutral tone and nothing short', () => {
+    const pl = describeRoll(roll([4, 4], [], [], 8), 'pl');
+    assert.equal(pl.headline, '8/8 – Remis');
+    assert.equal(pl.tone, 'neutral');
+    assert.doesNotMatch(pl.detail, /Brakuje/);
+    assert.equal(describeRoll(roll([4, 4], [], [], 8), 'en').headline, '8/8 – Tie');
+  });
+
   it('a panic is said in the text that goes to the chat and wins the tone', () => {
     const t = describeRoll(roll([6, 6], [], [1], 5), 'pl');
     assert.match(t.detail, /PANIKA/);
@@ -161,5 +175,28 @@ describe('OBSCURE: the die after death (p. 21)', () => {
     const text = describeRoll(r, 'pl');
     assert.equal(text.headline, 'Suma: 2');
     assert.doesNotMatch(`${text.headline} ${text.detail} ${r.label}`, /duch|ghost|zły|pomocny|bad|helpful/i);
+  });
+});
+
+describe('OBSCURE: the supplies of the equipment (p. 16)', () => {
+  it('reads dice like 2d6 and nothing else', () => {
+    assert.deepEqual(parseSupplyDice('2d6'), { count: 2, sides: 6 });
+    assert.deepEqual(parseSupplyDice('1D3'), { count: 1, sides: 3 });
+    for (const bad of ['', 'd6', '5d6', '2d1', '2d21', '2d6+1', 'abc']) assert.equal(parseSupplyDice(bad), undefined, bad);
+  });
+
+  it('adds up the dice in order and never goes over twelve boxes', () => {
+    assert.equal(rollSupply('2d6', scripted(3, 4)), 7);
+    assert.equal(rollSupply('4d6', scripted(6, 6, 6, 6)), OBSCURE_MAX_SUPPLY);
+    assert.throws(() => rollSupply('nope', scripted(1)));
+  });
+
+  it('with real randomness 2d6 is 2..12 and 1d3 is 1..3', () => {
+    const rng = createRng();
+    for (let i = 0; i < 300; i++) {
+      const a = rollSupply('2d6', rng);
+      const b = rollSupply('1d3', rng);
+      assert.ok(a >= 2 && a <= 12 && b >= 1 && b <= 3);
+    }
   });
 });

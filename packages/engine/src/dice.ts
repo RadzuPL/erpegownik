@@ -856,10 +856,11 @@ export function describeRoll(r: RollResult, lang: Lang): RollText {
     if (r.modifier !== 0) extras.push(`${pl ? 'Modyfikator' : 'Modifier'} ${r.modifier > 0 ? '+' : '−'}${Math.abs(r.modifier)}`);
     if (r.panic) extras.push(pl ? 'PANIKA: jedynka na Kości Lęku' : 'PANIC: a 1 on a Fear Die');
     let headline = String(r.total);
-    let tone: Tone = r.passed === undefined ? 'neutral' : r.passed ? 'good' : 'bad';
+    let tone: Tone = r.passed === undefined || r.tie ? 'neutral' : r.passed ? 'good' : 'bad';
     if (r.difficulty !== undefined) {
-      const verdict = r.passed ? (pl ? 'Sukces' : 'Success') : pl ? 'Porażka' : 'Failure';
+      const verdict = r.passed ? (pl ? 'Sukces' : 'Success') : r.tie ? (pl ? 'Remis' : 'Tie') : pl ? 'Porażka' : 'Failure';
       headline = `${r.total}/${r.difficulty} – ${verdict}`;
+      if (r.tie) tone = 'neutral';
       if (!r.passed && r.shortfall) extras.push(pl ? `Brakuje ${r.shortfall} (tyle PE traci postać w niebezpiecznej sytuacji)` : `Short by ${r.shortfall} (the Energy Points lost in a dangerous situation)`);
     }
     if (r.panic) tone = 'fumble';

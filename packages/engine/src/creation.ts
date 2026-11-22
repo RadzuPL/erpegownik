@@ -1,4 +1,5 @@
 import type { Values } from './compute';
+import { OBSCURE_MAX_SUPPLY, parseSupplyDice } from './obscure';
 import type { ArchetypeCreation, Creation, ObscureCreation, Template } from './schema';
 
 /**
@@ -205,7 +206,7 @@ export interface ObscureChoice {
   /** What the die for the number of flashbacks per session showed. */
   flashbackDie: number;
   /** The equipment picked: the category of the creation block, the name as it will be written and the modifier, when it has one. */
-  items: Array<{ category: string; name: string; mod?: number }>;
+  items: Array<{ category: string; name: string; mod?: number; /** The boxes of its supply (rolled or typed) and the dice that were rolled for it, if any. */ supply?: number; supplyDice?: string }>;
 }
 
 export type ObscureProblem = 'energy_die' | 'flashback_die' | 'items';
@@ -228,6 +229,7 @@ export function obscureProblems(t: Template, choice: ObscureChoice): ObscureProb
   // six items at the start (p. 15), never more; fewer are allowed because a scenario can bring a list of its own (p. 16)
   const known = new Set(c.equipment.map((e) => e.id));
   if (choice.items.length > c.startItems || choice.items.some((i) => !known.has(i.category) || i.name.trim() === '')) out.push('items');
+  if (choice.items.some((i) => (i.supply !== undefined && (!Number.isInteger(i.supply) || i.supply < 1 || i.supply > OBSCURE_MAX_SUPPLY)) || (i.supplyDice !== undefined && !parseSupplyDice(i.supplyDice)))) out.push('items');
   return out;
 }
 
@@ -261,10 +263,31 @@ export function obscureValues(t: Template, choice: ObscureChoice, extras: Obscur
   for (const cat of c.equipment) {
     const rows = choice.items
       .filter((i) => i.category === cat.id && i.name.trim() !== '')
-      .map((i) => ({ [cat.name]: i.name.trim(), ...(cat.mod && typeof i.mod === 'number' ? { [cat.mod]: i.mod } : {}) }));
+      .map((i) => ({
+        [cat.name]: i.name.trim(),
+        ...(cat.mod && typeof i.mod === 'number' ? { [cat.mod]: i.mod } : {}),
+        ...(cat.supply && typeof i.supply === 'number' ? { [cat.supply]: i.supply, ...(i.supplyDice ? { [`${cat.supply}_dice`]: i.supplyDice } : {}) } : {}),
+      }));
     if (rows.length > 0) v[cat.table] = rows;
   }
   return v;
+}
+
+/** The dice a suggested item's supply is rolled with: its own (a camera takes pictures: 2d6), else the ones of the column (a battery: d6 half hours); none when the category has no supply. */
+export function obscureSupplyDice(t: Template, categoryId: string, itemId?: string): string | undefined {
+  const c = obscureBlock(t);
+  const cat = c?.equipment.find((e) => e.id === categoryId);
+  if (!c || !cat?.supply) return undefined;
+  const own = cat.items.find((i) => i.id === itemId)?.supply;
+  if (own) return own;
+  for (const sec of t.sections) {
+    for (const f of sec.fields) {
+      if (f.type !== 'table' || f.id !== cat.table) continue;
+      const col = f.columns.find((x) => x.id === cat.supply);
+      if (col?.type === 'supply') return col.dice;
+    }
+  }
+  return undefined;
 }
 
 /** The creation block of OBSCURE; undefined for any other kind. */
