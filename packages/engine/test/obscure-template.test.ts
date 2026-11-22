@@ -8,6 +8,8 @@ import {
   ghostKey,
   obscureCreation,
   obscureEnergy,
+  obscureEquipmentGroups,
+  obscureEquipmentRoll,
   obscureProblems,
   obscureSupplyDice,
   obscureValues,
@@ -176,8 +178,12 @@ describe('the OBSCURE creation (pp. 15-16)', () => {
     assert.equal(obscureSupplyDice(template, 'devices', 'photo_camera'), '2d6');
     assert.equal(obscureSupplyDice(template, 'devices', 'flashlight'), '1d6');
     assert.equal(obscureSupplyDice(template, 'devices'), '1d6');
-    assert.equal(obscureSupplyDice(template, 'weapons', 'flare_pistol'), '1d3');
-    assert.equal(obscureSupplyDice(template, 'weapons', 'shotgun'), undefined, 'the ammunition of other guns is not in the part of the book that was read');
+    assert.equal(obscureSupplyDice(template, 'weapons', 'hand_flares'), '1d3');
+    for (const gun of ['pistol', 'revolver', 'hunting_rifle', 'shotgun']) assert.equal(obscureSupplyDice(template, 'weapons', gun), '1d6', gun);
+    assert.equal(obscureSupplyDice(template, 'weapons', 'flare_pistol'), undefined, 'the book does not say how many shots a flare pistol has');
+    assert.equal(obscureSupplyDice(template, 'devices', 'polaroid'), '2d6');
+    assert.equal(obscureSupplyDice(template, 'other', 'spare_batteries'), '1d6');
+    assert.equal(obscureSupplyDice(template, 'food', 'cigarettes'), '1d6');
     assert.equal(obscureSupplyDice(template, 'food', 'chips'), undefined);
   });
 
@@ -189,6 +195,24 @@ describe('the OBSCURE creation (pp. 15-16)', () => {
     assert.deepEqual(sanitizeValues(template, v).errors, []);
     for (const supply of [0, 13, 2.5]) assert.ok(obscureProblems(template, { ...choice, items: [{ category: 'devices', name: 'X', supply }] }).includes('items'), String(supply));
     assert.ok(obscureProblems(template, { ...choice, items: [{ category: 'devices', name: 'X', supply: 3, supplyDice: 'zzz' }] }).includes('items'));
+  });
+
+  it('rolls the equipment on the three tables of the book: a die for the left column and one for the right, two items each (p. 16)', () => {
+    assert.deepEqual(obscureEquipmentGroups(template), ['gear', 'weapons', 'food']);
+    assert.deepEqual(obscureEquipmentRoll(template, 'gear', 1, 4), [{ category: 'devices', itemId: 'photo_camera' }, { category: 'devices', itemId: 'dictaphone' }]);
+    assert.deepEqual(obscureEquipmentRoll(template, 'gear', 6, 2), [{ category: 'devices', itemId: 'mobile' }, { category: 'other', itemId: 'dog' }], 'rope, the dog and the first-aid kit go to the other table of the sheet');
+    assert.deepEqual(obscureEquipmentRoll(template, 'weapons', 2, 6), [{ category: 'weapons', itemId: 'hunting_knife', mod: 2 }, { category: 'weapons', itemId: 'shotgun', mod: 4 }]);
+    assert.deepEqual(obscureEquipmentRoll(template, 'food', 6, 4), [{ category: 'food', itemId: 'canned', mod: 2 }, { category: 'food', itemId: 'beer', mod: -1 }]);
+    assert.throws(() => obscureEquipmentRoll(template, 'gear', 0, 7));
+  });
+
+  it('has a place in the table for every one of the 36 results, so a roll always gives an item with a name', () => {
+    for (const g of obscureEquipmentGroups(template)) for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
+      const got = obscureEquipmentRoll(template, g, a, b);
+      assert.equal(got.length, 2, `${g} ${a} ${b}`);
+      for (const x of got) for (const loc of ['pl', 'en']) assert.ok(labels[loc]![`creation.eq.${x.itemId}`], `${loc} ${x.itemId}`);
+    }
+    for (const g of obscureEquipmentGroups(template)) for (const loc of ['pl', 'en']) assert.ok(labels[loc]![`creation.group.${g}`], `${loc} ${g}`);
   });
 
   it('suggests only items that have a name in both languages', () => {

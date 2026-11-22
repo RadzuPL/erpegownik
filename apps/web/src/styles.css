@@ -5487,7 +5487,9 @@ html.print-page body {
 }
 
 
+/* a supply stands at the right edge of its row, before the button that takes the item out, so that the rows line up */
 .wiz-supply {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;

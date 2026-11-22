@@ -46,7 +46,7 @@ export interface ObscureResult {
   difficulty?: number;
   /** Only with a Difficulty: the result has to be higher than it. */
   passed?: boolean;
-  /** Only with a Difficulty: the result is equal to it. A tie is neither a pass nor a failure: nothing happens and nothing is lost (a note in the maintainer's copy of the book). */
+  /** Only with a Difficulty: the result is equal to it. A tie is neither a pass nor a failure: nothing happens and nothing is lost (a handwritten note of the authors on the combat page of the book: if the result equals the opponent's PE, both attacks miss). */
   tie?: boolean;
   /** Only with a Difficulty: Energy Points lost by a test that fell short, the points it fell short by (p. 6). 0 when passed or equal. */
   shortfall?: number;

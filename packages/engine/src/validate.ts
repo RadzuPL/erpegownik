@@ -175,7 +175,19 @@ export function validateTemplate(t: Template): string[] {
         seen.add(it.id);
         if (it.mod !== undefined && !cat.mod) errors.push(`creation.equipment.${cat.id}: the item "${it.id}" has a modifier but the category has no modifier column`);
         if (it.supply !== undefined && !cat.supply) errors.push(`creation.equipment.${cat.id}: the item "${it.id}" has a supply but the category has no supply column`);
+        if (it.roll && !cat.group) errors.push(`creation.equipment.${cat.id}: the item "${it.id}" has a place in a table but the category has no group`);
       }
+    }
+    // a table of the book that is rolled on (a die per column) has all its twelve places filled, each once
+    for (const group of new Set(c.equipment.map((e) => e.group).filter((g): g is string => !!g))) {
+      const places = c.equipment.filter((e) => e.group === group).flatMap((e) => e.items.map((i) => i.roll));
+      for (const col of ['a', 'b'] as const) {
+        for (let n = 1; n <= 6; n++) {
+          const count = places.filter((r) => r && r[0] === col && r[1] === n).length;
+          if (count !== 1) errors.push(`creation.equipment group "${group}": the place ${col}${n} is filled ${count} times (it has to be once)`);
+        }
+      }
+      if (places.some((r) => !r)) errors.push(`creation.equipment group "${group}": every item of it needs a place (roll)`);
     }
   }
   if (t.creation?.kind === 'archetype') {

@@ -36,16 +36,20 @@ with sync_playwright() as pw:
     p.screenshot(path=SHOTS+'/obscure-wizard-story.png', full_page=True)
     p.click('button[name=wiz-next]')
     expect(p.locator('[data-wiz-summary]')).to_contain_text('Mira Test')
-    dice(p, 4, 2, 3, 4, 2)   # the Energy die, the flashback die, then the camera's 2d6 (7) and the flare pistol's 1d3 (2) in the gear step
+    dice(p, 4, 2, 1, 4, 3, 4, 5, 2)   # the Energy die, the flashback die; in the gear step the dice of the Devices table (1 and 4: the camera and the dictaphone), the camera's 2d6 (7), the dictaphone's battery (5) and the pistol's d6 rounds (2)
     p.click('button[name=wiz-energy-roll]'); p.click('button[name=wiz-flashbacks-roll]')
     assert p.input_value('[name=wiz-energy]')=='4' and p.input_value('[name=wiz-flashbacks]')=='2'
     expect(p.locator('[data-energy-result]')).to_contain_text('10 PE')
     p.fill('[name=wiz-energy]', '7'); expect(p.locator('button[name=wiz-next]')).to_be_disabled(); p.fill('[name=wiz-energy]', '4')
     p.screenshot(path=SHOTS+'/obscure-wizard-energy.png', full_page=True)
     p.click('button[name=wiz-next]'); p.wait_for_selector('[data-left]')
-    for item in ('photo_camera','flare_pistol','hunting_knife','sandwich','flask'): p.click(f'[data-item={item}]')
+    # the equipment is rolled as in the book: a d6 for each column of the table, two items
+    p.click('button[name=wiz-roll-gear]')
+    expect(p.locator('[data-picked]')).to_have_count(2)
+    expect(p.locator('[data-picked="Aparat z wyświetlaczem"]')).to_have_count(1); expect(p.locator('[data-picked="Dyktafon"]')).to_have_count(1)
+    for item in ('pistol','sandwich','flask'): p.click(f'[data-item={item}]')
     # the supply of a picked item is rolled at once, shown in its row, and can be typed over or rolled again
-    assert p.input_value('[name=wiz-supply-0]')=='7' and p.input_value('[name=wiz-supply-1]')=='2'
+    assert p.input_value('[name=wiz-supply-0]')=='7' and p.input_value('[name=wiz-supply-1]')=='5' and p.input_value('[name=wiz-supply-2]')=='2'
     p.fill('[name=wiz-supply-0]', '9'); assert p.input_value('[name=wiz-supply-0]')=='9'
     p.fill('[name=wiz-supply-0]', '7')
     assert p.locator('[data-left]').first.get_attribute('data-left')=='1'
@@ -57,7 +61,7 @@ with sync_playwright() as pw:
     v=call(p,'GET',f'/api/characters/{card}')['body']['character']['values']
     assert v['name']=='Mira Test' and v['pe']==10 and v['pe_max']==10 and v['flashbacks']==2, v
     assert v['devices'][0]['battery']==7 and v['devices'][0]['battery_dice']=='2d6', v['devices']
-    assert v['weapons'][0]['ammo']==2 or v['weapons'][1]['ammo']==2, v['weapons']
+    assert v['weapons'][0]['ammo']==2 and v['weapons'][0]['weapon_mod']==2, v['weapons']
     assert {r['food_item'] for r in v['food']}=={'Kanapka','Piersiówka z alkoholem'} and any(r['food_mod']==-2 for r in v['food']), v['food']
 
     # ---- the gear tab: one column, the supply of the camera as boxes in one line, the names in full, no horizontal scroll, no title said twice

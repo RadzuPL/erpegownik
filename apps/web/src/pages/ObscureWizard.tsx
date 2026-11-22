@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { createRng, obscureCreation, obscureEnergy, obscureProblems, obscureSupplyDice, obscureValues, rollSupply, type ObscureChoice } from '@chronomancer/engine';
+import { createRng, obscureCreation, obscureEnergy, obscureEquipmentGroups, obscureEquipmentRoll, obscureProblems, obscureSupplyDice, obscureValues, rollSupply, type ObscureChoice } from '@chronomancer/engine';
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { useI18n } from '../i18n';
 import { navigate } from '../router';
@@ -50,10 +50,20 @@ export function ObscureWizard({ loaded, onCancel }: { loaded: LoadedTemplate; on
   }
 
   /** A suggested item of a category with a supply (a battery, the shots of a camera, the flares) gets it rolled at once; a typed one is rolled on request. */
+  const built = (category: string, itemName: string, mod?: number, itemId?: string): ObscureChoice['items'][number] => {
+    const dice = itemId ? obscureSupplyDice(template, category, itemId) : undefined;
+    return { category, name: itemName.trim(), ...(mod !== undefined ? { mod } : {}), ...(dice ? { supply: rollSupply(dice, rng), supplyDice: dice } : {}) };
+  };
   const addItem = (category: string, itemName: string, mod?: number, itemId?: string) => {
     if (items.length >= c.startItems || itemName.trim() === '') return;
-    const dice = itemId ? obscureSupplyDice(template, category, itemId) : undefined;
-    setItems([...items, { category, name: itemName.trim(), ...(mod !== undefined ? { mod } : {}), ...(dice ? { supply: rollSupply(dice, rng), supplyDice: dice } : {}) }]);
+    setItems([...items, built(category, itemName, mod, itemId)]);
+  };
+  /** The book lets the player roll for the equipment: a die for the left column of each table and one for the right (p. 16), so two items per table. */
+  const groups = obscureEquipmentGroups(template);
+  const rollGroup = (group: string) => {
+    if (items.length + 2 > c.startItems) return;
+    const got = obscureEquipmentRoll(template, group, rng.int(1, 6), rng.int(1, 6));
+    setItems([...items, ...got.map((g) => built(g.category, L(`creation.eq.${g.itemId}`), g.mod, g.itemId))]);
   };
   const setSupply = (index: number, supply: number | undefined, supplyDice?: string) =>
     setItems(
@@ -177,7 +187,7 @@ export function ObscureWizard({ loaded, onCancel }: { loaded: LoadedTemplate; on
                     {it.mod !== undefined && <small className="wiz-key"> {it.mod > 0 ? `+${it.mod}` : it.mod}</small>}
                     <small className="muted"> · {L(`section.${it.category}`)}</small>
                   </span>
-                  {c.equipment.find((e) => e.id === it.category)?.supply && (
+                  {c.equipment.find((e) => e.id === it.category)?.supply && (it.supply !== undefined || it.supplyDice !== undefined || obscureSupplyDice(template, it.category) !== undefined) && (
                     <span className="wiz-supply">
                       <input
                         type="number"
@@ -212,6 +222,17 @@ export function ObscureWizard({ loaded, onCancel }: { loaded: LoadedTemplate; on
               ))}
             </ul>
           )}
+          <div className="wiz-group" data-rolls>
+            <h3>{t('ob.gear.rollTitle')}</h3>
+            <div className="wiz-chips">
+              {groups.map((g) => (
+                <button key={g} type="button" className="chip" name={`wiz-roll-${g}`} disabled={items.length + 2 > c.startItems} title={t('ob.gear.rollGroup', { group: L(`creation.group.${g}`) })} onClick={() => rollGroup(g)}>
+                  🎲 {L(`creation.group.${g}`)}
+                </button>
+              ))}
+            </div>
+            {groups.map((g) => (labels[`creation.group.${g}.note`] ? <small key={g} className="muted">{L(`creation.group.${g}.note`)}</small> : null))}
+          </div>
           {c.equipment.map((cat) => {
             const typed = own[cat.id] ?? { name: '', mod: '' };
             return (

@@ -357,7 +357,17 @@ export const obscureCreationSchema = z.object({
         mod: ident.optional(),
         /** The `supply` column of that table: what the item brings, rolled in the wizard (the item's own `supply` dice, else the column's). */
         supply: ident.optional(),
-        items: z.array(z.object({ id: ident, mod: z.number().int().min(-5).max(5).optional(), supply: supplyDice.optional() })),
+        /** The table of the book this category's items are drawn from (p. 16: Devices and gear, Weapons, Food), for the random roll; the labels are `creation.group.<id>`. */
+        group: ident.optional(),
+        items: z.array(
+          z.object({
+            id: ident,
+            mod: z.number().int().min(-5).max(5).optional(),
+            supply: supplyDice.optional(),
+            /** Its place in the book's table: the left (`a`) or the right (`b`) column and the number on the die. */
+            roll: z.tuple([z.enum(['a', 'b']), z.number().int().min(1).max(6)]).optional(),
+          }),
+        ),
       }),
     )
     .min(1),

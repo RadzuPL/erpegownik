@@ -2,7 +2,7 @@
   "id": "obscure-character",
   "system": "obscure",
   "variant": "character",
-  "version": 2,
+  "version": 3,
   "roll": "obscure",
   "creation": {
     "kind": "obscure",
@@ -37,32 +37,65 @@
         "items": [
           {
             "id": "photo_camera",
-            "supply": "2d6"
+            "supply": "2d6",
+            "roll": [
+              "a",
+              1
+            ]
           },
           {
-            "id": "flashlight"
+            "id": "flashlight",
+            "roll": [
+              "a",
+              2
+            ]
           },
           {
-            "id": "walkman"
+            "id": "walkman",
+            "roll": [
+              "a",
+              3
+            ]
           },
           {
-            "id": "night_camcorder"
+            "id": "night_camcorder",
+            "roll": [
+              "a",
+              4
+            ]
           },
           {
-            "id": "night_vision"
+            "id": "night_vision",
+            "roll": [
+              "a",
+              5
+            ]
           },
           {
-            "id": "mobile"
+            "id": "mobile",
+            "roll": [
+              "a",
+              6
+            ]
           },
           {
             "id": "polaroid",
-            "supply": "2d6"
+            "supply": "2d6",
+            "roll": [
+              "b",
+              3
+            ]
           },
           {
-            "id": "dictaphone"
+            "id": "dictaphone",
+            "roll": [
+              "b",
+              4
+            ]
           }
         ],
-        "supply": "battery"
+        "supply": "battery",
+        "group": "gear"
       },
       {
         "id": "weapons",
@@ -71,43 +104,103 @@
         "mod": "weapon_mod",
         "items": [
           {
-            "id": "pocketknife"
+            "id": "pocketknife",
+            "roll": [
+              "a",
+              1
+            ]
           },
           {
             "id": "hunting_knife",
-            "mod": 2
+            "mod": 2,
+            "roll": [
+              "a",
+              2
+            ]
           },
           {
             "id": "axe",
-            "mod": 3
+            "mod": 3,
+            "roll": [
+              "a",
+              3
+            ]
           },
           {
-            "id": "trench_tool"
+            "id": "trench_tool",
+            "roll": [
+              "a",
+              4
+            ]
           },
           {
-            "id": "toolbox"
+            "id": "toolbox",
+            "roll": [
+              "a",
+              5
+            ]
           },
           {
-            "id": "blunt"
+            "id": "blunt",
+            "roll": [
+              "a",
+              6
+            ]
+          },
+          {
+            "id": "hand_flares",
+            "supply": "1d3",
+            "roll": [
+              "b",
+              1
+            ]
           },
           {
             "id": "flare_pistol",
-            "supply": "1d3"
+            "roll": [
+              "b",
+              2
+            ]
+          },
+          {
+            "id": "pistol",
+            "mod": 2,
+            "supply": "1d6",
+            "roll": [
+              "b",
+              3
+            ]
           },
           {
             "id": "revolver",
-            "mod": 3
+            "mod": 3,
+            "supply": "1d6",
+            "roll": [
+              "b",
+              4
+            ]
           },
           {
             "id": "hunting_rifle",
-            "mod": 3
+            "mod": 3,
+            "supply": "1d6",
+            "roll": [
+              "b",
+              5
+            ]
           },
           {
             "id": "shotgun",
-            "mod": 4
+            "mod": 4,
+            "supply": "1d6",
+            "roll": [
+              "b",
+              6
+            ]
           }
         ],
-        "supply": "ammo"
+        "supply": "ammo",
+        "group": "weapons"
       },
       {
         "id": "food",
@@ -116,46 +209,101 @@
         "mod": "food_mod",
         "items": [
           {
-            "id": "chips"
+            "id": "chips",
+            "roll": [
+              "a",
+              1
+            ]
           },
           {
-            "id": "chocolate"
+            "id": "chocolate",
+            "roll": [
+              "a",
+              2
+            ]
           },
           {
             "id": "energy_bar",
-            "mod": 1
+            "mod": 1,
+            "roll": [
+              "a",
+              3
+            ]
           },
           {
             "id": "sandwich",
-            "mod": 2
+            "mod": 2,
+            "roll": [
+              "a",
+              4
+            ]
           },
           {
-            "id": "fruit"
+            "id": "fruit",
+            "roll": [
+              "a",
+              5
+            ]
           },
           {
             "id": "canned",
-            "mod": 2
+            "mod": 2,
+            "roll": [
+              "a",
+              6
+            ]
           },
           {
-            "id": "water"
+            "id": "water",
+            "roll": [
+              "b",
+              1
+            ]
           },
           {
             "id": "soft_drink",
-            "mod": 1
+            "mod": 1,
+            "roll": [
+              "b",
+              2
+            ]
           },
           {
             "id": "energy_drink",
-            "mod": 2
+            "mod": 2,
+            "roll": [
+              "b",
+              3
+            ]
+          },
+          {
+            "id": "beer",
+            "mod": -1,
+            "roll": [
+              "b",
+              4
+            ]
           },
           {
             "id": "flask",
-            "mod": -2
+            "mod": -2,
+            "roll": [
+              "b",
+              5
+            ]
           },
           {
             "id": "cigarettes",
-            "mod": -2
+            "mod": -2,
+            "supply": "1d6",
+            "roll": [
+              "b",
+              6
+            ]
           }
-        ]
+        ],
+        "group": "food",
+        "supply": "food_count"
       },
       {
         "id": "other",
@@ -163,12 +311,37 @@
         "name": "other_item",
         "items": [
           {
-            "id": "rope"
+            "id": "rope",
+            "roll": [
+              "b",
+              1
+            ]
           },
           {
-            "id": "first_aid"
+            "id": "dog",
+            "roll": [
+              "b",
+              2
+            ]
+          },
+          {
+            "id": "first_aid",
+            "roll": [
+              "b",
+              5
+            ]
+          },
+          {
+            "id": "spare_batteries",
+            "supply": "1d6",
+            "roll": [
+              "b",
+              6
+            ]
           }
-        ]
+        ],
+        "group": "gear",
+        "supply": "other_count"
       }
     ]
   },
@@ -362,7 +535,7 @@
             {
               "type": "text",
               "id": "food_item",
-              "width": 70
+              "width": 50
             },
             {
               "type": "number",
@@ -370,7 +543,13 @@
               "min": -5,
               "max": 5,
               "align": "left",
-              "width": 30
+              "width": 18
+            },
+            {
+              "type": "supply",
+              "id": "food_count",
+              "max": 12,
+              "width": 32
             }
           ]
         }
@@ -387,7 +566,14 @@
           "columns": [
             {
               "type": "text",
-              "id": "other_item"
+              "id": "other_item",
+              "width": 65
+            },
+            {
+              "type": "supply",
+              "id": "other_count",
+              "max": 12,
+              "width": 35
             }
           ]
         }

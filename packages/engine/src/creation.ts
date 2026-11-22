@@ -290,6 +290,30 @@ export function obscureSupplyDice(t: Template, categoryId: string, itemId?: stri
   return undefined;
 }
 
+/** The tables of the book that the equipment is rolled on (a die per column of the table, p. 16), in the order of the template. */
+export function obscureEquipmentGroups(t: Template): string[] {
+  const c = obscureBlock(t);
+  return [...new Set((c?.equipment ?? []).map((e) => e.group).filter((g): g is string => !!g))];
+}
+
+/**
+ * What two dice give on a table of the book: `a` is the die for the left column, `b` the one for the right (1-6 each). Two items, left one first; the
+ * category says where each goes on the sheet.
+ */
+export function obscureEquipmentRoll(t: Template, group: string, a: number, b: number): Array<{ category: string; itemId: string; mod?: number }> {
+  const c = obscureBlock(t);
+  if (!c || ![a, b].every((d) => Number.isInteger(d) && d >= 1 && d <= 6)) throw new Error('bad equipment dice');
+  const out: Array<{ category: string; itemId: string; mod?: number }> = [];
+  for (const [col, n] of [['a', a], ['b', b]] as const) {
+    for (const cat of c.equipment) {
+      if (cat.group !== group) continue;
+      const it = cat.items.find((i) => i.roll && i.roll[0] === col && i.roll[1] === n);
+      if (it) out.push({ category: cat.id, itemId: it.id, ...(it.mod !== undefined ? { mod: it.mod } : {}) });
+    }
+  }
+  return out;
+}
+
 /** The creation block of OBSCURE; undefined for any other kind. */
 export function obscureCreation(t: Template): ObscureCreation | undefined {
   return obscureBlock(t);
