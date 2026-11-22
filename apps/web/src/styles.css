@@ -2144,6 +2144,11 @@ textarea {
   min-width: 0;
 }
 
+/* the button under a table: in line with the left edge of the first cell (its padding is 0.3rem) and a little below the last row */
+.tbl > .btn {
+  margin: 0.6rem 0 0 0.3rem;
+}
+
 .fld {
   display: flex;
   flex-direction: column;
@@ -2934,7 +2939,8 @@ textarea {
   flex: none;
   min-width: 38px;
   margin-left: 0;
-  justify-content: flex-start;
+  /* one circle sits in the middle of the place of two, so its centre is the centre between the two circles of Wounded and Cursed */
+  justify-content: center;
 }
 
 .dots-fld.mark-first .reset-slot {
