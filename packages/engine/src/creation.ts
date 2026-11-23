@@ -1,6 +1,6 @@
 import type { Values } from './compute';
 import { OBSCURE_MAX_SUPPLY, parseSupplyDice } from './obscure';
-import type { ArchetypeCreation, Creation, ObscureCreation, Template } from './schema';
+import type { ArchetypeCreation, Creation, KeplerCreation, ObscureCreation, Template } from './schema';
 
 /**
  * The creation wizard of the Year Zero sheets (Tajemnice Pętli p. 61, Tajemnice Powodzi p. 61): the arithmetic of the steps, apart from the screen,
@@ -317,4 +317,158 @@ export function obscureEquipmentRoll(t: Template, group: string, a: number, b: n
 /** The creation block of OBSCURE; undefined for any other kind. */
 export function obscureCreation(t: Template): ObscureCreation | undefined {
   return obscureBlock(t);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Kepler (a homebrew system: the author's creation text and the printed sheet)
+
+export interface KeplerChoice {
+  archetype: string;
+  /** The traits picked (ids). */
+  traits: string[];
+  /** The skills outside the archetype that are written into a place of the sheet and bought (the extra skills of the list). */
+  bought: string[];
+  /** The free points put on each skill, by id (a printed skill or an extra one). */
+  points: Record<string, number>;
+  /** The place (0-based) of each extra skill in play, by id: the ones of the archetype and the bought ones. */
+  slots: Record<string, number>;
+}
+
+export type KeplerProblem = 'archetype' | 'traits' | 'excluded' | 'points' | 'level' | 'slots';
+
+const keplerBlock = (t: Template): KeplerCreation | undefined => (t.creation?.kind === 'kepler' ? t.creation : undefined);
+
+/** The creation block of Kepler; undefined for any other kind. */
+export function keplerCreation(t: Template): KeplerCreation | undefined {
+  return keplerBlock(t);
+}
+
+const baseOf = (t: Template, id: string): number => {
+  for (const sec of t.sections) {
+    for (const f of sec.fields) if (f.id === id && f.type === 'dots') return f.base ?? f.min ?? 0;
+  }
+  return 0;
+};
+
+/** The ids of the skills that have a line of their own on the sheet (the basic, combat and advanced ones), in the order of the template. */
+export function keplerPrintedSkills(t: Template): string[] {
+  const c = keplerBlock(t);
+  if (!c) return [];
+  const places = new Set(c.slots.map((s) => s.level));
+  return t.sections.flatMap((s) => s.fields).filter((f) => f.type === 'dots' && !places.has(f.id)).map((f) => f.id);
+}
+
+/** The extra skills the archetype asks for (the ones the sheet has no line for): they need a place. */
+export function keplerArchetypeExtras(t: Template, archetype: string): string[] {
+  const c = keplerBlock(t);
+  const a = c?.archetypes.find((x) => x.id === archetype);
+  return c && a ? a.skills.filter((s) => c.extraSkills.includes(s)) : [];
+}
+
+/** The level printed in a place of the sheet for extra skills. */
+export function keplerSlotBase(t: Template, index: number): number {
+  const c = keplerBlock(t);
+  const slot = c?.slots[index];
+  return slot ? baseOf(t, slot.level) : 0;
+}
+
+/** Every extra skill in play: the archetype's, then the bought ones. */
+function extrasInPlay(t: Template, choice: KeplerChoice): string[] {
+  return [...keplerArchetypeExtras(t, choice.archetype), ...choice.bought];
+}
+
+/** The level of every skill the character has a level in, as the sheet will show it (a skill that stays at its printed level is left out). */
+export function keplerLevels(t: Template, choice: KeplerChoice): Record<string, number> {
+  const c = keplerBlock(t);
+  if (!c) return {};
+  const a = c.archetypes.find((x) => x.id === choice.archetype);
+  const raise = (id: string) => (a?.skills.includes(id) ? c.archetypeRaise : 0);
+  const out: Record<string, number> = {};
+  for (const id of keplerPrintedSkills(t)) out[id] = baseOf(t, id) + raise(id) + (choice.points[id] ?? 0);
+  for (const id of extrasInPlay(t, choice)) {
+    const slot = choice.slots[id];
+    out[id] = (typeof slot === 'number' ? keplerSlotBase(t, slot) : 0) + raise(id) + (choice.points[id] ?? 0);
+  }
+  return out;
+}
+
+/** The free points spent: the points on the skills, plus the price of every bought extra skill. */
+export function keplerSpent(t: Template, choice: KeplerChoice): number {
+  const c = keplerBlock(t);
+  if (!c) return 0;
+  const points = Object.values(choice.points).reduce((sum, n) => sum + (Number.isFinite(n) ? n : 0), 0);
+  return points + c.extraCost * choice.bought.length;
+}
+
+/** What is still wrong with the choices; empty when the character can be made. */
+export function keplerProblems(t: Template, choice: KeplerChoice): KeplerProblem[] {
+  const c = keplerBlock(t);
+  if (!c) return ['archetype'];
+  const out = new Set<KeplerProblem>();
+  if (!c.archetypes.some((a) => a.id === choice.archetype)) {
+    out.add('archetype');
+    return [...out];
+  }
+  const known = new Map(c.traits.map((x) => [x.id, x]));
+  if (choice.traits.length > c.traitsAtStart || new Set(choice.traits).size !== choice.traits.length || choice.traits.some((id) => !known.has(id))) out.add('traits');
+  const groups = choice.traits.map((id) => known.get(id)?.group).filter((g): g is string => !!g);
+  if (new Set(groups).size !== groups.length) out.add('excluded');
+  const own = keplerArchetypeExtras(t, choice.archetype);
+  const inPlay = extrasInPlay(t, choice);
+  if (new Set(choice.bought).size !== choice.bought.length || choice.bought.some((id) => !c.extraSkills.includes(id) || own.includes(id))) out.add('slots');
+  const printed = new Set(keplerPrintedSkills(t));
+  const skills = new Set([...printed, ...inPlay]);
+  if (Object.entries(choice.points).some(([id, n]) => !skills.has(id) || !Number.isInteger(n) || n < 0)) out.add('points');
+  if (keplerSpent(t, choice) > c.freePoints) out.add('points');
+  // every extra skill in play has a place of its own
+  const places = inPlay.map((id) => choice.slots[id]);
+  if (places.some((p) => !Number.isInteger(p) || (p as number) < 0 || (p as number) >= c.slots.length) || new Set(places).size !== places.length) out.add('slots');
+  else if (Object.values(keplerLevels(t, choice)).some((n) => n > c.skillMax)) out.add('level');
+  return [...out];
+}
+
+export interface KeplerExtras {
+  name?: string;
+  /** The name of the archetype, in the language of the sheet. */
+  archetypeName?: string;
+  /** What the sheet writes for the skills outside the printed lines, by id (the labels of the extra skills). */
+  skillNames: Record<string, string>;
+  /** The name and the effect of the traits picked, by id, in the language of the sheet. */
+  traitText: Record<string, { name: string; effect: string }>;
+  /** The equipment text (the base kit and the archetype's) and the weapons that go to the table. */
+  equipment: string;
+  weapons: Array<{ name: string; info?: string }>;
+}
+
+/** The values of the new sheet: only what was chosen. A level that is the printed one is not stored (the sheet shows it by itself). */
+export function keplerValues(t: Template, choice: KeplerChoice, extras: KeplerExtras): Values {
+  const c = keplerBlock(t);
+  if (!c) return {};
+  const v: Values = {};
+  const put = (id: string, value: string | undefined) => {
+    const s = (value ?? '').trim();
+    if (s) v[id] = s;
+  };
+  put(c.fields.name, extras.name);
+  put(c.fields.archetype, extras.archetypeName);
+  if (c.startCredits > 0) v[c.fields.credits] = c.startCredits;
+  const pain = choice.traits.reduce((sum, id) => sum + (c.traits.find((x) => x.id === id)?.pain ?? 0), 0);
+  if (pain > 0) {
+    const field = t.sections.flatMap((sec) => sec.fields).find((f) => f.id === c.fields.painThreshold);
+    v[c.fields.painThreshold] = (field?.type === 'number' ? (field.base ?? 0) : 0) + pain;
+  }
+  put(c.fields.equipment, extras.equipment);
+  const weapons = extras.weapons.filter((w) => w.name.trim() !== '');
+  if (weapons.length > 0) v[c.fields.weapons] = weapons.map((w) => ({ [c.columns.weaponName]: w.name.trim(), ...(w.info?.trim() ? { [c.columns.weaponInfo]: w.info.trim() } : {}) }));
+  const traits = choice.traits.map((id) => extras.traitText[id]).filter((x): x is { name: string; effect: string } => !!x);
+  if (traits.length > 0) v[c.fields.traits] = traits.map((x) => ({ [c.columns.traitName]: x.name, ...(x.effect ? { [c.columns.traitEffect]: x.effect } : {}) }));
+  const levels = keplerLevels(t, choice);
+  for (const id of keplerPrintedSkills(t)) if (levels[id] !== undefined && levels[id] !== baseOf(t, id)) v[id] = levels[id]!;
+  for (const id of extrasInPlay(t, choice)) {
+    const slot = c.slots[choice.slots[id] ?? -1];
+    if (!slot) continue;
+    put(slot.name, extras.skillNames[id]);
+    if (levels[id] !== undefined && levels[id] !== baseOf(t, slot.level)) v[slot.level] = levels[id]!;
+  }
+  return v;
 }

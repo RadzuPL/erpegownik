@@ -254,6 +254,32 @@ Co aplikacja dodaje do podręcznika (projekt maintainera, 2026-11-22):
 
 Nie zbudowane: gotowe postaci (s. 18-19), **rzut na ekwipunek** ze s. 16, którego OCR nie oddał (kreator każe wybrać lub wpisać; prześlij obraz strony, a dopiszę), Tabela Paniki (s. 26), rozwój umiejętności specjalnych (s. 22), odzyskiwanie PE przez odpoczynek i punkty wyposażenia kampanii jako krok kreatora.
 
+## Kepler: czytany z materiałów autora
+
+Kepler to autorski system znajomego maintainera (autor nazywa go na razie Kepler, więc nazwa może się zmienić). Nie ma podręcznika: źródłem są **tekst o tworzeniu postaci** (Markdown) i **wydrukowana karta postaci** (PDF, dwie strony), więc **nie ma numerów stron**, a poniższe zasady są takie, jak napisał autor. Polskie nazwy są autora; angielskie (Presence, Armed Combat, Willpower, archetypy, cechy) są moje.
+
+| Zasada lub fakt | W Erpegowniku | Źródło |
+|---|---|---|
+| Pięć umiejętności podstawowych zaczyna od poziomu 3, cztery bojowe i dziesięć zaawansowanych od 2; każda ma sześć kółek (0-6) | pola `dots` z `base` w `templates/kepler/character.json`; poziom równy wydrukowanemu nie jest zapisywany | karta |
+| Sześć miejsc na umiejętności dodatkowe; liczba wydrukowana przy miejscu (3, 3, 2, 2, 1, 1) to poziom wpisanej tam umiejętności. Karta wymienia: Biotechnika, Broń Ciężka, Cybernetyka, Ekonomia, Fałszerstwo, Fizyka, Jeździectwo, Łucznictwo, Nawigacja, Pilotaż, Pilotaż Kosmos, Pojazdy Ciężkie, Pojazdy Morskie, Prawo | pola `extra1_name`/`extra1` … `extra6_name`/`extra6`; lista to `creation.extraSkills` | karta (s. 2) i tekst o tworzeniu postaci |
+| Inicjatywa to Spostrzegawczość + Sprawność; Próg Bólu to 3 plus modyfikatory | `initiative` (obliczane), `pain_threshold` (`base: 3`; kreator wpisuje wartość, gdy zmienia ją cecha) | karta |
+| Żywotność (z Wytrzymałości) i Siła Woli (z Woli) to pola na karcie | wpisywane ręcznie: **autor nie podaje wzoru**, więc żadnego nie zgadujemy | karta |
+| Doświadczenie: poziomy 1-4 kosztują po 100, piąty 200, szósty 300; czwarta cecha 200, piąta 400, szósta 600 | podpowiedź pola `xp_unspent`; nic nie jest wydawane automatycznie | karta (s. 2) |
+| Tworzenie w trzech krokach: archetyp, cechy, punkty wolne | kreator (`KeplerWizard.tsx`, `creation.ts` `kepler*`), z ekwipunkiem jako ostatnim krokiem | tekst o tworzeniu postaci |
+| Sześć archetypów (Cwaniak, Medyk, Technik, Pilot, Silnoręki, Żołnierz); każdy podnosi cztery wymienione umiejętności o poziom i ma ekwipunek startowy. Cwaniak bierze ekwipunek dowolnego innego archetypu | `creation.archetypes`; etykiety `creation.archetype.<id>` (`.desc`, `.kit`) | tekst o tworzeniu postaci |
+| Umiejętność archetypu, której nie ma na karcie, wpisuje się w wolne miejsce wybrane przez gracza | wybór miejsca przy każdej takiej umiejętności; dwie nie mogą zająć jednego miejsca | tekst o tworzeniu postaci |
+| Cztery punkty wolne na dowolne umiejętności; żadna nie przekracza poziomu 4 przy tworzeniu | `keplerProblems` (`points`, `level`); liczy się też podniesienie od archetypu | tekst o tworzeniu postaci |
+| Każda postać zaczyna z 1000 kredytów, skafandrem, nożem, jednym TraumaPackiem i lekkim pistoletem albo strzelbą; broń palna to kiepski druk 3D: bez Siły Woli w testach tą bronią | krok *Ekwipunek*, wiersze tabeli broni, notatka w kolumnie *Info* | tekst o tworzeniu postaci |
+| 35 cech; te oznaczone „zamiast cechy X” wykluczają się (Autorytet, Empatia, Spryt; Chirurg, Chemik; Cyngiel, Kowboj; Ego, Szaman, Zen; Gladiator, Fechtmistrz, Nożownik; Komandos, Snajper, Szturmowiec; trzy Koprocesory; Twardziel, Pancerz Wewnętrzny) | `creation.traits` z `group`; kreator pozwala na jedną z grupy; działanie jest w etykietach `creation.trait.<id>.desc`, **moimi słowami i skrócone** | tekst o tworzeniu postaci |
+| Cecha Twardziel podnosi Próg Bólu o jeden | `pain` przy cesze: kreator wpisuje 4 do `pain_threshold` | tekst o tworzeniu postaci |
+
+**Moje odczytania, nie słowa autora** (wszystkie są w podpowiedziach kreatora, a każde to jedna linia szablonu do zmiany):
+
+- **Trzy cechy na starcie.** Tekst podaje krok, ale nie liczbę; karta ma sześć miejsc, a cenę ma dopiero czwarta do szóstej, więc trzy wyglądają na darmowe. `traitsAtStart` w szablonie.
+- **Wpisanie umiejętności dodatkowej w miejsce kosztuje jeden punkt wolny**, a potem ma poziom miejsca. Tekst mówi tylko, że takie umiejętności można wykupić. `extraCost` w szablonie (0 robi to za darmo).
+
+**Niezbudowane.** Kości (ściąga na stronie 2 opisuje pulę 6k10, sukces gdy kość jest równa umiejętności lub niższa, 1 liczy się podwójnie, silne i słabe kości, przerzut jednej kości, Siłę Woli kupującą sukcesy, ataki szybkie i pełne, unik), wzory Żywotności i Siły Woli (a więc premie Twardziela i Wielkiego do Żywotności), wydawanie doświadczenia, wpływ cech na rzut.
+
 ## Jak sprawdzono kości
 
 Zanim napisano kod kości, przeprowadzono audyt bota kostkowego grupy (`ganz-graf-dice-roller`). Bierze on liczby z modułu `random` Pythona (Mersenne Twister zasiany przez system operacyjny), nigdy nie zasiewa go ręcznie, a każdą kość robi przez `randint`, który odrzuca losowania faworyzujące małe wyniki zamiast składać je modulo. Puszczono go na milionie rzutów na test: k2 do k1000, sumy dwóch kości, pary kolejnych rzutów, kości eksplodujące, tabela dzikiej magii bez powtórzeń. Każdy test chi-kwadrat przeszedł (27 z 27), a dwanaście świeżych startów dało dwanaście różnych ciągów. Limity liczby kości i rerolli też trzymają. Jedna rzecz nie jest idealna i nie została skopiowana: Mersenne Twister nie jest generatorem kryptograficznym.

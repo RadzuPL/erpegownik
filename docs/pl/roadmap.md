@@ -96,6 +96,10 @@ Karta **Vaesen** (Year Zero; Stany dwóch rodzajów, forsowanie zaznacza rodzaj 
 
 Karta **OBSCURE** (system `obscure`, szablon `obscure-character`): Test Wysiłku z Kośćmi Energii i Lęku, Przewagą i modyfikatorami ekwipunku; **rewers karty zmarłej postaci** (rzut po śmierci, który na czacie jest tylko liczbą, oba rodzaje ducha z przełącznikiem aktywnej wersji, pola odhaczane tylko w aktywnej, droga powrotna do żywej karty; przed śmiercią nic z tego się nie rysuje) i kreator postaci. Strony i to, czego nie zbudowano: [rules.md](rules.md).
 
+### Kepler (karta i kreator gotowe)
+
+Karta **Kepler** (system `kepler`, szablon `kepler-character`) i kreator postaci (archetyp, cechy, punkty wolne, ekwipunek), z tekstu autora o tworzeniu postaci i wydrukowanej karty. Jeszcze bez kości, bez wzorów Żywotności i Siły Woli (autor ich nie podaje), bez wydawania doświadczenia. Co jest słowem autora, a co moim odczytaniem, jest w [rules.md](rules.md).
+
 ### Znane ograniczenia kart
 
 - Wysyłanie na Discorda pokrywają testy na fałszywym API Discorda; właściciel widział też rzuty pod własnym imieniem i obrazkiem na swoim prawdziwym serwerze (2026-11-16). Jeśli bot nie może pisać na kanale albo rzutu nie da się wysłać jako gracz, karta to mówi i zachowuje rzut.

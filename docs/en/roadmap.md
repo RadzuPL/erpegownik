@@ -95,6 +95,10 @@ The sheet of **Vaesen** (Year Zero; Conditions of two kinds, a push that ticks t
 
 The sheet of **OBSCURE** (the system `obscure`, template `obscure-character`): the Effort Test with Energy and Fear Dice, an Advantage and equipment modifiers; **the back of the card for a dead character** (a die after death that is only a number in the chat, both kinds of ghost with a switch of the active one, boxes open only in the active one, a way back to the living card; nothing of it is drawn before the character dies) and a creation wizard. See [rules.md](rules.md) for the pages and for what is not built.
 
+### Kepler (sheet and wizard done)
+
+The sheet of **Kepler** (the system `kepler`, template `kepler-character`) and a creation wizard (archetype, traits, free points, equipment), from the author's creation text and printed sheet. No dice yet, no formulas for Vitality and Willpower (the author gives none), no spending of experience. See [rules.md](rules.md) for what is the author's word and what is my reading.
+
 ### Known limitations of the sheets
 
 - Posting to Discord is covered by tests against a fake Discord API; the maintainer has also seen rolls posted under his own name and picture on his real server (2026-11-16). If the bot cannot write in a channel, or a roll cannot be posted as the player, the sheet says so and keeps the roll.

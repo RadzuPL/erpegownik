@@ -190,6 +190,49 @@ export function validateTemplate(t: Template): string[] {
       if (places.some((r) => !r)) errors.push(`creation.equipment group "${group}": every item of it needs a place (roll)`);
     }
   }
+  if (t.creation?.kind === 'kepler') {
+    const c = t.creation;
+    for (const [role, id] of Object.entries(c.fields)) if (!flat.some((f) => f.id === id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);
+    const dotsOf = (id: string) => flat.find((f) => f.id === id && f.type === 'dots');
+    const slotLevels = new Set(c.slots.map((s) => s.level));
+    const slotNames = new Set(c.slots.map((s) => s.name));
+    for (const s of c.slots) {
+      if (!flat.some((f) => f.id === s.name && f.type === 'text')) errors.push(`creation.slots: "${s.name}" is not a text field`);
+      if (!dotsOf(s.level)) errors.push(`creation.slots: "${s.level}" is not a dots field`);
+    }
+    if (slotLevels.size !== c.slots.length || slotNames.size !== c.slots.length) errors.push('creation.slots: a field is used twice');
+    // the skills of the sheet: the dots fields that are not the level of a place for an extra skill
+    const printed = new Set(flat.filter((f) => f.type === 'dots' && !slotLevels.has(f.id)).map((f) => f.id));
+    if (new Set(c.extraSkills).size !== c.extraSkills.length) errors.push('creation.extraSkills: duplicate skill');
+    for (const e of c.extraSkills) if (printed.has(e)) errors.push(`creation.extraSkills: "${e}" is already a skill of the sheet`);
+    const ids = new Set<string>();
+    for (const a of c.archetypes) {
+      if (ids.has(a.id)) errors.push(`creation: duplicate archetype "${a.id}"`);
+      ids.add(a.id);
+      if (new Set(a.skills).size !== a.skills.length) errors.push(`creation.archetypes.${a.id}: a skill is listed twice`);
+      for (const k of a.skills) if (!printed.has(k) && !c.extraSkills.includes(k)) errors.push(`creation.archetypes.${a.id}: "${k}" is neither a skill of the sheet nor an extra skill`);
+      // every extra skill of an archetype needs a place on the sheet
+      if (a.skills.filter((k) => c.extraSkills.includes(k)).length > c.slots.length) errors.push(`creation.archetypes.${a.id}: more extra skills than places`);
+    }
+    const traitIds = new Set<string>();
+    for (const tr of c.traits) {
+      if (traitIds.has(tr.id)) errors.push(`creation: duplicate trait "${tr.id}"`);
+      traitIds.add(tr.id);
+    }
+    const columnsOf = (id: string) => {
+      const f = flat.find((x) => x.id === id);
+      return f?.type === 'table' ? f.columns : undefined;
+    };
+    const tc = columnsOf(c.fields.traits);
+    const wc = columnsOf(c.fields.weapons);
+    if (!tc) errors.push('creation.fields.traits: not a table');
+    if (!wc) errors.push('creation.fields.weapons: not a table');
+    if (tc && !tc.some((x) => x.id === c.columns.traitName && x.type === 'text')) errors.push(`creation.columns.traitName: "${c.columns.traitName}" is not a text column of the traits`);
+    if (tc && !tc.some((x) => x.id === c.columns.traitEffect && x.type === 'textarea')) errors.push(`creation.columns.traitEffect: "${c.columns.traitEffect}" is not a textarea column of the traits`);
+    if (wc && !wc.some((x) => x.id === c.columns.weaponName && x.type === 'text')) errors.push(`creation.columns.weaponName: "${c.columns.weaponName}" is not a text column of the weapons`);
+    if (wc && !wc.some((x) => x.id === c.columns.weaponInfo && x.type === 'text')) errors.push(`creation.columns.weaponInfo: "${c.columns.weaponInfo}" is not a text column of the weapons`);
+    if (flat.find((f) => f.id === c.fields.painThreshold)?.type !== 'number') errors.push('creation.fields.painThreshold: not a number field');
+  }
   if (t.creation?.kind === 'archetype') {
     const c = t.creation;
     if (t.roll !== 'yearzero') errors.push('creation "archetype" needs roll "yearzero"');

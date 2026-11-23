@@ -254,6 +254,32 @@ What the app adds on top of the book (the maintainer's design, 2026-11-22):
 
 Not built: the premade characters (pp. 18-19), a **roll for equipment** on p. 16 that the OCR left unreadable (the wizard picks or types instead; send the page image to add it), the Panic Table (p. 26), improving special skills (p. 22), recovery of PE by rest, and the equipment points of a campaign as a wizard step.
 
+## Kepler: read from the author's material
+
+Kepler is a homebrew system of a friend of the maintainer (the author calls it Kepler for now, so the name may change). There is no book: the sources are the author's **creation text** (Markdown) and the **printed character sheet** (PDF, two pages), so there are **no page numbers** and the rules below are as the author wrote them. The Polish names are the author's; the English ones (Presence, Armed Combat, Willpower, the archetypes, the traits) are mine.
+
+| Rule or fact | In Erpegownik | Source |
+|---|---|---|
+| Five basic skills start at level 3, four combat skills and ten advanced ones at level 2; every skill has six circles (0-6) | `dots` fields with `base` in `templates/kepler/character.json`; a level that stays at the printed one is not stored | the sheet |
+| Six places for extra skills; the level printed in a place (3, 3, 2, 2, 1, 1) is the level of the skill written there. The extra skills the sheet lists are Biotech, Heavy Weapons, Cybernetics, Economics, Forgery, Physics, Riding, Archery, Navigation, Piloting, Space Piloting, Heavy Vehicles, Marine Vehicles and Law | fields `extra1_name`/`extra1` … `extra6_name`/`extra6`; the list is `creation.extraSkills` | the sheet (p. 2) and the creation text |
+| Initiative is Perception + Agility; the Pain Threshold is 3 plus modifiers | `initiative` (computed), `pain_threshold` (`base: 3`, typed over by the wizard when a trait changes it) | the sheet |
+| Vitality (from Endurance) and Willpower (from Will) are boxes on the sheet | typed by hand: **the author gives no formula**, so none is guessed | the sheet |
+| Experience: levels 1-4 cost 100 each, the fifth 200, the sixth 300; the fourth trait costs 200, the fifth 400, the sixth 600 | the tooltip of `xp_unspent`; nothing is spent automatically | the sheet (p. 2) |
+| Creation in three steps: archetype, traits, free points | the wizard (`KeplerWizard.tsx`, `creation.ts` `kepler*`), with the equipment as a last step | the creation text |
+| Six archetypes (Hustler, Medic, Technician, Pilot, Strongarm, Soldier); each raises four named skills by one level and has a starting kit. The Hustler takes the kit of any other archetype | `creation.archetypes`; labels `creation.archetype.<id>` (`.desc`, `.kit`) | the creation text |
+| A skill of an archetype that has no line on the sheet is written into a free place of the player's choice | a place picker per skill in the wizard; no two skills share a place | the creation text |
+| Four free points for any skills; no skill above level 4 at creation | `keplerProblems` (`points`, `level`); a skill the archetype raised counts | the creation text |
+| Every character starts with 1000 credits, a space suit, a knife, one TraumaPack and a light pistol or a shotgun; the firearm is a poor 3D print: no Willpower in tests with it | wizard step *Equipment*, rows of the weapons table, the note in the *Info* column | the creation text |
+| 35 traits; the ones marked "instead of trait X" exclude each other (Authority, Empathy, Wit; Surgeon, Chemist; Gunslinger, Cowboy; Ego, Shaman, Zen; Gladiator, Fencing Master, Knifeman; Commando, Sniper, Stormtrooper; the three Coprocessors; Tough, Inner Armour) | `creation.traits` with `group`; the wizard offers one per group; the effects are in the labels `creation.trait.<id>.desc`, **in my own words and shortened** | the creation text |
+| The trait Tough raises the Pain Threshold by one | `pain` on the trait: the wizard writes 4 into `pain_threshold` | the creation text |
+
+**My readings, not the author's words** (all of them in the wizard's hints, and each one is one line of the template to change):
+
+- **Three traits at the start.** The creation text names the step but no number; the sheet has six places and prices only the fourth to sixth, so three look free. `traitsAtStart` in the template.
+- **Writing an extra skill into a place costs one free point**, and it then has the level of the place. The text says only that such skills may be bought. `extraCost` in the template (0 makes it free).
+
+**Not built.** The dice (the cheat-sheet on page 2 describes a pool of 6d10, a die at or below the skill is a success, a 1 counts double, strong and weak dice, a reroll of one die, Willpower buying successes, quick and full attacks, a dodge), the formulas of Vitality and Willpower (and so the Vitality bonuses of Tough and Giant), spending experience, the effects of traits on a roll.
+
 ## How the dice were checked
 
 Before the dice code was written, the dice bot of the group (`ganz-graf-dice-roller`) was audited. It takes its numbers from Python's `random` module (a Mersenne Twister seeded by the operating system), never seeds it by hand, and makes every die with `randint`, which discards the draws that would favour small results instead of folding them with a modulo. It was run on a million rolls per test: d2 to d1000, sums of two dice, pairs of consecutive rolls, exploding dice, the wild magic table without repeats. Every chi-square check passed (27 of 27), and twelve fresh starts gave twelve different sequences. The limits on the number of dice and of re-rolls hold too. One thing is not ideal and was not copied: a Mersenne Twister is not a cryptographic generator.

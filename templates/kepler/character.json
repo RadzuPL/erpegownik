@@ -1,0 +1,604 @@
+{
+  "id": "kepler-character",
+  "system": "kepler",
+  "variant": "character",
+  "version": 1,
+  "creation": {
+    "kind": "kepler",
+    "fields": {
+      "name": "name",
+      "archetype": "archetype",
+      "painThreshold": "pain_threshold",
+      "credits": "credits",
+      "equipment": "kit",
+      "traits": "traits",
+      "weapons": "weapons"
+    },
+    "columns": {
+      "traitName": "trait_name",
+      "traitEffect": "trait_effect",
+      "weaponName": "weapon_name",
+      "weaponInfo": "weapon_info"
+    },
+    "skillMax": 4,
+    "freePoints": 4,
+    "archetypeRaise": 1,
+    "traitsAtStart": 3,
+    "extraCost": 1,
+    "startCredits": 1000,
+    "slots": [
+      {
+        "name": "extra1_name",
+        "level": "extra1"
+      },
+      {
+        "name": "extra2_name",
+        "level": "extra2"
+      },
+      {
+        "name": "extra3_name",
+        "level": "extra3"
+      },
+      {
+        "name": "extra4_name",
+        "level": "extra4"
+      },
+      {
+        "name": "extra5_name",
+        "level": "extra5"
+      },
+      {
+        "name": "extra6_name",
+        "level": "extra6"
+      }
+    ],
+    "extraSkills": [
+      "biotech",
+      "heavy_weapons",
+      "cybernetics",
+      "economics",
+      "forgery",
+      "physics",
+      "riding",
+      "archery",
+      "navigation",
+      "piloting",
+      "space_piloting",
+      "heavy_vehicles",
+      "marine_vehicles",
+      "law"
+    ],
+    "firearms": [
+      "light_pistol",
+      "shotgun"
+    ],
+    "archetypes": [
+      {
+        "id": "hustler",
+        "skills": [
+          "agility",
+          "presence",
+          "theft",
+          "camouflage"
+        ]
+      },
+      {
+        "id": "medic",
+        "skills": [
+          "intuition",
+          "biotech",
+          "medicine",
+          "perception"
+        ]
+      },
+      {
+        "id": "technician",
+        "skills": [
+          "mechanics",
+          "electronics",
+          "software",
+          "driving"
+        ]
+      },
+      {
+        "id": "pilot",
+        "skills": [
+          "piloting",
+          "space_piloting",
+          "software",
+          "perception"
+        ]
+      },
+      {
+        "id": "strongarm",
+        "skills": [
+          "strength",
+          "unarmed",
+          "presence",
+          "short_arms"
+        ]
+      },
+      {
+        "id": "soldier",
+        "skills": [
+          "long_arms",
+          "presence",
+          "endurance",
+          "agility"
+        ]
+      }
+    ],
+    "traits": [
+      {
+        "id": "inner_arsenal"
+      },
+      {
+        "id": "authority",
+        "group": "persuasion"
+      },
+      {
+        "id": "empathy",
+        "group": "persuasion"
+      },
+      {
+        "id": "wit",
+        "group": "persuasion"
+      },
+      {
+        "id": "full_throttle"
+      },
+      {
+        "id": "surgeon",
+        "group": "medical"
+      },
+      {
+        "id": "chemist",
+        "group": "medical"
+      },
+      {
+        "id": "gunslinger",
+        "group": "pistols"
+      },
+      {
+        "id": "cowboy",
+        "group": "pistols"
+      },
+      {
+        "id": "drone_handler"
+      },
+      {
+        "id": "ego",
+        "group": "ego"
+      },
+      {
+        "id": "shaman",
+        "group": "ego"
+      },
+      {
+        "id": "zen",
+        "group": "ego"
+      },
+      {
+        "id": "lucky"
+      },
+      {
+        "id": "pheromones"
+      },
+      {
+        "id": "gladiator",
+        "group": "melee"
+      },
+      {
+        "id": "fencer",
+        "group": "melee"
+      },
+      {
+        "id": "knifeman",
+        "group": "melee"
+      },
+      {
+        "id": "improviser"
+      },
+      {
+        "id": "chameleon"
+      },
+      {
+        "id": "commando",
+        "group": "ops"
+      },
+      {
+        "id": "sniper",
+        "group": "ops"
+      },
+      {
+        "id": "stormtrooper",
+        "group": "ops"
+      },
+      {
+        "id": "coprocessor",
+        "group": "coprocessor"
+      },
+      {
+        "id": "ballistic_coprocessor",
+        "group": "coprocessor"
+      },
+      {
+        "id": "tactical_coprocessor",
+        "group": "coprocessor"
+      },
+      {
+        "id": "reflex"
+      },
+      {
+        "id": "regeneration"
+      },
+      {
+        "id": "sapper"
+      },
+      {
+        "id": "spec"
+      },
+      {
+        "id": "tough",
+        "group": "toughness",
+        "pain": 1
+      },
+      {
+        "id": "inner_armour",
+        "group": "toughness"
+      },
+      {
+        "id": "giant"
+      },
+      {
+        "id": "virus"
+      },
+      {
+        "id": "burglar"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "identity",
+      "tab": "character",
+      "public": true,
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "archetype"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        }
+      ]
+    },
+    {
+      "id": "vitals",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "number",
+          "id": "vitality",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "type": "number",
+          "id": "willpower",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "type": "computed",
+          "id": "initiative",
+          "formula": "perception + agility"
+        },
+        {
+          "type": "number",
+          "id": "pain_threshold",
+          "base": 3,
+          "min": 0,
+          "max": 99
+        }
+      ]
+    },
+    {
+      "id": "traits",
+      "tab": "character",
+      "single": true,
+      "fields": [
+        {
+          "type": "table",
+          "id": "traits",
+          "columns": [
+            {
+              "type": "text",
+              "id": "trait_name"
+            },
+            {
+              "type": "textarea",
+              "id": "trait_effect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "progress",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "number",
+          "id": "xp_unspent",
+          "min": 0
+        },
+        {
+          "type": "number",
+          "id": "xp_spent",
+          "min": 0
+        }
+      ]
+    },
+    {
+      "id": "basic_skills",
+      "tab": "skills",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "strength",
+          "max": 6,
+          "base": 3
+        },
+        {
+          "type": "dots",
+          "id": "perception",
+          "max": 6,
+          "base": 3
+        },
+        {
+          "type": "dots",
+          "id": "agility",
+          "max": 6,
+          "base": 3
+        },
+        {
+          "type": "dots",
+          "id": "will",
+          "max": 6,
+          "base": 3
+        },
+        {
+          "type": "dots",
+          "id": "endurance",
+          "max": 6,
+          "base": 3
+        }
+      ]
+    },
+    {
+      "id": "combat_skills",
+      "tab": "skills",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "short_arms",
+          "max": 6,
+          "base": 2
+        },
+        {
+          "type": "dots",
+          "id": "long_arms",
+          "max": 6,
+          "base": 2
+        },
+        {
+          "type": "dots",
+          "id": "melee_weapon",
+          "max": 6,
+          "base": 2
+        },
+        {
+          "type": "dots",
+          "id": "unarmed",
+          "max": 6,
+          "base": 2
+        }
+      ]
+    },
+    {
+      "id": "advanced_skills",
+      "tab": "skills",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "presence",
+          "max": 6,
+          "base": 2
+        },
+        {
+          "type": "dots",
+          "id": "electronics",
+          "max": 6,
+          "base": 2
+        },
+        {
+          "type": "dots",
+          "id": "intuition",
+          "max": 6,
+          "base": 2
+        },
+        {
+          "type": "dots",
+          "id": "camouflage",
+          "max": 6,
+          "base": 2
+        },
+        {
+          "type": "dots",
+          "id": "theft",
+          "max": 6,
+          "base": 2
+        },
+        {
+          "type": "dots",
+          "id": "mechanics",
+          "max": 6,
+          "base": 2
+        },
+        {
+          "type": "dots",
+          "id": "medicine",
+          "max": 6,
+          "base": 2
+        },
+        {
+          "type": "dots",
+          "id": "software",
+          "max": 6,
+          "base": 2
+        },
+        {
+          "type": "dots",
+          "id": "driving",
+          "max": 6,
+          "base": 2
+        },
+        {
+          "type": "dots",
+          "id": "survival",
+          "max": 6,
+          "base": 2
+        }
+      ]
+    },
+    {
+      "id": "extra_skills",
+      "tab": "skills",
+      "fields": [
+        {
+          "type": "text",
+          "id": "extra1_name",
+          "group": "extra1"
+        },
+        {
+          "type": "dots",
+          "id": "extra1",
+          "max": 6,
+          "base": 3,
+          "group": "extra1"
+        },
+        {
+          "type": "text",
+          "id": "extra2_name",
+          "group": "extra2"
+        },
+        {
+          "type": "dots",
+          "id": "extra2",
+          "max": 6,
+          "base": 3,
+          "group": "extra2"
+        },
+        {
+          "type": "text",
+          "id": "extra3_name",
+          "group": "extra3"
+        },
+        {
+          "type": "dots",
+          "id": "extra3",
+          "max": 6,
+          "base": 2,
+          "group": "extra3"
+        },
+        {
+          "type": "text",
+          "id": "extra4_name",
+          "group": "extra4"
+        },
+        {
+          "type": "dots",
+          "id": "extra4",
+          "max": 6,
+          "base": 2,
+          "group": "extra4"
+        },
+        {
+          "type": "text",
+          "id": "extra5_name",
+          "group": "extra5"
+        },
+        {
+          "type": "dots",
+          "id": "extra5",
+          "max": 6,
+          "base": 1,
+          "group": "extra5"
+        },
+        {
+          "type": "text",
+          "id": "extra6_name",
+          "group": "extra6"
+        },
+        {
+          "type": "dots",
+          "id": "extra6",
+          "max": 6,
+          "base": 1,
+          "group": "extra6"
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "tab": "gear",
+      "fields": [
+        {
+          "type": "number",
+          "id": "credits",
+          "min": 0
+        },
+        {
+          "type": "textarea",
+          "id": "kit",
+          "wide": true
+        }
+      ]
+    },
+    {
+      "id": "weapons",
+      "tab": "gear",
+      "single": true,
+      "fields": [
+        {
+          "type": "table",
+          "id": "weapons",
+          "columns": [
+            {
+              "type": "text",
+              "id": "weapon_name",
+              "width": 35
+            },
+            {
+              "type": "text",
+              "id": "weapon_damage",
+              "width": 20
+            },
+            {
+              "type": "text",
+              "id": "weapon_info",
+              "width": 45
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

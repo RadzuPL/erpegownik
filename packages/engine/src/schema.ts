@@ -373,7 +373,41 @@ export const obscureCreationSchema = z.object({
     .min(1),
 });
 export type ObscureCreation = z.output<typeof obscureCreationSchema>;
-export const anyCreationSchema = z.discriminatedUnion('kind', [creationSchema, archetypeCreationSchema, obscureCreationSchema]);
+/**
+ * The creation wizard of Kepler (a homebrew system of the maintainer's friend; the source is the author's creation text and the printed sheet, there are no
+ * book pages): pick an archetype (it raises four skills by a level), a few traits (some exclude each other), spread the free points over the skills, then
+ * the equipment. Only names and numbers are data here. Labels: `creation.archetype.<id>` (`.desc`, `.kit`), `creation.trait.<id>` (`.desc`), `creation.extra.<id>`,
+ * `creation.firearm.<id>`.
+ */
+export const keplerCreationSchema = z.object({
+  kind: z.literal('kepler'),
+  /** The sheet's fields the wizard writes to. */
+  fields: z.object({ name: ident, archetype: ident, painThreshold: ident, credits: ident, equipment: ident, traits: ident, weapons: ident }),
+  /** The columns of the two tables the wizard fills: the name and the effect of a trait, the name and the info of a weapon. */
+  columns: z.object({ traitName: ident, traitEffect: ident, weaponName: ident, weaponInfo: ident }),
+  /** The highest level a skill can have at creation (4). */
+  skillMax: z.number().int().positive(),
+  /** Free points to spend on any skills (4). */
+  freePoints: z.number().int().min(0),
+  /** What the archetype adds to each of its four skills (1). */
+  archetypeRaise: z.number().int().min(0),
+  /** How many traits a new character has: the author gives no number, the sheet has six places and prices only from the fourth (my reading: three). */
+  traitsAtStart: z.number().int().min(0).max(6),
+  /** What writing an extra skill (one the sheet has no line for) into a free place costs, in free points: the author does not say (my reading: one). */
+  extraCost: z.number().int().min(0),
+  startCredits: z.number().int().min(0),
+  /** The places for extra skills: the text field with the name and the dots field with the level; the level printed in the place is the `base` of that dots field. */
+  slots: z.array(z.object({ name: ident, level: ident })).min(1),
+  /** The skills of the printed list of extra skills (labels `creation.extra.<id>`); an archetype's skill that is not a field of the sheet is one of them. */
+  extraSkills: z.array(ident),
+  /** The firearms of the base kit, one of which a new character has. */
+  firearms: z.array(ident).min(1),
+  archetypes: z.array(z.object({ id: ident, skills: z.array(ident).length(4) })).min(1),
+  /** The traits; the ones with the same `group` exclude each other. `pain` is what the trait adds to the Pain Threshold. */
+  traits: z.array(z.object({ id: ident, group: ident.optional(), pain: z.number().int().min(0).max(5).optional() })).min(1),
+});
+export type KeplerCreation = z.output<typeof keplerCreationSchema>;
+export const anyCreationSchema = z.discriminatedUnion('kind', [creationSchema, archetypeCreationSchema, obscureCreationSchema, keplerCreationSchema]);
 
 /**
  * A kind of Condition on a Year Zero sheet whose Conditions are not all alike (Vaesen. Mityczne istoty, pp. 24, 40): the Attributes it

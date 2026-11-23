@@ -5,6 +5,7 @@ import { useI18n } from '../i18n';
 import { Link, navigate } from '../router';
 import { ArchetypeWizard } from './ArchetypeWizard';
 import { CreationWizard } from './CreationWizard';
+import { KeplerWizard } from './KeplerWizard';
 import { ObscureWizard } from './ObscureWizard';
 
 export function NewCharacter() {
@@ -72,6 +73,8 @@ export function NewCharacter() {
           <ArchetypeWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : loaded.template.creation.kind === 'obscure' ? (
           <ObscureWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        ) : loaded.template.creation.kind === 'kepler' ? (
+          <KeplerWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : (
           <CreationWizard loaded={loaded} onCancel={() => setWizard(false)} />
         )

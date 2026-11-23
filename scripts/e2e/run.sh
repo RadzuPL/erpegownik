@@ -37,6 +37,7 @@ python3 scripts/e2e/loop.py
 python3 scripts/e2e/teamdice.py
 python3 scripts/e2e/obscure.py   # one account of cards.py, takes its own cards away again
 python3 scripts/e2e/vaesen.py   # new accounts only
+python3 scripts/e2e/kepler.py   # new account only
 python3 scripts/e2e/handover.py   # new accounts only, so it changes nothing the other suites count
 python3 scripts/e2e/avatars.py   # new accounts only
 python3 scripts/e2e/share.py   # new accounts only

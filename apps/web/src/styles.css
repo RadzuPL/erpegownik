@@ -5126,6 +5126,10 @@ html.print-page body {
   border-radius: 8px;
   cursor: pointer;
 }
+.wiz-type:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .wiz-type.on {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 14%, var(--panel));
@@ -5142,6 +5146,15 @@ html.print-page body {
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
+}
+.wiz-rows > li .wiz-name {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+.wiz-rows > li select {
+  width: auto;
+  flex: 0 1 11rem;
+  min-width: 0;
 }
 .wiz-group h3 {
   margin: 0.8rem 0 0;
@@ -5454,6 +5467,21 @@ html.print-page body {
 }
 
 /* a section that is one column whatever the width (OBSCURE: energy, equipment): every field on a line of its own */
+/* Kepler: a skill is a name and six circles that must stay in one line, so the columns of the skill lists are wider than the usual ones */
+.sec-basic_skills .layout-grid,
+.sec-combat_skills .layout-grid,
+.sec-advanced_skills .layout-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+}
+.sec-basic_skills .dots-wrap,
+.sec-combat_skills .dots-wrap,
+.sec-advanced_skills .dots-wrap,
+.sec-basic_skills .dots-wrap .dots,
+.sec-combat_skills .dots-wrap .dots,
+.sec-advanced_skills .dots-wrap .dots {
+  flex-wrap: nowrap;
+}
+
 .layout-grid.single,
 .layout-stack.single {
   grid-template-columns: minmax(0, 1fr);

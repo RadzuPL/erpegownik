@@ -1,0 +1,17 @@
+{
+  "id": "kepler",
+  "name": {
+    "pl": "Kepler",
+    "en": "Kepler"
+  },
+  "variants": [
+    {
+      "id": "character",
+      "file": "character",
+      "name": {
+        "pl": "Kepler: Karta postaci",
+        "en": "Kepler: Character sheet"
+      }
+    }
+  ]
+}
