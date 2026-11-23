@@ -262,8 +262,11 @@ Kepler is a homebrew system of a friend of the maintainer (the author calls it K
 |---|---|---|
 | Five basic skills start at level 3, four combat skills and ten advanced ones at level 2; every skill has six circles (0-6) | `dots` fields with `base` in `templates/kepler/character.json`; a level that stays at the printed one is not stored | the sheet |
 | Six places for extra skills; the level printed in a place (3, 3, 2, 2, 1, 1) is the level of the skill written there. The extra skills the sheet lists are Biotech, Heavy Weapons, Cybernetics, Economics, Forgery, Physics, Riding, Archery, Navigation, Piloting, Space Piloting, Heavy Vehicles, Marine Vehicles and Law | fields `extra1_name`/`extra1` … `extra6_name`/`extra6`; the list is `creation.extraSkills` | the sheet (p. 2) and the creation text |
-| Initiative is Perception + Agility; the Pain Threshold is 3 plus modifiers | `initiative` (computed), `pain_threshold` (`base: 3`, typed over by the wizard when a trait changes it) | the sheet |
-| Vitality (from Endurance) and Willpower (from Will) are boxes on the sheet | typed by hand: **the author gives no formula**, so none is guessed | the sheet |
+| Initiative is Perception + Agility; the Pain Threshold is 3 plus modifiers | `initiative` (computed), `pain_threshold` (`3 + pain_mod`, typed over when needed); `pain_mod` is written by the wizard from the traits | the sheet |
+| The maximum Vitality is Endurance, the maximum Willpower is Will; the current Vitality is lost in play and Willpower is spent (on rerolls and on buying successes) | `vitality_max` (`endurance + vitality_mod`), `willpower_max` (`will`), and `vitality`, `willpower`, which follow their maximum until a value is typed; both maxima can be typed over | **the maintainer** (2026-11-23) |
+| Every dot marked on the sheet is permanent and cannot be taken back, only more can be bought; the empty skills deliberately print different numbers of dots | `grow` on every `dots` field of the skills: the printed dots and the saved ones are fixed (a dot added during the current visit can still be taken back), there is no reset arrow, and a padlock above the skills (shut whenever the sheet is opened) blocks every change until it is opened | **the maintainer** (2026-11-23) |
+| In the wizard an extra skill costs one point, whatever the number of dots printed in its place | `extraCost: 1` | **the maintainer** (2026-11-23) |
+| Every character starts with three traits | `traitsAtStart: 3` | **the maintainer** (2026-11-23) |
 | Experience: levels 1-4 cost 100 each, the fifth 200, the sixth 300; the fourth trait costs 200, the fifth 400, the sixth 600 | the tooltip of `xp_unspent`; nothing is spent automatically | the sheet (p. 2) |
 | Creation in three steps: archetype, traits, free points | the wizard (`KeplerWizard.tsx`, `creation.ts` `kepler*`), with the equipment as a last step | the creation text |
 | Six archetypes (Hustler, Medic, Technician, Pilot, Strongarm, Soldier); each raises four named skills by one level and has a starting kit. The Hustler takes the kit of any other archetype | `creation.archetypes`; labels `creation.archetype.<id>` (`.desc`, `.kit`) | the creation text |
@@ -271,14 +274,21 @@ Kepler is a homebrew system of a friend of the maintainer (the author calls it K
 | Four free points for any skills; no skill above level 4 at creation | `keplerProblems` (`points`, `level`); a skill the archetype raised counts | the creation text |
 | Every character starts with 1000 credits, a space suit, a knife, one TraumaPack and a light pistol or a shotgun; the firearm is a poor 3D print: no Willpower in tests with it | wizard step *Equipment*, rows of the weapons table, the note in the *Info* column | the creation text |
 | 35 traits; the ones marked "instead of trait X" exclude each other (Authority, Empathy, Wit; Surgeon, Chemist; Gunslinger, Cowboy; Ego, Shaman, Zen; Gladiator, Fencing Master, Knifeman; Commando, Sniper, Stormtrooper; the three Coprocessors; Tough, Inner Armour) | `creation.traits` with `group`; the wizard offers one per group; the effects are in the labels `creation.trait.<id>.desc`, **in my own words and shortened** | the creation text |
-| The trait Tough raises the Pain Threshold by one | `pain` on the trait: the wizard writes 4 into `pain_threshold` | the creation text |
+| The trait Tough raises the Pain Threshold and the Vitality by one, Giant raises the Vitality by two | `pain` and `vitality` on the trait: the wizard writes `pain_mod` and `vitality_mod`, the sheet adds them | the creation text |
+| A standard test is a roll of six d10; a die showing the level of the skill or less is a success, a 1 counts as two successes | `kepler` roll (`kepler.ts`): `dice` 6 by default (1-10), the skill's level is the target; the face "0" is the value 10 and never a success | the sheet (p. 2, *Skrót Mechaniczny*) |
+| Ordinary dice: a 1 counts twice. Strong dice: a 1 and a 2 count twice. Weak dice: a die cannot give two successes | `dieKind` `normal`, `strong`, `weak` (buttons on the roll bar) | the sheet (p. 2) |
+| A single die may be rerolled, unless it shows 0 | a die of the log is a button; one reroll in a test; the server keeps the roll and checks it | the sheet (p. 2) |
+| Every point of Willpower buys one more success, two at most in a test, never damage | the button *Buy a success*: the sheet crosses a point of Willpower out; two at most, checked by the server | the sheet (p. 2) |
+| A quick attack rolls one die less (and one damage die less for melee), a full attack rolls six | the player sets the number of dice on the roll bar; nothing else of the attack rules is automatic | the sheet (p. 2) |
 
-**My readings, not the author's words** (all of them in the wizard's hints, and each one is one line of the template to change):
+**My readings, not the author's words** (each one a line in `kepler.ts` and in the docs of the roll bar):
 
-- **Three traits at the start.** The creation text names the step but no number; the sheet has six places and prices only the fourth to sixth, so three look free. `traitsAtStart` in the template.
-- **Writing an extra skill into a place costs one free point**, and it then has the level of the place. The text says only that such skills may be bought. `extraCost` in the template (0 makes it free).
+- **A die doubles only when it is a success.** The sheet says a 1 counts as two successes, and a 1 and a 2 on a strong die; I read that a 2 against a skill of level 1 is not a success, so it does not double. A 1 against level 0 is not one either.
+- **One reroll in a test.** The sheet says a single die may be rerolled; the traits "Reroll ..." give that right. I allow one reroll in a test, and the sheet does not check that a trait gives it: the player knows.
+- **The face "0" of the d10 is 10.** The rule says a die that shows 0 cannot be rerolled; 0 is a failure, as a 10 would be.
+- **Buying a success is after the roll.** The sheet says Willpower buys a success in a test; it can be done after the dice are seen. The server counts the two at most; the point of Willpower is the player's to cross out, and the sheet does it from the button.
 
-**Not built.** The dice (the cheat-sheet on page 2 describes a pool of 6d10, a die at or below the skill is a success, a 1 counts double, strong and weak dice, a reroll of one die, Willpower buying successes, quick and full attacks, a dodge), the formulas of Vitality and Willpower (and so the Vitality bonuses of Tough and Giant), spending experience, the effects of traits on a roll.
+**Not built.** The roll of damage (the author does not say how damage dice are counted), a full attack, a quick attack, a dodge, a counter, disarming and the rest of the attack rules as such (the player sets the number of dice), the effects of traits on a roll (the rerolls, the two successes that a point of Willpower buys for Authority or Internal Arsenal, no Willpower with a firearm from the kit), the roll for Initiative, spending experience.
 
 ## How the dice were checked
 

@@ -4,7 +4,7 @@ import { api, ApiError, type LoadedTemplate } from '../api';
 import { useI18n } from '../i18n';
 import { navigate } from '../router';
 import { Hint } from '../ui';
-import { Counter, WizardSummary, type SummaryRow } from './CreationWizard';
+import { WizardSummary, type SummaryRow } from './CreationWizard';
 
 type Step = 'archetype' | 'traits' | 'points' | 'gear';
 const STEPS: Step[] = ['archetype', 'traits', 'points', 'gear'];
@@ -20,6 +20,9 @@ const freeSlot = (taken: number[], count: number): number => {
  * the template (`creation`, kind `kepler`) and the arithmetic from the engine (`creation.ts`). It makes a blank sheet and saves the chosen values into it;
  * the sheet itself is unchanged.
  */
+/** The dots drawn in a row: as many as the sheet has. */
+const SKILL_DOTS = 6;
+
 export function KeplerWizard({ loaded, onCancel }: { loaded: LoadedTemplate; onCancel(): void }) {
   const { t, err, lang } = useI18n();
   const template = loaded.template;
@@ -178,18 +181,38 @@ export function KeplerWizard({ loaded, onCancel }: { loaded: LoadedTemplate; onC
   const skillRow = (id: string, extra: boolean) => {
     const own = points[id] ?? 0;
     const level = levels[id] ?? 0;
-    const cap = Math.max(0, own + (c.skillMax - level));
+    // the printed level and the archetype's raise are fixed: only the free points can be taken back
+    const locked = level - own;
+    const setLevel = (k: number) => {
+      if (k <= locked) return;
+      const next = k === level ? k - locked - 1 : k - locked;
+      if (next > own && next - own > left) return;
+      setPointsOf(id, Math.max(0, next));
+    };
+    const name = skillName(id);
     return (
-      <li key={id} data-skill={id}>
+      <li key={id} data-skill={id} data-level={level}>
         <span className="wiz-name">
-          {skillName(id)} {!extra && tip(id)}
+          {name} {!extra && tip(id)}
           {(c.archetypes.find((a) => a.id === archetype)?.skills ?? []).includes(id) && <small className="wiz-key">★ {t('kp.arch.raised')}</small>}
-          <small className="muted"> · {t('kp.points.level', { n: level })}</small>
         </span>
         {extra && slotSelect(id)}
-        <Counter name={skillName(id)} value={own} min={0} max={cap} canRaise={left > 0} onChange={(n) => setPointsOf(id, n)} />
+        <span className="dots" role="group" aria-label={name}>
+          {Array.from({ length: SKILL_DOTS }, (_, i) => i + 1).map((k) => (
+            <button
+              key={k}
+              type="button"
+              className={`dot${k <= level ? ' on' : ''}${k <= locked ? ' locked' : ''}`}
+              aria-pressed={k <= level}
+              aria-label={`${name}: ${k}`}
+              data-locked={k <= locked ? 'true' : undefined}
+              disabled={k > c.skillMax || (k > level && k - level > left)}
+              onClick={() => setLevel(k)}
+            />
+          ))}
+        </span>
         {extra && bought.includes(id) && (
-          <button type="button" className="btn sm" aria-label={t('kp.points.remove', { name: skillName(id) })} onClick={() => removeExtra(id)}>
+          <button type="button" className="btn sm" aria-label={t('kp.points.remove', { name })} onClick={() => removeExtra(id)}>
             ×
           </button>
         )}

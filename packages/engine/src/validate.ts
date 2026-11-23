@@ -149,6 +149,10 @@ export function validateTemplate(t: Template): string[] {
     const sw = flat0.find((x) => x.id === s.when);
     if (sw?.type !== 'afterlife' || sw.part !== 'switch') errors.push(`Section "${s.id}": when "${s.when}" is not the switch of an afterlife`);
   }
+  if (t.roll === 'kepler') {
+    const willpower = flat0.find((f) => f.id === 'willpower');
+    if (willpower?.type !== 'number') errors.push('roll "kepler": the field "willpower" (the Willpower now) must be a number');
+  }
   if (t.roll === 'obscure') {
     for (const id of ['pe', 'pl']) {
       const f = flat0.find((x) => x.id === id);
@@ -231,7 +235,7 @@ export function validateTemplate(t: Template): string[] {
     if (tc && !tc.some((x) => x.id === c.columns.traitEffect && x.type === 'textarea')) errors.push(`creation.columns.traitEffect: "${c.columns.traitEffect}" is not a textarea column of the traits`);
     if (wc && !wc.some((x) => x.id === c.columns.weaponName && x.type === 'text')) errors.push(`creation.columns.weaponName: "${c.columns.weaponName}" is not a text column of the weapons`);
     if (wc && !wc.some((x) => x.id === c.columns.weaponInfo && x.type === 'text')) errors.push(`creation.columns.weaponInfo: "${c.columns.weaponInfo}" is not a text column of the weapons`);
-    if (flat.find((f) => f.id === c.fields.painThreshold)?.type !== 'number') errors.push('creation.fields.painThreshold: not a number field');
+    for (const role of ['painMod', 'vitalityMod'] as const) if (flat.find((f) => f.id === c.fields[role])?.type !== 'number') errors.push(`creation.fields.${role}: not a number field`);
   }
   if (t.creation?.kind === 'archetype') {
     const c = t.creation;

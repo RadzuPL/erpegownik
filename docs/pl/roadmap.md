@@ -96,9 +96,9 @@ Karta **Vaesen** (Year Zero; Stany dwóch rodzajów, forsowanie zaznacza rodzaj 
 
 Karta **OBSCURE** (system `obscure`, szablon `obscure-character`): Test Wysiłku z Kośćmi Energii i Lęku, Przewagą i modyfikatorami ekwipunku; **rewers karty zmarłej postaci** (rzut po śmierci, który na czacie jest tylko liczbą, oba rodzaje ducha z przełącznikiem aktywnej wersji, pola odhaczane tylko w aktywnej, droga powrotna do żywej karty; przed śmiercią nic z tego się nie rysuje) i kreator postaci. Strony i to, czego nie zbudowano: [rules.md](rules.md).
 
-### Kepler (karta i kreator gotowe)
+### Kepler (karta, kreator i kości gotowe)
 
-Karta **Kepler** (system `kepler`, szablon `kepler-character`) i kreator postaci (archetyp, cechy, punkty wolne, ekwipunek), z tekstu autora o tworzeniu postaci i wydrukowanej karty. Jeszcze bez kości, bez wzorów Żywotności i Siły Woli (autor ich nie podaje), bez wydawania doświadczenia. Co jest słowem autora, a co moim odczytaniem, jest w [rules.md](rules.md).
+Karta **Kepler** (system `kepler`, szablon `kepler-character`), kreator postaci (archetyp, cechy, punkty wolne jako kropki, ekwipunek) i kości (pula k10, zwykłe, silne i słabe kości, przerzut, sukcesy kupowane Siłą Woli), z tekstu autora o tworzeniu postaci i wydrukowanej karty. Kropki są na stałe, z kłódką przeciw pomyłkom. Bez rzutu na obrażenia, bez wpływu cech na rzut, bez wydawania doświadczenia. Co jest słowem autora, a co moim odczytaniem, jest w [rules.md](rules.md).
 
 ### Znane ograniczenia kart
 

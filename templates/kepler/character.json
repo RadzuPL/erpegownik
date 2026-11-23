@@ -3,12 +3,14 @@
   "system": "kepler",
   "variant": "character",
   "version": 1,
+  "roll": "kepler",
   "creation": {
     "kind": "kepler",
     "fields": {
       "name": "name",
       "archetype": "archetype",
-      "painThreshold": "pain_threshold",
+      "painMod": "pain_mod",
+      "vitalityMod": "vitality_mod",
       "credits": "credits",
       "equipment": "kit",
       "traits": "traits",
@@ -241,14 +243,16 @@
       {
         "id": "tough",
         "group": "toughness",
-        "pain": 1
+        "pain": 1,
+        "vitality": 1
       },
       {
         "id": "inner_armour",
         "group": "toughness"
       },
       {
-        "id": "giant"
+        "id": "giant",
+        "vitality": 2
       },
       {
         "id": "virus"
@@ -285,13 +289,29 @@
       "fields": [
         {
           "type": "number",
+          "id": "vitality_max",
+          "formula": "endurance + vitality_mod",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "type": "number",
           "id": "vitality",
+          "formula": "vitality_max",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "type": "number",
+          "id": "willpower_max",
+          "formula": "will",
           "min": 0,
           "max": 99
         },
         {
           "type": "number",
           "id": "willpower",
+          "formula": "willpower_max",
           "min": 0,
           "max": 99
         },
@@ -303,9 +323,23 @@
         {
           "type": "number",
           "id": "pain_threshold",
-          "base": 3,
+          "formula": "3 + pain_mod",
           "min": 0,
           "max": 99
+        },
+        {
+          "type": "number",
+          "id": "pain_mod",
+          "base": 0,
+          "min": -9,
+          "max": 9
+        },
+        {
+          "type": "number",
+          "id": "vitality_mod",
+          "base": 0,
+          "min": -9,
+          "max": 9
         }
       ]
     },
@@ -354,31 +388,41 @@
           "type": "dots",
           "id": "strength",
           "max": 6,
-          "base": 3
+          "base": 3,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "perception",
           "max": 6,
-          "base": 3
+          "base": 3,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "agility",
           "max": 6,
-          "base": 3
+          "base": 3,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "will",
           "max": 6,
-          "base": 3
+          "base": 3,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "endurance",
           "max": 6,
-          "base": 3
+          "base": 3,
+          "grow": true,
+          "roll": true
         }
       ]
     },
@@ -390,25 +434,33 @@
           "type": "dots",
           "id": "short_arms",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "long_arms",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "melee_weapon",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "unarmed",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         }
       ]
     },
@@ -420,61 +472,81 @@
           "type": "dots",
           "id": "presence",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "electronics",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "intuition",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "camouflage",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "theft",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "mechanics",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "medicine",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "software",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "driving",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         },
         {
           "type": "dots",
           "id": "survival",
           "max": 6,
-          "base": 2
+          "base": 2,
+          "grow": true,
+          "roll": true
         }
       ]
     },
@@ -492,6 +564,8 @@
           "id": "extra1",
           "max": 6,
           "base": 3,
+          "grow": true,
+          "roll": true,
           "group": "extra1"
         },
         {
@@ -504,6 +578,8 @@
           "id": "extra2",
           "max": 6,
           "base": 3,
+          "grow": true,
+          "roll": true,
           "group": "extra2"
         },
         {
@@ -516,6 +592,8 @@
           "id": "extra3",
           "max": 6,
           "base": 2,
+          "grow": true,
+          "roll": true,
           "group": "extra3"
         },
         {
@@ -528,6 +606,8 @@
           "id": "extra4",
           "max": 6,
           "base": 2,
+          "grow": true,
+          "roll": true,
           "group": "extra4"
         },
         {
@@ -540,6 +620,8 @@
           "id": "extra5",
           "max": 6,
           "base": 1,
+          "grow": true,
+          "roll": true,
           "group": "extra5"
         },
         {
@@ -552,6 +634,8 @@
           "id": "extra6",
           "max": 6,
           "base": 1,
+          "grow": true,
+          "roll": true,
           "group": "extra6"
         }
       ]

@@ -452,11 +452,10 @@ export function keplerValues(t: Template, choice: KeplerChoice, extras: KeplerEx
   put(c.fields.name, extras.name);
   put(c.fields.archetype, extras.archetypeName);
   if (c.startCredits > 0) v[c.fields.credits] = c.startCredits;
-  const pain = choice.traits.reduce((sum, id) => sum + (c.traits.find((x) => x.id === id)?.pain ?? 0), 0);
-  if (pain > 0) {
-    const field = t.sections.flatMap((sec) => sec.fields).find((f) => f.id === c.fields.painThreshold);
-    v[c.fields.painThreshold] = (field?.type === 'number' ? (field.base ?? 0) : 0) + pain;
-  }
+  // the modifiers of the traits: the sheet adds them to 3 (the Pain Threshold) and to Endurance (the Vitality)
+  const sum = (key: 'pain' | 'vitality') => choice.traits.reduce((n, id) => n + (c.traits.find((x) => x.id === id)?.[key] ?? 0), 0);
+  if (sum('pain') > 0) v[c.fields.painMod] = sum('pain');
+  if (sum('vitality') > 0) v[c.fields.vitalityMod] = sum('vitality');
   put(c.fields.equipment, extras.equipment);
   const weapons = extras.weapons.filter((w) => w.name.trim() !== '');
   if (weapons.length > 0) v[c.fields.weapons] = weapons.map((w) => ({ [c.columns.weaponName]: w.name.trim(), ...(w.info?.trim() ? { [c.columns.weaponInfo]: w.info.trim() } : {}) }));

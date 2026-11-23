@@ -3,7 +3,10 @@ import {
   canAct,
   canPush,
   boostYearZero,
+  buyKepler,
+  canActKepler,
   canActYearZero,
+  rerollKepler,
   cardSettingsSchema,
   characterName,
   makeCardFile,
@@ -361,7 +364,9 @@ export function registerCharacterRoutes(r: Router, app: App) {
         ? app.rolls.add(user.id, c.id, request.data, result)
         : request.data.kind === 'yearzero' && result.kind === 'yearzero' && canActYearZero(result)
           ? app.rolls.addYearZero(user.id, c.id, request.data, result)
-          : undefined;
+          : request.data.kind === 'kepler' && result.kind === 'kepler' && canActKepler(result)
+            ? app.rolls.addKepler(user.id, c.id, request.data, result)
+            : undefined;
     // The roll counts even when the message does not get through; the answer says what happened to the message.
     const logged = recordRoll(app, user, c, request.data, result, body['today']);
     ctx.json(200, { result, rollId, logged, ...(await deliver(user, c, result, langOf(body, user))) });
@@ -428,6 +433,30 @@ export function registerCharacterRoutes(r: Router, app: App) {
     else app.rolls.drop(id);
     const logged = recordRoll(app, user, c, held.request, result, body['today']);
     ctx.json(200, { result, rollId: canActYearZero(result) ? id : undefined, logged, ...(await deliver(user, c, result, langOf(body, user))) });
+  });
+
+  /**
+   * What can be done with a Kepler roll after it was made: `reroll` one die (once, never a "0") and `buy` a success with a point of Willpower (two at
+   * most). The server keeps the roll and works on it, so what is posted follows from a roll it made; the point of Willpower is the player's to
+   * cross out, as on paper. The roll stays while something can still be done with it.
+   */
+  r.add('POST', '/api/characters/:id/roll/:rollId/kepler', async (ctx) => {
+    const c = owned(ctx);
+    const user = requireUser(app, ctx);
+    limit(app, `roll:${user.id}`, 30, MIN);
+    const body = ctx.object();
+    const action = body['action'];
+    if (action !== 'reroll' && action !== 'buy') throw new HttpError(400, 'invalid_roll');
+    const id = ctx.params['rollId'] ?? '';
+    const held = app.rolls.peek(id, user.id, c.id);
+    if (!held || held.kind !== 'kepler') throw new HttpError(404, 'roll_expired');
+    const result = action === 'reroll' ? rerollKepler(held.result, typeof body['index'] === 'number' ? body['index'] : -1, app.rng) : buyKepler(held.result);
+    if (!result) throw new HttpError(409, 'not_available');
+    if (canActKepler(result)) app.rolls.update(id, result);
+    else app.rolls.drop(id);
+    const shown = { ...result, label: held.request.label };
+    const logged = recordRoll(app, user, c, held.request, shown, body['today']);
+    ctx.json(200, { result: shown, rollId: canActKepler(result) ? id : undefined, logged, ...(await deliver(user, c, shown, langOf(body, user))) });
   });
 
   // ---- the picture of the card: only its owner sees it (someone else's card answers 404 like a missing one)

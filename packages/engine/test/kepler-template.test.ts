@@ -50,7 +50,7 @@ describe('the Kepler system and its character sheet', () => {
       for (const f of s.fields) {
         needed.push(f.id);
         if (f.type === 'number' || f.type === 'dots' || f.type === 'computed') needed.push(`${f.id}.desc`);
-        if (f.type === 'computed') needed.push(`${f.id}.how`);
+        if (f.type === 'computed' || (f.type === 'number' && f.formula)) needed.push(`${f.id}.how`);
         if (f.type === 'table') for (const col of f.columns) needed.push(`${f.id}.${col.id}`);
       }
     }
@@ -80,7 +80,33 @@ describe('the Kepler system and its character sheet', () => {
     assert.equal(ev.value('initiative'), 6);
     assert.equal(ev.value('pain_threshold'), 3);
     assert.equal(new CardEvaluator(template, { perception: 4, agility: 5 }).value('initiative'), 9);
-    assert.equal(new CardEvaluator(template, { pain_threshold: 4 }).value('pain_threshold'), 4);
+    assert.equal(new CardEvaluator(template, { pain_mod: 1 }).value('pain_threshold'), 4);
+    assert.equal(new CardEvaluator(template, { pain_threshold: 5 }).value('pain_threshold'), 5);
+  });
+
+  it('the maximum Vitality is Endurance and the maximum Willpower is Will; the current ones follow them until typed, and are lost and spent in play', () => {
+    const ev = new CardEvaluator(template, {});
+    assert.equal(ev.value('vitality_max'), 3);
+    assert.equal(ev.value('willpower_max'), 3);
+    assert.equal(ev.value('vitality'), 3);
+    assert.equal(ev.value('willpower'), 3);
+    const raised = new CardEvaluator(template, { endurance: 4, will: 5, vitality_mod: 2 });
+    assert.equal(raised.value('vitality_max'), 6);
+    assert.equal(raised.value('vitality'), 6);
+    assert.equal(raised.value('willpower_max'), 5);
+    const hurt = new CardEvaluator(template, { endurance: 4, vitality: 1, willpower: 0 });
+    assert.equal(hurt.value('vitality'), 1);
+    assert.equal(hurt.value('vitality_max'), 4);
+    assert.equal(hurt.value('willpower'), 0, 'a typed zero is kept');
+    assert.equal(hurt.value('willpower_max'), 3);
+  });
+
+  it('every skill only grows: the printed dots cannot be taken back', () => {
+    const skills = fields.filter((f) => f.type === 'dots');
+    assert.equal(skills.length, 19 + 6);
+    assert.ok(skills.every((f) => f.type === 'dots' && f.grow === true));
+    assert.ok(skills.every((f) => f.type === 'dots' && f.roll === true), 'every skill has a dice button');
+    assert.equal(template.roll, 'kepler');
   });
 
   it('stores typed levels and cuts a level above six', () => {
@@ -181,7 +207,8 @@ describe('the Kepler creation', () => {
     assert.equal(v.name, 'Ada');
     assert.equal(v.archetype, 'Pilot');
     assert.equal(v.credits, 1000);
-    assert.equal(v.pain_threshold, 4);
+    assert.equal(v.pain_mod, 1);
+    assert.equal(v.vitality_mod, 1);
     assert.equal(v.unarmed, 3);
     assert.equal(v.perception, 4, 'a basic skill the archetype raised is 3 + 1');
     assert.equal(v.software, 3);
@@ -192,13 +219,22 @@ describe('the Kepler creation', () => {
     assert.equal(v.extra4, 3);
     assert.deepEqual(v.traits, [{ trait_name: 'Twardziel', trait_effect: 'Przerzut Wytrzymałości.' }, { trait_name: 'Farciarz' }]);
     assert.deepEqual(v.weapons, [{ weapon_name: 'Nóż' }, { weapon_name: 'Strzelba', weapon_info: 'druk 3D' }]);
-    assert.equal(v.vitality, undefined, 'the formula of Vitality is not known, so it is not guessed');
+    assert.equal(v.vitality, undefined, 'the current Vitality and Willpower follow their maximum, so nothing is stored');
     assert.equal(v.willpower, undefined);
+    assert.equal(new CardEvaluator(template, v as Record<string, unknown>).value('vitality_max'), 3 + 1, 'Endurance 3 and the +1 of Tough');
+    assert.equal(new CardEvaluator(template, v as Record<string, unknown>).value('pain_threshold'), 4);
     const clean = sanitizeValues(template, v as Record<string, unknown>);
     assert.deepEqual(clean.errors, []);
   });
 
   it('keeps the Pain Threshold at its printed 3 when no trait changes it', () => {
-    assert.equal(keplerValues(template, blank({ traits: ['lucky'] }), extras).pain_threshold, undefined);
+    const v = keplerValues(template, blank({ traits: ['lucky'] }), extras);
+    assert.equal(v.pain_mod, undefined);
+    assert.equal(v.vitality_mod, undefined);
+  });
+
+  it('the Giant trait adds two to the maximum Vitality', () => {
+    assert.equal(keplerValues(template, blank({ traits: ['giant'] }), extras).vitality_mod, 2);
+    assert.equal(keplerValues(template, blank({ traits: ['tough', 'giant'] }), extras).vitality_mod, 3);
   });
 });

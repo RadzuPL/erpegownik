@@ -42,7 +42,7 @@ import { goBack, navigate } from '../router';
 import { AvatarPicker, avatarUrl } from './avatar';
 import { NotesPanel } from './notes';
 import { nameOf, tip, TipLayer } from './tips';
-import { CardSettingsPanel, DevelopmentPanel, DiceButton, DiceCountButton, GraalButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type LogCampaign, type ObscureCtl, type RollCtl, type YearZeroCtl } from './rolls';
+import { CardSettingsPanel, DevelopmentPanel, DiceButton, DiceCountButton, GraalButton, KeplerButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type KeplerCtl, type LogCampaign, type ObscureCtl, type RollCtl, type YearZeroCtl } from './rolls';
 
 type Row = Record<string, unknown>;
 type SaveStatus = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
@@ -69,6 +69,10 @@ interface SheetApi {
   rollKind?: Template['roll'];
   /** The development phase; null when no skill of the sheet has a tick box. */
   dev: DevCtl | null;
+  /** The values as the server last gave them (when the sheet was opened, or reloaded after a conflict): the dots of a `grow` field that were saved then cannot be taken back. */
+  loaded: Values;
+  /** The padlock of the dots that only grow (Kepler): while it is shut no such dot can be changed at all, so that nothing is bought by a slip of the finger. Null when the sheet has none or cannot be changed. */
+  dotLock: { locked: boolean; toggle(): void } | null;
 }
 
 const SheetCtx = createContext<SheetApi | null>(null);
@@ -137,6 +141,8 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
   const barRef = useCssHeight('--bar-h');
 
   const valuesRef = useRef<Values>({});
+  /** What the server last gave: a copy that this window's own changes do not touch. */
+  const loadedRef = useRef<Values>({});
   const dirty = useRef(false);
   const saving = useRef(false);
   const timer = useRef<number | undefined>(undefined);
@@ -153,6 +159,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
           const c = await api<{ character: { templateId: string; values: Values; avatarVersion: string | null; live: boolean; takenAt: string | null } } & LoadedTemplate & { system: SharedInfo['system'] }>('GET', `/api/shared/${encodeURIComponent(token)}`);
           if (!alive) return;
           valuesRef.current = c.character.values ?? {};
+          loadedRef.current = valuesRef.current;
           setValues(valuesRef.current);
           setAvatarVersion(c.character.avatarVersion);
           setSharedInfo({ live: c.character.live, takenAt: c.character.takenAt, system: c.system });
@@ -165,6 +172,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
         if (!alive) return;
         revRef.current = c.character.rev;
         valuesRef.current = c.character.values ?? {};
+        loadedRef.current = valuesRef.current;
         setValues(valuesRef.current);
         setSettings(parseSettings(c.character.settings));
         setAvatarVersion(c.character.avatarVersion ?? null);
@@ -253,6 +261,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
           void flushRef.current();
         } else {
           valuesRef.current = c.character.values ?? {};
+          loadedRef.current = valuesRef.current;
           setValues(valuesRef.current);
           dirty.current = false;
           setStatus('saved');
@@ -319,6 +328,9 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
   }, [id, token, access]);
 
   const rolls = useRolls(id, settings, lang, err, campaigns);
+  // The padlock of the dots that only grow: shut whenever the sheet is opened
+  const [dotsLocked, setDotsLocked] = useState(true);
+  const hasGrow = useMemo(() => Boolean(template?.sections.some((sec) => sec.fields.some((f) => f.type === 'dots' && f.grow))), [template]);
   const devSkills = useMemo(
     () => (template ? template.sections.flatMap((s) => s.fields).filter((f): f is SkillField & { type: 'skill' } => f.type === 'skill' && f.mark === true) : []),
     [template],
@@ -328,9 +340,9 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
   const api_: SheetApi | null = useMemo(
     () =>
       ev
-        ? { ev, values, labels, lang, t, tpl: templateId, L: (key: string) => labels[key] ?? key, name: (id: string) => nameOf(labels, id), set, readOnly, ownerName: owner.displayName, rolls: template?.roll && ownsCard ? rolls : null, rollKind: template?.roll, dev: devSkills.length > 0 && ownsCard ? dev : null }
+        ? { ev, values, labels, lang, t, tpl: templateId, L: (key: string) => labels[key] ?? key, name: (id: string) => nameOf(labels, id), set, readOnly, ownerName: owner.displayName, rolls: template?.roll && ownsCard ? rolls : null, rollKind: template?.roll, dev: devSkills.length > 0 && ownsCard ? dev : null, loaded: loadedRef.current, dotLock: hasGrow && ownsCard && !readOnly ? { locked: dotsLocked, toggle: () => setDotsLocked((v) => !v) } : null }
         : null,
-    [ev, values, labels, lang, t, templateId, set, rolls, template, dev, devSkills, readOnly, ownsCard, owner.displayName],
+    [ev, values, labels, lang, t, templateId, set, rolls, template, dev, devSkills, readOnly, ownsCard, owner.displayName, hasGrow, dotsLocked],
   );
 
   const name = str(values['name']).trim();
@@ -559,6 +571,7 @@ function SheetTabs(props: {
     : undefined;
   const yz = template.roll === 'yearzero' ? yearZeroCtl(template, s) : undefined;
   const ob = template.roll === 'obscure' ? obscureCtl(template, s) : undefined;
+  const kp = template.roll === 'kepler' ? keplerCtl(template, s) : undefined;
   const label = (id: string) => (id === SETTINGS_TAB ? s.t('sheet.settings') : id === NOTES_TAB ? s.t('sheet.notes') : (s.labels[`tab.${id}`] ?? s.L(`section.${id}`)));
 
   return (
@@ -589,7 +602,9 @@ function SheetTabs(props: {
           ) : active.id === SETTINGS_TAB ? (
             <CardSettingsPanel characterId={characterId} settings={settings} rev={settingsRev} onSaved={onSettings} onConflict={onSettingsConflict} campaigns={campaigns} luckRule={template.roll === 'percentile'} poolRules={template.roll === 'pool'} />
           ) : (
-            sectionRows(active.sections).map((row) =>
+            <>
+              {s.dotLock && active.sections.some((sec) => sec.fields.some((f) => f.type === 'dots' && f.grow)) && <DotLockBar />}
+              {sectionRows(active.sections).map((row) =>
               row.length === 1 ? (
                 <SectionView key={row[0]!.id} sec={row[0]!} showTitle={active.sections.length > 1} />
               ) : (
@@ -602,7 +617,8 @@ function SheetTabs(props: {
                   </div>
                 </div>
               ),
-            )
+              )}
+            </>
           )}
         </fieldset>
         {s.rolls && (
@@ -622,6 +638,7 @@ function SheetTabs(props: {
             avatar={avatar}
             yz={yz}
             ob={ob}
+            kp={kp}
           />
         )}
       </div>
@@ -687,6 +704,12 @@ function obscureCtl(template: Template, s: SheetApi): ObscureCtl {
     gear,
     food,
   };
+}
+
+/** What a Kepler sheet gives the roll bar: the Willpower it has now (a point is crossed out when a success is bought with it). */
+function keplerCtl(template: Template, s: SheetApi): KeplerCtl {
+  const now = template.sections.some((sec) => sec.fields.some((f) => f.id === 'willpower')) ? s.ev.value('willpower') : null;
+  return { willpower: typeof now === 'number' ? now : null, spend: (n) => typeof now === 'number' && s.set('willpower', Math.max(0, now - n)) };
 }
 
 /** The tick box that says a character is dead (OBSCURE): asks before it marks the death and before it brings the character back. */
@@ -1184,14 +1207,14 @@ function SupplyCell({ label, name, rowLabel, total, used, max, dice, onTotal, on
 }
 
 /** Dots of a rating: clicking the last filled one takes it back by one. */
-function DotRow({ value, max, shape, auto, label, onPick }: { value: number; max: number; shape?: 'dot' | 'box'; auto?: boolean; label: string; onPick(n: number): void }) {
+function DotRow({ value, max, shape, auto, label, onPick, locked = 0 }: { value: number; max: number; shape?: 'dot' | 'box'; auto?: boolean; label: string; onPick(n: number): void; locked?: number }) {
   return (
     <span className="dots" role="group" aria-label={label}>
       {Array.from({ length: max }, (_, i) => i + 1).map((k) => (
         <button
           key={k}
           type="button"
-          className={`dot${shape === 'box' ? ' box' : ''}${k <= value ? ' on' : ''}${auto && k <= value ? ' auto' : ''}`}
+          className={`dot${shape === 'box' ? ' box' : ''}${k <= value ? ' on' : ''}${auto && k <= value ? ' auto' : ''}${k <= locked ? ' locked' : ''}`}
           aria-pressed={k <= value}
           aria-label={`${label}: ${k}`}
           onClick={() => onPick(k)}
@@ -1201,18 +1224,44 @@ function DotRow({ value, max, shape, auto, label, onPick }: { value: number; max
   );
 }
 
+/** The padlock above the skills: shut when the sheet is opened, so that the dots (which can only be bought, never taken back) are not changed by a slip. */
+function DotLockBar() {
+  const s = useSheet();
+  const lock = s.dotLock!;
+  return (
+    <div className="dot-lock">
+      <button
+        type="button"
+        className={`btn sm dot-lock-btn${lock.locked ? '' : ' open'}`}
+        name="dot-lock"
+        aria-pressed={!lock.locked}
+        title={s.t(lock.locked ? 'sheet.lock.openTitle' : 'sheet.lock.shutTitle')}
+        onClick={lock.toggle}
+      >
+        <span aria-hidden="true">{lock.locked ? '🔒' : '🔓'}</span> {s.t(lock.locked ? 'sheet.lock.locked' : 'sheet.lock.open')}
+      </button>
+      <span className="muted small">{s.t('sheet.lock.hint')}</span>
+    </div>
+  );
+}
+
 /** A trait rated in dots or boxes. Clicking the last filled one takes it back by one. */
 function DotsFld({ f }: { f: DotsField }) {
   const s = useSheet();
   // the boxes are as many as the maximum that is typed in another field (Energy Points: the maximum of the character), never more than `max`
   const cap = f.maxFrom ? s.ev.value(f.maxFrom) : null;
   const max = typeof cap === 'number' && cap >= 1 ? Math.min(f.max ?? 5, Math.round(cap)) : (f.max ?? 5);
-  const min = f.min ?? 0;
+  // A `grow` field only goes up: the printed dots and the ones that were saved before this visit stay (a dot added in this visit can still be taken back)
+  const savedDots = typeof s.loaded[f.id] === 'number' ? (s.loaded[f.id] as number) : 0;
+  const min = Math.max(f.min ?? 0, f.grow ? Math.max(f.base ?? 0, savedDots) : 0);
   const raw = s.values[f.id];
   const typed = typeof raw === 'number';
   const shown = s.ev.value(f.id);
   const value = typeof shown === 'number' ? shown : 0;
+  // With the padlock shut nothing on a `grow` field can be changed, not even buying a dot
+  const shut = Boolean(f.grow && s.dotLock?.locked);
   const click = (k: number) => {
+    if (shut) return;
     const next = k === value && k > min ? k - 1 : k;
     if (next >= min) s.set(f.id, next);
   };
@@ -1220,11 +1269,14 @@ function DotsFld({ f }: { f: DotsField }) {
   const temp = s.ev.tempDots(f.id);
   const setTemp = (n: number) => s.set(tempKey(f.id), n > 0 ? Math.min(MAX_TEMP_DOTS, n) : undefined);
   const name = s.L(f.id);
+  // What a roll of this skill is called: an extra skill is the name typed in its place
+  const typedName = typeof s.values[`${f.id}_name`] === 'string' ? (s.values[`${f.id}_name`] as string).trim().slice(0, 80) : '';
+  const rollName = typedName || name;
   // A name in the roll builder's reach picks itself in the roller when clicked (an ability brings its usual attribute)
   const pick = f.pool && s.rolls ? s.rolls : null;
   const dotsBlock = (
     <span className="dots-wrap">
-      <DotRow value={value} max={max} shape={f.shape} auto={!typed} label={name} onPick={click} />
+      <DotRow value={value} max={max} shape={f.shape} auto={!typed} label={name} onPick={click} locked={shut ? max : f.grow ? min : 0} />
       {f.temp && (
         <span className="dots temp-dots" role="group" aria-label={`${name}: ${s.t('sheet.tempLabel')}`}>
           {Array.from({ length: temp }, (_, i) => i + 1).map((k) => (
@@ -1260,9 +1312,12 @@ function DotsFld({ f }: { f: DotsField }) {
         <span className="dots-label">{name}</span>
       )}
       {!f.markFirst && dotsBlock}
+      {f.roll && s.rolls && s.rollKind === 'kepler' && (
+        <KeplerButton label={rollName} level={s.ev.value(f.id)} rolls={s.rolls} />
+      )}
       {/* the slot is always there, so that the dots do not jump sideways when the button appears */}
       <span className="reset-slot">
-        <ResetButton id={f.id} />
+        {!f.grow && <ResetButton id={f.id} />}
       </span>
     </div>
   );

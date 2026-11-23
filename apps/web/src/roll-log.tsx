@@ -1,9 +1,9 @@
-import { describeRoll, type GraalRollResult, type ObscureRollResult, type RollResult, type YearZeroResult } from '@chronomancer/engine';
+import { describeRoll, type GraalRollResult, type KeplerRollResult, type ObscureRollResult, type RollResult, type YearZeroResult } from '@chronomancer/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from './api';
 import { fmtDate } from './dates';
 import { useI18n } from './i18n';
-import { GraalBody, ObscureBody, YearZeroBody } from './sheet/rolls';
+import { GraalBody, KeplerBody, ObscureBody, YearZeroBody } from './sheet/rolls';
 import { Hint } from './ui';
 
 /** One roll as the server keeps it (`shape()` in routes/roll-log.ts). */
@@ -45,6 +45,8 @@ function Roll({ r }: { r: LoggedRoll }) {
         <GraalBody r={r.result as GraalRollResult} />
       ) : r.result.kind === 'obscure' ? (
         <ObscureBody r={r.result as ObscureRollResult} />
+      ) : r.result.kind === 'kepler' ? (
+        <KeplerBody r={r.result as KeplerRollResult} />
       ) : r.result.kind === 'yearzero' ? (
         <YearZeroBody r={r.result as YearZeroResult} />
       ) : (

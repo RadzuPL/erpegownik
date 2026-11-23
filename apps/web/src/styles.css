@@ -2887,6 +2887,25 @@ textarea {
   border-color: var(--accent);
 }
 
+.dot.locked {
+  cursor: default;
+}
+.dot.locked:hover {
+  border-color: var(--line-strong);
+}
+.dot.locked.on:hover {
+  border-color: var(--text);
+}
+.dot-lock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+.dot-lock-btn.open {
+  border-color: var(--accent);
+}
 .dot.on {
   background: var(--text);
   border-color: var(--text);
@@ -5151,6 +5170,18 @@ html.print-page body {
   flex: 1 1 9rem;
   min-width: 0;
 }
+.wiz-rows .dots {
+  display: inline-flex;
+  gap: 0.35rem;
+  flex: none;
+}
+.wiz-rows .dot:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.wiz-rows .dot.locked {
+  opacity: 0.75;
+}
 .wiz-rows > li select {
   width: auto;
   flex: 0 1 11rem;
@@ -5541,4 +5572,23 @@ html.print-page body {
 .layout-grid.single .dots-fld .dots-label {
   min-width: 0;
   flex: 1 1 auto;
+}
+
+/* Kepler: a die of the log that can be rerolled is a button; the one that was rerolled is marked */
+.roll-kepler .td-val.rerollable {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.roll-kepler .td-val.rerollable:hover {
+  border-color: var(--accent);
+}
+.roll-kepler .td-val.rerolled {
+  outline: 2px dashed var(--accent);
+  outline-offset: 1px;
+}
+.keplerbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
 }

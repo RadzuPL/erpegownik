@@ -89,6 +89,10 @@ const dotsField = z.object({
    * a dice pool but are not part of the rating itself.
    */
   temp: z.boolean().optional(),
+  /** The dots only go up: the printed ones (`base`) and the ones already saved cannot be taken back, the player can only buy more (Kepler). A dot added during the current visit can still be taken back. */
+  grow: z.boolean().optional(),
+  /** A dice button next to the name rolls a Kepler pool against the level of this skill (needs `roll: "kepler"` on the template). */
+  roll: z.boolean().optional(),
   /** The dots stand to the left of the name, like the circles of a State on a printed sheet (default: at the right edge). */
   markFirst: z.boolean().optional(),
 });
@@ -382,7 +386,7 @@ export type ObscureCreation = z.output<typeof obscureCreationSchema>;
 export const keplerCreationSchema = z.object({
   kind: z.literal('kepler'),
   /** The sheet's fields the wizard writes to. */
-  fields: z.object({ name: ident, archetype: ident, painThreshold: ident, credits: ident, equipment: ident, traits: ident, weapons: ident }),
+  fields: z.object({ name: ident, archetype: ident, painMod: ident, vitalityMod: ident, credits: ident, equipment: ident, traits: ident, weapons: ident }),
   /** The columns of the two tables the wizard fills: the name and the effect of a trait, the name and the info of a weapon. */
   columns: z.object({ traitName: ident, traitEffect: ident, weaponName: ident, weaponInfo: ident }),
   /** The highest level a skill can have at creation (4). */
@@ -391,9 +395,9 @@ export const keplerCreationSchema = z.object({
   freePoints: z.number().int().min(0),
   /** What the archetype adds to each of its four skills (1). */
   archetypeRaise: z.number().int().min(0),
-  /** How many traits a new character has: the author gives no number, the sheet has six places and prices only from the fourth (my reading: three). */
+  /** How many traits a new character has (three: the maintainer confirmed it). */
   traitsAtStart: z.number().int().min(0).max(6),
-  /** What writing an extra skill (one the sheet has no line for) into a free place costs, in free points: the author does not say (my reading: one). */
+  /** What writing an extra skill (one the sheet has no line for) into a free place costs, in free points: one, however many dots the place has (the maintainer confirmed it). */
   extraCost: z.number().int().min(0),
   startCredits: z.number().int().min(0),
   /** The places for extra skills: the text field with the name and the dots field with the level; the level printed in the place is the `base` of that dots field. */
@@ -403,8 +407,8 @@ export const keplerCreationSchema = z.object({
   /** The firearms of the base kit, one of which a new character has. */
   firearms: z.array(ident).min(1),
   archetypes: z.array(z.object({ id: ident, skills: z.array(ident).length(4) })).min(1),
-  /** The traits; the ones with the same `group` exclude each other. `pain` is what the trait adds to the Pain Threshold. */
-  traits: z.array(z.object({ id: ident, group: ident.optional(), pain: z.number().int().min(0).max(5).optional() })).min(1),
+  /** The traits; the ones with the same `group` exclude each other. `pain` and `vitality` are what the trait adds to the Pain Threshold and to the maximum Vitality. */
+  traits: z.array(z.object({ id: ident, group: ident.optional(), pain: z.number().int().min(0).max(5).optional(), vitality: z.number().int().min(0).max(5).optional() })).min(1),
 });
 export type KeplerCreation = z.output<typeof keplerCreationSchema>;
 export const anyCreationSchema = z.discriminatedUnion('kind', [creationSchema, archetypeCreationSchema, obscureCreationSchema, keplerCreationSchema]);
@@ -441,7 +445,7 @@ export const templateSchema = z.object({
    * (Tajemnice Pętli and Powodzi: Attribute + skill dice, sixes are successes; `pool: attribute` and `pool: ability` dots) or `obscure`
    * (OBSCURE: 2d6 plus Energy and Fear dice, see `obscure.ts`; the fields `pe` and `pl` are the Energy and Fear Points).
    */
-  roll: z.enum(['percentile', 'pool', 'graal', 'yearzero', 'obscure']).optional(),
+  roll: z.enum(['percentile', 'pool', 'graal', 'yearzero', 'obscure', 'kepler']).optional(),
   /** The creation wizard, when the sheet has one. */
   creation: anyCreationSchema.optional(),
   sections: z.array(sectionSchema).min(1),

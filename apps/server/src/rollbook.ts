@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { PercentileRequest, PercentileResult, YearZeroResult, YearZeroRollRequest } from '@chronomancer/engine';
+import type { KeplerResult, KeplerRollRequest, PercentileRequest, PercentileResult, YearZeroResult, YearZeroRollRequest } from '@chronomancer/engine';
 
 interface HeldBase {
   userId: string;
@@ -8,7 +8,8 @@ interface HeldBase {
 }
 export type Held =
   | (HeldBase & { kind: 'percentile'; request: PercentileRequest; result: PercentileResult })
-  | (HeldBase & { kind: 'yearzero'; request: YearZeroRollRequest; result: YearZeroResult });
+  | (HeldBase & { kind: 'yearzero'; request: YearZeroRollRequest; result: YearZeroResult })
+  | (HeldBase & { kind: 'kepler'; request: KeplerRollRequest; result: KeplerResult });
 
 /**
  * The percentile rolls that the server made and that can still be pushed or changed with Luck (a failure, a regular or a hard success). The server
@@ -33,10 +34,16 @@ export class RollBook {
     return this.hold({ kind: 'yearzero', userId, cardId, request, result, at: Date.now() });
   }
 
-  /** The same roll after something was done to it (a Year Zero follow-up). Its time starts again. */
-  update(id: string, result: YearZeroResult): void {
+  /** A Kepler roll stays while a die can still be rerolled or a success bought. */
+  addKepler(userId: string, cardId: string, request: KeplerRollRequest, result: KeplerResult): string {
+    return this.hold({ kind: 'kepler', userId, cardId, request, result, at: Date.now() });
+  }
+
+  /** The same roll after something was done to it (a Year Zero or a Kepler follow-up). Its time starts again. */
+  update(id: string, result: YearZeroResult | KeplerResult): void {
     const h = this.held.get(id);
-    if (h?.kind === 'yearzero') this.held.set(id, { ...h, result, at: Date.now() });
+    if (h?.kind === 'yearzero' && result.kind === 'yearzero') this.held.set(id, { ...h, result, at: Date.now() });
+    else if (h?.kind === 'kepler' && result.kind === 'kepler') this.held.set(id, { ...h, result, at: Date.now() });
   }
 
   private hold(entry: Held): string {

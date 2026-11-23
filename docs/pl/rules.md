@@ -262,8 +262,11 @@ Kepler to autorski system znajomego maintainera (autor nazywa go na razie Kepler
 |---|---|---|
 | Pięć umiejętności podstawowych zaczyna od poziomu 3, cztery bojowe i dziesięć zaawansowanych od 2; każda ma sześć kółek (0-6) | pola `dots` z `base` w `templates/kepler/character.json`; poziom równy wydrukowanemu nie jest zapisywany | karta |
 | Sześć miejsc na umiejętności dodatkowe; liczba wydrukowana przy miejscu (3, 3, 2, 2, 1, 1) to poziom wpisanej tam umiejętności. Karta wymienia: Biotechnika, Broń Ciężka, Cybernetyka, Ekonomia, Fałszerstwo, Fizyka, Jeździectwo, Łucznictwo, Nawigacja, Pilotaż, Pilotaż Kosmos, Pojazdy Ciężkie, Pojazdy Morskie, Prawo | pola `extra1_name`/`extra1` … `extra6_name`/`extra6`; lista to `creation.extraSkills` | karta (s. 2) i tekst o tworzeniu postaci |
-| Inicjatywa to Spostrzegawczość + Sprawność; Próg Bólu to 3 plus modyfikatory | `initiative` (obliczane), `pain_threshold` (`base: 3`; kreator wpisuje wartość, gdy zmienia ją cecha) | karta |
-| Żywotność (z Wytrzymałości) i Siła Woli (z Woli) to pola na karcie | wpisywane ręcznie: **autor nie podaje wzoru**, więc żadnego nie zgadujemy | karta |
+| Inicjatywa to Spostrzegawczość + Sprawność; Próg Bólu to 3 plus modyfikatory | `initiative` (obliczane), `pain_threshold` (`3 + pain_mod`, można nadpisać); `pain_mod` wpisuje kreator z cech | karta |
+| Maksymalna Żywotność to Wytrzymałość, maksymalna Siła Woli to Wola; bieżącą Żywotność traci się w grze, a Siłę Woli się wydaje (na przerzuty i kupowanie sukcesów) | `vitality_max` (`endurance + vitality_mod`), `willpower_max` (`will`) oraz `vitality`, `willpower`, które równają się maksimum, dopóki nie wpiszesz wartości; oba maksima można nadpisać | **maintainer** (2026-11-23) |
+| Każda zaznaczona kropka na karcie jest na stałe i nie da się jej cofnąć, można tylko dokupić kolejne; puste umiejętności celowo mają wydrukowane różne liczby kropek | `grow` na każdym polu `dots` z umiejętnościami: kropki wydrukowane i zapisane są nieruchome (kropkę dodaną w tej wizycie można jeszcze cofnąć), nie ma strzałki resetu, a kłódka nad umiejętnościami (zamknięta przy każdym otwarciu karty) blokuje każdą zmianę, dopóki jej nie otworzysz | **maintainer** (2026-11-23) |
+| W kreatorze umiejętność dodatkowa kosztuje jeden punkt, niezależnie od liczby kropek wydrukowanych przy miejscu | `extraCost: 1` | **maintainer** (2026-11-23) |
+| Każda postać zaczyna z trzema cechami | `traitsAtStart: 3` | **maintainer** (2026-11-23) |
 | Doświadczenie: poziomy 1-4 kosztują po 100, piąty 200, szósty 300; czwarta cecha 200, piąta 400, szósta 600 | podpowiedź pola `xp_unspent`; nic nie jest wydawane automatycznie | karta (s. 2) |
 | Tworzenie w trzech krokach: archetyp, cechy, punkty wolne | kreator (`KeplerWizard.tsx`, `creation.ts` `kepler*`), z ekwipunkiem jako ostatnim krokiem | tekst o tworzeniu postaci |
 | Sześć archetypów (Cwaniak, Medyk, Technik, Pilot, Silnoręki, Żołnierz); każdy podnosi cztery wymienione umiejętności o poziom i ma ekwipunek startowy. Cwaniak bierze ekwipunek dowolnego innego archetypu | `creation.archetypes`; etykiety `creation.archetype.<id>` (`.desc`, `.kit`) | tekst o tworzeniu postaci |
@@ -271,14 +274,21 @@ Kepler to autorski system znajomego maintainera (autor nazywa go na razie Kepler
 | Cztery punkty wolne na dowolne umiejętności; żadna nie przekracza poziomu 4 przy tworzeniu | `keplerProblems` (`points`, `level`); liczy się też podniesienie od archetypu | tekst o tworzeniu postaci |
 | Każda postać zaczyna z 1000 kredytów, skafandrem, nożem, jednym TraumaPackiem i lekkim pistoletem albo strzelbą; broń palna to kiepski druk 3D: bez Siły Woli w testach tą bronią | krok *Ekwipunek*, wiersze tabeli broni, notatka w kolumnie *Info* | tekst o tworzeniu postaci |
 | 35 cech; te oznaczone „zamiast cechy X” wykluczają się (Autorytet, Empatia, Spryt; Chirurg, Chemik; Cyngiel, Kowboj; Ego, Szaman, Zen; Gladiator, Fechtmistrz, Nożownik; Komandos, Snajper, Szturmowiec; trzy Koprocesory; Twardziel, Pancerz Wewnętrzny) | `creation.traits` z `group`; kreator pozwala na jedną z grupy; działanie jest w etykietach `creation.trait.<id>.desc`, **moimi słowami i skrócone** | tekst o tworzeniu postaci |
-| Cecha Twardziel podnosi Próg Bólu o jeden | `pain` przy cesze: kreator wpisuje 4 do `pain_threshold` | tekst o tworzeniu postaci |
+| Cecha Twardziel podnosi Próg Bólu i Żywotność o jeden, Wielki podnosi Żywotność o dwa | `pain` i `vitality` przy cesze: kreator wpisuje `pain_mod` i `vitality_mod`, karta je dodaje | tekst o tworzeniu postaci |
+| Test standardowy to rzut sześcioma k10; kość równa poziomowi umiejętności lub niższa to sukces, jedynka liczy się jak dwa sukcesy | rzut `kepler` (`kepler.ts`): `dice` domyślnie 6 (1-10), celem jest poziom umiejętności; ściana „0” to wartość 10 i nigdy nie jest sukcesem | karta (s. 2, *Skrót Mechaniczny*) |
+| Zwykłe kostki: 1 liczy się podwójnie. Silne: 1 i 2 liczą się podwójnie. Słabe: kość nie może dać dwóch sukcesów | `dieKind` `normal`, `strong`, `weak` (przyciski na pasku rzutów) | karta (s. 2) |
+| Można przerzucić pojedynczą kość, o ile nie wypadło na niej 0 | kość w logu jest przyciskiem; jeden przerzut w teście; serwer trzyma rzut i go sprawdza | karta (s. 2) |
+| Każdy punkt Siły Woli kupuje jeden sukces, najwyżej dwa w teście, nigdy obrażeń | przycisk *Kup sukces*: karta skreśla punkt Siły Woli; najwyżej dwa, sprawdza serwer | karta (s. 2) |
+| Szybki atak to jedna kość mniej (i jedna kość obrażeń mniej w walce wręcz), pełny atak to sześć | gracz ustawia liczbę kości na pasku rzutów; reszta zasad ataku nie jest automatyczna | karta (s. 2) |
 
-**Moje odczytania, nie słowa autora** (wszystkie są w podpowiedziach kreatora, a każde to jedna linia szablonu do zmiany):
+**Moje odczytania, nie słowa autora** (każde to linia w `kepler.ts` i w dokumentacji paska rzutów):
 
-- **Trzy cechy na starcie.** Tekst podaje krok, ale nie liczbę; karta ma sześć miejsc, a cenę ma dopiero czwarta do szóstej, więc trzy wyglądają na darmowe. `traitsAtStart` w szablonie.
-- **Wpisanie umiejętności dodatkowej w miejsce kosztuje jeden punkt wolny**, a potem ma poziom miejsca. Tekst mówi tylko, że takie umiejętności można wykupić. `extraCost` w szablonie (0 robi to za darmo).
+- **Kość liczy się podwójnie tylko wtedy, gdy jest sukcesem.** Karta mówi, że 1 liczy się jak dwa sukcesy, a na silnej kości 1 i 2; odczytuję, że dwójka przy umiejętności poziomu 1 nie jest sukcesem, więc nie liczy się podwójnie. Jedynka przy poziomie 0 też nie jest sukcesem.
+- **Jeden przerzut w teście.** Karta mówi, że można przerzucić pojedynczą kość; prawo do tego dają cechy „Przerzut do ...”. Pozwalam na jeden przerzut w teście, a karta nie sprawdza, czy cecha go daje: gracz to wie.
+- **Ściana „0” kości k10 to 10.** Zasada mówi, że kości, na której wypadło 0, nie można przerzucić; 0 to porażka, jak 10.
+- **Kupowanie sukcesu jest po rzucie.** Karta mówi, że Siła Woli kupuje sukces w teście; można to zrobić po zobaczeniu kości. Serwer pilnuje dwóch najwyżej; punkt Siły Woli skreśla gracz, a karta robi to z przycisku.
 
-**Niezbudowane.** Kości (ściąga na stronie 2 opisuje pulę 6k10, sukces gdy kość jest równa umiejętności lub niższa, 1 liczy się podwójnie, silne i słabe kości, przerzut jednej kości, Siłę Woli kupującą sukcesy, ataki szybkie i pełne, unik), wzory Żywotności i Siły Woli (a więc premie Twardziela i Wielkiego do Żywotności), wydawanie doświadczenia, wpływ cech na rzut.
+**Niezbudowane.** Rzut na obrażenia (autor nie mówi, jak liczy się kości obrażeń), pełny atak, szybki atak, unik, kontra, rozbrajanie i reszta zasad ataku jako takich (liczbę kości ustawia gracz), wpływ cech na rzut (przerzuty, dwa sukcesy kupowane punktem Siły Woli dla Autorytetu lub Arsenału Wewnętrznego, brak Siły Woli z bronią palną z wyposażenia), rzut na Inicjatywę, wydawanie doświadczenia.
 
 ## Jak sprawdzono kości
 

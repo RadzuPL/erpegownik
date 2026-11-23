@@ -2,7 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   boostYearZero,
   canAct,
+  buyKepler,
+  canActKepler,
   canActYearZero,
+  canBuyKepler,
+  canRerollKepler,
+  KEPLER_DEFAULT_DICE,
+  KEPLER_MAX_BOUGHT,
+  KEPLER_MAX_DICE,
+  rerollKepler,
   canBoostYearZero,
   canLuckYearZero,
   canPush,
@@ -33,6 +41,8 @@ import {
   type PercentileRequest,
   type PercentileResult,
   type GraalRollResult,
+  type KeplerDieKind,
+  type KeplerRollResult,
   type ObscureRollResult,
   type PoolRequest,
   type TestKind,
@@ -148,7 +158,12 @@ export interface RollCtl {
   /** Graal dice for the next Mroczny Graal test; back to 0 after every roll. */
   graal: number;
   setGraal(n: number): void;
+  /** Kepler: how many dice and which kind of dice the next test uses; back to six ordinary ones after every roll. */
+  kepler: { dice: number; kind: KeplerDieKind };
+  setKepler(next: Partial<{ dice: number; kind: KeplerDieKind }>): void;
   roll(req: RollRequest, meta?: RollMeta): Promise<RollResult | undefined>;
+  /** Kepler: rerolls one die of a roll, or buys a success with a point of Willpower; a new entry that shows how the roll changed. */
+  keplerAct(entryId: number, act: { action: 'reroll'; index: number } | { action: 'buy' }): Promise<KeplerRollResult | undefined>;
   /** The second and last try of a failed roll (pp. 95-96). */
   push(entryId: number): Promise<void>;
   /** Pays Luck to lower a failed roll to a level (p. 110). Gives the price, or nothing when it did not work. */
@@ -173,7 +188,7 @@ function markable(req: RollRequest, result: RollResult, meta?: RollMeta): string
 }
 
 /** Something can still be done about the roll: a push or Luck, or an automatic success. */
-const actionable = (r: RollResult): boolean => (r.kind === 'yearzero' ? canActYearZero(r) : canAct(r));
+const actionable = (r: RollResult): boolean => (r.kind === 'yearzero' ? canActYearZero(r) : r.kind === 'kepler' ? canActKepler(r) : canAct(r));
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -190,6 +205,7 @@ function plausible(e: unknown): e is RollEntry {
   if (r.kind === 'dice') return Array.isArray(r.terms) && isNum(r.total);
   if (r.kind === 'graal') return Array.isArray(r.dice) && isNum(r.dooms) && isNum(r.value) && typeof r.outcome === 'string';
   if (r.kind === 'obscure') return Array.isArray(r.dice) && Array.isArray(r.energyDice) && Array.isArray(r.fearDice) && isNum(r.total) && typeof r.panic === 'boolean';
+  if (r.kind === 'kepler') return Array.isArray(r.dice) && Array.isArray(r.each) && isNum(r.level) && isNum(r.bought) && isNum(r.total);
   if (r.kind === 'yearzero') return Array.isArray(r.dice) && Array.isArray(r.rerolled) && Array.isArray(r.boosts) && isNum(r.sixes) && isNum(r.successes);
   if (r.kind === 'pool') return Array.isArray(r.dice) && Array.isArray(r.parts) && isNum(r.difficulty) && isNum(r.successes) && typeof r.outcome === 'string';
   return false;
@@ -237,6 +253,8 @@ export function useRolls(
   const [error, setError] = useState<string | null>(null);
   const [dice, setDice] = useState(0);
   const [graal, setGraal] = useState(0);
+  const [kepler, setKeplerState] = useState<{ dice: number; kind: KeplerDieKind }>({ dice: KEPLER_DEFAULT_DICE, kind: 'normal' });
+  const setKepler = useCallback((next: Partial<{ dice: number; kind: KeplerDieKind }>) => setKeplerState((k) => ({ ...k, ...next })), []);
   const counter = useRef(log.reduce((m, e) => Math.max(m, e.id), 0));
   const logRef = useRef(log);
   logRef.current = log;
@@ -305,6 +323,7 @@ export function useRolls(
         setToCampaign(true);
         if (req.kind === 'percentile' && req.dice !== 0) setDice(0);
         if (req.kind === 'graal' && req.graal !== 0) setGraal(0);
+        if (req.kind === 'kepler') setKeplerState({ dice: KEPLER_DEFAULT_DICE, kind: 'normal' });
         return entry.result!;
       }),
     [guarded, viaServer, campaign, characterId, lang, add, errText],
@@ -386,6 +405,35 @@ export function useRolls(
     [guarded, characterId, lang, add, patch, errText],
   );
 
+  const keplerAct = useCallback(
+    async (entryId: number, act: { action: 'reroll'; index: number } | { action: 'buy' }) => {
+      const e = logRef.current.find((x) => x.id === entryId);
+      if (!e || !e.actions || e.result?.kind !== 'kepler') return undefined;
+      const before = e.result;
+      return guarded(async () => {
+        let result: KeplerRollResult | undefined;
+        let extra: Partial<RollEntry> = {};
+        let nextId: string | undefined;
+        if (e.rollId) {
+          const a = await api<Answer>('POST', `/api/characters/${characterId}/roll/${e.rollId}/kepler`, { ...act, lang, today: localDay() });
+          result = a.result.kind === 'kepler' ? a.result : undefined;
+          extra = fromAnswer(a, e.logged === true);
+          nextId = a.rollId;
+        } else {
+          const next = act.action === 'reroll' ? rerollKepler(before, act.index, localRng) : buyKepler(before);
+          result = next ? { ...next, label: before.label } : undefined;
+          extra = { sent: false };
+        }
+        if (!result) throw new RollError('empty_pool'); // cannot happen: the buttons only offer what is possible
+        // the roll that was made stays as it was, and the reroll or the bought success is a new entry that shows how it came about
+        patch(entryId, { actions: false });
+        add({ result, request: e.request, ...extra, rollId: nextId, actions: canActKepler(result) && (!e.rollId || nextId !== undefined) });
+        return result;
+      });
+    },
+    [guarded, characterId, lang, add, patch, errText],
+  );
+
   const rollDamage = useCallback(
     async (entryId: number) => {
       const e = logRef.current.find((x) => x.id === entryId);
@@ -406,7 +454,7 @@ export function useRolls(
   const pickCounter = useRef(0);
   const pickPool = useCallback((p: Omit<PoolPick, 'n'>) => setPick({ ...p, n: ++pickCounter.current }), []);
 
-  return { settings, campaign, toCampaign, setToCampaign, pick, pickPool, log, busy, error, dice, setDice, graal, setGraal, roll, push, spendLuck, yearZero, rollDamage, markWindRaised, markPeTaken, note, clear };
+  return { settings, campaign, toCampaign, setToCampaign, pick, pickPool, log, busy, error, dice, setDice, graal, setGraal, kepler, setKepler, roll, keplerAct, push, spendLuck, yearZero, rollDamage, markWindRaised, markPeTaken, note, clear };
 }
 
 // ---------------------------------------------------------------------------
@@ -524,6 +572,8 @@ interface BarProps {
   yz?: YearZeroCtl;
   /** OBSCURE: the Energy and Fear Points, the equipment and the food of the sheet, and the way to take Energy Points off it. */
   ob?: ObscureCtl;
+  /** Kepler: the Willpower the sheet has now and the way to cross a point of it out. */
+  kp?: KeplerCtl;
 }
 
 /** A tick box of a Condition as the sheet has it now. */
@@ -569,7 +619,7 @@ const DICE_CHOICES: Array<[number, string, TKey]> = [
   [2, '+2', 'roll.bonus2'],
 ];
 
-export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz, ob }: BarProps) {
+export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz, ob, kp }: BarProps) {
   const { t } = useI18n();
   const target = rolls.settings.roll;
   const where =
@@ -630,6 +680,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
       {template.roll === 'graal' && <GraalBar rolls={rolls} />}
       {template.roll === 'pool' && <PoolBuilder template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} />}
       {template.roll === 'obscure' && ob && <ObscureBar rolls={rolls} ob={ob} />}
+      {template.roll === 'kepler' && <KeplerBar rolls={rolls} />}
       {template.roll === 'yearzero' && yz && <YearZeroBar template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} yz={yz} />}
       {rolls.error && (
         <p className="msg error" role="alert">
@@ -674,6 +725,8 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                 <GraalBody r={result} />
               ) : result.kind === 'obscure' ? (
                 <ObscureBody r={result} />
+              ) : result.kind === 'kepler' ? (
+                <KeplerBody r={result} onReroll={e.actions && kp && canRerollKepler(result) ? (index) => void rolls.keplerAct(e.id, { action: 'reroll', index }) : undefined} />
               ) : result.kind === 'yearzero' ? (
                 <YearZeroBody r={result} />
               ) : (
@@ -697,6 +750,20 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                       {t('roll.markUsed')}
                     </button>
                   ))}
+                {result.kind === 'kepler' && e.actions && kp && canBuyKepler(result) && (
+                  <button
+                    type="button"
+                    className="btn sm"
+                    data-kepler-buy
+                    disabled={rolls.busy || kp.willpower === null || kp.willpower < 1}
+                    title={t('roll.kepler.buyTitle', { max: KEPLER_MAX_BOUGHT })}
+                    onClick={async () => {
+                      if (await rolls.keplerAct(e.id, { action: 'buy' })) kp.spend(1);
+                    }}
+                  >
+                    {t('roll.kepler.buy', { n: kp.willpower ?? 0 })}
+                  </button>
+                )}
                 {result.kind === 'obscure' && !!result.shortfall && ob && !ob.dead && (
                   e.peTaken ? (
                     <small className="roll-sent">{t('roll.obscure.taken')}</small>
@@ -1319,6 +1386,113 @@ const GRAAL_WORDS = { doom: 'td.graal.doom', complication: 'td.graal.complicatio
  * What an OBSCURE sheet gives the roll bar (built in `Sheet.tsx`): the Energy Points now (null when none are typed), the Fear Points, whether the character is dead,
  * how to take Energy Points off the card, the equipment that can add to a test (a modifier each) and the food and drink that heal.
  */
+export interface KeplerCtl {
+  /** The Willpower the character has now (null when the sheet has no value). */
+  willpower: number | null;
+  /** Crosses `n` points of Willpower out (the player pays when a success is bought). */
+  spend(n: number): void;
+}
+
+const KEPLER_KINDS: Array<[KeplerDieKind, TKey, TKey]> = [
+  ['normal', 'roll.kepler.kind.normal', 'roll.kepler.kind.normalTitle'],
+  ['strong', 'roll.kepler.kind.strong', 'roll.kepler.kind.strongTitle'],
+  ['weak', 'roll.kepler.kind.weak', 'roll.kepler.kind.weakTitle'],
+];
+
+/** The roll bar of Kepler: how many dice and which kind. A test is rolled from the dice button next to a skill. */
+function KeplerBar({ rolls }: { rolls: RollCtl }) {
+  const { t } = useI18n();
+  const { dice, kind } = rolls.kepler;
+  return (
+    <div className="keplerbar">
+      <div className="obscurebar-row">
+        <span className="graalbar-label" id="kp-dice-label">
+          {t('roll.kepler.dice')}
+        </span>
+        <span className="stepper" role="group" aria-labelledby="kp-dice-label">
+          <button type="button" className="btn sm" aria-label={t('roll.kepler.diceLess')} disabled={dice <= 1} onClick={() => rolls.setKepler({ dice: dice - 1 })}>
+            −
+          </button>
+          <output className="stepper-value" aria-live="polite" data-kepler-dice>
+            {dice}
+          </output>
+          <button type="button" className="btn sm" aria-label={t('roll.kepler.diceMore')} disabled={dice >= KEPLER_MAX_DICE} onClick={() => rolls.setKepler({ dice: dice + 1 })}>
+            +
+          </button>
+        </span>
+        <span className="seg" role="group" aria-label={t('roll.kepler.kind')}>
+          {KEPLER_KINDS.map(([k, text, title]) => (
+            <button key={k} type="button" className={kind === k ? 'on' : ''} name={`kp-kind-${k}`} aria-pressed={kind === k} title={t(title)} onClick={() => rolls.setKepler({ kind: k })}>
+              {t(text)}
+            </button>
+          ))}
+        </span>
+      </div>
+      <p className="muted small">{t('roll.kepler.hint')}</p>
+    </div>
+  );
+}
+
+/** The dice button next to a Kepler skill: rolls the pool of the bar against the level of the skill. */
+export function KeplerButton({ label, level, rolls }: { label: string; level: unknown; rolls: RollCtl }) {
+  const { t } = useI18n();
+  const n = typeof level === 'number' && Number.isInteger(level) && level >= 0 && level <= 6 ? level : null;
+  const title = n === null ? label : t('roll.kepler.for', { name: label, n: String(n) });
+  return (
+    <button
+      type="button"
+      className="rollbtn"
+      title={title}
+      aria-label={title}
+      disabled={n === null || rolls.busy}
+      onClick={() => n !== null && void rolls.roll({ kind: 'kepler', label, level: n, dice: rolls.kepler.dice, dieKind: rolls.kepler.kind })}
+    >
+      🎲
+    </button>
+  );
+}
+
+/** A Kepler roll in the log: the dice as tiles (the face 0 is 10; a die that gave successes is marked, a double one more so), and the total. A die that may be rerolled is a button. */
+export function KeplerBody({ r, onReroll }: { r: KeplerRollResult; onReroll?: (index: number) => void }) {
+  const { t } = useI18n();
+  const zero = (d: number) => (d === 10 ? 0 : d);
+  const tone = r.total === 0 ? 'fumble' : 'good';
+  return (
+    <div className="roll-kepler" data-kepler-total={r.total}>
+      <div className="td-roll-body">
+        <div className="td-groups">
+          <span className="td-group">
+            {r.dice.map((d, i) => {
+              const worth = r.each[i] ?? 0;
+              const cls = `td-val${worth >= 2 ? ' hi' : worth === 1 ? '' : ' cancelled'}${r.rerolled?.index === i ? ' rerolled' : ''}`;
+              const title = r.rerolled?.index === i ? t('roll.kepler.was', { n: zero(r.rerolled.was) }) : worth >= 2 ? t('roll.kepler.double') : undefined;
+              return d !== 10 && onReroll ? (
+                <button key={i} type="button" className={`${cls} rerollable`} data-kepler-die={i} title={t('roll.kepler.rerollTitle')} aria-label={t('roll.kepler.reroll', { n: zero(d) })} onClick={() => onReroll(i)}>
+                  {zero(d)}
+                </button>
+              ) : (
+                <span key={i} className={cls} data-kepler-die={i} title={title}>
+                  {zero(d)}
+                </span>
+              );
+            })}
+          </span>
+        </div>
+        <div className={`td-result tone-${tone}`}>
+          <div className="td-total">{r.total}</div>
+          <div className="td-outcome">{t(r.total === 1 ? 'roll.kepler.success.one' : r.total % 10 >= 2 && r.total % 10 <= 4 && (r.total % 100 < 12 || r.total % 100 > 14) ? 'roll.kepler.success.few' : 'roll.kepler.success.many')}</div>
+        </div>
+      </div>
+      <small className="roll-detail">
+        {t('roll.kepler.level', { n: r.level })}
+        {r.dieKind === 'strong' ? ` · ${t('roll.kepler.kind.strong')}` : r.dieKind === 'weak' ? ` · ${t('roll.kepler.kind.weak')}` : ''}
+        {r.rerolled ? ` · ${t('roll.kepler.rerolled', { was: zero(r.rerolled.was), now: zero(r.dice[r.rerolled.index]!) })}` : ''}
+        {r.bought > 0 ? ` · ${t('roll.kepler.bought', { n: r.bought, dice: r.successes })}` : ''}
+      </small>
+    </div>
+  );
+}
+
 export interface ObscureCtl {
   pe: number | null;
   fear: number;
