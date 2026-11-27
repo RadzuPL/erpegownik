@@ -11,6 +11,8 @@ export const TOKEN_PREFIX = 'erp_';
 /** How many tokens one account may hold, and how many entries of "what the agents did" it keeps. */
 export const MAX_TOKENS = 10;
 export const MAX_EVENTS = 200;
+/** What a token is valid for when the request says nothing about it. "No expiry" has to be asked for (`days: null`), as the page of the app does. */
+export const DEFAULT_TOKEN_DAYS = 90;
 
 export type TokenScope = 'read' | 'write';
 export const TOKEN_SCOPES: readonly TokenScope[] = ['read', 'write'];
@@ -103,8 +105,9 @@ export function registerAgentRoutes(r: Router, app: App) {
     limit(app, `agent-token:${user.id}`, 20, HOUR);
     const b = ctx.object();
     const name = readText(b['name'], 40, 'invalid_name', { required: true });
-    const scope = readEnum(b['scope'], TOKEN_SCOPES, 'invalid_scope', 'write');
-    const days = readInt(b['days'], 1, 365, 'invalid_days');
+    // a request that says nothing gets the safe token: read only, valid for 90 days; write and "no expiry" (`days: null`) are asked for
+    const scope = readEnum(b['scope'], TOKEN_SCOPES, 'invalid_scope', 'read');
+    const days = b['days'] === undefined ? DEFAULT_TOKEN_DAYS : readInt(b['days'], 1, 365, 'invalid_days');
     const count = one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM api_tokens WHERE user_id = ?', user.id)?.n ?? 0;
     if (count >= MAX_TOKENS) throw new HttpError(409, 'too_many');
     const token = TOKEN_PREFIX + newToken();
