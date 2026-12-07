@@ -4,7 +4,7 @@
 
 Every account can connect Erpegownik to **its own AI agent**: Claude, a program running on the person's own computer, an agent of another provider. The agent works on that account only. The first thing it is for is **adding sessions that were already played** (a person with years of dated notes should not have to click them in one by one).
 
-Status: **stage 1 built** (tokens, the diary tools, import with a preview and an undo). **Not yet:** sign-in with OAuth, which some clients need (see below), and reading character sheets. Nothing here has been tried against a real Claude, ChatGPT or Cloudflare yet; it is tested against a plain HTTP client (`apps/server/test/mcp.test.ts`, `apps/server/test/mcp-hardening.test.ts`, `scripts/e2e/agents.py`).
+Status: **stage 1 built** (tokens, the diary tools, import with a preview and an undo) and **character sheets** (list, read, change values; 2026-12-07). **Not yet:** sign-in with OAuth, which some clients need (see below). The maintainer's Claude connector answered `list_systems` on 2026-12-07; the sheet tools are tested against a plain HTTP client (`apps/server/test/mcp.test.ts`, `mcp-hardening.test.ts`, `mcp-sheets.test.ts`, `scripts/e2e/agents.py`) and not yet tried from a real Claude.
 
 ## How an agent connects
 
@@ -40,8 +40,25 @@ General data (the same for everybody): `sheet_systems`, the game systems that ha
 | `create_campaign` | write | makes a campaign (a campaign of the same name is returned, not doubled); the game system by name or id, added to the person's list when new |
 | `import_sessions` | write | up to 200 past sessions at once (see below) |
 | `update_session` | write | title, time and length of one's own session, and **adds** to its notes (`append_notes`); the notes are never replaced, the date and status never changed |
+| `list_characters` | read | the sheets the person can open (own, shared card of a campaign, sheets in campaigns and sessions they play or run), with `access` and `canEdit`; the name of another person's sheet comes as `untrusted_name` |
+| `get_character` | read | one sheet: its fields (id, type, label in the person's language, limits, table columns), the typed `values`, the `derived` values (formulas, defaults) and `rev`; another person's sheet as `untrusted_values` / `untrusted_derived`; never the notes or the settings |
+| `update_character` | write | changes **only the given fields** of a sheet the person may edit (see below) |
 
 **There is nothing that deletes**, on purpose, and replacing the notes counts as deleting them, so it is not offered either. A mistake is taken back by the person: an import is undone with one click.
+
+### Character sheets
+
+Who sees what is the sheet's own rule (`accessTo` in `access.ts`): the owner reads everything; a GM of a campaign or session the sheet is in, and an administrator, read everything, read only; another player of that campaign or session reads only the basics (the sections the template marks `public`); the shared card of a campaign (a Vaesen headquarters) is read **and changed** by every member, like on the page; anybody else gets `not_found`. `list_characters` does not list every sheet of the server for an administrator, only those of their own campaigns and sessions.
+
+`update_character` takes `id`, `rev` (from `get_character`, **required**) and `values`, a map from field id to the new value, or `null` to clear what was typed (a field with a formula or a base then shows that again). Only the named fields change; the rest of the sheet stays as it is. It goes through the same `sanitizeValues` as a save of the page, and more strictly:
+
+- an unknown field id, a computed field, a wrong type: refused (`invalid_values`, with `details` per field), nothing saved;
+- a value the page would clamp or round (out of the field's limits) is **refused**, not cut, so that an agent never believes a value was stored when it was not;
+- dots marked `grow` (Kepler: permanent dots) only go up, and cannot be cleared below what they were;
+- the `rev` is checked in the same `UPDATE` as the page's (`card_changed` when the sheet was saved since; the browser that still has the old number gets its usual 409 and the choice to reload);
+- at most 60 fields per call; the writes count against the same `write:<user>` limit.
+
+The answer lists every changed field with `before` and `after` (`untrusted_changes` on a shared card), so a change can be put back with another call. The log of the agents gets one line per change (the sheet's name and the field ids). Nothing deletes a sheet, and the notes, settings, picture, links and export of a sheet are not reachable at all.
 
 ### `import_sessions`
 
@@ -73,4 +90,4 @@ The maintainer's earlier connectors are open only to the address range of Anthro
 
 ## Next (stage 2)
 
-OAuth 2.1 (PKCE, dynamic client registration, a consent page, refresh), so that connectors that offer only OAuth can be used; reading character sheets (read only, no notes); the log of what an agent did in the language of the person.
+OAuth 2.1 (PKCE, dynamic client registration, a consent page, refresh), so that connectors that offer only OAuth can be used; rolling the dice of a sheet through an agent; the log of what an agent did in the language of the person.

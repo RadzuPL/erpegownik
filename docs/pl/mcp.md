@@ -4,7 +4,7 @@
 
 Każde konto może podłączyć Erpegownik do **własnego agenta AI**: Claude'a, programu działającego na komputerze danej osoby, agenta innego dostawcy. Agent działa wyłącznie na tym koncie. Do czego służy w pierwszej kolejności: **wstawianie sesji, które już się odbyły** (kto ma lata datowanych notatek, nie powinien wklikiwać ich po jednej).
 
-Stan: **etap 1 zbudowany** (tokeny, narzędzia dziennika, import z podglądem i cofnięciem). **Jeszcze nie:** logowanie przez OAuth, którego potrzebują niektóre programy (niżej), i odczyt kart postaci. Nic z tego nie było jeszcze próbowane z prawdziwym Claude'em, ChatGPT ani Cloudflare; testy idą przez zwykłego klienta HTTP (`apps/server/test/mcp.test.ts`, `apps/server/test/mcp-hardening.test.ts`, `scripts/e2e/agents.py`).
+Stan: **etap 1 zbudowany** (tokeny, narzędzia dziennika, import z podglądem i cofnięciem) oraz **karty postaci** (lista, odczyt, zmiana wartości; 2026-12-07). **Jeszcze nie:** logowanie przez OAuth, którego potrzebują niektóre programy (niżej). Łącznik Claude'a opiekuna odpowiedział na `list_systems` 2026-12-07; narzędzia kart są przetestowane zwykłym klientem HTTP (`apps/server/test/mcp.test.ts`, `mcp-hardening.test.ts`, `mcp-sheets.test.ts`, `scripts/e2e/agents.py`), z prawdziwego Claude'a jeszcze nie.
 
 ## Jak agent się łączy
 
@@ -40,8 +40,25 @@ Dane ogólne (takie same dla wszystkich): `sheet_systems`, czyli systemy gier ma
 | `create_campaign` | zapis | zakłada kampanię (kampania o tej samej nazwie jest zwracana, nie dublowana); system po nazwie lub id, dopisany do listy osoby, gdy nowy |
 | `import_sessions` | zapis | do 200 dawnych sesji naraz (niżej) |
 | `update_session` | zapis | tytuł, godzina i długość własnej sesji oraz **dopisanie** do notatek (`append_notes`); notatek nie da się zastąpić, daty ani statusu zmienić |
+| `list_characters` | odczyt | karty, które osoba może otworzyć (własne, wspólna karta kampanii, karty w kampaniach i sesjach, w których gra albo prowadzi), z `access` i `canEdit`; nazwa cudzej karty przychodzi jako `untrusted_name` |
+| `get_character` | odczyt | jedna karta: pola (id, typ, etykieta w języku osoby, granice, kolumny tabel), wpisane `values`, wyliczone `derived` (formuły, wartości domyślne) i `rev`; cudza karta jako `untrusted_values` / `untrusted_derived`; nigdy notatki ani ustawienia |
+| `update_character` | zapis | zmienia **tylko podane pola** karty, którą osoba może edytować (niżej) |
 
 **Niczego nie ma do kasowania**, celowo, a zastąpienie notatek też jest skasowaniem, więc go nie ma. Pomyłkę cofa osoba: import jednym kliknięciem.
+
+### Karty postaci
+
+Kto co widzi, decyduje reguła samych kart (`accessTo` w `access.ts`): właściciel czyta wszystko; MG kampanii albo sesji, w której jest karta, i administrator czytają wszystko, tylko do odczytu; inny gracz tej kampanii albo sesji czyta tylko podstawy (sekcje, które szablon oznacza `public`); wspólną kartę kampanii (siedziba w Vaesen) czyta **i zmienia** każdy członek, jak na stronie; każdy inny dostaje `not_found`. `list_characters` nie wypisuje administratorowi wszystkich kart serwera, tylko te z jego kampanii i sesji.
+
+`update_character` przyjmuje `id`, `rev` (z `get_character`, **wymagany**) i `values`: mapę id pola → nowa wartość albo `null`, które czyści wpis (pole z formułą lub bazą pokaże ją znowu). Zmieniają się tylko podane pola, reszta karty zostaje. Idzie przez to samo `sanitizeValues` co zapis strony, tylko surowiej:
+
+- nieznane id pola, pole wyliczane, zły typ: odmowa (`invalid_values` z `details` dla każdego pola), nic nie zapisane;
+- wartość, którą strona przycięłaby albo zaokrągliła (poza granicami pola), jest **odrzucana**, nie przycinana, żeby agent nigdy nie uznał za zapisane czegoś, co zapisane nie zostało;
+- kropki oznaczone `grow` (Kepler: kropki na stałe) tylko rosną i nie da się ich wyczyścić poniżej tego, co było;
+- `rev` jest sprawdzany w tym samym `UPDATE` co na stronie (`card_changed`, gdy kartę zapisano w międzyczasie; przeglądarka ze starym numerem dostaje swoje zwykłe 409 i wybór, czy wczytać);
+- najwyżej 60 pól w jednym wywołaniu; zapisy liczą się do tego samego limitu `write:<user>`.
+
+Odpowiedź wymienia każde zmienione pole z `before` i `after` (`untrusted_changes` na wspólnej karcie), więc zmianę da się cofnąć kolejnym wywołaniem. Dziennik agentów dostaje jedną linię na zmianę (nazwa karty i id pól). Nic nie usuwa karty, a notatki, ustawienia, obrazek, linki i eksport karty są w ogóle poza zasięgiem.
 
 ### `import_sessions`
 
@@ -73,4 +90,4 @@ Wcześniejsze konektory właściciela są otwarte tylko dla zakresu adresów Ant
 
 ## Dalej (etap 2)
 
-OAuth 2.1 (PKCE, dynamiczna rejestracja klienta, strona zgody, odświeżanie), żeby dało się użyć łączników, które oferują tylko OAuth; odczyt kart postaci (tylko do odczytu, bez notatek); dziennik działań agenta w języku osoby.
+OAuth 2.1 (PKCE, dynamiczna rejestracja klienta, strona zgody, odświeżanie), żeby dało się użyć łączników, które oferują tylko OAuth; rzuty kośćmi karty przez agenta; dziennik działań agenta w języku osoby.
