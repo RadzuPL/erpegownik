@@ -595,6 +595,53 @@ export const MIGRATIONS: string[] = [
   UPDATE character_links
      SET data = json_remove(data, '$.hl_1', '$.hl_2', '$.hl_3', '$.hl_4', '$.hl_5', '$.hl_6', '$.hl_7', '$.experience'), template_version = 4
    WHERE template_id = 'mage-handbook' AND json_valid(data);
+  `,  // 29: the Mage sheet (template version 5) is laid out again. The "Avatar" box of the history goes: the Avatar is a Background, so its text
+  // becomes the description of the Background row named Awatar (an existing row with no description, else a new row at the end). A text too
+  // long for a row (5000 characters) or a table that is full (100 rows) becomes a note of the sheet instead. The box "Foci: notes" went too,
+  // because the table of foci holds them: its text becomes a note of the sheet. Nothing is dropped. `rev` goes up as in 28. The snapshots of
+  // the public links get the same Avatar row (cut at 5000 characters, a snapshot has no notes) and lose the foci text (the sheet keeps it).
+  `
+  INSERT INTO character_notes (id, character_id, title, body, created_at, updated_at)
+  SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))), 2) || '-a' || substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6))),
+         id, 'Rekwizyty (notatki z karty)', json_extract(data, '$.foci'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    FROM characters
+   WHERE (template_id = 'mage-handbook' AND json_valid(data)) AND typeof(json_extract(data, '$.foci')) = 'text' AND trim(json_extract(data, '$.foci')) <> '';
+  INSERT INTO character_notes (id, character_id, title, body, created_at, updated_at)
+  SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))), 2) || '-a' || substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6))),
+         id, 'Awatar (z karty)', json_extract(data, '$.avatar_desc'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    FROM characters
+   WHERE (template_id = 'mage-handbook' AND json_valid(data)) AND typeof(json_extract(data, '$.avatar_desc')) = 'text' AND trim(json_extract(data, '$.avatar_desc')) <> ''
+     AND (length(json_extract(data, '$.avatar_desc')) > 5000
+          OR (json_type(data, '$.backgrounds') = 'array' AND json_array_length(data, '$.backgrounds') >= 100
+              AND NOT EXISTS (SELECT 1 FROM json_each(characters.data, '$.backgrounds') AS b WHERE lower(trim(json_extract(b.value, '$.bg_name'))) IN ('awatar', 'avatar') AND coalesce(json_extract(b.value, '$.bg_description'), '') = '')));
+  UPDATE characters
+     SET data = json_remove(data, '$.avatar_desc')
+   WHERE (template_id = 'mage-handbook' AND json_valid(data)) AND typeof(json_extract(data, '$.avatar_desc')) = 'text' AND trim(json_extract(data, '$.avatar_desc')) <> ''
+     AND (length(json_extract(data, '$.avatar_desc')) > 5000
+          OR (json_type(data, '$.backgrounds') = 'array' AND json_array_length(data, '$.backgrounds') >= 100
+              AND NOT EXISTS (SELECT 1 FROM json_each(characters.data, '$.backgrounds') AS b WHERE lower(trim(json_extract(b.value, '$.bg_name'))) IN ('awatar', 'avatar') AND coalesce(json_extract(b.value, '$.bg_description'), '') = '')));
+  UPDATE characters
+     SET data = json_set(data, '$.backgrounds[' || (SELECT b.key FROM json_each(characters.data, '$.backgrounds') AS b WHERE lower(trim(json_extract(b.value, '$.bg_name'))) IN ('awatar', 'avatar') AND coalesce(json_extract(b.value, '$.bg_description'), '') = '' ORDER BY b.key LIMIT 1) || '].bg_description', json_extract(data, '$.avatar_desc'))
+   WHERE (template_id = 'mage-handbook' AND json_valid(data)) AND typeof(json_extract(data, '$.avatar_desc')) = 'text' AND trim(json_extract(data, '$.avatar_desc')) <> '' AND json_type(data, '$.backgrounds') = 'array'
+     AND EXISTS (SELECT 1 FROM json_each(characters.data, '$.backgrounds') AS b WHERE lower(trim(json_extract(b.value, '$.bg_name'))) IN ('awatar', 'avatar') AND coalesce(json_extract(b.value, '$.bg_description'), '') = '');
+  UPDATE characters
+     SET data = CASE WHEN json_type(data, '$.backgrounds') = 'array'
+                     THEN json_insert(data, '$.backgrounds[#]', json_object('bg_name', 'Awatar', 'bg_description', json_extract(data, '$.avatar_desc')))
+                     ELSE json_set(data, '$.backgrounds', json_array(json_object('bg_name', 'Awatar', 'bg_description', json_extract(data, '$.avatar_desc')))) END
+   WHERE (template_id = 'mage-handbook' AND json_valid(data)) AND typeof(json_extract(data, '$.avatar_desc')) = 'text' AND trim(json_extract(data, '$.avatar_desc')) <> ''
+     AND NOT EXISTS (SELECT 1 FROM json_each(characters.data, '$.backgrounds') AS b WHERE json_extract(b.value, '$.bg_description') = json_extract(characters.data, '$.avatar_desc'));
+  UPDATE characters
+     SET data = json_remove(data, '$.avatar_desc', '$.foci'), template_version = 5, rev = rev + 1
+   WHERE (template_id = 'mage-handbook' AND json_valid(data));
+  UPDATE character_links
+     SET data = CASE WHEN json_type(data, '$.backgrounds') = 'array'
+                     THEN json_insert(data, '$.backgrounds[#]', json_object('bg_name', 'Awatar', 'bg_description', substr(json_extract(data, '$.avatar_desc'), 1, 5000)))
+                     ELSE json_set(data, '$.backgrounds', json_array(json_object('bg_name', 'Awatar', 'bg_description', substr(json_extract(data, '$.avatar_desc'), 1, 5000)))) END
+   WHERE (template_id = 'mage-handbook' AND json_valid(data)) AND typeof(json_extract(data, '$.avatar_desc')) = 'text' AND trim(json_extract(data, '$.avatar_desc')) <> ''
+     AND (json_type(data, '$.backgrounds') IS NOT 'array' OR json_array_length(data, '$.backgrounds') < 100);
+  UPDATE character_links
+     SET data = json_remove(data, '$.avatar_desc', '$.foci'), template_version = 5
+   WHERE (template_id = 'mage-handbook' AND json_valid(data));
   `,
 ];
 

@@ -1271,7 +1271,7 @@ export function YearZeroBody({ r }: { r: YearZeroResult }) {
   );
 }
 
-type PoolField = (DotsField | NumberField) & { pool: 'attribute' | 'ability' };
+type PoolField = (DotsField | NumberField) & { pool: 'attribute' | 'ability' | 'single' };
 
 /** Tajemnice Pętli / Powodzi: an Attribute, a skill, bonus dice; the Conditions take dice away (Loop pp. 76, 80; Flood pp. 78, 84). */
 function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'template' | 'ev' | 'labels' | 'lang' | 'rolls'> & { yz: YearZeroCtl }) {
@@ -1440,14 +1440,17 @@ function PoolBuilder({ template, ev, labels, lang, rolls, mg }: Pick<BarProps, '
         .filter((f): f is PoolField => (f.type === 'dots' || f.type === 'number') && f.pool !== undefined),
     [template],
   );
-  const attributes = fields.filter((f) => f.pool === 'attribute');
+  // a trait rolled on its own (Arete, Willpower) is offered with the attributes, and takes no ability
+  const attributes = fields.filter((f) => f.pool === 'attribute' || f.pool === 'single');
   const abilities = useMemo(
     () => fields.filter((f) => f.pool === 'ability').sort((a, b) => (labels[a.id] ?? a.id).localeCompare(labels[b.id] ?? b.id, lang)),
     [fields, labels, lang],
   );
 
-  const [attr, setAttr] = useState(attributes[0]?.id ?? '');
-  const [ability, setAbility] = useState('');
+  const [attr, setAttr] = useState(attributes.find((f) => f.pool === 'attribute')?.id ?? attributes[0]?.id ?? '');
+  const [abilityPicked, setAbility] = useState('');
+  const alone = fields.some((f) => f.id === attr && f.pool === 'single');
+  const ability = alone ? '' : abilityPicked;
   const [difficulty, setDifficulty] = useState(6);
   const [modifier, setModifier] = useState(0);
   const [specialty, setSpecialty] = useState<'' | 'attribute' | 'ability'>('');
@@ -1535,7 +1538,7 @@ function PoolBuilder({ template, ev, labels, lang, rolls, mg }: Pick<BarProps, '
       </label>
       <label>
         <span>{t('roll.ability')}</span>
-        <select name="pool-ability" value={ability} onChange={(e) => setAbility(e.target.value)}>
+        <select name="pool-ability" value={ability} disabled={alone} onChange={(e) => setAbility(e.target.value)}>
           <option value="">—</option>
           {abilities.map((f) => (
             <option key={f.id} value={f.id}>

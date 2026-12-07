@@ -2,7 +2,7 @@
   "id": "mage-handbook",
   "system": "wod",
   "variant": "mage",
-  "version": 4,
+  "version": 5,
   "roll": "pool",
   "presets": [
     {
@@ -74,23 +74,25 @@
           "group": "power",
           "min": 1,
           "max": 10,
-          "base": 1
+          "base": 1,
+          "pool": "single"
         },
         {
-          "type": "dots",
+          "type": "number",
           "id": "willpower",
           "group": "power",
           "min": 1,
           "max": 10,
-          "base": 5
+          "base": 5,
+          "pool": "single"
         },
         {
           "type": "dots",
           "id": "willpower_points",
           "group": "power",
           "max": 10,
-          "shape": "box",
-          "formula": "willpower"
+          "formula": "willpower",
+          "maxFrom": "willpower"
         },
         {
           "type": "tug",
@@ -98,7 +100,16 @@
           "other": "paradox",
           "group": "power",
           "max": 20
-        },
+        }
+      ],
+      "single": true
+    },
+    {
+      "id": "health_section",
+      "tab": "character",
+      "beside": true,
+      "layout": "grid",
+      "fields": [
         {
           "type": "health",
           "id": "health",
@@ -114,8 +125,73 @@
       ]
     },
     {
-      "id": "attributes",
+      "id": "conditions_section",
       "tab": "character",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "table",
+          "id": "conditions",
+          "columns": [
+            {
+              "type": "text",
+              "id": "cond_name",
+              "width": 30
+            },
+            {
+              "type": "number",
+              "id": "cond_mod",
+              "min": -5,
+              "max": 5,
+              "width": 12
+            },
+            {
+              "type": "text",
+              "id": "cond_when",
+              "width": 28
+            },
+            {
+              "type": "text",
+              "id": "cond_until",
+              "width": 20
+            },
+            {
+              "type": "checkbox",
+              "id": "cond_always",
+              "width": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weapons",
+      "tab": "character",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "table",
+          "id": "weapons",
+          "columns": [
+            {
+              "type": "text",
+              "id": "weapon"
+            },
+            {
+              "type": "number",
+              "id": "difficulty"
+            },
+            {
+              "type": "text",
+              "id": "damage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "attributes",
+      "tab": "traits",
       "layout": "grid",
       "fields": [
         {
@@ -212,7 +288,7 @@
     },
     {
       "id": "abilities",
-      "tab": "character",
+      "tab": "traits",
       "layout": "grid",
       "fields": [
         {
@@ -482,43 +558,60 @@
       ]
     },
     {
-      "id": "merits_flaws",
-      "tab": "character",
+      "id": "advantages",
+      "tab": "traits",
       "layout": "grid",
       "fields": [
         {
-          "type": "table",
-          "id": "merits",
-          "columns": [
-            {
-              "type": "text",
-              "id": "merit_name"
-            },
-            {
-              "type": "supply",
-              "id": "merit_uses",
-              "max": 12,
-              "reset": true
-            },
-            {
-              "type": "textarea",
-              "id": "merit_text"
-            }
-          ]
+          "type": "number",
+          "id": "xp_total",
+          "group": "experience",
+          "min": 0,
+          "max": 99999
+        },
+        {
+          "type": "number",
+          "id": "xp_spent",
+          "group": "experience",
+          "min": 0,
+          "max": 99999
+        },
+        {
+          "type": "computed",
+          "id": "xp_available",
+          "group": "experience",
+          "formula": "coalesce(xp_total, 0) - coalesce(xp_spent, 0)"
         },
         {
           "type": "table",
-          "id": "flaws",
+          "id": "backgrounds",
           "columns": [
             {
               "type": "text",
-              "id": "flaw_name"
+              "id": "bg_name"
+            },
+            {
+              "type": "dots",
+              "id": "bg_rating",
+              "max": 5
             },
             {
               "type": "textarea",
-              "id": "flaw_text"
+              "id": "bg_description"
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "specialties_section",
+      "tab": "traits",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "specialties",
+          "rows": 4
         }
       ]
     },
@@ -576,52 +669,6 @@
           "type": "computed",
           "id": "arete_margin",
           "formula": "arete - max(coalesce(sph_time, 0), coalesce(sph_spirit, 0), coalesce(sph_entropy, 0), coalesce(sph_correspondence, 0), coalesce(sph_matter, 0), coalesce(sph_prime, 0), coalesce(sph_forces, 0), coalesce(sph_mind, 0), coalesce(sph_life, 0))"
-        }
-      ]
-    },
-    {
-      "id": "advantages",
-      "tab": "magic",
-      "layout": "grid",
-      "fields": [
-        {
-          "type": "number",
-          "id": "xp_total",
-          "group": "experience",
-          "min": 0,
-          "max": 99999
-        },
-        {
-          "type": "number",
-          "id": "xp_spent",
-          "group": "experience",
-          "min": 0,
-          "max": 99999
-        },
-        {
-          "type": "computed",
-          "id": "xp_available",
-          "group": "experience",
-          "formula": "coalesce(xp_total, 0) - coalesce(xp_spent, 0)"
-        },
-        {
-          "type": "table",
-          "id": "backgrounds",
-          "columns": [
-            {
-              "type": "text",
-              "id": "bg_name"
-            },
-            {
-              "type": "dots",
-              "id": "bg_rating",
-              "max": 5
-            },
-            {
-              "type": "textarea",
-              "id": "bg_description"
-            }
-          ]
         }
       ]
     },
@@ -889,84 +936,60 @@
       ]
     },
     {
-      "id": "conditions_section",
-      "tab": "state",
+      "id": "persona",
+      "tab": "story",
       "layout": "stack",
       "fields": [
         {
-          "type": "table",
-          "id": "conditions",
-          "columns": [
-            {
-              "type": "text",
-              "id": "cond_name",
-              "width": 30
-            },
-            {
-              "type": "number",
-              "id": "cond_mod",
-              "min": -5,
-              "max": 5,
-              "width": 12
-            },
-            {
-              "type": "text",
-              "id": "cond_when",
-              "width": 28
-            },
-            {
-              "type": "text",
-              "id": "cond_until",
-              "width": 20
-            },
-            {
-              "type": "checkbox",
-              "id": "cond_always",
-              "width": 10
-            }
-          ]
+          "type": "textarea",
+          "id": "nature_desc",
+          "rows": 3
+        },
+        {
+          "type": "textarea",
+          "id": "demeanor_desc",
+          "rows": 3
         }
       ]
     },
     {
-      "id": "weapons",
-      "tab": "state",
+      "id": "merits_flaws",
+      "tab": "story",
       "layout": "grid",
       "fields": [
         {
           "type": "table",
-          "id": "weapons",
+          "id": "merits",
           "columns": [
             {
               "type": "text",
-              "id": "weapon"
+              "id": "merit_name"
             },
             {
-              "type": "number",
-              "id": "difficulty"
+              "type": "supply",
+              "id": "merit_uses",
+              "max": 12,
+              "reset": true
             },
             {
-              "type": "text",
-              "id": "damage"
+              "type": "textarea",
+              "id": "merit_text"
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "notes",
-      "tab": "notes",
-      "layout": "stack",
-      "fields": [
-        {
-          "type": "textarea",
-          "id": "foci",
-          "rows": 4
         },
         {
-          "type": "textarea",
-          "id": "specialties",
-          "rows": 4
+          "type": "table",
+          "id": "flaws",
+          "columns": [
+            {
+              "type": "text",
+              "id": "flaw_name"
+            },
+            {
+              "type": "textarea",
+              "id": "flaw_text"
+            }
+          ]
         }
       ]
     },
@@ -979,11 +1002,6 @@
           "type": "textarea",
           "id": "history",
           "rows": 8
-        },
-        {
-          "type": "textarea",
-          "id": "avatar_desc",
-          "rows": 4
         },
         {
           "type": "textarea",

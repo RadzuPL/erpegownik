@@ -6,8 +6,51 @@ import type { Values } from './compute';
  * Only what a template renamed or reshaped is touched; everything else passes as it is (and through `sanitizeValues` after).
  */
 export function upgradeValues(templateId: string, fromVersion: number, input: Values): Values {
+  return upgradeCard(templateId, fromVersion, input).values;
+}
+
+/** A text that a newer layout has no box for, kept as a note of the sheet (title and text). */
+export interface UpgradeNote {
+  title: string;
+  body: string;
+}
+
+/** Like `upgradeValues`, with the texts that became notes of the sheet (the import adds them to the notes of the file). */
+export function upgradeCard(templateId: string, fromVersion: number, input: Values): { values: Values; notes: UpgradeNote[] } {
   let v: Values = { ...input };
+  const notes: UpgradeNote[] = [];
   if (templateId === 'mage-handbook' && fromVersion < 4) v = mageTo4(v);
+  if (templateId === 'mage-handbook' && fromVersion < 5) v = mageTo5(v, notes);
+  return { values: v, notes };
+}
+
+const ROW_TEXT = 5_000;
+const TABLE_ROWS = 100;
+const filled = (x: unknown): x is string => typeof x === 'string' && x.trim() !== '';
+
+/**
+ * Mage, template version 5 (migration 29 does the same in SQL): the Avatar box of the history became a row of the Backgrounds (an existing
+ * row named Awatar with no description gets the text, else a new row), and the box "Foci: notes" went because the table of foci holds them.
+ * A text with no place (too long for a row, a full table, the foci notes) becomes a note, so nothing is lost.
+ */
+function mageTo5(v: Values, notes: UpgradeNote[]): Values {
+  const foci = v['foci'];
+  if (filled(foci)) notes.push({ title: 'Rekwizyty (notatki z karty)', body: foci });
+  const avatar = v['avatar_desc'];
+  delete v['foci'];
+  delete v['avatar_desc'];
+  if (!filled(avatar)) return v;
+  const rows = Array.isArray(v['backgrounds']) ? [...(v['backgrounds'] as Array<Record<string, unknown>>)] : [];
+  const at = rows.findIndex(
+    (r) => r && typeof r === 'object' && typeof r['bg_name'] === 'string' && ['awatar', 'avatar'].includes(r['bg_name'].trim().toLowerCase()) && !filled(r['bg_description']),
+  );
+  if (avatar.length > ROW_TEXT || (at < 0 && rows.length >= TABLE_ROWS)) {
+    notes.push({ title: 'Awatar (z karty)', body: avatar });
+    return v;
+  }
+  if (at >= 0) rows[at] = { ...rows[at], bg_description: avatar };
+  else rows.push({ bg_name: 'Awatar', bg_description: avatar });
+  v['backgrounds'] = rows as Values[string];
   return v;
 }
 

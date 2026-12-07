@@ -1146,7 +1146,7 @@ function NumberFld({ f }: { f: NumberField & { type: 'number' } }) {
             type="button"
             className="lab-text pick"
             title={s.t('sheet.pickRoll', { name: s.name(f.id) })}
-            onClick={() => s.rolls!.pickPool(f.pool === 'attribute' ? { attribute: f.id } : { ability: f.id, ...(f.defaultAttribute ? { attribute: f.defaultAttribute } : {}) })}
+            onClick={() => s.rolls!.pickPool(f.pool !== 'ability' ? { attribute: f.id } : { ability: f.id, ...(f.defaultAttribute ? { attribute: f.defaultAttribute } : {}) })}
           >
             {s.name(f.id)}
           </button>
@@ -1368,7 +1368,7 @@ function DotsFld({ f }: { f: DotsField }) {
           type="button"
           className="dots-label pick"
           title={s.t('sheet.pickRoll', { name })}
-          onClick={() => pick.pickPool(f.pool === 'attribute' ? { attribute: f.id } : { ability: f.id, ...(f.defaultAttribute ? { attribute: f.defaultAttribute } : {}) })}
+          onClick={() => pick.pickPool(f.pool !== 'ability' ? { attribute: f.id } : { ability: f.id, ...(f.defaultAttribute ? { attribute: f.defaultAttribute } : {}) })}
         >
           {name}
         </button>

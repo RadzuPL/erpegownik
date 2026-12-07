@@ -11,7 +11,7 @@ import {
   characterName,
   makeCardFile,
   parseCardFile,
-  upgradeValues,
+  upgradeCard,
   parseSettings,
   luckYearZero,
   performRoll,
@@ -736,7 +736,8 @@ export function registerCharacterRoutes(r: Router, app: App) {
     // A file from a newer sheet layout could hold fields that this server would silently drop.
     if (file.template.version > loaded.template.version) throw new HttpError(409, 'template_newer');
     // a file written for an older version of the sheet is brought to this one first (the database was moved by a migration)
-    const { values, errors } = sanitizeValues(loaded.template, upgradeValues(loaded.template.id, file.template.version, file.values));
+    const upgraded = upgradeCard(loaded.template.id, file.template.version, file.values);
+    const { values, errors } = sanitizeValues(loaded.template, upgraded.values);
     if (errors.length) throw new HttpError(400, 'invalid_values', { details: errors });
     let picture: { mime: AvatarMime; bytes: Buffer } | undefined;
     if (file.picture) {
@@ -760,7 +761,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
         id,
         user.id,
         loaded.template.id,
-        file.template.version,
+        loaded.template.version,
         characterName(values),
         JSON.stringify(values),
         JSON.stringify(settings),
@@ -771,6 +772,10 @@ export function registerCharacterRoutes(r: Router, app: App) {
         run(app.db, 'INSERT INTO character_avatars (character_id, mime, data, updated_at) VALUES (?, ?, ?, ?)', id, picture.mime, picture.bytes, now);
       }
       // The file lists the newest note first; the oldest goes in first so that the order of rows follows the order of time.
+      // a text the newer layout has no box for became a note (upgradeCard); it goes in first, as the oldest
+      for (const n of upgraded.notes) {
+        run(app.db, 'INSERT INTO character_notes (id, character_id, title, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', randomUUID(), id, n.title, n.body, now, now);
+      }
       for (const n of [...(file.notes ?? [])].reverse()) {
         const created = isoOr(n.createdAt, now);
         run(
@@ -786,7 +791,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
       }
     });
     const row = one<CharacterRow>(app.db, `SELECT *, ${AVATAR_AT} FROM characters WHERE id = ?`, id)!;
-    ctx.json(201, { character: summary(row), notes: file.notes?.length ?? 0 });
+    ctx.json(201, { character: summary(row), notes: (file.notes?.length ?? 0) + upgraded.notes.length });
   });
 
   r.add('DELETE', '/api/characters/:id', (ctx) => {

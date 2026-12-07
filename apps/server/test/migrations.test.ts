@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { upgradeValues } from '@chronomancer/engine';
+import { upgradeValues, upgradeCard } from '@chronomancer/engine';
 import { MIGRATIONS, openDb } from '../src/db';
 
 describe('migrations', () => {
@@ -159,12 +159,77 @@ describe('migrations', () => {
       assert.deepEqual(data('m3'), { name: 'Nic' });
       assert.deepEqual(data('c1'), { name: 'Harvey', experience: 5, hl_1: true });
       const row = db.prepare("SELECT template_version, rev FROM characters WHERE id = 'm1'").get() as { template_version: number; rev: number };
-      assert.equal(row.template_version, 4);
-      assert.equal(row.rev, 1, 'a window open on the old sheet gets a conflict instead of saving over it');
+      assert.equal(row.template_version, 5, 'migration 29 follows');
+      assert.equal(row.rev, 2, 'a window open on the old sheet gets a conflict instead of saving over it');
       const link = JSON.parse((db.prepare("SELECT data FROM character_links WHERE token = 't1'").get() as { data: string }).data);
       assert.deepEqual(link.health, [2, 2, 2, 2, 2, 2, 0]);
       assert.equal(link.xp_total, 22);
       assert.equal(link.hl_1, undefined);
+      db.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('moves the Mage Avatar box into the Backgrounds and the foci notes into a note (migration 29), the same way as upgradeCard', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chronomancer-mig29-'));
+    try {
+      const file = join(dir, 'old.sqlite');
+      const old = new DatabaseSync(file);
+      old.exec('PRAGMA foreign_keys = ON');
+      for (const m of MIGRATIONS.slice(0, 28)) old.exec(m);
+      old.exec('PRAGMA user_version = 28');
+      const now = new Date().toISOString();
+      old.exec(`INSERT INTO users (id, email, password_hash, role, status, created_at) VALUES ('u1', 'a@x.pl', 'h', 'user', 'active', '${now}')`);
+      const card = (id: string, template: string, data: object) =>
+        old.prepare('INSERT INTO characters (id, owner_id, template_id, template_version, data, created_at, updated_at) VALUES (?, ?, ?, 4, ?, ?, ?)').run(id, 'u1', template, JSON.stringify(data), now, now);
+      const bg = [{ bg_name: 'Mentor', bg_rating: 2 }];
+      const cards: Record<string, object> = {
+        // a new row at the end of the Backgrounds
+        a1: { name: 'Nowy wiersz', avatar_desc: 'Dynamiczny, płomień', foci: 'Różdżka i księga', backgrounds: bg, specialties: 'Okultyzm: runy' },
+        // an Avatar row with no description gets the text, its dots stay
+        a2: { name: 'Jest wiersz', avatar_desc: 'Cichy głos', backgrounds: [...bg, { bg_name: ' awatar ', bg_rating: 3 }] },
+        // no table yet
+        a3: { name: 'Bez tabeli', avatar_desc: 'Lustro' },
+        // too long for a row: a note
+        a4: { name: 'Długi', avatar_desc: 'x'.repeat(5001), backgrounds: bg },
+        // empty boxes vanish
+        a5: { name: 'Puste', avatar_desc: '  ', foci: '' },
+        // a full table with no Avatar row: a note
+        a6: { name: 'Pełna', avatar_desc: 'Brak miejsca', backgrounds: Array.from({ length: 100 }, (_, i) => ({ bg_name: `T${i}` })) },
+      };
+      for (const [id, d] of Object.entries(cards)) card(id, 'mage-handbook', d);
+      card('c1', 'coc7-modern', { name: 'Harvey', foci: 'zostaje', avatar_desc: 'zostaje' });
+      old.prepare("INSERT INTO character_links (token, character_id, kind, template_id, template_version, data, taken_at, created_at) VALUES ('t1', 'a1', 'snapshot', 'mage-handbook', 4, ?, ?, ?)").run(JSON.stringify(cards['a1']), now, now);
+      old.close();
+
+      const db = openDb(file);
+      const data = (id: string) => JSON.parse((db.prepare('SELECT data FROM characters WHERE id = ?').get(id) as { data: string }).data);
+      const notes = (id: string) => db.prepare('SELECT title, body FROM character_notes WHERE character_id = ? ORDER BY title').all(id).map((r) => ({ ...(r as object) }));
+      for (const [id, d] of Object.entries(cards)) {
+        const up = upgradeCard('mage-handbook', 4, d as Record<string, unknown>);
+        assert.deepEqual(data(id), up.values, `${id}: the same as upgradeCard`);
+        assert.deepEqual(notes(id), [...up.notes].sort((x, y) => x.title.localeCompare(y.title)), `${id}: the same notes as upgradeCard`);
+      }
+      assert.deepEqual(data('a1'), { name: 'Nowy wiersz', backgrounds: [...bg, { bg_name: 'Awatar', bg_description: 'Dynamiczny, płomień' }], specialties: 'Okultyzm: runy' });
+      assert.deepEqual(notes('a1'), [{ title: 'Rekwizyty (notatki z karty)', body: 'Różdżka i księga' }]);
+      assert.deepEqual(data('a2').backgrounds[1], { bg_name: ' awatar ', bg_rating: 3, bg_description: 'Cichy głos' });
+      assert.equal(data('a2').backgrounds.length, 2);
+      assert.deepEqual(data('a3').backgrounds, [{ bg_name: 'Awatar', bg_description: 'Lustro' }]);
+      assert.deepEqual(data('a4'), { name: 'Długi', backgrounds: bg });
+      assert.equal((notes('a4')[0] as { body: string }).body.length, 5001);
+      assert.deepEqual(data('a5'), { name: 'Puste' });
+      assert.deepEqual(notes('a5'), []);
+      assert.equal(data('a6').backgrounds.length, 100);
+      assert.deepEqual(notes('a6'), [{ title: 'Awatar (z karty)', body: 'Brak miejsca' }]);
+      assert.deepEqual(data('c1'), { name: 'Harvey', foci: 'zostaje', avatar_desc: 'zostaje' });
+      const row = db.prepare("SELECT template_version, rev FROM characters WHERE id = 'a1'").get() as { template_version: number; rev: number };
+      assert.equal(row.template_version, 5);
+      assert.equal(row.rev, 1);
+      const link = JSON.parse((db.prepare("SELECT data FROM character_links WHERE token = 't1'").get() as { data: string }).data);
+      assert.deepEqual(link.backgrounds, [...bg, { bg_name: 'Awatar', bg_description: 'Dynamiczny, płomień' }]);
+      assert.equal(link.foci, undefined);
+      assert.equal(link.avatar_desc, undefined);
       db.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });

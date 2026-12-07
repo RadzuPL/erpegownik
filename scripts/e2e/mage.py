@@ -1,4 +1,4 @@
-# The Mage sheet, template version 4: the health levels on the first tab (a click goes round / X *), the count and the wound penalty under them,
+# The Mage sheet, template version 5: the health levels on the first tab (a click goes round / X *), the count and the wound penalty under them,
 # the extras of an ordinary roll (wounds, Willpower, a condition), and the roll of magic: Arete as the pool, the Spheres picked, vulgar magic,
 # Quintessence spent, the difficulty worked out, the warning about a missing focus, Quintessence and Paradox moved on the sheet after the roll.
 # The dice of the page are scripted. New account only.
@@ -105,6 +105,19 @@ with sync_playwright() as pw:
     expect(first).to_contain_text('Inicjatywa: Spryt + Czujność')
     expect(first).to_contain_text('ST 4')
 
+    # a click on Arete rolls Arete alone, a click on Willpower the permanent Willpower alone (no ability)
+    p.locator('[data-tip=arete] button.pick').click()
+    expect(p.locator('select[name=pool-attribute]')).to_have_value('arete')
+    expect(p.locator('select[name=pool-ability]')).to_be_disabled()
+    p.evaluate('window.__queue=[9,9,9]')
+    p.locator('.pool button[type=submit]').click()
+    first = p.locator('.rolllog > li').first
+    expect(first).to_contain_text('Arete')
+    p.locator('[data-tip=willpower] button.pick').click()
+    expect(p.locator('select[name=pool-attribute]')).to_have_value('willpower')
+    p.locator('.pool button[type=submit]').click()
+    expect(p.locator('.rolllog > li').first).to_contain_text('Siła Woli')
+
     # the same in the light theme and on a phone
     p.evaluate("document.documentElement.dataset.theme='light'"); p.wait_for_timeout(200)
     p.screenshot(path=OUT + '/123-mage-light.png', full_page=True)
@@ -116,7 +129,14 @@ with sync_playwright() as pw:
     p.locator('.sec-nav [role=tab]', has_text='Magia').click()
     expect(p.locator('text=Rekwizyty').first).to_be_visible()
     p.screenshot(path=OUT + '/125-mage-magic-tab.png', full_page=True)
-    p.locator('.sec-nav [role=tab]', has_text='Postać').click()
+    p.locator('.sec-nav [role=tab]', has_text='Atrybuty i Zdolności').click()
+    expect(p.locator('text=Specjalizacje').first).to_be_visible()
+    p.screenshot(path=OUT + '/126-mage-traits-tab.png', full_page=True)
+    p.locator('.sec-nav [role=tab]', has_text='Możliwości magiczne').click()
+    p.screenshot(path=OUT + '/127-mage-spells-tab.png', full_page=True)
+    p.locator('.sec-nav [role=tab]', has_text='Historia i cechy').click()
+    expect(p.locator('text=Natura: opis').first).to_be_visible()
+    p.screenshot(path=OUT + '/128-mage-story-tab.png', full_page=True)
     reset = p.locator('button[name=merits-merit_uses-reset]')
     expect(reset).to_be_enabled()
     reset.click()

@@ -39,7 +39,7 @@ const numberField = z.object({
   roll: z.boolean().optional(),
   test: testKind,
   /** Can be picked as a part of a dice pool (a `roll: "yearzero"` sheet that keeps its Attributes and skills as numbers). */
-  pool: z.enum(['attribute', 'ability']).optional(),
+  pool: z.enum(['attribute', 'ability', 'single']).optional(),
   /** The Attribute that usually goes with this skill (a click on its name picks both in the roll bar). */
   defaultAttribute: ident.optional(),
 });
@@ -77,8 +77,8 @@ const dotsField = z.object({
   base: z.number().optional(),
   formula: formula.optional(),
   shape: z.enum(['dot', 'box']).optional(),
-  /** Can be picked as a part of a dice pool (needs `roll: "pool"` on the template). */
-  pool: z.enum(['attribute', 'ability']).optional(),
+  /** Can be picked as a part of a dice pool (needs `roll: "pool"` on the template); `single`: a trait rolled on its own, never with an ability (Mage: Arete, Willpower). */
+  pool: z.enum(['attribute', 'ability', 'single']).optional(),
   /**
    * The attribute that usually goes with this ability (a `pool: "attribute"` field): clicking the ability picks both in
    * the dice roller. A convenience of the sheet, not a rule: the player can change the attribute afterwards.

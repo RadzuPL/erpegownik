@@ -5686,3 +5686,50 @@ html.print-page body {
   flex-wrap: wrap;
   gap: 0.35rem;
 }
+
+/* Mage: the traits of the character's state (Arete, Willpower, Quintessence) and the health track share the row equally; every trait is one
+   line like a row of dots, so the permanent Willpower is a small number on the line above the dots of the current one */
+.sec-row:has(.sec-health_section) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@media (max-width: 900px) {
+  .sec-row:has(.sec-health_section) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sec-vitals .group,
+.sec-health_section .group {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+}
+
+.sec-vitals .group > .fld {
+  justify-self: stretch;
+  width: 100%;
+}
+
+.sec-vitals .fld.num .lab-text {
+  font-size: 0.92rem;
+}
+
+.sec-vitals .fld.num {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.12rem 0;
+  border-bottom: 1px dotted var(--line);
+}
+
+.sec-vitals .fld.num input[type='number'] {
+  width: 4rem;
+  max-width: 4rem;
+}
+
+/* Mage: the settings of the table's rolls fill the width of their section instead of one narrow column */
+.sec-magic_rules .group {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+}

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
-import { CardEvaluator, sanitizeValues, systemSchema, templateSchema, upgradeValues, validateTemplate, type Labels } from '../src';
+import { CardEvaluator, sanitizeValues, systemSchema, templateSchema, upgradeValues, upgradeCard, validateTemplate, type Labels } from '../src';
 
 const dir = join(fileURLToPath(new URL('.', import.meta.url)), '../../../templates/wod');
 const read = (f: string) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
@@ -180,6 +180,37 @@ describe('mage: old sheets are brought to version 4', () => {
     assert.deepEqual(upgradeValues('mage-handbook', 4, { hl_1: true }), { hl_1: true });
     assert.deepEqual(upgradeValues('coc7-modern', 1, { experience: 3 }), { experience: 3 });
     assert.deepEqual(upgradeValues('mage-handbook', 3, { name: 'x' }), { name: 'x' });
+  });
+});
+
+describe('mage: the layout of version 5', () => {
+  it('five tabs in the order of play: the character, the traits, magic, magical abilities, the history', () => {
+    const tabs: string[] = [];
+    for (const sec of template.sections) if (!tabs.includes(sec.tab ?? sec.id)) tabs.push(sec.tab ?? sec.id);
+    assert.deepEqual(tabs, ['character', 'traits', 'magic', 'sphere_abilities', 'story']);
+    const health = template.sections.find((sec) => sec.id === 'health_section');
+    assert.equal(health?.beside, true, 'health stands beside Arete and Willpower');
+  });
+
+  it('Arete and permanent Willpower are rolled alone; the current Willpower has as many dots as the permanent', () => {
+    const f = (id: string) => template.sections.flatMap((sec) => sec.fields).find((x) => x.id === id) as { pool?: string; maxFrom?: string; type: string };
+    assert.equal(f('arete').pool, 'single');
+    assert.equal(f('willpower').pool, 'single');
+    assert.equal(f('willpower').type, 'number');
+    assert.equal(f('willpower_points').maxFrom, 'willpower');
+  });
+
+  it('no box for the Avatar, the foci notes or the old notes tab; Nature and Demeanor have descriptions', () => {
+    const ids = template.sections.flatMap((sec) => sec.fields.map((x) => x.id));
+    for (const gone of ['avatar_desc', 'foci']) assert.ok(!ids.includes(gone), gone);
+    for (const kept of ['specialties', 'nature_desc', 'demeanor_desc', 'foci_list', 'backgrounds']) assert.ok(ids.includes(kept), kept);
+  });
+
+  it('an old card file: the Avatar becomes a Background row, the foci notes a note', () => {
+    const up = upgradeCard('mage-handbook', 3, { name: 'R', hl_1: true, avatar_desc: 'Płomień', foci: 'Różdżka', backgrounds: [{ bg_name: 'Awatar', bg_rating: 3 }] });
+    assert.deepEqual(up.values, { name: 'R', health: [2], backgrounds: [{ bg_name: 'Awatar', bg_rating: 3, bg_description: 'Płomień' }] });
+    assert.deepEqual(up.notes, [{ title: 'Rekwizyty (notatki z karty)', body: 'Różdżka' }]);
+    assert.deepEqual(sanitizeValues(template, up.values).errors, []);
   });
 });
 
