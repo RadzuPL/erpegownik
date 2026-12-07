@@ -128,6 +128,8 @@ Dwa opcjonalne klucze szablonu (`schema.ts`, `validate.ts`):
 - `"conditions": [{ "id", "attributes", "fields", "exhausted" }]` (tylko karty Year Zero, `roll: "yearzero"`): Stany są **rodzajów**. `attributes` to id pól `pool: attribute`; `fields` to id pól wyboru, które zabierają kość; `exhausted` to pole wyboru skrajnego stanu rodzaju, po którym karta nie rzuca. Każdy Atrybut musi być w dokładnie jednym rodzaju. Karta bez klucza `conditions` (Pętla i Powódź) ma cztery Stany, które liczą się w każdym rzucie.
 - Etykieta `yz.item` zmienia nazwę przycisku *Wyjątkowy Przedmiot* na pasku rzutów, gdy gra nazywa go inaczej.
 
+Typ pola `health` (tor zdrowia Świata Mroku): pole na każdy poziom (`levels`, domyślnie 7), puste albo `/` stłuczenie, `X` śmiertelne, `*` ciężkie; zapisywane jako lista liczb 0-3, formuły widzą numer najgłębszego zaznaczonego pola; etykiety `<id>.level.<n>` i `<id>.state.<1-3>`. Kolumna `supply` z `"reset": true` dostaje pod tabelą przycisk, który czyści zużyte pola we wszystkich wierszach (etykieta `<tabela>.<kolumna>.reset`). Karta `pool` z polem `arete` ma na pasku rzutów drugi tryb, *Magia* (stałe identyfikatory: `mageCtl` w `apps/web/src/sheet/Sheet.tsx`). Wartości ze starszej wersji szablonu podnosi `upgradeValues` (`packages/engine/src/upgrade.ts`) przy imporcie pliku karty; bazę przenosi migracja, która robi to samo.
+
 ## Wersje
 
 Każda karta pamięta `version` szablonu, z którym była ostatnio zapisana. Gdy zmieniasz szablon tak, że **zmieniasz nazwę lub usuwasz** id pola, podnieś `version` i zaplanuj, jak mają przejść stare dane; dodanie pól, zmiana etykiet i zmiana formuł nie wymagają niczego.

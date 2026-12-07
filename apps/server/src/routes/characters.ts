@@ -11,6 +11,7 @@ import {
   characterName,
   makeCardFile,
   parseCardFile,
+  upgradeValues,
   parseSettings,
   luckYearZero,
   performRoll,
@@ -734,7 +735,8 @@ export function registerCharacterRoutes(r: Router, app: App) {
     if (!loaded) throw new HttpError(400, 'unknown_template');
     // A file from a newer sheet layout could hold fields that this server would silently drop.
     if (file.template.version > loaded.template.version) throw new HttpError(409, 'template_newer');
-    const { values, errors } = sanitizeValues(loaded.template, file.values);
+    // a file written for an older version of the sheet is brought to this one first (the database was moved by a migration)
+    const { values, errors } = sanitizeValues(loaded.template, upgradeValues(loaded.template.id, file.template.version, file.values));
     if (errors.length) throw new HttpError(400, 'invalid_values', { details: errors });
     let picture: { mime: AvatarMime; bytes: Buffer } | undefined;
     if (file.picture) {

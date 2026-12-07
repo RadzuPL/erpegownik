@@ -46,6 +46,7 @@ Field types (every field has an `id` in `lower_snake_case`, unique in the sheet,
 | `tug` | one line of boxes shared by two numbers | `other` (the id of the second number), `max` (default 20) |
 | `levels` | a text box for every dot of another `dots` field | `of` (that field), `max` |
 | `computed` | read-only calculated value | `formula` (required), `format` (`dice` shows D as K in Polish), `thresholds`, `roll`, `test` |
+| `health` | a box for every health level, each empty or `/` bashing, `X` lethal, `*` aggravated (a click goes round); stored as a list of numbers 0-3; formulas see the number of the deepest box marked (Mage: `wound_penalty`) | `levels` (default 7); labels `<id>.level.<n>`, `<id>.state.<1-3>` |
 | `table` | editable rows | `columns`, `fixedRows`, `rolls` |
 
 `number` and `skill` fields follow one rule: **the value the user typed, otherwise the `formula`, otherwise the `base`, otherwise empty.** The calculated value is shown as the placeholder in the accent colour; typing over it is an override and a **↺** button returns to the calculated value. Only what the user typed is stored, never a derived value, so changing a formula fixes every existing sheet.
@@ -127,6 +128,10 @@ Two optional keys of a template (`schema.ts`, `validate.ts`):
 - `"shared": "headquarters"` marks a sheet as a card of that **kind** that a campaign has one of and all its members edit (see [characters.md](characters.md#shared-cards-of-a-campaign)). The kind is a short id; the label `shared.name` gives its name in both languages. Another system's ship sheet would use `"shared": "ship"`.
 - `"conditions": [{ "id", "attributes", "fields", "exhausted" }]` (Year Zero sheets only, `roll: "yearzero"`): the Conditions are of **kinds**. `attributes` are ids of `pool: attribute` fields; `fields` are the checkbox ids that take a die away; `exhausted` is the checkbox of the kind's extreme state, after which the sheet does not roll. Every Attribute must be in exactly one kind. A sheet with no `conditions` key (the Loop and the Flood) has the four Conditions that count for every roll.
 - The label `yz.item` renames the *Special Item* chip of the roll bar when a game calls it something else.
+
+A `supply` column with `"reset": true` gets a button under its table that clears what is used in every row (label `<table>.<column>.reset`): the uses of a Mage Merit at the start of a new story.
+
+**Mage roll bar.** A `pool` sheet that has an `arete` field gets a second mode of the roll bar, *Magic*; what it reads from the sheet (fixed ids: `sph_*`, `wound_penalty`, `health`, `willpower_points`, `quintessence`/`paradox`, the tables `foci_list` and `conditions`, the `magic_*` settings) is listed at `mageCtl` in `apps/web/src/sheet/Sheet.tsx`. The pool request takes `wounds`, `willpower` and `magic` (for the log and Discord). Values written for an older version of a template are brought up by `upgradeValues` (`packages/engine/src/upgrade.ts`) when a card file is imported; the database is moved by a migration that does the same.
 
 ## Versions
 

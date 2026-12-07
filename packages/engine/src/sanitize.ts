@@ -1,5 +1,5 @@
 import type { Field, Template } from './schema';
-import { isExtraRef, MAX_TEMP_DOTS, tempKey, type Values } from './compute';
+import { HEALTH_STATES, isExtraRef, MAX_TEMP_DOTS, tempKey, type Values } from './compute';
 import { GHOST_KINDS, ghostKeys, parseSupplyDice } from './obscure';
 
 export const LIMITS = {
@@ -103,6 +103,19 @@ export function sanitizeValues(template: Template, input: unknown): SanitizeResu
         // the ghost: which kind is active, and the ticks of the actions (only a set tick is stored)
         if (typeof raw !== 'string' || !(GHOST_KINDS as readonly string[]).includes(raw)) return void errors.push(`${f.id}: expected one of ${GHOST_KINDS.join(', ')}`);
         values[f.id] = raw;
+        return;
+      }
+      case 'health': {
+        if (!Array.isArray(raw)) return void errors.push(`${f.id}: expected a list`);
+        if (raw.length > f.levels) return void errors.push(`${f.id}: too many boxes (max ${f.levels})`);
+        const boxes: number[] = [];
+        for (const b of raw) {
+          if (b === null || b === undefined) boxes.push(0);
+          else if (typeof b === 'number' && Number.isInteger(b) && b >= 0 && b <= HEALTH_STATES) boxes.push(b);
+          else return void errors.push(`${f.id}: expected numbers 0-${HEALTH_STATES} (0 empty, 1 bashing, 2 lethal, 3 aggravated)`);
+        }
+        while (boxes.length > 0 && boxes[boxes.length - 1] === 0) boxes.pop();
+        if (boxes.length > 0) values[f.id] = boxes;
         return;
       }
       case 'computed':

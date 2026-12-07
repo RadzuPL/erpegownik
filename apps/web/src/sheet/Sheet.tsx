@@ -9,6 +9,9 @@ import {
   ghostKey,
   ghostKeys,
   halfOf,
+  HEALTH_MARKS,
+  HEALTH_STATES,
+  healthBoxes,
   MAX_TEMP_DOTS,
   parseSettings,
   parseSupplyDice,
@@ -21,6 +24,7 @@ import {
   type DotsField,
   type GhostKind,
   type Field,
+  type HealthField,
   type Labels,
   type Locale,
   type LevelsField,
@@ -42,7 +46,7 @@ import { goBack, navigate } from '../router';
 import { AvatarPicker, avatarUrl } from './avatar';
 import { NotesPanel } from './notes';
 import { nameOf, tip, TipLayer } from './tips';
-import { CardSettingsPanel, DevelopmentPanel, DiceButton, DiceCountButton, GraalButton, KeplerButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type KeplerCtl, type LogCampaign, type ObscureCtl, type RollCtl, type YearZeroCtl } from './rolls';
+import { CardSettingsPanel, DevelopmentPanel, DiceButton, DiceCountButton, GraalButton, KeplerButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type KeplerCtl, type LogCampaign, type MageCtl, type ObscureCtl, type RollCtl, type YearZeroCtl } from './rolls';
 
 type Row = Record<string, unknown>;
 type SaveStatus = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
@@ -572,6 +576,7 @@ function SheetTabs(props: {
   const yz = template.roll === 'yearzero' ? yearZeroCtl(template, s) : undefined;
   const ob = template.roll === 'obscure' ? obscureCtl(template, s) : undefined;
   const kp = template.roll === 'kepler' ? keplerCtl(template, s) : undefined;
+  const mg = template.roll === 'pool' ? mageCtl(template, s) : undefined;
   const label = (id: string) => (id === SETTINGS_TAB ? s.t('sheet.settings') : id === NOTES_TAB ? s.t('sheet.notes') : (s.labels[`tab.${id}`] ?? s.L(`section.${id}`)));
 
   return (
@@ -639,6 +644,7 @@ function SheetTabs(props: {
             yz={yz}
             ob={ob}
             kp={kp}
+            mg={mg}
           />
         )}
       </div>
@@ -703,6 +709,62 @@ function obscureCtl(template: Template, s: SheetApi): ObscureCtl {
     lose: take,
     gear,
     food,
+  };
+}
+
+/**
+ * What a Mage sheet gives the roll bar (`MageCtl`): the sheet's own ids are the contract. `arete` and the Spheres (`sph_<name>`) make the roll of
+ * magic, `wound_penalty` and `health` the wounds, `willpower_points` the Willpower to spend, `quintessence` and `paradox` the line they share, the
+ * tables `foci_list` (`focus_sphere`, `focus_item`, `focus_lost`) and `conditions` (`cond_name`, `cond_mod`, `cond_when`, `cond_always`), and the
+ * settings `magic_coincidental`, `magic_vulgar`, `magic_quint_limit`, `magic_paradox_vulgar`, `magic_paradox_botch`. A pool sheet without `arete`
+ * gets nothing (undefined), and the bar stays the plain roll of traits.
+ */
+function mageCtl(template: Template, s: SheetApi): MageCtl | undefined {
+  const fields = template.sections.flatMap((sec) => sec.fields);
+  const has = (id: string) => fields.some((f) => f.id === id || (f.type === 'tug' && f.other === id));
+  if (!has('arete')) return undefined;
+  const num = (id: string, fallback = 0): number => {
+    if (!has(id)) return fallback;
+    const v = s.ev.value(id);
+    return typeof v === 'number' ? v : fallback;
+  };
+  const rows = (id: string): Array<Record<string, unknown>> => (Array.isArray(s.values[id]) ? (s.values[id] as Array<Record<string, unknown>>) : []);
+  const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+  const tug = fields.find((f): f is TugField => f.type === 'tug' && f.id === 'quintessence');
+  const health = fields.find((f): f is HealthField => f.type === 'health');
+  const wp = has('willpower_points') ? s.ev.value('willpower_points') : null;
+  return {
+    arete: num('arete', 1),
+    spheres: fields
+      .filter((f) => f.type === 'dots' && f.id.startsWith('sph_'))
+      .map((f) => ({ id: f.id, short: f.id.slice(4), label: s.L(f.id), dots: num(f.id) })),
+    wounds: Math.max(0, -num('wound_penalty')),
+    down: health !== undefined && num(health.id) >= health.levels,
+    willpower: typeof wp === 'number' ? wp : null,
+    spendWillpower: () => typeof wp === 'number' && s.set('willpower_points', Math.max(0, wp - 1)),
+    quintessence: num('quintessence'),
+    spendQuintessence: (n) => s.set('quintessence', Math.max(0, num('quintessence') - n) || undefined),
+    // Paradox fills the line from the other end and never takes more than is left of it (the sheet's own rule for the `tug`)
+    addParadox: (n, spent = 0) => {
+      if (!tug) return;
+      // `spent`: Quintessence taken off by the same roll, which this render does not see yet
+      const q = Math.max(0, (typeof s.values['quintessence'] === 'number' ? (s.values['quintessence'] as number) : 0) - spent);
+      const p = typeof s.values['paradox'] === 'number' ? (s.values['paradox'] as number) : 0;
+      s.set('paradox', Math.max(0, Math.min(tug.max - q, p + n)) || undefined);
+    },
+    foci: rows('foci_list').map((r) => ({ sphere: text(r['focus_sphere']), item: text(r['focus_item']), lost: r['focus_lost'] === 1 })),
+    conditions: rows('conditions').flatMap((r, i) => {
+      const name = text(r['cond_name']);
+      const mod = typeof r['cond_mod'] === 'number' ? (r['cond_mod'] as number) : 0;
+      return name && mod !== 0 ? [{ key: `${i}:${name}`, name, mod, always: r['cond_always'] === 1, when: text(r['cond_when']) }] : [];
+    }),
+    rules: {
+      coincidental: num('magic_coincidental', 3),
+      vulgar: num('magic_vulgar', 4),
+      quintLimit: num('magic_quint_limit', 3),
+      paradoxVulgar: num('magic_paradox_vulgar', 1),
+      paradoxBotch: num('magic_paradox_botch', 1),
+    },
   };
 }
 
@@ -995,6 +1057,8 @@ function FieldView({ f, sectionSize, sectionId }: { f: Field; sectionSize: numbe
       return <LevelsFld f={f} />;
     case 'afterlife':
       return f.part === 'switch' ? <DeathSwitch f={f} /> : <Ghost f={f} />;
+    case 'health':
+      return <HealthFld f={f} />;
     case 'table':
       return <TableFld f={f} showLabel={sectionSize > 1} />;
   }
@@ -1319,6 +1383,66 @@ function DotsFld({ f }: { f: DotsField }) {
       <span className="reset-slot">
         {!f.grow && <ResetButton id={f.id} />}
       </span>
+    </div>
+  );
+}
+
+/**
+ * The health levels (World of Darkness): a box for every level, a click goes round empty, bashing `/`, lethal `X` and aggravated `*`. Under them how
+ * many boxes are marked, of which kind, and the penalty that the sheet's `wound_penalty` works out (it goes into every roll of the sheet).
+ */
+function HealthFld({ f }: { f: HealthField }) {
+  const s = useSheet();
+  const boxes = healthBoxes(s.values[f.id], f.levels);
+  const marked = boxes.filter((b) => b > 0).length;
+  const count = (k: number) => boxes.filter((b) => b === k).length;
+  const kinds = [1, 2, 3].filter((k) => count(k) > 0).map((k) => `${s.L(`${f.id}.state.${k}`)} ${count(k)}`);
+  const set = (i: number, state: number) => {
+    const next = boxes.map((b, j) => (j === i ? state : b));
+    while (next.length > 0 && next[next.length - 1] === 0) next.pop();
+    s.set(f.id, next.length > 0 ? next : undefined);
+  };
+  const penalty = s.ev.field('wound_penalty') ? s.ev.value('wound_penalty') : null;
+  const deepest = s.ev.value(f.id);
+  return (
+    <div className="fld health-fld" data-health={f.id}>
+      <span className="lab-row">
+        <span {...tip(f.id)}>{s.L(f.id)}</span>
+        <output name={`${f.id}-count`} className="health-count">
+          {s.t('sheet.health.count', { n: marked, max: f.levels })}
+        </output>
+      </span>
+      <ol className="health-track">
+        {boxes.map((b, i) => {
+          const level = s.L(`${f.id}.level.${i + 1}`);
+          const state = b > 0 ? s.L(`${f.id}.state.${b}`) : s.t('sheet.health.empty');
+          return (
+            <li key={i} className={`health-level${b > 0 ? ' hit' : ''}`}>
+              <button
+                type="button"
+                className={`health-box s${b}`}
+                name={`${f.id}-${i + 1}`}
+                aria-label={`${level}: ${state}`}
+                title={s.t('sheet.health.cycle')}
+                onClick={() => set(i, (b + 1) % (HEALTH_STATES + 1))}
+                onContextMenu={(e) => {
+                  // a right click (a long press) empties the box at once
+                  e.preventDefault();
+                  if (b > 0) set(i, 0);
+                }}
+              >
+                {HEALTH_MARKS[b]}
+              </button>
+              <span className="health-name">{level}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <small className="muted health-sum">
+        {kinds.length > 0 ? kinds.join(' · ') : s.t('sheet.health.none')}
+        {typeof penalty === 'number' && penalty !== 0 ? ` · ${s.t('sheet.health.penalty', { n: -penalty })}` : ''}
+        {typeof deepest === 'number' && deepest >= f.levels ? ` · ${s.t('sheet.health.down')}` : ''}
+      </small>
     </div>
   );
 }
@@ -1748,9 +1872,25 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
           </tbody>
         </table>
       </div>
-      <button type="button" className="btn sm" onClick={() => s.set(f.id, [...rows, f.rowIds ? { _id: newRowId() } : {}])}>
-        + {s.t('sheet.addRow')}
-      </button>
+      <div className="btn-row inline">
+        <button type="button" className="btn sm" onClick={() => s.set(f.id, [...rows, f.rowIds ? { _id: newRowId() } : {}])}>
+          + {s.t('sheet.addRow')}
+        </button>
+        {f.columns.map((c) =>
+          c.type === 'supply' && c.reset ? (
+            <button
+              key={c.id}
+              type="button"
+              className="btn sm"
+              name={`${f.id}-${c.id}-reset`}
+              disabled={!rows.some((r) => typeof r[`${c.id}_used`] === 'number' && (r[`${c.id}_used`] as number) > 0)}
+              onClick={() => s.set(f.id, rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== `${c.id}_used`))))}
+            >
+              ↺ {s.L(`${f.id}.${c.id}.reset`)}
+            </button>
+          ) : null,
+        )}
+      </div>
     </div>
   );
 }

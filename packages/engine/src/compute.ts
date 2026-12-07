@@ -12,6 +12,19 @@ export interface RowInput {
   fixedId?: string;
 }
 
+/** The kinds of damage a box of a `health` field can show, in the order a click goes round them: 1 bashing, 2 lethal, 3 aggravated. */
+export const HEALTH_STATES = 3;
+export const HEALTH_MARKS = ['', '/', 'X', '*'] as const;
+
+/** The boxes of a `health` field: always `levels` numbers 0-3, whatever is stored (a shorter list is padded with empty boxes). */
+export function healthBoxes(raw: unknown, levels: number): number[] {
+  const list = Array.isArray(raw) ? raw : [];
+  return Array.from({ length: levels }, (_, i) => {
+    const v = list[i];
+    return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= HEALTH_STATES ? v : 0;
+  });
+}
+
 /** Key under which the temporary dots of a trait (a `dots` field with `temp`) are stored. */
 export const tempKey = (traitId: string): string => `${traitId}_temp`;
 
@@ -117,6 +130,11 @@ export class CardEvaluator {
       case 'afterlife': {
         const v = this.values[id];
         return typeof v === 'string' ? v : v === true;
+      }
+      case 'health': {
+        // the deepest box that is marked, whatever its kind: what the wound penalty is worked out from
+        const boxes = healthBoxes(this.values[id], f.levels);
+        return boxes.reduce((deepest, state, i) => (state > 0 ? i + 1 : deepest), 0);
       }
       case 'table':
       case 'levels':

@@ -138,6 +138,19 @@ const afterlifeField = z.object({
   of: ident.optional(),
 });
 
+/**
+ * A track of health levels (World of Darkness): `levels` boxes, each empty or marked with one of three kinds of damage, in the order
+ * bashing `/`, lethal `X`, aggravated `*` (a click goes round them). Stored as a list of numbers 0-3 under `id`, one per box; formulas see
+ * the field as the number of the deepest box that is marked (0 when none), so that a wound penalty can be a formula. Labels:
+ * `<id>.level.<1..levels>` (the name of a level) and `<id>.state.<1..3>` (the kinds of damage).
+ */
+const healthField = z.object({
+  type: z.literal('health'),
+  id: ident,
+  group,
+  levels: z.number().int().min(1).max(15).default(7),
+});
+
 /** Read-only derived value. */
 const computedField = z.object({
   type: z.literal('computed'),
@@ -188,7 +201,14 @@ const tableColumn = z.discriminatedUnion('type', [
    * A supply that is counted out in boxes (OBSCURE: the shots of a camera, the half hours of a battery, flares): the cell is how many boxes there are (typed, or
    * rolled with `dice`), the ones that are used are kept in the row as `<column>_used`, and the dice the row was rolled with as `<column>_dice`.
    */
-  z.object({ type: z.literal('supply'), ...col, max: z.number().int().positive().max(12).optional(), dice: supplyDice.optional() }),
+  z.object({
+    type: z.literal('supply'),
+    ...col,
+    max: z.number().int().positive().max(12).optional(),
+    dice: supplyDice.optional(),
+    /** A button under the table clears what is used in every row (the uses of a Merit, back at the start of a new story); label `<table>.<column>.reset`. */
+    reset: z.boolean().optional(),
+  }),
   /** A tick box (stored as 1, like a dots column of one): a Scar that was used. */
   z.object({ type: z.literal('checkbox'), ...col }),
   /** A longer text for the row: shown under the row, as wide as the table, or, with `inline`, as a cell of the row that can be stretched downwards. */
@@ -241,6 +261,7 @@ export const fieldSchema = z.discriminatedUnion('type', [
   tugField,
   levelsField,
   afterlifeField,
+  healthField,
   tableField,
 ]);
 
@@ -474,6 +495,7 @@ export type TugField = z.output<typeof tugField>;
 export type LevelsField = z.output<typeof levelsField>;
 export type TableField = z.output<typeof tableField>;
 export type AfterlifeField = z.output<typeof afterlifeField>;
+export type HealthField = z.output<typeof healthField>;
 export type TableColumn = z.output<typeof tableColumn>;
 export type FixedRow = z.output<typeof fixedRow>;
 export type Section = z.output<typeof sectionSchema>;

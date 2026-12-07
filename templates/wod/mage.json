@@ -2,7 +2,7 @@
   "id": "mage-handbook",
   "system": "wod",
   "variant": "mage",
-  "version": 3,
+  "version": 4,
   "roll": "pool",
   "sections": [
     {
@@ -53,6 +53,56 @@
         }
       ],
       "public": true
+    },
+    {
+      "id": "vitals",
+      "tab": "character",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "arete",
+          "group": "power",
+          "min": 1,
+          "max": 10,
+          "base": 1
+        },
+        {
+          "type": "dots",
+          "id": "willpower",
+          "group": "power",
+          "min": 1,
+          "max": 10,
+          "base": 5
+        },
+        {
+          "type": "dots",
+          "id": "willpower_points",
+          "group": "power",
+          "max": 10,
+          "shape": "box",
+          "formula": "willpower"
+        },
+        {
+          "type": "tug",
+          "id": "quintessence",
+          "other": "paradox",
+          "group": "power",
+          "max": 20
+        },
+        {
+          "type": "health",
+          "id": "health",
+          "group": "health",
+          "levels": 7
+        },
+        {
+          "type": "computed",
+          "id": "wound_penalty",
+          "group": "health",
+          "formula": "if(health >= 6, -5, if(health >= 4, -2, if(health >= 2, -1, 0)))"
+        }
+      ]
     },
     {
       "id": "attributes",
@@ -436,6 +486,12 @@
               "id": "merit_name"
             },
             {
+              "type": "supply",
+              "id": "merit_uses",
+              "max": 12,
+              "reset": true
+            },
+            {
               "type": "textarea",
               "id": "merit_text"
             }
@@ -520,42 +576,24 @@
       "layout": "grid",
       "fields": [
         {
-          "type": "dots",
-          "id": "arete",
-          "group": "power",
-          "min": 1,
-          "max": 10,
-          "base": 1
-        },
-        {
-          "type": "dots",
-          "id": "willpower",
-          "group": "power",
-          "min": 1,
-          "max": 10,
-          "base": 5
-        },
-        {
-          "type": "dots",
-          "id": "willpower_points",
-          "group": "power",
-          "max": 10,
-          "shape": "box",
-          "formula": "willpower"
-        },
-        {
-          "type": "tug",
-          "id": "quintessence",
-          "other": "paradox",
-          "group": "power",
-          "max": 20
+          "type": "number",
+          "id": "xp_total",
+          "group": "experience",
+          "min": 0,
+          "max": 99999
         },
         {
           "type": "number",
-          "id": "experience",
-          "group": "power",
+          "id": "xp_spent",
+          "group": "experience",
           "min": 0,
           "max": 99999
+        },
+        {
+          "type": "computed",
+          "id": "xp_available",
+          "group": "experience",
+          "formula": "coalesce(xp_total, 0) - coalesce(xp_spent, 0)"
         },
         {
           "type": "table",
@@ -575,6 +613,137 @@
               "id": "bg_description"
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "foci_section",
+      "tab": "magic",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "table",
+          "id": "foci_list",
+          "columns": [
+            {
+              "type": "choice",
+              "id": "focus_sphere",
+              "options": [
+                "time",
+                "spirit",
+                "entropy",
+                "correspondence",
+                "matter",
+                "prime",
+                "forces",
+                "mind",
+                "life",
+                "any"
+              ],
+              "width": 20
+            },
+            {
+              "type": "text",
+              "id": "focus_item",
+              "width": 30
+            },
+            {
+              "type": "text",
+              "id": "focus_note",
+              "width": 40
+            },
+            {
+              "type": "checkbox",
+              "id": "focus_lost",
+              "width": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talismans_section",
+      "tab": "magic",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "table",
+          "id": "talismans",
+          "columns": [
+            {
+              "type": "text",
+              "id": "tal_name"
+            },
+            {
+              "type": "number",
+              "id": "tal_arete",
+              "min": 0,
+              "max": 10
+            },
+            {
+              "type": "number",
+              "id": "tal_quint",
+              "min": 0,
+              "max": 99
+            },
+            {
+              "type": "number",
+              "id": "tal_quint_max",
+              "min": 0,
+              "max": 99
+            },
+            {
+              "type": "textarea",
+              "id": "tal_effect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "magic_rules",
+      "tab": "magic",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "number",
+          "id": "magic_coincidental",
+          "group": "magic_rules",
+          "min": 0,
+          "max": 9,
+          "base": 3
+        },
+        {
+          "type": "number",
+          "id": "magic_vulgar",
+          "group": "magic_rules",
+          "min": 0,
+          "max": 9,
+          "base": 4
+        },
+        {
+          "type": "number",
+          "id": "magic_quint_limit",
+          "group": "magic_rules",
+          "min": 0,
+          "max": 10,
+          "base": 3
+        },
+        {
+          "type": "number",
+          "id": "magic_paradox_vulgar",
+          "group": "magic_rules",
+          "min": 0,
+          "max": 10,
+          "base": 1
+        },
+        {
+          "type": "number",
+          "id": "magic_paradox_botch",
+          "group": "magic_rules",
+          "min": 0,
+          "max": 5,
+          "base": 1
         }
       ]
     },
@@ -703,50 +872,42 @@
       ]
     },
     {
-      "id": "health",
+      "id": "conditions_section",
       "tab": "state",
-      "layout": "grid",
+      "layout": "stack",
       "fields": [
         {
-          "type": "checkbox",
-          "id": "hl_1",
-          "group": "health"
-        },
-        {
-          "type": "checkbox",
-          "id": "hl_2",
-          "group": "health"
-        },
-        {
-          "type": "checkbox",
-          "id": "hl_3",
-          "group": "health"
-        },
-        {
-          "type": "checkbox",
-          "id": "hl_4",
-          "group": "health"
-        },
-        {
-          "type": "checkbox",
-          "id": "hl_5",
-          "group": "health"
-        },
-        {
-          "type": "checkbox",
-          "id": "hl_6",
-          "group": "health"
-        },
-        {
-          "type": "checkbox",
-          "id": "hl_7",
-          "group": "health"
-        },
-        {
-          "type": "computed",
-          "id": "wound_penalty",
-          "group": "health",
-          "formula": "if(hl_6 || hl_7, -5, if(hl_4 || hl_5, -2, if(hl_2 || hl_3, -1, 0)))"
+          "type": "table",
+          "id": "conditions",
+          "columns": [
+            {
+              "type": "text",
+              "id": "cond_name",
+              "width": 30
+            },
+            {
+              "type": "number",
+              "id": "cond_mod",
+              "min": -5,
+              "max": 5,
+              "width": 12
+            },
+            {
+              "type": "text",
+              "id": "cond_when",
+              "width": 28
+            },
+            {
+              "type": "text",
+              "id": "cond_until",
+              "width": 20
+            },
+            {
+              "type": "checkbox",
+              "id": "cond_always",
+              "width": 10
+            }
+          ]
         }
       ]
     },
@@ -788,6 +949,28 @@
         {
           "type": "textarea",
           "id": "specialties",
+          "rows": 4
+        }
+      ]
+    },
+    {
+      "id": "story",
+      "tab": "story",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "history",
+          "rows": 8
+        },
+        {
+          "type": "textarea",
+          "id": "avatar_desc",
+          "rows": 4
+        },
+        {
+          "type": "textarea",
+          "id": "goals",
           "rows": 4
         }
       ]

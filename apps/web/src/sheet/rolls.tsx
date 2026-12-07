@@ -574,6 +574,270 @@ interface BarProps {
   ob?: ObscureCtl;
   /** Kepler: the Willpower the sheet has now and the way to cross a point of it out. */
   kp?: KeplerCtl;
+  /** Mage: wounds, Willpower, conditions and what a roll of magic needs. */
+  mg?: MageCtl;
+}
+
+/**
+ * What a Mage sheet gives the roll bar. The sheet's own ids are the contract (`mageCtl` in Sheet.tsx): `arete`, the Spheres `sph_*`, `wound_penalty`
+ * and `health`, `willpower_points`, `quintessence` / `paradox`, the tables `foci_list` and `conditions`, and the settings `magic_*`.
+ */
+export interface MageCtl {
+  arete: number;
+  spheres: Array<{ id: string; short: string; label: string; dots: number }>;
+  /** Dice the wounds take away now (0 when none). */
+  wounds: number;
+  /** The deepest health level is marked: the character cannot act. */
+  down: boolean;
+  willpower: number | null;
+  spendWillpower(): void;
+  quintessence: number;
+  spendQuintessence(n: number): void;
+  /** `spent`: Quintessence the same roll took off, so that the room left on the line is right. */
+  addParadox(n: number, spent?: number): void;
+  /** The props (foci) of the sheet: the Sphere (`short` id, or `any`), the thing, whether it is lost. */
+  foci: Array<{ sphere: string; item: string; lost: boolean }>;
+  /** Temporary conditions with what they add to the difficulty; `always` ones go into every roll by themselves. */
+  conditions: Array<{ key: string; name: string; mod: number; always: boolean; when: string }>;
+  rules: { coincidental: number; vulgar: number; quintLimit: number; paradoxVulgar: number; paradoxBotch: number };
+}
+
+/** What the player turned on for the next roll besides the dice: the wound penalty, a point of Willpower, the conditions. Back to the default after a roll. */
+interface Extras {
+  wounds: boolean;
+  willpower: boolean;
+  conds: string[];
+}
+const defaultExtras = (mg: MageCtl | undefined): Extras => ({ wounds: true, willpower: false, conds: (mg?.conditions ?? []).filter((c) => c.always).map((c) => c.key) });
+
+const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
+
+/** The chips of the extras, the same on an ordinary roll and on a roll of magic. */
+function ExtrasRow({ mg, extras, setExtras }: { mg: MageCtl; extras: Extras; setExtras(e: Extras): void }) {
+  const { t } = useI18n();
+  const toggleCond = (key: string) => setExtras({ ...extras, conds: extras.conds.includes(key) ? extras.conds.filter((k) => k !== key) : [...extras.conds, key] });
+  return (
+    <div className="pool-extras" role="group" aria-label={t('roll.mage.extras')}>
+      {mg.wounds > 0 && (
+        <button type="button" name="pool-wounds" className={`chip toggle${extras.wounds ? ' on' : ''}`} aria-pressed={extras.wounds} title={t('roll.mage.woundsTitle')} onClick={() => setExtras({ ...extras, wounds: !extras.wounds })}>
+          {t('roll.mage.wounds', { n: mg.wounds })}
+        </button>
+      )}
+      {mg.willpower !== null && (
+        <button
+          type="button"
+          name="pool-willpower"
+          className={`chip toggle${extras.willpower ? ' on' : ''}`}
+          aria-pressed={extras.willpower}
+          disabled={mg.willpower < 1}
+          title={t('roll.mage.willpowerTitle')}
+          onClick={() => setExtras({ ...extras, willpower: !extras.willpower })}
+        >
+          {t('roll.mage.willpower', { n: mg.willpower })}
+        </button>
+      )}
+      {mg.conditions.map((c) => (
+        <button
+          key={c.key}
+          type="button"
+          name="pool-condition"
+          className={`chip toggle${extras.conds.includes(c.key) ? ' on' : ''}`}
+          aria-pressed={extras.conds.includes(c.key)}
+          title={c.when ? t('roll.mage.condWhen', { when: c.when }) : t('roll.mage.condTitle')}
+          onClick={() => toggleCond(c.key)}
+        >
+          {c.name} ({t('roll.mage.diff')} {signed(c.mod)})
+        </button>
+      ))}
+      {mg.down && <span className="msg warn small">{t('roll.mage.down')}</span>}
+    </div>
+  );
+}
+
+/** What the extras turned on change: dice the wounds take, the sum of the conditions for the difficulty, their names for the label. */
+function extrasEffect(mg: MageCtl | undefined, extras: Extras): { wounds: number; condMod: number; condNames: string[]; willpower: boolean } {
+  if (!mg) return { wounds: 0, condMod: 0, condNames: [], willpower: false };
+  const on = mg.conditions.filter((c) => extras.conds.includes(c.key));
+  return {
+    wounds: extras.wounds ? mg.wounds : 0,
+    condMod: on.reduce((n, c) => n + c.mod, 0),
+    condNames: on.map((c) => `${c.name} ${signed(c.mod)}`),
+    willpower: extras.willpower && (mg.willpower ?? 0) >= 1,
+  };
+}
+
+/**
+ * The roll of magic (Mage): a pool of Arete against a difficulty that the sheet works out from the highest Sphere used and the kind of magic, with
+ * the table's numbers from the `magic_*` fields (the 2nd edition is not quoted for them: they are settings, 3 and 4 by default), lowered by the
+ * Quintessence spent and changed by the conditions and a correction of the GM. After the roll the sheet takes the Quintessence and the point of
+ * Willpower off itself and adds the Paradox of vulgar magic; the Paradox of a botch is offered with a button.
+ */
+function MagicBuilder({ rolls, mg }: { rolls: RollCtl; mg: MageCtl }) {
+  const { t } = useI18n();
+  const [picked, setPicked] = useState<string[]>([]);
+  const [vulgar, setVulgar] = useState(false);
+  const [quint, setQuint] = useState(0);
+  const [correction, setCorrection] = useState(0);
+  const [extras, setExtras] = useState<Extras>(() => defaultExtras(mg));
+  const [botch, setBotch] = useState<number | null>(null);
+
+  const used = mg.spheres.filter((sp) => picked.includes(sp.id) && sp.dots > 0);
+  const highest = used.reduce((n, sp) => Math.max(n, sp.dots), 0);
+  const quintRoom = Math.max(0, Math.min(mg.rules.quintLimit, mg.quintessence));
+  const spend = Math.min(quint, quintRoom);
+  const fx = extrasEffect(mg, extras);
+  const add = vulgar ? mg.rules.vulgar : mg.rules.coincidental;
+  const raw = highest + add - spend + fx.condMod + correction;
+  const difficulty = Math.max(2, Math.min(10, raw));
+  const dice = mg.arete - fx.wounds;
+  const noFocus = used.filter((sp) => !mg.foci.some((f) => (f.sphere === sp.short || f.sphere === 'any') && !f.lost && f.item.trim() !== ''));
+  const ready = used.length > 0 && (dice >= 1 || fx.willpower) && !rolls.busy;
+
+  async function submit() {
+    if (!ready) return;
+    const label = `${t('roll.mage.magic')}: ${used.map((sp) => sp.label).join(', ')}`.slice(0, 80);
+    const r = await rolls.roll({
+      kind: 'pool',
+      label,
+      parts: [{ label: `Arete`, dots: Math.min(10, mg.arete) }],
+      modifier: 0,
+      difficulty,
+      ...(fx.wounds ? { wounds: fx.wounds } : {}),
+      ...(fx.willpower ? { willpower: true } : {}),
+      magic: { vulgar, spheres: used.map((sp) => sp.label), quintessence: spend, ...(noFocus.length ? { noFocus: noFocus.map((sp) => sp.label) } : {}) },
+      ...(rolls.settings.rules.explodeTens ? { explode: true } : {}),
+    });
+    if (!r || r.kind !== 'pool') return;
+    if (spend > 0) mg.spendQuintessence(spend);
+    if (fx.willpower) mg.spendWillpower();
+    if (vulgar && mg.rules.paradoxVulgar > 0) mg.addParadox(mg.rules.paradoxVulgar, spend);
+    setBotch(vulgar && r.outcome === 'botch' && mg.rules.paradoxBotch > 0 ? highest * mg.rules.paradoxBotch : null);
+    setQuint(0);
+    setCorrection(0);
+    setExtras(defaultExtras(mg));
+  }
+
+  const parts = [`${t('roll.mage.highest')} ${highest}`, `${vulgar ? t('roll.mage.vulgar') : t('roll.mage.coincidental')} +${add}`];
+  if (spend) parts.push(`${t('roll.mage.quint')} −${spend}`);
+  for (const c of fx.condNames) parts.push(c);
+  if (correction) parts.push(`${t('roll.mage.correction')} ${signed(correction)}`);
+
+  return (
+    <form
+      className="pool magic"
+      data-magic
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <div className="magic-spheres" role="group" aria-label={t('roll.mage.spheres')}>
+        {mg.spheres.filter((sp) => sp.dots > 0).map((sp) => {
+          const on = picked.includes(sp.id);
+          return (
+            <button
+              key={sp.id}
+              type="button"
+              name="magic-sphere"
+              data-sphere={sp.id}
+              className={`chip toggle${on ? ' on' : ''}`}
+              aria-pressed={on}
+              onClick={() => setPicked(on ? picked.filter((x) => x !== sp.id) : [...picked, sp.id])}
+            >
+              {sp.label} {'●'.repeat(sp.dots)}
+            </button>
+          );
+        })}
+      </div>
+      <div className="seg" role="group" aria-label={t('roll.mage.kind')}>
+        <button type="button" name="magic-coincidental" className={!vulgar ? 'on' : ''} aria-pressed={!vulgar} onClick={() => setVulgar(false)}>
+          {t('roll.mage.coincidental')}
+        </button>
+        <button type="button" name="magic-vulgar" className={vulgar ? 'on' : ''} aria-pressed={vulgar} onClick={() => setVulgar(true)}>
+          {t('roll.mage.vulgar')}
+        </button>
+      </div>
+      <label>
+        <span>{t('roll.mage.quintSpend', { n: mg.quintessence })}</span>
+        <select name="magic-quintessence" value={spend} onChange={(e) => setQuint(Number(e.target.value))}>
+          {Array.from({ length: quintRoom + 1 }, (_, i) => i).map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>{t('roll.mage.correction')}</span>
+        <select name="magic-correction" value={correction} onChange={(e) => setCorrection(Number(e.target.value))}>
+          {Array.from({ length: 11 }, (_, i) => i - 5).map((n) => (
+            <option key={n} value={n}>
+              {signed(n)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <ExtrasRow mg={mg} extras={extras} setExtras={setExtras} />
+      {used.length > 0 ? (
+        <p className="small magic-sum" data-magic-difficulty={difficulty}>
+          {t('roll.mage.sum', { dice: Math.max(0, dice), st: difficulty })} <span className="muted">({parts.join(' · ')})</span>
+        </p>
+      ) : (
+        <p className="muted small">{t('roll.mage.pick')}</p>
+      )}
+      {raw > 10 && used.length > 0 && <p className="msg warn small">{t('roll.mage.over10', { n: raw })}</p>}
+      {noFocus.length > 0 && (
+        <p className="msg warn small" data-no-focus>
+          {t('roll.mage.noFocus', { spheres: noFocus.map((sp) => sp.label).join(', ') })}
+        </p>
+      )}
+      <button type="submit" className="btn primary" disabled={!ready}>
+        {t('roll.mage.roll')} ({Math.max(0, dice)})
+      </button>
+      {botch !== null && (
+        <p className="msg warn small magic-botch">
+          {t('roll.mage.botch', { n: botch })}{' '}
+          <button
+            type="button"
+            className="btn sm"
+            name="magic-botch-paradox"
+            onClick={() => {
+              mg.addParadox(botch);
+              setBotch(null);
+            }}
+          >
+            {t('roll.mage.addParadox', { n: botch })}
+          </button>{' '}
+          <button type="button" className="btn ghost sm" onClick={() => setBotch(null)}>
+            {t('common.cancel')}
+          </button>
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** A Mage sheet rolls either traits (an Attribute and an Ability) or magic (Arete); the bar shows one of the two. */
+function MageBars(props: Pick<BarProps, 'template' | 'ev' | 'labels' | 'lang' | 'rolls'> & { mg: MageCtl }) {
+  const { t } = useI18n();
+  const [mode, setMode] = useState<'traits' | 'magic'>('traits');
+  // a click on a trait in the sheet brings the roll of traits back
+  useEffect(() => {
+    if (props.rolls.pick) setMode('traits');
+  }, [props.rolls.pick?.n]);
+  return (
+    <>
+      <div className="seg mage-mode" role="group" aria-label={t('roll.mage.mode')}>
+        <button type="button" name="mode-traits" className={mode === 'traits' ? 'on' : ''} aria-pressed={mode === 'traits'} onClick={() => setMode('traits')}>
+          {t('roll.mage.traits')}
+        </button>
+        <button type="button" name="mode-magic" className={mode === 'magic' ? 'on' : ''} aria-pressed={mode === 'magic'} onClick={() => setMode('magic')}>
+          {t('roll.mage.magic')}
+        </button>
+      </div>
+      {mode === 'traits' ? <PoolBuilder {...props} /> : <MagicBuilder rolls={props.rolls} mg={props.mg} />}
+    </>
+  );
 }
 
 /** A tick box of a Condition as the sheet has it now. */
@@ -619,7 +883,7 @@ const DICE_CHOICES: Array<[number, string, TKey]> = [
   [2, '+2', 'roll.bonus2'],
 ];
 
-export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz, ob, kp }: BarProps) {
+export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz, ob, kp, mg }: BarProps) {
   const { t } = useI18n();
   const target = rolls.settings.roll;
   const where =
@@ -678,7 +942,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
       )}
       {template.roll === 'percentile' && <DiceRoller rolls={rolls} />}
       {template.roll === 'graal' && <GraalBar rolls={rolls} />}
-      {template.roll === 'pool' && <PoolBuilder template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} />}
+      {template.roll === 'pool' && (mg ? <MageBars template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} mg={mg} /> : <PoolBuilder template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} />)}
       {template.roll === 'obscure' && ob && <ObscureBar rolls={rolls} ob={ob} />}
       {template.roll === 'kepler' && <KeplerBar rolls={rolls} />}
       {template.roll === 'yearzero' && yz && <YearZeroBar template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} yz={yz} />}
@@ -1164,8 +1428,9 @@ function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'templa
   );
 }
 
-function PoolBuilder({ template, ev, labels, lang, rolls }: Pick<BarProps, 'template' | 'ev' | 'labels' | 'lang' | 'rolls'>) {
+function PoolBuilder({ template, ev, labels, lang, rolls, mg }: Pick<BarProps, 'template' | 'ev' | 'labels' | 'lang' | 'rolls'> & { mg?: MageCtl }) {
   const { t } = useI18n();
+  const [extras, setExtras] = useState<Extras>(() => defaultExtras(mg));
   const L = (id: string) => labels[id] ?? id;
 
   const fields = useMemo(
@@ -1215,21 +1480,32 @@ function PoolBuilder({ template, ev, labels, lang, rolls }: Pick<BarProps, 'temp
   const attrDots = attr ? dots(attr) : 0;
   const abilityDots = ability ? dots(ability) : 0;
   const spec = (specialty === 'attribute' && attrDots >= 4) || (specialty === 'ability' && abilityDots >= 4) ? specialty : '';
-  const size = attrDice + abilityDice + modifier;
+  const fx = extrasEffect(mg, extras);
+  const size = attrDice + abilityDice + modifier - fx.wounds;
+  // the conditions turned on change the difficulty that was picked; the roll never goes outside 2-10
+  const finalDifficulty = Math.max(2, Math.min(10, difficulty + fx.condMod));
 
   function submit() {
     if (!attr) return;
     const named = (id: string) => (temp(id) > 0 ? `${L(id)} (+${temp(id)})` : L(id));
     const parts: PoolRequest['parts'] = [{ label: named(attr), dots: attrDice, specialty: spec === 'attribute' ? true : undefined }];
     if (ability) parts.push({ label: L(ability), dots: abilityDice, specialty: spec === 'ability' ? true : undefined });
-    void rolls.roll({
-      kind: 'pool',
-      label: parts.map((p) => p.label).join(' + '),
-      parts,
-      modifier,
-      difficulty,
-      ...(rolls.settings.rules.explodeTens ? { explode: true } : {}),
-    });
+    void rolls
+      .roll({
+        kind: 'pool',
+        label: parts.map((p) => p.label).join(' + ').slice(0, 80),
+        parts,
+        modifier,
+        difficulty: finalDifficulty,
+        ...(fx.wounds ? { wounds: fx.wounds } : {}),
+        ...(fx.willpower ? { willpower: true } : {}),
+        ...(rolls.settings.rules.explodeTens ? { explode: true } : {}),
+      })
+      .then((r) => {
+        if (!r || !mg) return;
+        if (fx.willpower) mg.spendWillpower();
+        setExtras(defaultExtras(mg));
+      });
   }
 
   return (
@@ -1298,7 +1574,9 @@ function PoolBuilder({ template, ev, labels, lang, rolls }: Pick<BarProps, 'temp
           )}
         </select>
       </label>
-      <button type="submit" className="btn primary" disabled={rolls.busy || size < 1}>
+      {mg && <ExtrasRow mg={mg} extras={extras} setExtras={setExtras} />}
+      {mg && finalDifficulty !== difficulty && <p className="small muted">{t('roll.mage.condDiff', { st: finalDifficulty })}</p>}
+      <button type="submit" className="btn primary" disabled={rolls.busy || (size < 1 && !fx.willpower)}>
         {t('roll.roll')} ({Math.max(size, 0)})
       </button>
     </form>

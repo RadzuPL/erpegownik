@@ -1,0 +1,119 @@
+# The Mage sheet, template version 4: the health levels on the first tab (a click goes round / X *), the count and the wound penalty under them,
+# the extras of an ordinary roll (wounds, Willpower, a condition), and the roll of magic: Arete as the pool, the Spheres picked, vulgar magic,
+# Quintessence spent, the difficulty worked out, the warning about a missing focus, Quintessence and Paradox moved on the sheet after the roll.
+# The dice of the page are scripted. New account only.
+from playwright.sync_api import sync_playwright, expect
+import os
+BASE = os.environ.get('CHRONO_URL', 'http://127.0.0.1:8099')
+OUT = '/tmp/chronomancer-shots'
+PW = 'tymczasowe-haslo-6'
+errors = []
+
+
+def watch(page):
+    page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
+    page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+
+
+def call(page, method, path, body=None):
+    return page.evaluate(
+        """async([m,p,b])=>{const r=await fetch(p,{method:m,headers:b===null?{}:{'Content-Type':'application/json'},body:b===null?undefined:JSON.stringify(b)});return {status:r.status,body:await r.json().catch(()=>null)}}""",
+        [method, path, body],
+    )
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHRONO_CHROME') or None)
+    state = OUT + '/admin-state.json'
+    adm = browser.new_context(viewport={'width': 1280, 'height': 900}, locale='pl-PL', **({'storage_state': state} if os.path.exists(state) else {})).new_page(); watch(adm)
+    adm.goto(BASE + '/')
+    if adm.locator('.nav').count() == 0:
+        adm.fill('input[name=email]', os.environ['CHRONO_EMAIL']); adm.fill('input[name=password]', os.environ['CHRONO_PASSWORD'])
+        adm.click('button[type=submit]')
+    adm.wait_for_selector('.nav')
+    r = call(adm, 'POST', '/api/admin/users', {'email': 'mag@example.test', 'password': PW, 'role': 'user', 'locale': 'pl'})
+    assert r['status'] in (201, 409), r
+
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 900}, locale='pl-PL')
+    p = ctx.new_page(); watch(p)
+    p.add_init_script("""(() => { const real = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (a) => { if (a instanceof Uint32Array && window.__queue && window.__queue.length) { const c = window.__queue.splice(0, a.length); real(a); c.forEach((w,i)=>{ a[i]=w; }); return a; } return real(a); }; })();""")
+    p.goto(BASE + '/login'); p.fill('input[name=email]', 'mag@example.test'); p.fill('input[name=password]', PW)
+    p.click('button[type=submit]'); p.wait_for_selector('.nav')
+    card = call(p, 'POST', '/api/characters', {'templateId': 'mage-handbook'})['body']['character']['id']
+    values = {
+        'name': 'Rayan Morgan (kopia testowa)', 'arete': 3, 'sph_forces': 3, 'sph_matter': 2, 'quintessence': 3, 'paradox': 1, 'willpower': 5,
+        'health': [2, 2], 'xp_total': 115, 'xp_spent': 93,
+        'foci_list': [{'focus_sphere': 'forces', 'focus_item': 'Zapalniczka Zippo'}],
+        'conditions': [{'cond_name': 'Guz po Paradoksie', 'cond_mod': 1, 'cond_when': 'skupienie'}],
+        'merits': [{'merit_name': 'Szczęście', 'merit_uses': 3, 'merit_uses_used': 2}],
+    }
+    r = call(p, 'PUT', f'/api/characters/{card}', {'values': values}); assert r['status'] == 200, r
+    p.goto(BASE + f'/c/{card}'); p.wait_for_selector('.rollbar')
+
+    # the first tab has the health track next to Willpower and Quintessence
+    track = p.locator('[data-health=health]')
+    expect(track).to_be_visible()
+    expect(track.locator('.health-count')).to_have_text('Obrażenia: 2 / 7')
+    expect(track.locator('.health-box').nth(0)).to_have_text('X')
+    expect(track).to_contain_text('kara −1 kości')
+    track.locator('.health-box').nth(2).click()
+    expect(track.locator('.health-box').nth(2)).to_have_text('/')
+    track.locator('.health-box').nth(2).click()
+    track.locator('.health-box').nth(2).click()
+    expect(track.locator('.health-box').nth(2)).to_have_text('*')
+    expect(track.locator('.health-count')).to_have_text('Obrażenia: 3 / 7')
+    track.locator('.health-box').nth(2).click(button='right')
+    expect(track.locator('.health-box').nth(2)).to_have_text('')
+    p.screenshot(path=OUT + '/120-mage-vitals.png', full_page=True)
+
+    # an ordinary roll: the wound chip is on by itself, the condition is offered and changes the difficulty
+    expect(p.locator('button[name=pool-wounds]')).to_have_attribute('aria-pressed', 'true')
+    p.locator('button[name=pool-condition]').click()
+    expect(p.locator('.pool')).to_contain_text('Ze stanami ST wynosi 7')
+    p.locator('button[name=pool-condition]').click()
+
+    # the roll of magic: Forces 3 and Matter 2, vulgar, 2 Quintessence: difficulty 3 + 4 - 2 = 5; pool Arete 3 minus 1 for wounds
+    p.locator('button[name=mode-magic]').click()
+    p.locator('button[data-sphere=sph_forces]').click()
+    p.locator('button[data-sphere=sph_matter]').click()
+    p.locator('button[name=magic-vulgar]').click()
+    p.select_option('select[name=magic-quintessence]', '2')
+    expect(p.locator('[data-magic-difficulty]')).to_have_attribute('data-magic-difficulty', '5')
+    expect(p.locator('[data-no-focus]')).to_contain_text('Materia')
+    p.screenshot(path=OUT + '/121-mage-magic-bar.png', full_page=True)
+    p.evaluate('window.__queue=[5,9]')  # a 6 and a 10
+    p.locator('form[data-magic] button[type=submit]').click()
+    first = p.locator('.rolllog > li').first
+    expect(first).to_contain_text('2 sukcesy')
+    expect(first).to_contain_text('magia wulgarna: Materia, Siły')
+    expect(first).to_contain_text('Kwintesencja −2')
+    expect(first).to_contain_text('rany −1')
+    # Quintessence 3 - 2 = 1, Paradox 1 + 1 for vulgar magic = 2
+    p.wait_for_timeout(1500)
+    saved = call(p, 'GET', f'/api/characters/{card}')['body']
+    vals = saved['character']['values'] if 'character' in saved else saved['values']
+    assert vals.get('quintessence') == 1 and vals.get('paradox') == 2, vals
+    p.screenshot(path=OUT + '/122-mage-magic-rolled.png', full_page=True)
+
+    # the same in the light theme and on a phone
+    p.evaluate("document.documentElement.dataset.theme='light'"); p.wait_for_timeout(200)
+    p.screenshot(path=OUT + '/123-mage-light.png', full_page=True)
+    p.set_viewport_size({'width': 390, 'height': 844}); p.wait_for_timeout(300)
+    p.screenshot(path=OUT + '/124-mage-phone.png', full_page=True)
+    p.set_viewport_size({'width': 1280, 'height': 900})
+
+    # the magic tab: foci per Sphere, talismans, the settings of the roll; the merits reset their uses
+    p.locator('.sec-nav [role=tab]', has_text='Magia').click()
+    expect(p.locator('text=Rekwizyty').first).to_be_visible()
+    p.screenshot(path=OUT + '/125-mage-magic-tab.png', full_page=True)
+    p.locator('.sec-nav [role=tab]', has_text='Postać').click()
+    reset = p.locator('button[name=merits-merit_uses-reset]')
+    expect(reset).to_be_enabled()
+    reset.click()
+    expect(reset).to_be_disabled()
+
+    bad = [e for e in errors if 'status of 4' not in e]
+    assert not bad, bad
+    browser.close()
+print('mage ok')

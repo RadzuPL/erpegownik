@@ -259,6 +259,36 @@ describe('dice pool (Mage handbook pp. 79-81, 88, 120)', () => {
     assert.equal(rollPool(pool({ parts: [{ label: 'a', dots: 3 }], modifier: -1 }), scripted([6, 6])).successes, 2);
   });
 
+  it('wounds take dice away and are shown apart from the modifier (p. 139)', () => {
+    const r = rollPool(pool({ parts: [{ label: 'a', dots: 3 }], wounds: 2 }), scripted([6]));
+    assert.equal(r.dice.length, 1);
+    assert.equal(r.wounds, 2);
+    assert.match(describeRoll(r, 'pl').detail, /rany −2/);
+    assert.throws(() => rollPool(pool({ parts: [{ label: 'a', dots: 2 }], wounds: 2 }), scripted([])), /empty_pool|RollError/);
+  });
+
+  it('a point of Willpower adds one success that the ones do not take away (p. 81, see rules.md)', () => {
+    const r = rollPool(pool({ parts: [{ label: 'a', dots: 3 }], willpower: true }), scripted([1, 1, 7]));
+    assert.equal(r.successes, 1);
+    assert.equal(r.outcome, 'success');
+    assert.equal(r.willpower, true);
+    // wounds may take the whole pool: the point of Willpower is still a success
+    assert.equal(rollPool(pool({ parts: [{ label: 'a', dots: 1 }], wounds: 2, willpower: true }), scripted([])).successes, 1);
+  });
+
+  it('a magic roll carries what it was for the log and Discord', () => {
+    const r = rollPool(
+      pool({ parts: [{ label: 'Arete', dots: 3 }], difficulty: 5, magic: { vulgar: true, spheres: ['Siły', 'Materia'], quintessence: 2, noFocus: ['Materia'] } }),
+      scripted([5, 2, 9]),
+    );
+    assert.equal(r.successes, 2);
+    const d = describeRoll(r, 'pl').detail;
+    assert.match(d, /magia wulgarna: Siły, Materia/);
+    assert.match(d, /Kwintesencja −2/);
+    assert.match(d, /bez rekwizytu: Materia/);
+    assert.match(describeRoll(rollPool(pool({ parts: [{ label: 'Arete', dots: 1 }], magic: { vulgar: false, spheres: ['Life'], quintessence: 0 } }), scripted([6])), 'en').detail, /coincidental magic: Life/);
+  });
+
   it('a specialty rerolls every 10 until it is not a 10, and the first successes stay (p. 120)', () => {
     const r = rollPool(pool({ parts: [{ label: 'a', dots: 4, specialty: true }] }), scripted([10, 10, 8, 3, 4, 5]));
     // dice: 10 -> 10 -> 8 (three dice, all hits), then 3, 4, 5

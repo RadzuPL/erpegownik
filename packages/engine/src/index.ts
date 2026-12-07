@@ -14,3 +14,4 @@ export * from './yearzero';
 export * from './creation';
 export * from './settings';
 export * from './cardfile';
+export * from './upgrade';

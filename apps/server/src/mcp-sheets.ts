@@ -104,6 +104,10 @@ function describeField(f: Field, section: string, labels: Record<string, string>
     case 'afterlife':
       out['part'] = f.part;
       break;
+    case 'health':
+      out['levels'] = f.levels;
+      out['note'] = `a list of up to ${f.levels} numbers, one per health level from the top: 0 empty, 1 bashing (/), 2 lethal (X), 3 aggravated (*); send the whole list`;
+      break;
     case 'table':
       out['columns'] = f.columns.map((c) => {
         const col: Json = { id: c.id, type: c.type, label: labels[`${f.id}.${c.id}`] ?? labels[c.id] ?? c.id };
@@ -129,7 +133,7 @@ function sheetValues(template: Template, stored: Json, sections: Template['secti
   const derived: Json = {};
   for (const s of sections) {
     for (const f of s.fields) {
-      if (!['computed', 'number', 'skill', 'dots', 'tug'].includes(f.type) || f.id in values) continue;
+      if (!['computed', 'number', 'skill', 'dots', 'tug', 'health'].includes(f.type) || f.id in values) continue;
       try {
         const v = ev.value(f.id);
         if (v !== null && v !== '') derived[f.id] = v;
@@ -302,7 +306,7 @@ export const SHEET_TOOLS: Tool[] = [
       for (const k of changedKeys) {
         const f = keys.get(k)!;
         const sent = patch[k];
-        if (sent !== null && f.type !== 'table' && f.type !== 'levels' && norm(sent) !== norm(values[k])) {
+        if (sent !== null && f.type !== 'table' && f.type !== 'levels' && f.type !== 'health' && norm(sent) !== norm(values[k])) {
           const lim = 'min' in f || 'max' in f ? ` (limits: ${'min' in f && f.min !== undefined ? f.min : 0}..${'max' in f && f.max !== undefined ? f.max : '∞'})` : '';
           problems.push(`${k}: out_of_range, would be stored as ${values[k] === undefined ? 'nothing' : JSON.stringify(values[k])}${lim}`);
         }

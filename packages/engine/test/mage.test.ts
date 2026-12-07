@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
-import { CardEvaluator, sanitizeValues, systemSchema, templateSchema, validateTemplate, type Labels } from '../src';
+import { CardEvaluator, sanitizeValues, systemSchema, templateSchema, upgradeValues, validateTemplate, type Labels } from '../src';
 
 const dir = join(fileURLToPath(new URL('.', import.meta.url)), '../../../templates/wod');
 const read = (f: string) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
@@ -25,6 +25,9 @@ describe('mage handbook template', () => {
         needed.push(f.id);
         if (f.type === 'tug') needed.push(f.other);
         if (f.group && !['power', 'health'].includes(f.group)) needed.push(`group.${f.group}`);
+        if (f.type === 'health') for (let n = 1; n <= f.levels; n++) needed.push(`${f.id}.level.${n}`);
+        if (f.type === 'health') for (let k = 1; k <= 3; k++) needed.push(`${f.id}.state.${k}`);
+        if (f.type === 'table') for (const c of f.columns) if (c.type === 'choice') for (const o of c.options) needed.push(`${f.id}.${c.id}.${o}`);
         if (f.type === 'table') for (const c of f.columns) needed.push(`${f.id}.${c.id}`);
       }
     }
@@ -56,7 +59,8 @@ describe('mage handbook template', () => {
     assert.equal(count(['strength', 'dexterity', 'stamina', 'charisma', 'manipulation', 'appearance', 'perception', 'intelligence', 'wits'].filter((id) => fields.some((f) => f.id === id))), 9);
     assert.equal(fields.filter((f) => /^[tsk]_/.test(f.id)).length, 33);
     assert.equal(fields.filter((f) => f.id.startsWith('sph_')).length, 9);
-    assert.equal(fields.filter((f) => /^hl_\d$/.test(f.id)).length, 7);
+    const health = fields.find((f) => f.id === 'health');
+    assert.equal(health?.type === 'health' ? health.levels : 0, 7);
   });
 });
 
@@ -80,12 +84,24 @@ describe('mage card calculations', () => {
   });
 
   it('wound penalty follows the lowest health level marked (book p. 139)', () => {
-    const penalty = (marked: number) => {
-      const values: Record<string, boolean> = {};
-      for (let i = 1; i <= marked; i++) values[`hl_${i}`] = true;
-      return new CardEvaluator(template, values).value('wound_penalty');
-    };
+    const penalty = (marked: number) => new CardEvaluator(template, { health: Array.from({ length: marked }, () => 2) }).value('wound_penalty');
     assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(penalty), [0, 0, -1, -1, -2, -2, -5, -5]);
+  });
+
+  it('the penalty follows the deepest box marked, whatever the kind of damage', () => {
+    assert.equal(new CardEvaluator(template, { health: [1, 1, 1, 1] }).value('wound_penalty'), -2);
+    assert.equal(new CardEvaluator(template, { health: [3, 0, 0, 0, 0, 2] }).value('wound_penalty'), -5);
+    assert.equal(new CardEvaluator(template, { health: [3] }).value('health'), 1);
+  });
+
+  it('experience: available is earned minus spent (the group keeps 115 / 93 / 22)', () => {
+    assert.equal(new CardEvaluator(template, { xp_total: 115, xp_spent: 93 }).value('xp_available'), 22);
+    assert.equal(new CardEvaluator(template, { xp_total: 10 }).value('xp_available'), 10);
+  });
+
+  it('the settings of the magic roll start at the values of the sheet and can be changed', () => {
+    const ev = new CardEvaluator(template, { magic_vulgar: 5 });
+    assert.deepEqual(['magic_coincidental', 'magic_vulgar', 'magic_quint_limit', 'magic_paradox_vulgar', 'magic_paradox_botch'].map((id) => ev.value(id)), [3, 5, 3, 1, 1]);
   });
 
   it('a Sphere may not be higher than Arete (book p. 87): the margin goes negative', () => {
@@ -112,11 +128,45 @@ describe('mage input limits', () => {
 
   it('stores health levels and background rows', () => {
     const { values, errors } = sanitizeValues(template, {
-      hl_1: true, hl_2: true, hl_3: false,
+      health: [1, 2, 3, 0, 0],
       backgrounds: [{ bg_name: 'Mentor', bg_rating: 3 }, { bg_name: '' }],
+      merits: [{ merit_name: 'Szczęście', merit_uses: 3, merit_uses_used: 1 }],
+      conditions: [{ cond_name: 'Guz', cond_mod: 1, cond_when: 'skupienie', cond_always: true }],
+      foci_list: [{ focus_sphere: 'forces', focus_item: 'Zippo', focus_lost: 1 }],
+      talismans: [{ tal_name: 'Instrumentarium', tal_arete: 3, tal_quint: 4, tal_quint_max: 10 }],
     });
     assert.deepEqual(errors, []);
-    assert.deepEqual(values, { hl_1: true, hl_2: true, backgrounds: [{ bg_name: 'Mentor', bg_rating: 3 }] });
+    assert.deepEqual(values, {
+      health: [1, 2, 3],
+      backgrounds: [{ bg_name: 'Mentor', bg_rating: 3 }],
+      merits: [{ merit_name: 'Szczęście', merit_uses: 3, merit_uses_used: 1 }],
+      conditions: [{ cond_name: 'Guz', cond_mod: 1, cond_when: 'skupienie', cond_always: 1 }],
+      foci_list: [{ focus_sphere: 'forces', focus_item: 'Zippo', focus_lost: 1 }],
+      talismans: [{ tal_name: 'Instrumentarium', tal_arete: 3, tal_quint: 4, tal_quint_max: 10 }],
+    });
+  });
+
+  it('refuses a health box that is not a kind of damage, and more boxes than levels', () => {
+    assert.match(sanitizeValues(template, { health: [4] }).errors.join(), /health/);
+    assert.match(sanitizeValues(template, { health: [1, 1, 1, 1, 1, 1, 1, 1] }).errors.join(), /too many/);
+    assert.deepEqual(sanitizeValues(template, { health: [0, 0] }).values, {});
+  });
+});
+
+describe('mage: old sheets are brought to version 4', () => {
+  it('seven ticks become lethal damage in the same places, experience becomes experience earned', () => {
+    const up = upgradeValues('mage-handbook', 3, { name: 'Rayan', hl_1: true, hl_2: true, hl_5: true, experience: 22, arete: 3 });
+    assert.deepEqual(up, { name: 'Rayan', health: [2, 2, 0, 0, 2], xp_total: 22, arete: 3 });
+    const { values, errors } = sanitizeValues(template, up);
+    assert.deepEqual(errors, []);
+    assert.equal(new CardEvaluator(template, values).value('wound_penalty'), -2);
+    assert.equal(new CardEvaluator(template, values).value('xp_available'), 22);
+  });
+
+  it('leaves a current sheet and other templates alone', () => {
+    assert.deepEqual(upgradeValues('mage-handbook', 4, { hl_1: true }), { hl_1: true });
+    assert.deepEqual(upgradeValues('coc7-modern', 1, { experience: 3 }), { experience: 3 });
+    assert.deepEqual(upgradeValues('mage-handbook', 3, { name: 'x' }), { name: 'x' });
   });
 });
 

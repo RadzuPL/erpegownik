@@ -101,6 +101,24 @@ const poolRequest = z.object({
    * browser fills it in from the card; the server takes it from the card's settings, never from the request).
    */
   explode: z.boolean().optional(),
+  /** Dice the wounds of the character take away (the penalty of the deepest health level marked, Mage handbook p. 139), shown apart from the modifier. */
+  wounds: z.number().int().min(0).max(10).optional(),
+  /** A point of Willpower is spent on the roll: one success that is not rolled (p. 81). The sheet takes the point off itself. */
+  willpower: z.boolean().optional(),
+  /**
+   * A magical effect (a roll of Arete): what it was, for the log and for Discord. The difficulty itself is worked out by the sheet (the highest Sphere
+   * used, the kind of magic, the Quintessence spent, the table's corrections) and comes in `difficulty`; nothing here changes the dice.
+   */
+  magic: z
+    .object({
+      vulgar: z.boolean(),
+      spheres: z.array(label).min(1).max(9),
+      /** Quintessence spent to lower the difficulty. */
+      quintessence: z.number().int().min(0).max(20).default(0),
+      /** The Spheres used that have no prop (focus) on the sheet, or only a lost one. */
+      noFocus: z.array(label).max(9).optional(),
+    })
+    .optional(),
 });
 
 /** One test of the development phase (Keeper's Book p. 106) for a skill that has this value now. */
@@ -236,7 +254,13 @@ export interface PoolResult {
   ones: number;
   /** Every 10 was followed by one more die (the optional rule of the card). */
   exploding?: boolean;
-  /** Successes left after the ones took theirs away (0 when none). */
+  /** Dice taken away by wounds. */
+  wounds?: number;
+  /** A point of Willpower gave one success that was not rolled. */
+  willpower?: boolean;
+  /** The roll was a magical effect (see the request). */
+  magic?: { vulgar: boolean; spheres: string[]; quintessence: number; noFocus?: string[] };
+  /** Successes left after the ones took theirs away (0 when none), with the one from Willpower. */
   successes: number;
   outcome: PoolOutcome;
 }
@@ -337,8 +361,9 @@ export const MAX_EXTRA_DICE = 100;
 
 export function rollPool(req: PoolRequest, rng: Rng): PoolResult {
   for (const p of req.parts) if (p.specialty && p.dots < 4) throw new RollError('specialty_needs_4');
-  const size = req.parts.reduce((n, p) => n + p.dots, 0) + req.modifier;
-  if (size < 1) throw new RollError('empty_pool');
+  const size = req.parts.reduce((n, p) => n + p.dots, 0) + req.modifier - (req.wounds ?? 0);
+  // a pool that wounds took to nothing can still be rolled for the point of Willpower alone
+  if (size < 1 && req.willpower !== true) throw new RollError('empty_pool');
   const total = Math.min(size, MAX_POOL);
 
   const dice: PoolDie[] = [];
@@ -371,7 +396,10 @@ export function rollPool(req: PoolRequest, rng: Rng): PoolResult {
   // p. 80: a success is a die at or above the difficulty (a 10 always is), every 1 cancels one success.
   const hits = dice.filter((d) => d.value >= req.difficulty || d.value === 10).length;
   const ones = dice.filter((d) => d.value === 1).length;
-  const successes = Math.max(0, hits - ones);
+  // p. 81: a point of Willpower is one automatic success. That the ones cannot take it away (so that the roll is never a botch) is an
+  // assumption to be checked against the page, written down in docs/en/rules.md.
+  const bonus = req.willpower === true ? 1 : 0;
+  const successes = Math.max(0, hits - ones) + bonus;
   const outcome: PoolOutcome = successes > 0 ? 'success' : ones > hits ? 'botch' : 'failure';
   return {
     kind: 'pool',
@@ -383,6 +411,9 @@ export function rollPool(req: PoolRequest, rng: Rng): PoolResult {
     hits,
     ones,
     ...(req.explode === true ? { exploding: true } : {}),
+    ...(req.wounds ? { wounds: req.wounds } : {}),
+    ...(bonus ? { willpower: true } : {}),
+    ...(req.magic ? { magic: { vulgar: req.magic.vulgar, spheres: req.magic.spheres, quintessence: req.magic.quintessence, ...(req.magic.noFocus?.length ? { noFocus: req.magic.noFocus } : {}) } } : {}),
     successes,
     outcome,
   };
@@ -929,8 +960,17 @@ export function describeRoll(r: RollResult, lang: Lang): RollText {
   }
 
   const shown = r.dice.map((d) => (d.reroll ? `↻${d.value}` : String(d.value))).join(', ');
-  const extras: string[] = [`${pl ? 'ST' : 'diff.'} ${r.difficulty}`];
+  const extras: string[] = [];
+  if (r.magic) {
+    const kind = r.magic.vulgar ? (pl ? 'magia wulgarna' : 'vulgar magic') : pl ? 'magia zbieżna' : 'coincidental magic';
+    extras.push(`${kind}: ${r.magic.spheres.join(', ')}`);
+  }
+  extras.push(`${pl ? 'ST' : 'diff.'} ${r.difficulty}`);
+  if (r.magic && r.magic.quintessence > 0) extras.push(`${pl ? 'Kwintesencja' : 'Quintessence'} −${r.magic.quintessence}`);
+  if (r.magic?.noFocus?.length) extras.push(`${pl ? 'bez rekwizytu' : 'no focus'}: ${r.magic.noFocus.join(', ')}`);
   if (r.modifier !== 0) extras.push(`${pl ? 'kości' : 'dice'} ${r.modifier > 0 ? '+' : '−'}${Math.abs(r.modifier)}`);
+  if (r.wounds) extras.push(`${pl ? 'rany' : 'wounds'} −${r.wounds}`);
+  if (r.willpower) extras.push(pl ? 'Siła Woli: +1 sukces' : 'Willpower: +1 success');
   const spec = r.parts.filter((p) => p.specialty).map((p) => p.label);
   if (spec.length) extras.push(`${pl ? 'specjalizacja' : 'specialty'}: ${spec.join(', ')}`);
   if (r.exploding) extras.push(pl ? 'dziesiątki wybuchają' : 'tens explode');

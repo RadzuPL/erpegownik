@@ -567,6 +567,35 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX campaign_shared_cards_character ON campaign_shared_cards(character_id);
   `,
+  // 28: the Mage sheet (template version 4) keeps its health as one track whose boxes know the kind of damage, and experience as earned / spent.
+  // A ticked box of the old seven becomes lethal damage (2) in the same place (the old sheet did not say the kind); the trailing empty boxes are
+  // trimmed in JSON by the sheet the next time it saves, an empty track is not written at all. The one number of experience becomes the
+  // experience earned (nothing spent, so the same number shows as available). The same is done to the snapshots of the public links, and by
+  // `upgradeValues` in the engine to a card file exported before. `rev` goes up so that a window still open on the old sheet cannot save over it.
+  `
+  UPDATE characters
+     SET data = json_set(data, '$.health', json_array(CASE WHEN json_extract(data, '$.hl_1') = 1 THEN 2 ELSE 0 END, CASE WHEN json_extract(data, '$.hl_2') = 1 THEN 2 ELSE 0 END, CASE WHEN json_extract(data, '$.hl_3') = 1 THEN 2 ELSE 0 END, CASE WHEN json_extract(data, '$.hl_4') = 1 THEN 2 ELSE 0 END, CASE WHEN json_extract(data, '$.hl_5') = 1 THEN 2 ELSE 0 END, CASE WHEN json_extract(data, '$.hl_6') = 1 THEN 2 ELSE 0 END, CASE WHEN json_extract(data, '$.hl_7') = 1 THEN 2 ELSE 0 END))
+   WHERE template_id = 'mage-handbook' AND json_valid(data)
+     AND (json_extract(data, '$.hl_1') = 1 OR json_extract(data, '$.hl_2') = 1 OR json_extract(data, '$.hl_3') = 1 OR json_extract(data, '$.hl_4') = 1
+          OR json_extract(data, '$.hl_5') = 1 OR json_extract(data, '$.hl_6') = 1 OR json_extract(data, '$.hl_7') = 1);
+  UPDATE characters
+     SET data = json_set(data, '$.xp_total', json_extract(data, '$.experience'))
+   WHERE template_id = 'mage-handbook' AND json_valid(data) AND json_type(data, '$.experience') IN ('integer', 'real');
+  UPDATE characters
+     SET data = json_remove(data, '$.hl_1', '$.hl_2', '$.hl_3', '$.hl_4', '$.hl_5', '$.hl_6', '$.hl_7', '$.experience'), template_version = 4, rev = rev + 1
+   WHERE template_id = 'mage-handbook' AND json_valid(data);
+  UPDATE character_links
+     SET data = json_set(data, '$.health', json_array(CASE WHEN json_extract(data, '$.hl_1') = 1 THEN 2 ELSE 0 END, CASE WHEN json_extract(data, '$.hl_2') = 1 THEN 2 ELSE 0 END, CASE WHEN json_extract(data, '$.hl_3') = 1 THEN 2 ELSE 0 END, CASE WHEN json_extract(data, '$.hl_4') = 1 THEN 2 ELSE 0 END, CASE WHEN json_extract(data, '$.hl_5') = 1 THEN 2 ELSE 0 END, CASE WHEN json_extract(data, '$.hl_6') = 1 THEN 2 ELSE 0 END, CASE WHEN json_extract(data, '$.hl_7') = 1 THEN 2 ELSE 0 END))
+   WHERE template_id = 'mage-handbook' AND json_valid(data)
+     AND (json_extract(data, '$.hl_1') = 1 OR json_extract(data, '$.hl_2') = 1 OR json_extract(data, '$.hl_3') = 1 OR json_extract(data, '$.hl_4') = 1
+          OR json_extract(data, '$.hl_5') = 1 OR json_extract(data, '$.hl_6') = 1 OR json_extract(data, '$.hl_7') = 1);
+  UPDATE character_links
+     SET data = json_set(data, '$.xp_total', json_extract(data, '$.experience'))
+   WHERE template_id = 'mage-handbook' AND json_valid(data) AND json_type(data, '$.experience') IN ('integer', 'real');
+  UPDATE character_links
+     SET data = json_remove(data, '$.hl_1', '$.hl_2', '$.hl_3', '$.hl_4', '$.hl_5', '$.hl_6', '$.hl_7', '$.experience'), template_version = 4
+   WHERE template_id = 'mage-handbook' AND json_valid(data);
+  `,
 ];
 
 export function openDb(file: string): DB {

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
+import { upgradeValues } from '@chronomancer/engine';
 import { MIGRATIONS, openDb } from '../src/db';
 
 describe('migrations', () => {
@@ -123,6 +124,47 @@ describe('migrations', () => {
       const notes = db.prepare('SELECT character_id, title, body FROM character_notes ORDER BY character_id').all() as { character_id: string; title: string; body: string }[];
       assert.deepEqual(notes.map((n) => [n.character_id, n.body]), [['g1', 'Dług u kowala'], ['m1', 'Zeszyt Marii']]);
       assert.ok(notes.every((n) => n.title !== ''));
+      db.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  it('moves the Mage health ticks and experience to template version 4 (migration 28), the same way as upgradeValues, and leaves the others alone', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chronomancer-mig28-'));
+    try {
+      const file = join(dir, 'old.sqlite');
+      const old = new DatabaseSync(file);
+      old.exec('PRAGMA foreign_keys = ON');
+      for (const m of MIGRATIONS.slice(0, 27)) old.exec(m);
+      old.exec('PRAGMA user_version = 27');
+      const now = new Date().toISOString();
+      old.exec(`INSERT INTO users (id, email, password_hash, role, status, created_at) VALUES ('u1', 'a@x.pl', 'h', 'user', 'active', '${now}')`);
+      const card = (id: string, template: string, data: object) =>
+        old.prepare('INSERT INTO characters (id, owner_id, template_id, template_version, data, created_at, updated_at) VALUES (?, ?, ?, 3, ?, ?, ?)').run(id, 'u1', template, JSON.stringify(data), now, now);
+      const rayan = { name: 'Rayan Morgan', hl_1: true, hl_2: true, hl_3: true, hl_4: true, hl_5: true, hl_6: true, experience: 22, arete: 3, quintessence: 2, paradox: 2 };
+      card('m1', 'mage-handbook', rayan);
+      card('m2', 'mage-handbook', { name: 'Zdrowy', hl_3: true });
+      card('m3', 'mage-handbook', { name: 'Nic' });
+      card('c1', 'coc7-modern', { name: 'Harvey', experience: 5, hl_1: true });
+      old.prepare("INSERT INTO character_links (token, character_id, kind, template_id, template_version, data, taken_at, created_at) VALUES ('t1', 'm1', 'snapshot', 'mage-handbook', 3, ?, ?, ?)").run(JSON.stringify(rayan), now, now);
+      old.close();
+
+      const db = openDb(file);
+      const data = (id: string) => JSON.parse((db.prepare('SELECT data FROM characters WHERE id = ?').get(id) as { data: string }).data);
+      const m1 = data('m1');
+      assert.deepEqual(m1, { name: 'Rayan Morgan', arete: 3, quintessence: 2, paradox: 2, health: [2, 2, 2, 2, 2, 2, 0], xp_total: 22 });
+      // the same as the engine does to an old card file, up to the trailing empty boxes
+      assert.deepEqual({ ...upgradeValues('mage-handbook', 3, rayan), health: m1.health.slice(0, 6) }, { ...m1, health: m1.health.slice(0, 6) });
+      assert.deepEqual(data('m2'), { name: 'Zdrowy', health: [0, 0, 2, 0, 0, 0, 0] });
+      assert.deepEqual(data('m3'), { name: 'Nic' });
+      assert.deepEqual(data('c1'), { name: 'Harvey', experience: 5, hl_1: true });
+      const row = db.prepare("SELECT template_version, rev FROM characters WHERE id = 'm1'").get() as { template_version: number; rev: number };
+      assert.equal(row.template_version, 4);
+      assert.equal(row.rev, 1, 'a window open on the old sheet gets a conflict instead of saving over it');
+      const link = JSON.parse((db.prepare("SELECT data FROM character_links WHERE token = 't1'").get() as { data: string }).data);
+      assert.deepEqual(link.health, [2, 2, 2, 2, 2, 2, 0]);
+      assert.equal(link.xp_total, 22);
+      assert.equal(link.hl_1, undefined);
       db.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });

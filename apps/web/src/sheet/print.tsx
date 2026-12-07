@@ -4,6 +4,8 @@ import {
   fifthOf,
   formatValue,
   halfOf,
+  HEALTH_MARKS,
+  healthBoxes,
   nameKey,
   usedKey,
   type DotsField,
@@ -312,6 +314,18 @@ function PField({ f, c, sectionSize }: { f: Field; c: PrintCtx; sectionSize: num
     }
     case 'tug':
       return <PTug f={f} c={c} />;
+    case 'health': {
+      // a box for every level with the mark of the damage in it (/, X, *), as on paper
+      const boxes = healthBoxes(c.values[f.id], f.levels);
+      return (
+        <div className="p-fld p-health">
+          <span className="p-lab">{L(c, f.id)}</span>
+          <span className="p-val p-long">
+            {boxes.map((b, i) => `[${HEALTH_MARKS[b] || ' '}] ${L(c, `${f.id}.level.${i + 1}`)}`).join('\n')}
+          </span>
+        </div>
+      );
+    }
     case 'levels': {
       const { rating, texts } = levelsOf(f, c);
       return (

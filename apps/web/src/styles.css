@@ -5592,3 +5592,90 @@ html.print-page body {
   flex-direction: column;
   gap: 0.4rem;
 }
+
+/* Mage: the health levels as one track of boxes (/ X *), the extras of a roll (wounds, Willpower, conditions) and the roll of magic */
+.health-track {
+  list-style: none;
+  margin: 0.25rem 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.health-level {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+.health-level.hit .health-name {
+  color: var(--text);
+  font-weight: 600;
+}
+.health-name {
+  color: var(--muted);
+}
+.health-box {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.health-box:hover {
+  border-color: var(--accent);
+}
+.health-box.s1 {
+  border-color: var(--accent);
+}
+.health-box.s2 {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.health-box.s3 {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.health-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.pool-extras,
+.magic-spheres {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.pool > p,
+.pool > .seg,
+.mage-mode {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.mage-mode {
+  margin-bottom: 0.5rem;
+}
+.pool.magic label:nth-child(5) {
+  grid-column: auto;
+}
+.magic-botch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+/* an extra that is off is simply not used, not crossed out like a Condition of the Loop */
+.pool-extras .chip.toggle:not(.on),
+.magic-spheres .chip.toggle:not(.on) {
+  text-decoration: none;
+}
+.health-fld .lab-row {
+  gap: 0.75rem;
+}
