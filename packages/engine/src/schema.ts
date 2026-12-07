@@ -469,6 +469,14 @@ export const templateSchema = z.object({
   roll: z.enum(['percentile', 'pool', 'graal', 'yearzero', 'obscure', 'kepler']).optional(),
   /** The creation wizard, when the sheet has one. */
   creation: anyCreationSchema.optional(),
+  /**
+   * Rolls of a `pool` sheet that are always made of the same traits (Initiative): a button on the roll bar rolls the attribute and the ability
+   * against `difficulty`, or against the value of the number field `difficultyFrom` when the sheet has one (so that the table can change it).
+   * Label: `preset.<id>`.
+   */
+  presets: z
+    .array(z.object({ id: ident, attribute: ident, ability: ident.optional(), difficulty: z.number().int().min(2).max(10).default(6), difficultyFrom: ident.optional() }))
+    .optional(),
   sections: z.array(sectionSchema).min(1),
 });
 

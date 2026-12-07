@@ -226,7 +226,7 @@
   "talismans.tal_quint": "Quintessence",
   "talismans.tal_quint_max": "Quint. max",
   "talismans.tal_effect": "Effect",
-  "section.magic_rules": "Magic roll rules (the table's settings)",
+  "section.magic_rules": "Roll rules (the table's settings)",
   "group.magic_rules": "Settings",
   "magic_coincidental": "Coincidental difficulty: highest Sphere +",
   "magic_vulgar": "Vulgar difficulty: highest Sphere +",
@@ -260,5 +260,8 @@
   "foci_list.focus_sphere.prime": "Prime",
   "foci_list.focus_sphere.forces": "Forces",
   "foci_list.focus_sphere.mind": "Mind",
-  "foci_list.focus_sphere.life": "Life"
+  "foci_list.focus_sphere.life": "Life",
+  "preset.initiative": "Initiative",
+  "init_difficulty": "Initiative difficulty (Wits + Alertness)",
+  "init_difficulty.desc": "The difficulty of the Initiative button on the roll bar: Wits + Alertness, most successes acts first. 4 is what the table plays; to be checked in the handbook."
 }

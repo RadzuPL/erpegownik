@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     card = call(p, 'POST', '/api/characters', {'templateId': 'mage-handbook'})['body']['character']['id']
     values = {
         'name': 'Rayan Morgan (kopia testowa)', 'arete': 3, 'sph_forces': 3, 'sph_matter': 2, 'quintessence': 3, 'paradox': 1, 'willpower': 5,
-        'health': [2, 2], 'xp_total': 115, 'xp_spent': 93,
+        'wits': 3, 't_alertness': 2, 'health': [2, 2], 'xp_total': 115, 'xp_spent': 93,
         'foci_list': [{'focus_sphere': 'forces', 'focus_item': 'Zapalniczka Zippo'}],
         'conditions': [{'cond_name': 'Guz po Paradoksie', 'cond_mod': 1, 'cond_when': 'skupienie'}],
         'merits': [{'merit_name': 'Szczęście', 'merit_uses': 3, 'merit_uses_used': 2}],
@@ -95,6 +95,15 @@ with sync_playwright() as pw:
     vals = saved['character']['values'] if 'character' in saved else saved['values']
     assert vals.get('quintessence') == 1 and vals.get('paradox') == 2, vals
     p.screenshot(path=OUT + '/122-mage-magic-rolled.png', full_page=True)
+
+    # Initiative from the button of the traits: Wits 3 + Alertness 2, minus 1 for wounds, against the difficulty of the sheet (4)
+    p.locator('button[name=mode-traits]').click()
+    init = p.locator('button[name=preset-initiative]')
+    expect(init).to_contain_text('(4, ST 4)')
+    init.click()
+    first = p.locator('.rolllog > li').first
+    expect(first).to_contain_text('Inicjatywa: Spryt + Czujność')
+    expect(first).to_contain_text('ST 4')
 
     # the same in the light theme and on a phone
     p.evaluate("document.documentElement.dataset.theme='light'"); p.wait_for_timeout(200)

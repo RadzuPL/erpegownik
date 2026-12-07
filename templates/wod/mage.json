@@ -4,6 +4,15 @@
   "variant": "mage",
   "version": 4,
   "roll": "pool",
+  "presets": [
+    {
+      "id": "initiative",
+      "attribute": "wits",
+      "ability": "t_alertness",
+      "difficulty": 4,
+      "difficultyFrom": "init_difficulty"
+    }
+  ],
   "sections": [
     {
       "id": "identity",
@@ -744,6 +753,14 @@
           "min": 0,
           "max": 5,
           "base": 1
+        },
+        {
+          "type": "number",
+          "id": "init_difficulty",
+          "group": "magic_rules",
+          "min": 2,
+          "max": 10,
+          "base": 4
         }
       ]
     },

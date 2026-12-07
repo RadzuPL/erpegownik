@@ -226,7 +226,7 @@
   "talismans.tal_quint": "Kwintesencja",
   "talismans.tal_quint_max": "Kwint. maks.",
   "talismans.tal_effect": "Efekt",
-  "section.magic_rules": "Zasady rzutu na magię (ustawienia stołu)",
+  "section.magic_rules": "Zasady rzutów (ustawienia stołu)",
   "group.magic_rules": "Ustawienia",
   "magic_coincidental": "ST magii zbieżnej: najwyższa Sfera +",
   "magic_vulgar": "ST magii wulgarnej: najwyższa Sfera +",
@@ -260,5 +260,8 @@
   "foci_list.focus_sphere.prime": "Pierwsza",
   "foci_list.focus_sphere.forces": "Siły",
   "foci_list.focus_sphere.mind": "Umysł",
-  "foci_list.focus_sphere.life": "Życie"
+  "foci_list.focus_sphere.life": "Życie",
+  "preset.initiative": "Inicjatywa",
+  "init_difficulty": "ST inicjatywy (Spryt + Czujność)",
+  "init_difficulty.desc": "ST rzutu na inicjatywę przyciskiem na pasku rzutów: Spryt + Czujność, kto ma więcej sukcesów, działa pierwszy. 4 to wartość, którą gra stół; do sprawdzenia w podręczniku."
 }

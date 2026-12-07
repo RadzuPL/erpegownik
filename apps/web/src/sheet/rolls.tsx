@@ -1487,16 +1487,22 @@ function PoolBuilder({ template, ev, labels, lang, rolls, mg }: Pick<BarProps, '
 
   function submit() {
     if (!attr) return;
+    rollWith(attr, ability, spec, finalDifficulty, modifier);
+  }
+
+  /** A roll of an attribute and an ability; the presets of the template (Initiative) come here too, with their own traits and difficulty. */
+  function rollWith(attrId: string, abilityId: string, specOf: '' | 'attribute' | 'ability', diff: number, mod: number, title?: string) {
     const named = (id: string) => (temp(id) > 0 ? `${L(id)} (+${temp(id)})` : L(id));
-    const parts: PoolRequest['parts'] = [{ label: named(attr), dots: attrDice, specialty: spec === 'attribute' ? true : undefined }];
-    if (ability) parts.push({ label: L(ability), dots: abilityDice, specialty: spec === 'ability' ? true : undefined });
+    const parts: PoolRequest['parts'] = [{ label: named(attrId), dots: dice(attrId), specialty: specOf === 'attribute' ? true : undefined }];
+    if (abilityId) parts.push({ label: L(abilityId), dots: dice(abilityId), specialty: specOf === 'ability' ? true : undefined });
+    const traits = parts.map((p) => p.label).join(' + ');
     void rolls
       .roll({
         kind: 'pool',
-        label: parts.map((p) => p.label).join(' + ').slice(0, 80),
+        label: (title ? `${title}: ${traits}` : traits).slice(0, 80),
         parts,
-        modifier,
-        difficulty: finalDifficulty,
+        modifier: mod,
+        difficulty: diff,
         ...(fx.wounds ? { wounds: fx.wounds } : {}),
         ...(fx.willpower ? { willpower: true } : {}),
         ...(rolls.settings.rules.explodeTens ? { explode: true } : {}),
@@ -1575,6 +1581,29 @@ function PoolBuilder({ template, ev, labels, lang, rolls, mg }: Pick<BarProps, '
         </select>
       </label>
       {mg && <ExtrasRow mg={mg} extras={extras} setExtras={setExtras} />}
+      {(template.presets ?? []).length > 0 && (
+        <div className="pool-presets">
+          {(template.presets ?? []).map((p) => {
+            const typed = p.difficultyFrom && ev.field(p.difficultyFrom) ? ev.value(p.difficultyFrom) : null;
+            const base = typeof typed === 'number' ? typed : p.difficulty;
+            const diff = Math.max(2, Math.min(10, base + fx.condMod));
+            const n = dice(p.attribute) + (p.ability ? dice(p.ability) : 0) - fx.wounds;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                className="btn sm"
+                name={`preset-${p.id}`}
+                disabled={rolls.busy || (n < 1 && !fx.willpower)}
+                title={`${L(p.attribute)}${p.ability ? ` + ${L(p.ability)}` : ''}, ${t('roll.difficulty')} ${diff}`}
+                onClick={() => rollWith(p.attribute, p.ability ?? '', '', diff, 0, L(`preset.${p.id}`))}
+              >
+                🎲 {L(`preset.${p.id}`)} ({Math.max(0, n)}, {t('roll.mage.diff')} {diff})
+              </button>
+            );
+          })}
+        </div>
+      )}
       {mg && finalDifficulty !== difficulty && <p className="small muted">{t('roll.mage.condDiff', { st: finalDifficulty })}</p>}
       <button type="submit" className="btn primary" disabled={rolls.busy || (size < 1 && !fx.willpower)}>
         {t('roll.roll')} ({Math.max(size, 0)})

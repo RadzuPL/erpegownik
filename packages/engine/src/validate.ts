@@ -107,6 +107,13 @@ export function validateTemplate(t: Template): string[] {
       if (!pools.some((f) => f.type === 'dots' && f.pool === kind)) errors.push(`roll "pool" but no dots field has pool: "${kind}"`);
     }
   }
+  for (const p of t.presets ?? []) {
+    if (t.roll !== 'pool') errors.push(`preset "${p.id}" needs roll "pool"`);
+    const is = (id: string | undefined, kind: string) => pools.some((f) => f.id === id && (f.type === 'dots' || f.type === 'number') && f.pool === kind);
+    if (!is(p.attribute, 'attribute')) errors.push(`preset "${p.id}": "${p.attribute}" is not an attribute of the pool`);
+    if (p.ability !== undefined && !is(p.ability, 'ability')) errors.push(`preset "${p.id}": "${p.ability}" is not an ability of the pool`);
+    if (p.difficultyFrom !== undefined && !t.sections.some((s) => s.fields.some((f) => f.id === p.difficultyFrom && f.type === 'number'))) errors.push(`preset "${p.id}": difficultyFrom "${p.difficultyFrom}" is not a number field`);
+  }
   if (t.roll === 'yearzero') {
     for (const kind of ['attribute', 'ability'] as const) {
       if (!pools.some((f) => (f.type === 'dots' || f.type === 'number') && f.pool === kind)) errors.push(`roll "yearzero" but no dots or number field has pool: "${kind}"`);

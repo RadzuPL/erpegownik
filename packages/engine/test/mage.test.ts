@@ -153,6 +153,19 @@ describe('mage input limits', () => {
   });
 });
 
+describe('mage: the Initiative button', () => {
+  it('rolls Wits + Alertness against the difficulty field of the sheet (4 by default, the table can change it)', () => {
+    assert.deepEqual(template.presets, [{ id: 'initiative', attribute: 'wits', ability: 't_alertness', difficulty: 4, difficultyFrom: 'init_difficulty' }]);
+    assert.equal(new CardEvaluator(template, {}).value('init_difficulty'), 4);
+    assert.ok(labels['pl']!['preset.initiative'] && labels['en']!['preset.initiative']);
+  });
+
+  it('a preset that names something that is not a trait of the pool is refused', () => {
+    const bad = { ...template, presets: [{ id: 'x', attribute: 'arete', ability: 'sph_time', difficulty: 6 }] };
+    assert.equal(validateTemplate(bad).length, 2);
+  });
+});
+
 describe('mage: old sheets are brought to version 4', () => {
   it('seven ticks become lethal damage in the same places, experience becomes experience earned', () => {
     const up = upgradeValues('mage-handbook', 3, { name: 'Rayan', hl_1: true, hl_2: true, hl_5: true, experience: 22, arete: 3 });
