@@ -89,6 +89,15 @@ with sync_playwright() as pw:
 
     p.locator('.sec-nav [role=tab]', has_text='Psychika').click()
     p.screenshot(path=OUT + '/133-dg-psyche.png', full_page=True)
+    # 13. Sanity loss sits on one line, as on the paper sheet
+    boxes = [p.locator(f'input[name={n}]').bounding_box() for n in ['violence_1', 'violence_adapted', 'helpless_1', 'helpless_adapted']]
+    assert max(b['y'] for b in boxes) - min(b['y'] for b in boxes) < 6, boxes
+    expect(p.locator('.band[data-band=psychological] .band-label')).to_have_text('Profil psychologiczny')
+    p.emulate_media(color_scheme='dark'); p.wait_for_timeout(300)
+    p.screenshot(path=OUT + '/133-dg-psyche-dark.png', full_page=True)
+    p.locator('.sec-nav [role=tab]', has_text='Agent').click(); p.wait_for_timeout(200)
+    p.screenshot(path=OUT + '/130-dg-agent-dark.png', full_page=True)
+    p.emulate_media(color_scheme='light'); p.locator('.sec-nav [role=tab]', has_text='Psychika').click()
     p.locator('.sec-nav [role=tab]', has_text='Walka i sprzęt').click()
     p.screenshot(path=OUT + '/134-dg-combat.png', full_page=True)
     p.locator('.sec-nav [role=tab]', has_text='Uwagi').click()
@@ -115,8 +124,8 @@ with sync_playwright() as pw:
     expect(p.locator('[name=wiz-note-str]')).to_have_count(1)    # 13 is above 12: room for a distinguishing feature
     expect(p.locator('[name=wiz-note-dex]')).to_have_count(0)
     p.fill('[name=wiz-note-int]', 'pamięć do twarzy')
-    expect(p.locator('[data-derived]')).to_contain_text('9. PW 13 · PSW 12 · PP 60 · PZ 48')   # the box numbers of the paper sheet
-    expect(p.locator('.wiz-summary, .wizard').first).to_contain_text('1. Profesja')
+    expect(p.locator('[data-derived]')).to_contain_text('9. Cechy pochodne: PW 13 · PSW 12 · PP 60 · PZ 48')   # the box numbers of the paper sheet
+    expect(p.locator('.wiz-summary, .wizard').first).to_contain_text('1. Zawód')
     p.screenshot(path=OUT + '/138-dgw-stats.png', full_page=True)
     p.click('button[name=wiz-next]')
 
@@ -151,7 +160,7 @@ with sync_playwright() as pw:
         p.select_option(f'[name=wiz-tskill-{i}]', k)
     p.select_option('[name=wiz-drop-bond]', '1')
     summary = p.locator('.wizard').first
-    for label in ['1. Profesja', '2. Statystyki', '3. Umiejętności', '4. Premie', '5. Więzi']:
+    for label in ['1. Zawód', '2. Cechy', '3. Umiejętności', '4. Premie', '5. Więzi']:
         expect(summary).to_contain_text(label)
     # hard experience (p. 19): Occult +10, SAN -5; BP = SAN - POW
     expect(p.locator('[data-sanity]')).to_contain_text('PP 55 · PZ 43')

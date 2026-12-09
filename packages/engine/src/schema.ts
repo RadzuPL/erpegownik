@@ -298,6 +298,9 @@ export const sectionSchema = z.object({
   tab: ident.optional(),
   /** Shown next to the section before it on a wide screen (Attributes and skills with the Conditions); below it on a narrow one. */
   beside: z.boolean().optional(),
+  /** The part of a paper sheet the section belongs to (Delta Green's "Statistical profile"): following sections with the same band are drawn
+   * together under its label `band.<id>`. */
+  band: ident.optional(),
   /** The section (and the tab it makes) exists only while this switch field of the card is on: the back of an OBSCURE card, once the character is dead. */
   when: ident.optional(),
   /** The people of the same campaign or session, who are not the game master, may read this section of the card (the basics: who the character is). Nothing else of the card is shown to them. */
@@ -606,8 +609,6 @@ export const deltaGreenCreationSchema = z.object({
     bonds: ident, bondName: ident, bondValue: ident, motivations: ident, disorders: ident, extraSkills: ident,
     san: ident, bp: ident, occult: ident, unnatural: ident, cha: ident, pow: ident,
   }),
-  /** The numbers printed next to the boxes of the paper sheet, shown before the wizard's labels: keys are roles of `fields`, `statistics` or `derived`. */
-  numbers: z.record(ident, z.number().int().min(1).max(99)).optional(),
   /** The six statistics, in the order the wizard shows them. */
   statistics: z.array(ident).length(6),
   /** The arrays of values to assign, one value per statistic (p. 16). */

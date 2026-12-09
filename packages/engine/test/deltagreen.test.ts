@@ -112,18 +112,12 @@ describe('the Delta Green system and its Agent sheet', () => {
     assert.deepEqual(validateTemplate(template), []);
   });
 
-  it('refuses a sheet number for something the wizard does not show', () => {
-    const bad = structuredClone(template) as typeof template;
-    if (bad.creation?.kind !== 'deltagreen') throw new Error('no creation');
-    bad.creation.numbers = { ...bad.creation.numbers, notes: 17 };
-    assert.ok(validateTemplate(bad).some((e) => e.includes('creation.numbers: "notes"')));
-  });
-
   it('has every label in Polish and English and a tooltip for every value field', () => {
     const needed: string[] = [];
     for (const s of template.sections) {
       needed.push(`section.${s.id}`);
       if (s.tab) needed.push(`tab.${s.tab}`);
+      if (s.band) needed.push(`band.${s.band}`);
       for (const f of s.fields) {
         needed.push(f.id);
         if (f.type === 'number' || f.type === 'skill' || f.type === 'computed') needed.push(`${f.id}.desc`);

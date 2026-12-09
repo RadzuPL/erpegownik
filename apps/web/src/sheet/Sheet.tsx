@@ -618,20 +618,32 @@ function SheetTabs(props: {
           ) : (
             <>
               {s.dotLock && active.sections.some((sec) => sec.fields.some((f) => f.type === 'dots' && f.grow)) && <DotLockBar />}
-              {sectionRows(active.sections).map((row) =>
-              row.length === 1 ? (
-                <SectionView key={row[0]!.id} sec={row[0]!} showTitle={active.sections.length > 1} />
-              ) : (
-                <div key={row[0]!.id} className="sec-row">
-                  <SectionView sec={row[0]!} showTitle />
-                  <div className="sec-col">
-                    {row.slice(1).map((sec) => (
-                      <SectionView key={sec.id} sec={sec} showTitle />
-                    ))}
+              {bandRuns(sectionRows(active.sections)).map((run) => {
+                const rows = run.rows.map((row) =>
+                  row.length === 1 ? (
+                    <SectionView key={row[0]!.id} sec={row[0]!} showTitle={active.sections.length > 1 || !!run.band} />
+                  ) : (
+                    <div key={row[0]!.id} className="sec-row">
+                      <SectionView sec={row[0]!} showTitle />
+                      <div className="sec-col">
+                        {row.slice(1).map((sec) => (
+                          <SectionView key={sec.id} sec={sec} showTitle />
+                        ))}
+                      </div>
+                    </div>
+                  ),
+                );
+                return run.band ? (
+                  <div key={run.rows[0]![0]!.id} className="band" data-band={run.band}>
+                    <div className="band-label">
+                      <span>{s.L(`band.${run.band}`)}</span>
+                    </div>
+                    <div className="band-body">{rows}</div>
                   </div>
-                </div>
-              ),
-              )}
+                ) : (
+                  <Fragment key={run.rows[0]![0]!.id}>{rows}</Fragment>
+                );
+              })}
             </>
           )}
         </fieldset>
@@ -1013,6 +1025,18 @@ function groupFields(fields: Field[]): Array<{ group?: string; fields: Field[] }
     else out.push({ group: g, fields: [f] });
   }
   return out;
+}
+
+/** Following rows whose first sections have the same `band` are drawn together under the band's label (the profiles of a Delta Green sheet). */
+function bandRuns(rows: Section[][]): Array<{ band?: string; rows: Section[][] }> {
+  const runs: Array<{ band?: string; rows: Section[][] }> = [];
+  for (const row of rows) {
+    const band = row[0]!.band;
+    const last = runs[runs.length - 1];
+    if (band && last && last.band === band) last.rows.push(row);
+    else runs.push({ band, rows: [row] });
+  }
+  return runs;
 }
 
 /** A section with `beside` joins the row of the one before it. */

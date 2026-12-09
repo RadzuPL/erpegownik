@@ -10,17 +10,12 @@
     {
       "id": "identity",
       "tab": "agent",
+      "band": "demographic",
       "layout": "grid",
-      "public": true,
       "fields": [
         {
           "type": "text",
           "id": "name"
-        },
-        {
-          "type": "text",
-          "id": "player",
-          "defaultFrom": "account_name"
         },
         {
           "type": "text",
@@ -47,12 +42,18 @@
           "id": "education",
           "rows": 3,
           "wide": true
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
         }
       ]
     },
     {
       "id": "statistics",
       "tab": "agent",
+      "band": "statistical",
       "layout": "grid",
       "fields": [
         {
@@ -144,6 +145,7 @@
     {
       "id": "derived",
       "tab": "agent",
+      "band": "statistical",
       "layout": "grid",
       "fields": [
         {
@@ -206,8 +208,22 @@
       ]
     },
     {
-      "id": "psych",
+      "id": "appearance",
+      "tab": "agent",
+      "band": "statistical",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "appearance",
+          "rows": 3
+        }
+      ]
+    },
+    {
+      "id": "bonds",
       "tab": "psych",
+      "band": "psychological",
       "layout": "stack",
       "fields": [
         {
@@ -225,7 +241,15 @@
               "max": 99
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "id": "motivations",
+      "tab": "psych",
+      "band": "psychological",
+      "layout": "stack",
+      "fields": [
         {
           "type": "textarea",
           "id": "motivations",
@@ -241,6 +265,7 @@
     {
       "id": "san_loss",
       "tab": "psych",
+      "band": "psychological",
       "layout": "grid",
       "fields": [
         {
@@ -288,6 +313,7 @@
     {
       "id": "skills",
       "tab": "skills",
+      "band": "skills",
       "layout": "skills",
       "fields": [
         {
@@ -638,25 +664,33 @@
       ]
     },
     {
-      "id": "combat",
+      "id": "injuries",
       "tab": "combat",
+      "band": "injuries",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "injuries",
+          "rows": 3
+        },
+        {
+          "type": "checkbox",
+          "id": "first_aid_attempted",
+          "wide": true
+        }
+      ]
+    },
+    {
+      "id": "gear",
+      "tab": "combat",
+      "band": "equipment",
       "layout": "grid",
       "fields": [
         {
           "type": "computed",
           "id": "damage_bonus",
           "formula": "damage_mod(str)"
-        },
-        {
-          "type": "textarea",
-          "id": "injuries",
-          "rows": 3,
-          "wide": true
-        },
-        {
-          "type": "checkbox",
-          "id": "first_aid_attempted",
-          "wide": true
         },
         {
           "type": "textarea",
@@ -669,7 +703,8 @@
     {
       "id": "weapons",
       "tab": "combat",
-      "layout": "grid",
+      "band": "equipment",
+      "layout": "stack",
       "fields": [
         {
           "type": "table",
@@ -760,39 +795,35 @@
       ]
     },
     {
-      "id": "story",
+      "id": "details",
       "tab": "story",
+      "band": "remarks",
       "layout": "stack",
       "fields": [
         {
           "type": "textarea",
-          "id": "appearance",
-          "rows": 3
-        },
-        {
-          "type": "textarea",
           "id": "details",
           "rows": 6
-        },
+        }
+      ]
+    },
+    {
+      "id": "home_family",
+      "tab": "story",
+      "band": "remarks",
+      "layout": "stack",
+      "fields": [
         {
           "type": "textarea",
           "id": "home_family",
           "rows": 4
-        },
-        {
-          "type": "textarea",
-          "id": "recruitment",
-          "rows": 4
-        },
-        {
-          "type": "text",
-          "id": "approving_officer"
         }
       ]
     },
     {
       "id": "training",
       "tab": "story",
+      "band": "remarks",
       "layout": "stack",
       "fields": [
         {
@@ -810,6 +841,30 @@
               "width": 60
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "recruitment",
+      "tab": "story",
+      "band": "remarks",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "recruitment",
+          "rows": 4
+        }
+      ]
+    },
+    {
+      "id": "approving",
+      "tab": "story",
+      "layout": "grid",
+      "fields": [
+        {
+          "type": "text",
+          "id": "approving_officer"
         }
       ]
     }
@@ -1315,18 +1370,6 @@
         "unnatural": 10,
         "disorder": true
       }
-    ],
-    "numbers": {
-      "name": 1,
-      "profession": 2,
-      "employer": 3,
-      "nationality": 4,
-      "sex": 5,
-      "age": 6,
-      "statistics": 8,
-      "derived": 9,
-      "bonds": 11,
-      "motivations": 12
-    }
+    ]
   }
 }

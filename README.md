@@ -40,7 +40,7 @@ Jeden kontener Dockera (Node 22, TypeScript, React, SQLite), interfejs po polsku
 | System | Karta | Kreator | Rzuty z karty |
 |---|---|---|---|
 | Zew Cthulhu 7. edycja | Badacz (współczesny) | – | test procentowy, kości premii i kary, forsowanie, Szczęście, rozwój |
-| Delta Green | Karta Agenta | ✓ | test procentowy, krytyki na dublach, rozwój |
+| Delta Green | Karta Agenta, z numerowanymi polami i profilami papierowego formularza, we własnym wyglądzie (jasny i ciemny) | ✓ | test procentowy, krytyki na dublach, rozwój |
 | Mag: Wstąpienie (Świat Mroku) | Mag | – | pula kości, magia, Siła Woli, inicjatywa |
 | Mroczny Graal | karta podstawowa i sześć kart fanowskich | – | test z kośćmi Graala |
 | Tajemnice Pętli, Tajemnice Powodzi | Dzieciak, Nastolatka | ✓ | pula Year Zero, forsowanie, Szczęście, Duma |
@@ -124,7 +124,7 @@ One Docker container (Node 22, TypeScript, React, SQLite), a Polish and English 
 | System | Sheet | Wizard | Rolls from the sheet |
 |---|---|---|---|
 | Call of Cthulhu 7th edition | Investigator (modern) | – | percentile test, bonus and penalty dice, push, Luck, development |
-| Delta Green | Agent sheet | ✓ | percentile test, criticals on doubles, development |
+| Delta Green | Agent sheet, with the numbered boxes and profiles of the paper form, in a look of its own (light and dark) | ✓ | percentile test, criticals on doubles, development |
 | Mage: The Ascension (World of Darkness) | Mage | – | dice pool, magic, Willpower, initiative |
 | Mroczny Graal | base sheet and six fan sheets | – | test with Graal dice |
 | Tales from the Loop, Things from the Flood | Kid, Teen | ✓ | Year Zero pool, push, Luck, Pride |

@@ -5872,3 +5872,197 @@ html.print-page body {
     gap: 0.35rem;
   }
 }
+
+/* Bands: following sections of one part of a paper sheet under a label (Delta Green's "Statistical profile"). Generic: a template without
+   `band` never draws them. On a phone the label goes on top. */
+.band {
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr);
+  gap: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.band-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel-2);
+  border-right: 1px solid var(--line-strong);
+}
+.band-label > span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 0.8rem 0;
+}
+.band-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.band-body > .sec,
+.band-body > .sec-row > .sec,
+.band-body > .sec-row .sec-col > .sec {
+  border: 0;
+  border-radius: 0;
+}
+.band-body > .sec + .sec,
+.band-body > .sec + .sec-row,
+.band-body > .sec-row + .sec {
+  border-top: 1px solid var(--line-strong);
+}
+@media (max-width: 640px) {
+  .band {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .band-label {
+    border-right: 0;
+    border-bottom: 1px solid var(--line-strong);
+    justify-content: flex-start;
+  }
+  .band-label > span {
+    writing-mode: horizontal-tb;
+    transform: none;
+    padding: 0.35rem 0.8rem;
+  }
+}
+
+/* Delta Green: the sheet looks like the Agent's file, form DD 315: paper and ink, square boxes, numbered captions in small capitals, black
+   bands with the profile names. Dark is the paper inverted. Only the sheet body changes; the rest of the app keeps its look. */
+.sheet-body[data-system='deltagreen'] {
+  --dg-paper: #17181a;
+  --dg-paper-2: #1e1f22;
+  --dg-ink: #dedad0;
+  --dg-ink-soft: #a9a59b;
+  --dg-band: #dedad0;
+  --dg-band-text: #111214;
+  --dg-font: 'Jost', 'Futura', 'Century Gothic', 'Avenir Next', 'Trebuchet MS', var(--sans);
+  --panel: var(--dg-paper);
+  --panel-2: var(--dg-paper-2);
+  --line: color-mix(in srgb, var(--dg-ink) 30%, var(--dg-paper));
+  --line-strong: var(--dg-ink);
+  --text: var(--dg-ink);
+  --muted: var(--dg-ink-soft);
+  --accent: #6f8f4e;
+  --accent-text: #9dbb7c;
+  --accent-ink: #0d1208;
+  --accent-soft: color-mix(in srgb, #6f8f4e 18%, transparent);
+  --radius: 0px;
+}
+:root[data-theme='light'] .sheet-body[data-system='deltagreen'] {
+  --dg-paper: #f2f0ea;
+  --dg-paper-2: #e9e6de;
+  --dg-ink: #1b1b19;
+  --dg-ink-soft: #55534d;
+  --dg-band: #1b1b19;
+  --dg-band-text: #f2f0ea;
+  --accent: #3f5c25;
+  --accent-text: #3f5c25;
+  --accent-ink: #ffffff;
+  --accent-soft: color-mix(in srgb, #3f5c25 14%, transparent);
+}
+.sheet-body[data-system='deltagreen'] .sheet-panel {
+  font-family: var(--dg-font);
+}
+.sheet-body[data-system='deltagreen'] .sec {
+  background: var(--dg-paper);
+  border: 1.5px solid var(--dg-ink);
+  box-shadow: none;
+}
+.sheet-body[data-system='deltagreen'] .sec > h2 {
+  font-family: var(--dg-font);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dg-ink);
+  border-bottom: 1px solid var(--dg-ink);
+}
+.sheet-body[data-system='deltagreen'] .band {
+  border: 1.5px solid var(--dg-ink);
+  background: var(--dg-paper);
+}
+.sheet-body[data-system='deltagreen'] .band-label {
+  background: var(--dg-band);
+  color: var(--dg-band-text);
+  border-color: var(--dg-ink);
+}
+.sheet-body[data-system='deltagreen'] .band-label > span {
+  font-family: var(--dg-font);
+}
+.sheet-body[data-system='deltagreen'] .band-body > .sec {
+  border: 0;
+}
+.sheet-body[data-system='deltagreen'] .band-body > .sec + .sec {
+  border-top: 1.5px solid var(--dg-ink);
+}
+.sheet-body[data-system='deltagreen'] .group {
+  background: transparent;
+  border-color: var(--line);
+  border-radius: 0;
+}
+.sheet-body[data-system='deltagreen'] .group-title {
+  font-family: var(--dg-font);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--dg-ink);
+}
+.sheet-body[data-system='deltagreen'] input,
+.sheet-body[data-system='deltagreen'] textarea,
+.sheet-body[data-system='deltagreen'] select {
+  background: var(--dg-paper-2);
+  border-color: var(--line);
+  border-radius: 0;
+  color: var(--dg-ink);
+}
+.sheet-body[data-system='deltagreen'] .fld > span,
+.sheet-body[data-system='deltagreen'] .fld label,
+.sheet-body[data-system='deltagreen'] th {
+  font-family: var(--dg-font);
+}
+.sheet-body[data-system='deltagreen'] .rollbar,
+.sheet-body[data-system='deltagreen'] .rolls {
+  border-radius: 0;
+}
+
+/* 13. Sanity loss (without going insane): one line as on the paper, "Violence [ ][ ][ ] adapted   Helplessness [ ][ ][ ] adapted"; the
+   names of the single boxes stay for a screen reader */
+.sheet-body[data-system='deltagreen'] .sec-san_loss .layout-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 2.2rem;
+}
+.sheet-body[data-system='deltagreen'] .sec-san_loss .group {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.sheet-body[data-system='deltagreen'] .sec-san_loss .group-title {
+  margin: 0 0.3rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+.sheet-body[data-system='deltagreen'] .sec-san_loss .chk {
+  min-height: 0;
+  gap: 0.35rem;
+}
+.sheet-body[data-system='deltagreen'] .sec-san_loss .chk:not(:has(input[name$='_adapted'])) > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sheet-body[data-system='deltagreen'] .sec-san_loss .chk:has(input[name$='_adapted']) {
+  margin-left: 0.25rem;
+  font-style: italic;
+}
