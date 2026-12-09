@@ -2,14 +2,14 @@
 
 🇬🇧 [English version](../en/testing.md)
 
-Ta strona wyjaśnia każdy rodzaj sprawdzania w repozytorium, żeby nowa sesja (albo człowiek) wiedziała, do czego służy każdy plik. Nic z tego nie trafia do obrazu: zawiera on tylko zbudowaną aplikację.
+Ta strona wyjaśnia każdy rodzaj sprawdzania w repozytorium, żeby było jasne, do czego służy każdy plik. Nic z tego nie trafia do obrazu: zawiera on tylko zbudowaną aplikację.
 
 | Warstwa | Gdzie | Kto uruchamia | Blokuje wydanie? |
 |---|---|---|---|
 | Testy jednostkowe i API | `packages/engine/test/`, `apps/server/test/` | `npm test`, CI | tak |
 | Sprawdzenie typów | `tsc` w każdym pakiecie | CI, `npm run typecheck -w <pakiet>` | serwer: tak; web: nie (informacyjnie) |
 | Test dymny obrazu | `scripts/smoke_test.sh`, `scripts/smoke_test.mjs` | CI, przed publikacją | tak |
-| Zestawy przeglądarkowe | `scripts/e2e/` | ręcznie, w piaskownicy z Chromium | nie |
+| Zestawy przeglądarkowe | `scripts/e2e/` | ręcznie, lokalnie z Chromium | nie |
 
 ## Testy jednostkowe i API (`npm test`)
 
@@ -42,7 +42,7 @@ npm run typecheck -w @chronomancer/engine -w @chronomancer/server
 npm run typecheck -w @chronomancer/web
 ```
 
-CI uruchamia oba. Porażka pierwszego zatrzymuje wydanie, drugie tylko informuje (część webowa potrzebuje typów Reacta, których w piaskownicy nie zawsze da się zainstalować; tam sprawdzają ją build i zestawy przeglądarkowe).
+CI uruchamia oba. Porażka pierwszego zatrzymuje wydanie, drugie tylko informuje (część webowa potrzebuje typów Reacta, których nie w każdym środowisku da się zainstalować; tam sprawdzają ją build i zestawy przeglądarkowe).
 
 ## Test dymny obrazu
 

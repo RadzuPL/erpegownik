@@ -1,5 +1,7 @@
 # Polityka prywatności, regulamin i pytanie o cookies
 
+🇬🇧 [English version](../en/legal.md)
+
 Strony `/privacy` i `/terms` (publiczne, po polsku i angielsku) oraz karta, która pyta, co wolno przeglądarce zapamiętać. Są potrzebne, bo instancja jest otwarta dla ludzi, których administrator nie zna, a Google wymaga od aplikacji z logowaniem publicznej polityki prywatności i regulaminu.
 
 **Te teksty to przygotowana podstawa, nie porada prawna.** Opisują to, co robi kod; za ich zgodność z jego instancją odpowiada administrator. Przeczytaj listę na końcu, zanim otworzysz instancję dla obcych.
@@ -38,14 +40,18 @@ Gdy któryś się zmieni, zmień odpowiednie zdanie w tym samym commicie.
 - Kto co widzi: gracz z tej samej kampanii albo sesji widzi podstawy cudzej karty (tylko sekcję z tożsamością, nigdy resztę ani notatki); administrator widzi e-maile i karty (bez notatek), ale nie dziennik innych; prowadzący kampanię albo sesję widzi karty przypięte do kampanii albo przyniesione na sesję (bez notatek) i może tam pisać ogłoszenia (prowadzącym kampanii jest jej właściciel z rolą MG albo członek, któremu właściciel nadał tę rolę; prowadzącym sesji jest jej organizator z rolą MG albo konto, które organizator wskaże); kampanię można przekazać członkowi, który się zgodzi, i wtedy ona, jej sesje i ankiety należą do nowego właściciela, a dotychczasowy zostaje w niej jako gracz; odwiedzający widzą liczby miejsc, nigdy nazwisk.
 - Poczta: tylko aktywacja i reset hasła; jedyny obrazek to logo w treści wiadomości.
 - Brak analityki, reklam, cudzych skryptów i czcionek (Inter jest serwowany z `/fonts/`). Jedyne wychodzące zapytanie serwera, które nie jest pocztą ani wywołaniem Discorda czy Google, to sprawdzanie aktualizacji (`UPDATE_CHECK`, `updates.ts`): anonimowy GET z ostatnim wydaniem repozytorium z `api.github.com`, z nazwą i wersją programu, bez żadnych danych użytkowników. Dlatego nie wymaga zdania w polityce; gdyby kiedyś niosło cokolwiek o człowieku, wymagałoby.
-- Minimalny wiek 16 lat (wybór prowadzącego; polski wiek zgody cyfrowej to 16).
+- Minimalny wiek 16 lat (do zmiany przez administratora; polski wiek zgody cyfrowej to 16).
 
-## Potwierdzone przez prowadzącego (2026-11-17) i co zostaje otwarte
+## Przed otwarciem instancji dla obcych
 
-- Serwis jest bezpłatny i ma taki zostać (Regulamin, sekcja 1). Tunel i domena to Cloudflare; poczta idzie przez SMTP Google z adresu w tej domenie (Polityka, sekcja 4). Minimalny wiek zostaje 16 lat.
-- Kopie zapasowe: tekst zostaje przy „mogą w nich zostać przez jakiś czas” bez okresu; prowadzący wolał go nie określać. Wpisz prawdziwy okres, jeśli to się zmieni.
-- Konta, które nigdy nie potwierdziły adresu, są usuwane po 7 dniach (`purgeExpired`, `PENDING_DAYS` w `routes/auth.ts`, co godzinę). **Tylko gdy instancja ma pocztę**: bez niej konta aktywuje administrator, więc oczekującego nie zapominamy. Sekcja 5 Polityki mówi o 7 dniach; instancja bez poczty powinna zmienić to zdanie.
-- `OPERATOR_NAME` i `CONTACT_EMAIL` prowadzący jeszcze ustawi. Administrator serwisu otwartego dla obcych musi być wskazany: w praktyce imię i nazwisko (pseudonim nikogo nie identyfikuje) albo firma, oraz adres, który ktoś czyta. Adres domowy nie jest potrzebny.
-- Regulamin przyjmuje się przez korzystanie (zdanie pod formularzami), a nie przez pole wyboru. Pole z zapisaną datą to mocniejszy dowód i mała migracja.
+Teksty opisują instancję w typowym układzie i zawierają kilka założeń, które każdy administrator powinien sprawdzić u siebie:
+
+- **Serwis jest bezpłatny** (Regulamin, sekcja 1).
+- **Podmioty przetwarzające** (Polityka, sekcja 4): ruch idzie przez Cloudflare (tunel i domena), a poczta przez SMTP Google. Jeśli Twoja instancja stoi za innym proxy albo wysyła pocztę inaczej, popraw tę sekcję w `legal.ts`.
+- **Minimalny wiek** to 16 lat (polski wiek zgody cyfrowej).
+- **Kopie zapasowe**: tekst mówi, że dane „mogą w nich zostać przez jakiś czas”, bez okresu. Jeśli masz określony okres przechowywania kopii, wpisz go.
+- **Niepotwierdzone konta** są usuwane po 7 dniach (`purgeExpired`, `PENDING_DAYS` w `routes/auth.ts`, co godzinę), **tylko gdy instancja ma pocztę**: bez niej konta aktywuje administrator, więc oczekujące nie znika. Sekcja 5 Polityki mówi o 7 dniach; instancja bez poczty powinna zmienić to zdanie.
+- **Administrator danych** (`OPERATOR_NAME`, `CONTACT_EMAIL`): serwis otwarty dla obcych musi go wskazywać. W praktyce imię i nazwisko (pseudonim nikogo nie identyfikuje) albo firma, oraz adres, który ktoś czyta. Adres domowy nie jest potrzebny.
+- **Akceptacja regulaminu** następuje przez korzystanie z serwisu (zdanie pod formularzami), nie przez pole wyboru. Pole z zapisaną datą byłoby mocniejszym dowodem i wymagałoby małej migracji.
 
 Daty tekstów: `LEGAL_DATE` w `legal.ts` (2026-11-19). Zmieniaj przy każdej zmianie sensu; o ważnych zmianach informujemy w serwisie.

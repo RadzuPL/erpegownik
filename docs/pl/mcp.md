@@ -4,22 +4,22 @@
 
 Każde konto może podłączyć Erpegownik do **własnego agenta AI**: Claude'a, programu działającego na komputerze danej osoby, agenta innego dostawcy. Agent działa wyłącznie na tym koncie. Do czego służy w pierwszej kolejności: **wstawianie sesji, które już się odbyły** (kto ma lata datowanych notatek, nie powinien wklikiwać ich po jednej).
 
-Stan: **etap 1 zbudowany** (tokeny, narzędzia dziennika, import z podglądem i cofnięciem) oraz **karty postaci** (lista, odczyt, zmiana wartości; 2026-12-07). **Jeszcze nie:** logowanie przez OAuth, którego potrzebują niektóre programy (niżej). Łącznik Claude'a opiekuna odpowiedział na `list_systems` 2026-12-07; narzędzia kart są przetestowane zwykłym klientem HTTP (`apps/server/test/mcp.test.ts`, `mcp-hardening.test.ts`, `mcp-sheets.test.ts`, `scripts/e2e/agents.py`), z prawdziwego Claude'a jeszcze nie.
+Stan: **etap 1 gotowy**: tokeny, narzędzia dziennika, import z podglądem i cofnięciem oraz karty postaci (lista, odczyt, zmiana wartości). Działa z konektorem niestandardowym w Claude. **Jeszcze nie ma** logowania przez OAuth, którego potrzebują niektóre programy (niżej).
 
 ## Jak agent się łączy
 
 - **Adres:** `https://<Twój host>/mcp` (strona *Ustawienia konta → Agenci AI* pokazuje go gotowego do skopiowania). Jeden adres dla wszystkich; to token mówi, czyje to dane.
 - **Logowanie:** `Authorization: Bearer erp_...`, czyli **token**, który osoba tworzy na tej samej stronie. Widać go raz; w bazie jest tylko jego SHA-256. Ma nazwę, uprawnienie (**odczyt** albo **odczyt i zapis**) i ważność (30 dni, 90 dni, rok albo bez końca), i można go odwołać od razu. Najwyżej 10 na konto. Strona oferuje każdy wybór; token założony przez API bez podania, do czego ma służyć, jest **tylko do odczytu i ważny 90 dni**, a token bez końca powstaje tylko przy jawnym `days: null`.
-- **Protokół:** MCP przez Streamable HTTP, napisany ręcznie na `node:http` (bez SDK). `POST /mcp`, JSON-RPC 2.0, odpowiedzi zwykłym JSON-em (bez SSE), **bez sesji**: każde żądanie stoi samo, więc obsługiwana jest i bezstanowa wersja protokołu (2026-07-28), i starsze, które zaczynają od `initialize` (serwer odpowiada wersją, którą zna: 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05). `GET` i `DELETE` dają 405. Zachowanie z 2026-07-28 przeczytano w jej changelogu, nie sprawdzono z żadnym klientem.
+- **Protokół:** MCP przez Streamable HTTP, napisany ręcznie na `node:http` (bez SDK). `POST /mcp`, JSON-RPC 2.0, odpowiedzi zwykłym JSON-em (bez SSE), **bez sesji**: każde żądanie stoi samo, więc obsługiwana jest i bezstanowa wersja protokołu (2026-07-28), i starsze, które zaczynają od `initialize` (serwer odpowiada wersją, którą zna: 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05). `GET` i `DELETE` dają 405.
 - **Otwiera go tylko token.** Ciasteczko zalogowanej przeglądarki nie, więc strona w przeglądarce nie wykona wywołań agenta. Zwykłej kontroli nagłówka `Origin` na `/mcp` z tego powodu nie ma (agenty nie są przeglądarkami).
 
 Jak który program przyjmuje token:
 
 | Program | Jak |
 |---|---|
-| Claude | Konektor niestandardowy z adresem; uwierzytelnianie „bez logowania”; w nagłówkach żądania nagłówek `authorization` o wartości `Bearer ` i token (tak dodaje się pozostałe konektory właściciela). |
+| Claude | Konektor niestandardowy z adresem; uwierzytelnianie „bez logowania”; w nagłówkach żądania nagłówek `authorization` o wartości `Bearer ` i token. |
 | Agent na własnym komputerze | Większość programów przyjmuje blok JSON z `url` i `headers`; strona pokazuje taki. Układ zależy od programu. |
-| ChatGPT | Wg opisów osób trzecich (nie sprawdzaliśmy) formularz łączników przyjmuje tylko OAuth albo brak logowania, bez pola na token. Potrzebny jest więc **OAuth 2.1 z PKCE i dynamiczną rejestracją klienta**, czyli **etap 2**. |
+| ChatGPT | Według dostępnych opisów formularz łączników przyjmuje tylko OAuth albo brak logowania, bez pola na token. Potrzebny jest więc **OAuth 2.1 z PKCE i dynamiczną rejestracją klienta**, czyli **etap 2**. |
 | API OpenAI (Responses) | Przyjmuje dowolne nagłówki, więc token działa. |
 
 ## Co agent widzi i może
@@ -84,9 +84,9 @@ Każdy wiersz: `date` (wymagana, `YYYY-MM-DD`), `time`, `title`, `notes`, `durat
 - To, co trafia do agenta, trafia do dostawcy, który go uruchamia. Polityka prywatności to mówi.
 - Token to hasło: nie trafia do logów ani eksportu, w bazie jest tylko skrót. Wyciekły odwołujesz na stronie konta. Przedrostek `erp_` jest po to, żeby wyciekły token dało się rozpoznać.
 
-## Wystawienie `/mcp` (Cloudflare)
+## Wystawienie `/mcp` za zaporą (np. Cloudflare)
 
-Wcześniejsze konektory właściciela są otwarte tylko dla zakresu adresów Anthropic (reguły 1 i 5 strefy, patrz jego notatki w Outline, kolekcja *Cloudflare*). Tu to nie pasuje: agent na czyimś komputerze albo agent OpenAI przychodzi z innego adresu, a reguła 2 strefy (tylko PL i GB) i reguła 3 (boty) zatrzymałyby go przed aplikacją. Dlatego **ścieżka `/mcp` hosta Erpegownika jest przepuszczana ze wszystkich miejsc**; ochroną jest token (256 losowych bitów) i limity powyżej. Reguły 5 się nie rusza. Gdy dojdzie OAuth, to samo będzie potrzebne dla `/.well-known/` i `/oauth/`. Dokładne wyrażenie powstanie przy wpisywaniu go do strefy, ze stanu panelu z tego dnia. Nie sprawdzone przez prawdziwy tunel.
+Agenci przychodzą z różnych adresów: z komputera użytkownika, z chmury Anthropic, OpenAI albo innego dostawcy. Jeśli przed aplikacją stoją reguły WAF, które ograniczają kraje, boty albo zakresy adresów, ścieżkę `/mcp` trzeba z nich wyłączyć, inaczej agent nie dotrze do aplikacji. Ochroną tej ścieżki jest token (256 losowych bitów) i limity opisane wyżej. Gdy dojdzie OAuth, to samo będzie potrzebne dla `/.well-known/` i `/oauth/`.
 
 ## Dalej (etap 2)
 

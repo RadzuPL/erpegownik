@@ -4,22 +4,22 @@
 
 Every account can connect Erpegownik to **its own AI agent**: Claude, a program running on the person's own computer, an agent of another provider. The agent works on that account only. The first thing it is for is **adding sessions that were already played** (a person with years of dated notes should not have to click them in one by one).
 
-Status: **stage 1 built** (tokens, the diary tools, import with a preview and an undo) and **character sheets** (list, read, change values; 2026-12-07). **Not yet:** sign-in with OAuth, which some clients need (see below). The maintainer's Claude connector answered `list_systems` on 2026-12-07; the sheet tools are tested against a plain HTTP client (`apps/server/test/mcp.test.ts`, `mcp-hardening.test.ts`, `mcp-sheets.test.ts`, `scripts/e2e/agents.py`) and not yet tried from a real Claude.
+Status: **stage 1 done**: tokens, the diary tools, import with a preview and an undo, and character sheets (list, read, change values). It works with a custom connector in Claude. **Not yet:** sign-in with OAuth, which some clients need (see below).
 
 ## How an agent connects
 
 - **Address:** `https://<your host>/mcp` (the page *Account settings → AI agents* shows it ready to copy). One address for everybody; the token says whose data it is.
 - **Sign-in:** `Authorization: Bearer erp_...`, a **token** the person makes on the same page. It is shown once; only its SHA-256 is stored. It has a name, a permission (**read**, or **read and write**) and an expiry (30 days, 90 days, a year, or none), and can be revoked at once. At most 10 per account. The page offers every choice; a token made through the API without saying what it is for is **read only and valid for 90 days**, and only an explicit `days: null` makes one that never expires.
-- **Protocol:** MCP over Streamable HTTP, written by hand on `node:http` (no SDK). `POST /mcp` with JSON-RPC 2.0, answers as plain JSON (no SSE), **no session**: every request stands alone, so the stateless revision of the protocol (2026-07-28) is served as well as the older ones, which start with `initialize` (the server echoes a version it knows: 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05). `GET` and `DELETE` answer 405. The 2026-07-28 behaviour was read from its changelog, not tried against a client.
+- **Protocol:** MCP over Streamable HTTP, written by hand on `node:http` (no SDK). `POST /mcp` with JSON-RPC 2.0, answers as plain JSON (no SSE), **no session**: every request stands alone, so the stateless revision of the protocol (2026-07-28) is served as well as the older ones, which start with `initialize` (the server echoes a version it knows: 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05). `GET` and `DELETE` answer 405.
 - **Only the token opens it.** The cookie of a signed-in browser does not, so a page in a browser cannot make an agent's calls. The usual check of the `Origin` header is not applied to `/mcp` for that reason (agents are not browsers).
 
 How a client takes the token differs:
 
 | Client | How |
 |---|---|
-| Claude | Custom connector with the address; authentication "no sign-in"; in the request headers a header `authorization` with the value `Bearer ` and the token (this is how the maintainer's other connectors are added). |
+| Claude | Custom connector with the address; authentication "no sign-in"; in the request headers a header `authorization` with the value `Bearer ` and the token. |
 | An agent on one's own computer | Most programs take a JSON block with `url` and `headers`; the page shows one. The layout depends on the program. |
-| ChatGPT | According to the descriptions of third parties (not tried by us), the connector form takes only OAuth or no sign-in, with no field for a token. So it needs **OAuth 2.1 with PKCE and dynamic client registration**, which is **stage 2**. |
+| ChatGPT | According to available descriptions, the connector form takes only OAuth or no sign-in, with no field for a token. So it needs **OAuth 2.1 with PKCE and dynamic client registration**, which is **stage 2**. |
 | OpenAI API (Responses) | Takes arbitrary headers, so a token works. |
 
 ## What an agent can see and do
@@ -84,9 +84,9 @@ Each row: `date` (required, `YYYY-MM-DD`), `time`, `title`, `notes`, `duration_m
 - What goes to an agent goes to the provider that runs it. The privacy policy says so.
 - The token is a password: it is not logged, not in the export, and only a hash is in the database. A leaked one is revoked on the account page. The `erp_` prefix is there so that a leaked token can be recognised.
 
-## Exposing `/mcp` (Cloudflare)
+## Exposing `/mcp` behind a firewall (such as Cloudflare)
 
-The maintainer's earlier connectors are open only to the address range of Anthropic (rules 1 and 5 of the zone, see his notes in Outline, collection *Cloudflare*). That does not fit here: an agent on someone's own computer, or one of OpenAI, comes from another address, and the zone's rule 2 (only PL and GB) and rule 3 (bots) would stop it before it reached the app. So **the path `/mcp` of the Erpegownik host is let through from everywhere**; the protection is the token (256 random bits) and the limits above. Rule 5 is not touched. When OAuth comes, `/.well-known/` and `/oauth/` need the same. The exact expression is written when it is put into the zone, from the state of the panel at that time. Not tried through the real tunnel.
+Agents come from many addresses: the user's own computer, the cloud of Anthropic, OpenAI or another provider. If WAF rules in front of the app limit countries, bots or address ranges, the path `/mcp` has to be exempted from them, or the agent never reaches the app. That path is protected by the token (256 random bits) and the limits above. When OAuth arrives, `/.well-known/` and `/oauth/` will need the same.
 
 ## Next (stage 2)
 

@@ -8,7 +8,7 @@ import type { Rng } from './dice';
  * The result is the highest die that is left: 1 Doom, 2-4 Complication, 5 Minor success, 6 Major success.
  * When the ones eat every other die, what is left is a 1: a Doom.
  *
- * Two readings that the book does not spell out (marked in docs/en/roadmap.md):
+ * Two readings that the book does not spell out (marked in docs/en/rules.md):
  * - the Graal dice are counted in the pool like any other, only their ones matter for the Wind of Corruption;
  * - the Wind of Corruption rises when a Graal die shows a Doom and there is no 6 in the whole test (p. 7).
  */

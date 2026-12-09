@@ -2,14 +2,14 @@
 
 🇵🇱 [Wersja polska](../pl/testing.md)
 
-This page explains every kind of check in the repository, so that a new session (or a person) knows what each file is for. Nothing here is shipped: the image contains only the built app.
+This page explains every kind of check in the repository, so that it is clear what each file is for. Nothing here is shipped: the image contains only the built app.
 
 | Layer | Where | Run by | Blocks a release? |
 |---|---|---|---|
 | Unit and API tests | `packages/engine/test/`, `apps/server/test/` | `npm test`, CI | yes |
 | Type checks | `tsc` in each package | CI, `npm run typecheck -w <package>` | server: yes; web: no (informational) |
 | Smoke test of the image | `scripts/smoke_test.sh`, `scripts/smoke_test.mjs` | CI, before publishing | yes |
-| Browser suites | `scripts/e2e/` | by hand, in a sandbox with Chromium | no |
+| Browser suites | `scripts/e2e/` | by hand, locally with Chromium | no |
 
 ## Unit and API tests (`npm test`)
 
@@ -42,7 +42,7 @@ npm run typecheck -w @chronomancer/engine -w @chronomancer/server
 npm run typecheck -w @chronomancer/web
 ```
 
-CI runs both. A failure of the first stops the release, the second only informs (the web part needs the React types, which are not always installable in a sandbox; the build and the browser suites are what check it there).
+CI runs both. A failure of the first stops the release, the second only informs (the web part needs the React types, which cannot be installed in every environment; there the build and the browser suites are what check it).
 
 ## Smoke test of the image
 

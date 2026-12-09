@@ -2,8 +2,6 @@
 
 🇬🇧 [English version](../en/releases.md)
 
-Numeracja i wydania działają dokładnie tak jak w Erpegowniku i Melomancerze, więc jeden nawyk obejmuje wszystkie projekty.
-
 ## Co dzieje się przy każdym pushu do `main`
 
 Workflow [.github/workflows/build.yml](../../.github/workflows/build.yml) to potok wydań. Przechodzi przez niego każdy push do `main`, **także taki, który zmienia tylko dokumentację**, więc łącz powiązane zmiany w jeden push.
@@ -26,7 +24,7 @@ Workflow [.github/workflows/build.yml](../../.github/workflows/build.yml) to pot
 | Commit ma już tag (ponowne uruchomienie) | ta sama wersja, numer się nie spala |
 | Poniedziałkowy rebuild | rośnie ostatnia liczba, nawet gdy nic nie zacommitowano (temat z `[minor]`/`[major]` od ostatniego tagu nadal się liczy) |
 
-Liczy się tylko pierwsza linia komunikatu i tylko jej sam koniec. Te same słowa w treści komunikatu, w pliku czy w opisie pull requesta nic nie zmieniają. Z sesji agenta nie da się usunąć tagu ani release'u, więc nigdy nie kończ tematu tymi słowami przypadkiem.
+Liczy się tylko pierwsza linia komunikatu i tylko jej sam koniec. Te same słowa w treści komunikatu, w pliku czy w opisie pull requesta nic nie zmieniają. Wydanego numeru nie cofa się (tag i release zostają), więc nigdy nie kończ tematu tymi słowami przypadkiem.
 
 Żeby zobaczyć numer, który dostałby następny push:
 
@@ -36,7 +34,7 @@ bash scripts/next_version.sh
 
 ## Poniedziałkowy rebuild
 
-Co poniedziałek o 03:41 UTC potok uruchamia się sam, ze świeżym obrazem bazowym (poprawki bezpieczeństwa Node) i najnowszymi wersjami zależności, bo obraz powstaje bez pliku blokady. To osobne wydanie, nazwane `vX.Y.Z (weekly rebuild)`. Do 2026-12-07 podnosił środkową liczbę (stąd v0.4.0 i v0.5.0 bez zmian w kodzie); od 2026-12-09 podnosi ostatnią, jak zwykły push, więc środkowa liczba znów coś znaczy. Jego notatki wymieniają wszystko, co wydano od poprzedniego poniedziałkowego rebuildu.
+Co poniedziałek o 03:41 UTC potok uruchamia się sam, ze świeżym obrazem bazowym (poprawki bezpieczeństwa Node) i najnowszymi wersjami zależności, bo obraz powstaje bez pliku blokady. To osobne wydanie, nazwane `vX.Y.Z (weekly rebuild)`, które podnosi ostatnią liczbę jak zwykły push. (Wcześniejsze rebuildy podnosiły środkową, stąd wersje 0.4.0 i 0.5.0 bez zmian w kodzie.) Jego notatki wymieniają wszystko, co wydano od poprzedniego poniedziałkowego rebuildu.
 
 ## Gdzie widać wersję
 
@@ -56,4 +54,4 @@ Same wydania są na https://github.com/RadzuPL/erpegownik/releases. Uruchomienie
 
 ## Obraz i repozytorium
 
-Obraz trafia do GitHub Container Registry. Dopóki repozytorium i pakiet są prywatne, Unraid go nie pobierze; pakiet robisz publicznym przed pierwszą instalacją (strona pakietu → *Package settings* → *Change visibility*) i wtedy logowanie nie jest potrzebne.
+Obraz trafia do GitHub Container Registry jako pakiet publiczny, więc do pobrania nie trzeba się logować. Kto prowadzi własny fork, musi raz ustawić swój pakiet jako publiczny (strona pakietu → *Package settings* → *Change visibility*).

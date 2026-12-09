@@ -1,12 +1,14 @@
 # Erpegownik: model danych
 
+🇬🇧 [English version](../en/data-model.md)
+
 SQLite (`node:sqlite`), migracje jako kolejne wpisy w `MIGRATIONS` (`apps/server/src/db.ts`), nigdy edycja starego wpisu. Daty są zapisywane tak, jak je wpisał użytkownik (`YYYY-MM-DD` i `HH:MM`, czas lokalny), bez stref czasowych. Dla ekipy w jednym kraju to wystarcza; ankiety terminów z etapu 2 przyjmą to samo założenie.
 
 Zasada nadrzędna: **uczestnik to konto albo wpis ręczny**. Dzięki temu da się zapisać sesję z kimś, kto nie ma konta, a później podpiąć konto bez przebudowy.
 
 ## Tabele etapu 1
 
-- `users`, `sessions` (logowania), `tokens`, `identities`: konta, logowanie, aktywacja, reset hasła, Google. Kod kont przeniesiony z Charmancera.
+- `users`, `sessions` (logowania), `tokens`, `identities`: konta, logowanie, aktywacja, reset hasła, Google.
 - `systems`: `id`, `name`, `created_by` (właściciel systemu; każde konto ma własną listę, wspólnej nie ma).
 - `campaigns`: `id`, `owner_id`, `name`, `system_id`, `description`, `status` (`active`, `paused`, `finished`), `visibility`, `created_at`, `transfer_to` (migracja 20: konto, któremu właściciel zaproponował kampanię i które jeszcze nie odpowiedziało; czyszczone, gdy odpowie, odejdzie, zostanie usunięte z kampanii lub usunięte; nigdy w eksporcie, bo to id cudzego konta).
 - `campaign_members`: `campaign_id`, `user_id` (NULL dla wpisu ręcznego), `name` (dla wpisu ręcznego), `role` (`player`, `gm`). Właściciel ma zawsze własny wiersz.
@@ -92,7 +94,7 @@ Kto czyta kartę, rozstrzyga `apps/server/src/access.ts` (`accessTo`): właścic
 
 ## Usuwanie konta
 
-Konto użytkownika jest usuwane, a wszystko, co należy tylko do niego (kampanie i sesje bez innych kont, zajęte terminy, logowania), znika. Wiersze uczestnictwa w cudzych kampaniach i sesjach zostają jako anonimowe: `user_id` przechodzi w NULL, a `name` w „usunięty użytkownik". Kampania, której właścicielem był usuwany użytkownik, znika razem z kontem, **razem ze wszystkimi sesjami i ankietami**, choćby miała innych członków: sama nikomu nie przechodzi. Kto chce ją zachować, najpierw ją przekazuje (zob. *Przekazanie kampanii* w [handover.md](handover.md)).
+Konto użytkownika jest usuwane, a wszystko, co należy tylko do niego (kampanie i sesje bez innych kont, zajęte terminy, logowania), znika. Wiersze uczestnictwa w cudzych kampaniach i sesjach zostają jako anonimowe: `user_id` przechodzi w NULL, a `name` w „usunięty użytkownik". Kampania, której właścicielem był usuwany użytkownik, znika razem z kontem, **razem ze wszystkimi sesjami i ankietami**, choćby miała innych członków: sama nikomu nie przechodzi. Kto chce ją zachować, najpierw ją przekazuje (zobacz [założenia](concept.md#kampanie)).
 
 ## Statystyki
 

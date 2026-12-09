@@ -717,7 +717,7 @@ const pl = {
   'err.invalid_answers': 'Nieprawidłowe odpowiedzi.',
   'err.poll_closed': 'Ta ankieta jest już zamknięta.',
   'err.poll_full': 'W ankiecie jest już komplet głosów.',
-  // ---- character sheets (brought over from Charmancer) ----
+  // ---- character sheets ----
   'nav.cards': 'Moje karty',
   'sheet.notes': 'Notatki z sesji',
   'notes.new': 'Nowa notatka',
@@ -2327,7 +2327,7 @@ const en: Dict = {
   'err.invalid_answers': 'Invalid answers.',
   'err.poll_closed': 'This poll is already closed.',
   'err.poll_full': 'The poll already has the most votes it can have.',
-  // ---- character sheets (brought over from Charmancer) ----
+  // ---- character sheets ----
   'nav.cards': 'My sheets',
   'sheet.notes': 'Session notes',
   'notes.new': 'New note',
