@@ -5733,3 +5733,37 @@ html.print-page body {
   grid-column: 1 / -1;
   grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
 }
+
+/* The experience calculator of a sheet (`xp` in the template): a picker of the trait, the price of its next dot and the button that buys it */
+.xp-calc {
+  grid-column: 1 / -1;
+  padding: 0.75rem 0.85rem 0.85rem;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.xp-calc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+}
+
+.xp-calc-row select {
+  flex: 0 1 18rem;
+  min-width: 0;
+}
+
+.xp-price {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A supply column (the uses of a merit) keeps its width whatever the number of boxes, so the row does not jump and the name keeps its room */
+.grid-table th.supply-col {
+  white-space: nowrap;
+}
+
+.grid-table td .supply-cell .dots {
+  flex-wrap: wrap;
+}

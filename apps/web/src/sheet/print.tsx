@@ -254,7 +254,9 @@ function PTable({ f, c, showLabel }: { f: TableField & { type: 'table' }; c: Pri
 function PField({ f, c, sectionSize }: { f: Field; c: PrintCtx; sectionSize: number }) {
   switch (f.type) {
     case 'text': {
-      const typed = str(c.values[f.id]);
+      // a mirror is the same value printed a second time: the print has it once, where the field itself is
+      if (f.mirror) return null;
+      const typed = f.options && str(c.values[f.id]) ? L(c, `${f.id}.${str(c.values[f.id])}`) : str(c.values[f.id]);
       return (
         <div className="p-fld p-text">
           <span className="p-lab">

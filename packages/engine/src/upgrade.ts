@@ -21,6 +21,7 @@ export function upgradeCard(templateId: string, fromVersion: number, input: Valu
   const notes: UpgradeNote[] = [];
   if (templateId === 'mage-handbook' && fromVersion < 4) v = mageTo4(v);
   if (templateId === 'mage-handbook' && fromVersion < 5) v = mageTo5(v, notes);
+  if (templateId === 'mage-handbook' && fromVersion < 6) v = mageTo6(v);
   return { values: v, notes };
 }
 
@@ -50,6 +51,7 @@ function mageTo5(v: Values, notes: UpgradeNote[]): Values {
   }
   if (at >= 0) rows[at] = { ...rows[at], bg_description: avatar };
   else rows.push({ bg_name: 'Awatar', bg_description: avatar });
+  // (version 6 renames it to the handbook's "Avatar", below)
   v['backgrounds'] = rows as Values[string];
   return v;
 }
@@ -70,5 +72,16 @@ function mageTo4(v: Values): Values {
   }
   if (typeof v['experience'] === 'number' && v['xp_total'] === undefined) v['xp_total'] = v['experience'];
   delete v['experience'];
+  return v;
+}
+
+/** Mage, template version 6 (migration 30 does the same in SQL): the Background is spelled as in the handbook, "Avatar". */
+function mageTo6(v: Values): Values {
+  if (!Array.isArray(v['backgrounds'])) return v;
+  v['backgrounds'] = (v['backgrounds'] as unknown[]).map((r) =>
+    r && typeof r === 'object' && typeof (r as Record<string, unknown>)['bg_name'] === 'string' && ((r as Record<string, unknown>)['bg_name'] as string).trim().toLowerCase() === 'awatar'
+      ? { ...(r as Record<string, unknown>), bg_name: 'Avatar' }
+      : r,
+  );
   return v;
 }

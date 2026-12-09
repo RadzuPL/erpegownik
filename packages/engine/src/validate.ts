@@ -107,6 +107,35 @@ export function validateTemplate(t: Template): string[] {
       if (!pools.some((f) => f.type === 'dots' && f.pool === kind)) errors.push(`roll "pool" but no dots field has pool: "${kind}"`);
     }
   }
+  // suggestions, mirrors, picks from a list and the experience calculator name things that exist
+  const lists = t.suggestions ?? {};
+  for (const f of flat) {
+    if (f.type === 'text' && f.suggest && !lists[f.suggest]) errors.push(`Field "${f.id}": no suggestions list "${f.suggest}"`);
+    if (f.type === 'text' && f.mirror) {
+      const target = flat.find((x) => x.id === f.mirror);
+      if (target?.type !== 'text' || target.mirror) errors.push(`Field "${f.id}": mirror "${f.mirror}" is not a text field of its own`);
+      if (f.options || f.suggest || f.mark || f.defaultFrom) errors.push(`Field "${f.id}": a mirror takes the look of the field it mirrors`);
+    }
+    if (f.type === 'table') for (const c of f.columns) if (c.type === 'text' && c.suggest && !lists[c.suggest]) errors.push(`Column "${f.id}.${c.id}": no suggestions list "${c.suggest}"`);
+  }
+  if (t.xp) {
+    const isNum = (id: string, types: string[]) => flat.some((f) => f.id === id && types.includes(f.type));
+    if (!isNum(t.xp.spent, ['number'])) errors.push(`xp: spent "${t.xp.spent}" is not a number field`);
+    if (!isNum(t.xp.available, ['number', 'computed'])) errors.push(`xp: available "${t.xp.available}" is not a number or computed field`);
+    const seen = new Set<string>();
+    for (const g of t.xp.groups) {
+      for (const id of g.fields) {
+        if (!isNum(id, ['number', 'dots'])) errors.push(`xp.${g.id}: "${id}" is not a number or dots field`);
+        if (seen.has(id)) errors.push(`xp: "${id}" is in two groups`);
+        seen.add(id);
+      }
+      if (g.affinity) {
+        const a = flat.find((f) => f.id === g.affinity!.field);
+        if (a?.type !== 'text' || !a.options) errors.push(`xp.${g.id}: affinity "${g.affinity.field}" is not a text field with options`);
+        else for (const o of a.options) if (!g.fields.includes(g.affinity.prefix + o)) errors.push(`xp.${g.id}: affinity option "${o}" is not a field of the group`);
+      }
+    }
+  }
   for (const p of t.presets ?? []) {
     if (t.roll !== 'pool') errors.push(`preset "${p.id}" needs roll "pool"`);
     const is = (id: string | undefined, kind: string) => pools.some((f) => f.id === id && (f.type === 'dots' || f.type === 'number') && f.pool === kind);

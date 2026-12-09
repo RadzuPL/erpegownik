@@ -15,3 +15,4 @@ export * from './creation';
 export * from './settings';
 export * from './cardfile';
 export * from './upgrade';
+export * from './xp';

@@ -1,4 +1,4 @@
-# The Mage sheet, template version 5: the health levels on the first tab (a click goes round / X *), the count and the wound penalty under them,
+# The Mage sheet, template version 6: the health levels on the first tab (a click goes round / X *), the count and the wound penalty under them,
 # the extras of an ordinary roll (wounds, Willpower, a condition), and the roll of magic: Arete as the pool, the Spheres picked, vulgar magic,
 # Quintessence spent, the difficulty worked out, the warning about a missing focus, Quintessence and Paradox moved on the sheet after the roll.
 # The dice of the page are scripted. New account only.
@@ -46,7 +46,8 @@ with sync_playwright() as pw:
         'wits': 3, 't_alertness': 2, 'health': [2, 2], 'xp_total': 115, 'xp_spent': 93,
         'foci_list': [{'focus_sphere': 'forces', 'focus_item': 'Zapalniczka Zippo'}],
         'conditions': [{'cond_name': 'Guz po Paradoksie', 'cond_mod': 1, 'cond_when': 'skupienie'}],
-        'merits': [{'merit_name': 'Szczęście', 'merit_uses': 3, 'merit_uses_used': 2}],
+        'merits': [{'merit_name': 'Szczęście', 'merit_uses': 3, 'merit_uses_used': 2}, {'merit_name': 'Zdrowy Rozsądek'}],
+        'nature': 'Wizjoner',
     }
     r = call(p, 'PUT', f'/api/characters/{card}', {'values': values}); assert r['status'] == 200, r
     p.goto(BASE + f'/c/{card}'); p.wait_for_selector('.rollbar')
@@ -65,6 +66,11 @@ with sync_playwright() as pw:
     expect(track.locator('.health-count')).to_have_text('Obrażenia: 3 / 7')
     track.locator('.health-box').nth(2).click(button='right')
     expect(track.locator('.health-box').nth(2)).to_have_text('')
+    # the last level (Zmasakrowany): the roll bar warns, but the roll is still allowed
+    track.locator('.health-box').nth(6).click()
+    expect(p.locator('.rollbar')).to_contain_text('niezdolna do działania')
+    track.locator('.health-box').nth(6).click(button='right')
+    expect(p.locator('.rollbar')).not_to_contain_text('niezdolna do działania')
     p.screenshot(path=OUT + '/120-mage-vitals.png', full_page=True)
 
     # an ordinary roll: the wound chip is on by itself, the condition is offered and changes the difficulty
@@ -131,12 +137,48 @@ with sync_playwright() as pw:
     p.screenshot(path=OUT + '/125-mage-magic-tab.png', full_page=True)
     p.locator('.sec-nav [role=tab]', has_text='Atrybuty i Zdolności').click()
     expect(p.locator('text=Specjalizacje').first).to_be_visible()
+    # the experience calculator: Wits 3 -> 4 costs 12 (Attributes x4); buying raises Wits and the experience spent (93 -> 105)
+    p.select_option('select[name=xp-trait]', 'wits')
+    expect(p.locator('[data-xp-price]')).to_have_attribute('data-xp-price', '12')
+    p.locator('button[name=xp-buy]').click()
+    expect(p.locator('input[name=xp_spent]')).to_have_value('105')
+    expect(p.locator('[data-xp-price]')).to_have_attribute('data-xp-price', '16')
+    # a new Sphere costs 10
+    p.select_option('select[name=xp-trait]', 'sph_mind')
+    expect(p.locator('[data-xp-price]')).to_have_attribute('data-xp-price', '10')
+    # the Backgrounds offer the handbook's names
+    p.locator('.t-backgrounds').locator('xpath=ancestor::div[contains(@class,"tbl")]').locator('button', has_text='Dodaj wiersz').click()
+    expect(p.locator('datalist#dl-backgrounds-bg_name option')).to_have_count(14)
     p.screenshot(path=OUT + '/126-mage-traits-tab.png', full_page=True)
     p.locator('.sec-nav [role=tab]', has_text='Możliwości magiczne').click()
     p.screenshot(path=OUT + '/127-mage-spells-tab.png', full_page=True)
     p.locator('.sec-nav [role=tab]', has_text='Historia i cechy').click()
     expect(p.locator('text=Natura: opis').first).to_be_visible()
     p.screenshot(path=OUT + '/128-mage-story-tab.png', full_page=True)
+    # the names of Nature and Demeanor stand above their descriptions and are the same values as in the details
+    expect(p.locator('input[name=nature_name]')).to_have_value('Wizjoner')
+    p.fill('input[name=demeanor_name]', 'Gbur')
+    opts = p.locator('datalist#dl-demeanor_name option')
+    expect(opts).to_have_count(20)
+    # the uses of a merit: the row keeps its width whatever the number, the number stops at 12, the wheel does not change it, × stays
+    name_cell = p.locator('input[name=merits_1_merit_name]')
+    uses = p.locator('input[name=merits_1_merit_uses]')
+    w0 = name_cell.bounding_box()['width']
+    uses.fill('4'); p.wait_for_timeout(100)
+    w4 = name_cell.bounding_box()['width']
+    uses.fill('12'); p.wait_for_timeout(100)
+    w12 = name_cell.bounding_box()['width']
+    assert abs(w0 - w4) < 1 and abs(w0 - w12) < 1, (w0, w4, w12)
+    uses.fill('15')
+    expect(uses).to_have_value('12')
+    uses.focus(); uses.hover(); p.mouse.wheel(0, -300); p.wait_for_timeout(100)
+    expect(uses).to_have_value('12')
+    rm = p.locator('.t-merits td.rm button').nth(1)
+    assert rm.is_visible(), 'the button that deletes a row stays in view'
+    p.screenshot(path=OUT + '/128-mage-story-tab.png', full_page=True)
+    p.locator('.sec-nav [role=tab]', has_text='Postać').click()
+    expect(p.locator('input[name=demeanor]')).to_have_value('Gbur')
+    p.locator('.sec-nav [role=tab]', has_text='Historia i cechy').click()
     reset = p.locator('button[name=merits-merit_uses-reset]')
     expect(reset).to_be_enabled()
     reset.click()

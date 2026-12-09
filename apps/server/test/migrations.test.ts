@@ -159,7 +159,7 @@ describe('migrations', () => {
       assert.deepEqual(data('m3'), { name: 'Nic' });
       assert.deepEqual(data('c1'), { name: 'Harvey', experience: 5, hl_1: true });
       const row = db.prepare("SELECT template_version, rev FROM characters WHERE id = 'm1'").get() as { template_version: number; rev: number };
-      assert.equal(row.template_version, 5, 'migration 29 follows');
+      assert.equal(row.template_version, 6, 'migrations 29 and 30 follow');
       assert.equal(row.rev, 2, 'a window open on the old sheet gets a conflict instead of saving over it');
       const link = JSON.parse((db.prepare("SELECT data FROM character_links WHERE token = 't1'").get() as { data: string }).data);
       assert.deepEqual(link.health, [2, 2, 2, 2, 2, 2, 0]);
@@ -171,7 +171,7 @@ describe('migrations', () => {
     }
   });
 
-  it('moves the Mage Avatar box into the Backgrounds and the foci notes into a note (migration 29), the same way as upgradeCard', () => {
+  it('moves the Mage Avatar box into the Backgrounds and the foci notes into a note (migration 29), spelled Avatar (migration 30), the same way as upgradeCard', () => {
     const dir = mkdtempSync(join(tmpdir(), 'chronomancer-mig29-'));
     try {
       const file = join(dir, 'old.sqlite');
@@ -211,11 +211,11 @@ describe('migrations', () => {
         assert.deepEqual(data(id), up.values, `${id}: the same as upgradeCard`);
         assert.deepEqual(notes(id), [...up.notes].sort((x, y) => x.title.localeCompare(y.title)), `${id}: the same notes as upgradeCard`);
       }
-      assert.deepEqual(data('a1'), { name: 'Nowy wiersz', backgrounds: [...bg, { bg_name: 'Awatar', bg_description: 'Dynamiczny, płomień' }], specialties: 'Okultyzm: runy' });
+      assert.deepEqual(data('a1'), { name: 'Nowy wiersz', backgrounds: [...bg, { bg_name: 'Avatar', bg_description: 'Dynamiczny, płomień' }], specialties: 'Okultyzm: runy' });
       assert.deepEqual(notes('a1'), [{ title: 'Rekwizyty (notatki z karty)', body: 'Różdżka i księga' }]);
-      assert.deepEqual(data('a2').backgrounds[1], { bg_name: ' awatar ', bg_rating: 3, bg_description: 'Cichy głos' });
+      assert.deepEqual(data('a2').backgrounds[1], { bg_name: 'Avatar', bg_rating: 3, bg_description: 'Cichy głos' });
       assert.equal(data('a2').backgrounds.length, 2);
-      assert.deepEqual(data('a3').backgrounds, [{ bg_name: 'Awatar', bg_description: 'Lustro' }]);
+      assert.deepEqual(data('a3').backgrounds, [{ bg_name: 'Avatar', bg_description: 'Lustro' }]);
       assert.deepEqual(data('a4'), { name: 'Długi', backgrounds: bg });
       assert.equal((notes('a4')[0] as { body: string }).body.length, 5001);
       assert.deepEqual(data('a5'), { name: 'Puste' });
@@ -224,10 +224,12 @@ describe('migrations', () => {
       assert.deepEqual(notes('a6'), [{ title: 'Awatar (z karty)', body: 'Brak miejsca' }]);
       assert.deepEqual(data('c1'), { name: 'Harvey', foci: 'zostaje', avatar_desc: 'zostaje' });
       const row = db.prepare("SELECT template_version, rev FROM characters WHERE id = 'a1'").get() as { template_version: number; rev: number };
-      assert.equal(row.template_version, 5);
-      assert.equal(row.rev, 1);
+      assert.equal(row.template_version, 6);
+      assert.equal(row.rev, 2, 'moved by 29, renamed by 30');
+      const plain = db.prepare("SELECT template_version, rev FROM characters WHERE id = 'a5'").get() as { template_version: number; rev: number };
+      assert.deepEqual({ ...plain }, { template_version: 6, rev: 1 }, 'a sheet with no Avatar row is not counted as changed by 30');
       const link = JSON.parse((db.prepare("SELECT data FROM character_links WHERE token = 't1'").get() as { data: string }).data);
-      assert.deepEqual(link.backgrounds, [...bg, { bg_name: 'Awatar', bg_description: 'Dynamiczny, płomień' }]);
+      assert.deepEqual(link.backgrounds, [...bg, { bg_name: 'Avatar', bg_description: 'Dynamiczny, płomień' }]);
       assert.equal(link.foci, undefined);
       assert.equal(link.avatar_desc, undefined);
       db.close();

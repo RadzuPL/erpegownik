@@ -52,6 +52,8 @@ export function sanitizeValues(template: Template, input: unknown): SanitizeResu
       }
       return;
     }
+    // a field shown in a second place keeps nothing of its own: the field it mirrors is stored
+    if (f.type === 'text' && f.mirror) return;
     const raw = input[f.id];
     if (raw === undefined || raw === null) return;
     switch (f.type) {
@@ -73,6 +75,7 @@ export function sanitizeValues(template: Template, input: unknown): SanitizeResu
         if (typeof raw !== 'string') return void errors.push(`${f.id}: expected text`);
         const max = f.type === 'text' ? LIMITS.text : LIMITS.textarea;
         if (raw.length > max) return void errors.push(`${f.id}: too long (max ${max})`);
+        if (f.type === 'text' && f.options && raw !== '' && !f.options.includes(raw)) return void errors.push(`${f.id}: not one of the choices`);
         if (raw !== '') values[f.id] = raw;
         return;
       }

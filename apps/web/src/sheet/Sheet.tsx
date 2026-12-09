@@ -19,6 +19,8 @@ import {
   tempKey,
   usedKey,
   withDamageBonus,
+  xpPrice,
+  xpTraits,
   type AfterlifeField,
   type CardSettings,
   type DotsField,
@@ -39,6 +41,7 @@ import {
 } from '@chronomancer/engine';
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { Area } from '../area';
+import { Hint } from '../ui';
 import { useAuth } from '../auth';
 import { useI18n, type TKey } from '../i18n';
 import { useCssHeight } from '../measure';
@@ -950,8 +953,8 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
       <div className={`layout-${sec.layout}${sec.single ? ' single' : ''}`}>
         {groupFields(sec.fields).map((g) =>
           g.group ? (
+            <Fragment key={g.fields[0]!.id}>
             <div
-              key={g.fields[0]!.id}
               className={`group${g.fields.every((f) => f.type === 'dots') ? ' dots-group' : ''}${g.fields.every((f) => f.type === 'number' && f.pool) ? ' pool-group' : ''}`}
               data-group={g.group}
             >
@@ -960,6 +963,8 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
                 <FieldView key={f.id} f={f} sectionSize={sec.fields.length} sectionId={sec.id} />
               ))}
             </div>
+            {s.ev.template.xp && g.fields.some((f) => f.id === s.ev.template.xp!.spent) && <XpCalc />}
+            </Fragment>
           ) : (
             <FieldView key={g.fields[0]!.id} f={g.fields[0]!} sectionSize={sec.fields.length} sectionId={sec.id} />
           ),
@@ -985,10 +990,90 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
   );
 }
 
+/**
+ * The experience calculator (the `xp` block of the template): pick a trait, see what its next dot costs in experience (and in free points at
+ * creation), and buy it: the dot goes on and the cost goes onto the experience spent, in one change of the sheet. Not offered for a sheet that
+ * cannot be changed.
+ */
+function XpCalc() {
+  const s = useSheet();
+  const xp = s.ev.template.xp!;
+  const traits = xpTraits(s.ev.template);
+  const [field, setField] = useState(traits[0]?.field ?? '');
+  const price = field ? xpPrice(s.ev.template, s.ev, field) : null;
+  const available = s.ev.value(xp.available);
+  const left = typeof available === 'number' ? available : 0;
+  const spentNow = s.ev.value(xp.spent);
+  const canBuy = !s.readOnly && price !== null && price.xp !== null && price.xp <= left;
+  const buy = () => {
+    if (!canBuy || !price || price.xp === null) return;
+    s.set(field, price.to);
+    s.set(xp.spent, (typeof spentNow === 'number' ? spentNow : 0) + price.xp);
+  };
+  return (
+    <div className="xp-calc" data-xp-calc>
+      <h3 className="group-title">
+        {s.t('sheet.xp.title')} <Hint text={s.t('sheet.xp.hint')} />
+      </h3>
+      <div className="xp-calc-row">
+        <select name="xp-trait" aria-label={s.t('sheet.xp.trait')} value={field} onChange={(e) => setField(e.target.value)}>
+          {xp.groups.map((g) => (
+            <optgroup key={g.id} label={s.L(`xp.${g.id}`)}>
+              {g.fields.map((id) => {
+                const v = s.ev.value(id);
+                return (
+                  <option key={id} value={id}>
+                    {s.L(id)} ({typeof v === 'number' ? v : 0})
+                  </option>
+                );
+              })}
+            </optgroup>
+          ))}
+        </select>
+        <span className="xp-price" data-xp-price={price?.xp ?? ''}>
+          {price === null
+            ? ''
+            : price.xp === null
+              ? s.t('sheet.xp.max')
+              : s.t('sheet.xp.price', { from: price.from, to: price.to, xp: price.xp }) + (price.affinity ? ` · ${s.t('sheet.xp.affinity')}` : '')}
+          {price?.freebie != null && price.xp !== null ? ` · ${s.t('sheet.xp.freebie', { n: price.freebie })}` : ''}
+        </span>
+        {!s.readOnly && (
+          <button type="button" className="btn sm" name="xp-buy" disabled={!canBuy} onClick={buy}>
+            {price?.xp != null ? s.t('sheet.xp.buy', { xp: price.xp }) : s.t('sheet.xp.buyNone')}
+          </button>
+        )}
+      </div>
+      {price?.xp != null && price.xp > left && <p className="muted small">{s.t('sheet.xp.short', { n: price.xp - left })}</p>}
+    </div>
+  );
+}
+
 function FieldView({ f, sectionSize, sectionId }: { f: Field; sectionSize: number; sectionId: string }) {
   const s = useSheet();
   switch (f.type) {
-    case 'text':
+    case 'text': {
+      // a mirror reads and writes the field it shows a second time, and looks like it (its list of names, its choices)
+      const target = f.mirror ? s.ev.field(f.mirror) : undefined;
+      const base = target && target.type === 'text' ? target : f;
+      const key = base.id;
+      if (base.options) {
+        return (
+          <div className="fld">
+            <span className="lab-row marked">
+              <label htmlFor={`f-${f.id}`}>{s.L(f.id)}</label>
+            </span>
+            <select id={`f-${f.id}`} name={f.id} value={str(s.values[key])} onChange={(e) => s.set(key, e.target.value || undefined)}>
+              <option value="">—</option>
+              {base.options.map((o) => (
+                <option key={o} value={o}>
+                  {s.L(`${base.id}.${o}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+        );
+      }
       return (
         <div className="fld">
           <span className="lab-row marked">
@@ -1000,12 +1085,15 @@ function FieldView({ f, sectionSize, sectionId }: { f: Field; sectionSize: numbe
             type="text"
             name={f.id}
             maxLength={500}
-            value={str(s.values[f.id])}
-            placeholder={f.defaultFrom === 'account_name' ? s.ownerName : undefined}
-            onChange={(e) => s.set(f.id, e.target.value)}
+            list={base.suggest ? `dl-${f.id}` : undefined}
+            value={str(s.values[key])}
+            placeholder={base.defaultFrom === 'account_name' ? s.ownerName : undefined}
+            onChange={(e) => s.set(key, e.target.value)}
           />
+          {base.suggest && <Suggestions id={`dl-${f.id}`} list={base.suggest} />}
         </div>
       );
+    }
     case 'textarea': {
       // the only field of a section that is named like the section needs no second heading (the label stays for a screen reader)
       const echo = sectionSize === 1 && s.L(f.id) === s.L(`section.${sectionId}`);
@@ -1075,6 +1163,19 @@ function MarkBox({ id }: { id: string }) {
   );
 }
 
+/** The names a text field offers while typing (`suggestions` of the template), in the language of the sheet; any other text is taken too. */
+function Suggestions({ id, list }: { id: string; list: string }) {
+  const s = useSheet();
+  const items = s.ev.template.suggestions?.[list] ?? [];
+  return (
+    <datalist id={id}>
+      {items.map((x) => (
+        <option key={x} value={s.L(`suggest.${list}.${x}`)} />
+      ))}
+    </datalist>
+  );
+}
+
 function NumberInput(props: {
   id: string;
   value: number | '';
@@ -1094,11 +1195,13 @@ function NumberInput(props: {
       value={props.value}
       aria-label={props.label}
       placeholder={props.placeholder === null || props.placeholder === undefined ? '' : String(props.placeholder)}
+      // the mouse wheel over a focused number would change it while the page scrolls: the wheel scrolls the page only
+      onWheel={(e) => e.currentTarget.blur()}
       onChange={(e) => {
         const raw = e.target.value;
         if (raw === '') return props.onChange(undefined);
         const n = Number(raw);
-        if (Number.isFinite(n)) props.onChange(Math.round(n));
+        if (Number.isFinite(n)) props.onChange(props.max !== undefined ? Math.min(props.max, Math.round(n)) : Math.round(n));
       }}
     />
   );
@@ -1704,7 +1807,12 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
           <thead>
             <tr>
               {cols.map((c) => (
-                <th key={c.id} className={isTextColumn(c) ? '' : 'num'} style={c.width !== undefined ? { width: `${c.width}%` } : undefined}>
+                <th
+                  key={c.id}
+                  className={`${isTextColumn(c) ? '' : 'num'}${c.type === 'supply' ? ' supply-col' : ''}`}
+                  // a supply keeps the room of all its boxes (the number, the dice and one box per possible use), so the row never jumps
+                  style={c.width !== undefined ? { width: `${c.width}%` } : c.type === 'supply' ? { width: `${5.6 + (c.max ?? 12) * 1.45}rem` } : undefined}
+                >
                   {colLabel(c.id)}
                 </th>
               ))}
@@ -1783,13 +1891,18 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
                           )}
                         </select>
                       ) : c.type === 'text' ? (
-                        <input
-                          type="text"
-                          maxLength={500}
-                          aria-label={colLabel(c.id)}
-                          value={str(row[c.id])}
-                          onChange={(e) => setCell(i, c.id, e.target.value)}
-                        />
+                        <>
+                          <input
+                            type="text"
+                            maxLength={500}
+                            name={`${f.id}_${i}_${c.id}`}
+                            aria-label={colLabel(c.id)}
+                            list={c.suggest ? `dl-${f.id}-${c.id}` : undefined}
+                            value={str(row[c.id])}
+                            onChange={(e) => setCell(i, c.id, e.target.value)}
+                          />
+                          {c.suggest && i === 0 && <Suggestions id={`dl-${f.id}-${c.id}`} list={c.suggest} />}
+                        </>
                       ) : c.type === 'checkbox' ? (
                         <input
                           type="checkbox"

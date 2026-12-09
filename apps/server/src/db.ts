@@ -595,7 +595,8 @@ export const MIGRATIONS: string[] = [
   UPDATE character_links
      SET data = json_remove(data, '$.hl_1', '$.hl_2', '$.hl_3', '$.hl_4', '$.hl_5', '$.hl_6', '$.hl_7', '$.experience'), template_version = 4
    WHERE template_id = 'mage-handbook' AND json_valid(data);
-  `,  // 29: the Mage sheet (template version 5) is laid out again. The "Avatar" box of the history goes: the Avatar is a Background, so its text
+  `,
+  // 29: the Mage sheet (template version 5) is laid out again. The "Avatar" box of the history goes: the Avatar is a Background, so its text
   // becomes the description of the Background row named Awatar (an existing row with no description, else a new row at the end). A text too
   // long for a row (5000 characters) or a table that is full (100 rows) becomes a note of the sheet instead. The box "Foci: notes" went too,
   // because the table of foci holds them: its text becomes a note of the sheet. Nothing is dropped. `rev` goes up as in 28. The snapshots of
@@ -642,6 +643,18 @@ export const MIGRATIONS: string[] = [
   UPDATE character_links
      SET data = json_remove(data, '$.avatar_desc', '$.foci'), template_version = 5
    WHERE (template_id = 'mage-handbook' AND json_valid(data));
+  `,
+  // 30: the Mage sheet (template version 6) spells the Background as the handbook does, "Avatar": the rows named "Awatar" (written by
+  // migration 29, or typed so) are renamed, in the sheets and in the snapshots of the public links. Nothing else of a row changes.
+  `
+  UPDATE characters
+     SET data = json_set(data, '$.backgrounds', json((SELECT json_group_array(CASE WHEN lower(trim(json_extract(b.value, '$.bg_name'))) = 'awatar' THEN json_set(b.value, '$.bg_name', 'Avatar') ELSE json(b.value) END) FROM (SELECT value FROM json_each(characters.data, '$.backgrounds') ORDER BY key) AS b))), rev = rev + 1
+   WHERE template_id = 'mage-handbook' AND json_valid(data) AND json_type(data, '$.backgrounds') = 'array' AND EXISTS (SELECT 1 FROM json_each(characters.data, '$.backgrounds') AS b WHERE lower(trim(json_extract(b.value, '$.bg_name'))) = 'awatar');
+  UPDATE characters SET template_version = 6 WHERE template_id = 'mage-handbook' AND json_valid(data);
+  UPDATE character_links
+     SET data = json_set(data, '$.backgrounds', json((SELECT json_group_array(CASE WHEN lower(trim(json_extract(b.value, '$.bg_name'))) = 'awatar' THEN json_set(b.value, '$.bg_name', 'Avatar') ELSE json(b.value) END) FROM (SELECT value FROM json_each(character_links.data, '$.backgrounds') ORDER BY key) AS b)))
+   WHERE template_id = 'mage-handbook' AND json_valid(data) AND json_type(data, '$.backgrounds') = 'array' AND EXISTS (SELECT 1 FROM json_each(character_links.data, '$.backgrounds') AS b WHERE lower(trim(json_extract(b.value, '$.bg_name'))) = 'awatar');
+  UPDATE character_links SET template_version = 6 WHERE template_id = 'mage-handbook' AND json_valid(data);
   `,
 ];
 

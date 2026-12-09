@@ -48,6 +48,8 @@ function inputKeys(template: Template): Map<string, Field> {
   const keys = new Map<string, Field>();
   for (const s of template.sections) {
     for (const f of s.fields) {
+      // a field shown in a second place stores nothing: the agent changes the field it mirrors
+      if (f.type === 'text' && f.mirror) continue;
       keys.set(f.id, f);
       if (f.type === 'tug') keys.set(f.other, f);
       if (f.type === 'skill' && f.named) keys.set(nameKey(f.id), f);
@@ -93,6 +95,7 @@ function describeField(f: Field, section: string, labels: Record<string, string>
     case 'text':
     case 'textarea':
       if (f.mark) out['usedKey'] = usedKey(f.id);
+      if (f.type === 'text' && f.options) out['options'] = f.options;
       break;
     case 'computed':
       out['readOnly'] = true;
@@ -247,7 +250,7 @@ export const SHEET_TOOLS: Tool[] = [
           updatedAt: card.updated_at,
           campaigns: campaignsOf(app, card.id),
         },
-        fields: sections.flatMap((s) => s.fields.map((f) => describeField(f, labels[`section.${s.id}`] ?? s.id, labels))),
+        fields: sections.flatMap((s) => s.fields.filter((f) => !(f.type === 'text' && f.mirror)).map((f) => describeField(f, labels[`section.${s.id}`] ?? s.id, labels))),
         ...(own ? { values, derived } : { untrusted_values: values, untrusted_derived: derived }),
       };
     },

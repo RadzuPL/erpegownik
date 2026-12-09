@@ -2,8 +2,157 @@
   "id": "mage-handbook",
   "system": "wod",
   "variant": "mage",
-  "version": 5,
+  "version": 6,
   "roll": "pool",
+  "suggestions": {
+    "archetypes": [
+      "avant_garde",
+      "jester",
+      "survivor",
+      "bravo",
+      "rebel",
+      "conniver",
+      "deviant",
+      "bon_vivant",
+      "fanatic",
+      "curmudgeon",
+      "conformist",
+      "critic",
+      "martyr",
+      "caregiver",
+      "director",
+      "loner",
+      "judge",
+      "traditionalist",
+      "architect",
+      "visionary"
+    ],
+    "backgrounds": [
+      "avatar",
+      "library",
+      "chantry",
+      "dream",
+      "mentor",
+      "familiar",
+      "destiny",
+      "sanctum",
+      "allies",
+      "resources",
+      "arcane",
+      "talisman",
+      "node",
+      "influence"
+    ]
+  },
+  "xp": {
+    "spent": "xp_spent",
+    "available": "xp_available",
+    "groups": [
+      {
+        "id": "attributes",
+        "fields": [
+          "strength",
+          "dexterity",
+          "stamina",
+          "charisma",
+          "manipulation",
+          "appearance",
+          "perception",
+          "intelligence",
+          "wits"
+        ],
+        "per": 4,
+        "freebie": 5
+      },
+      {
+        "id": "talents_skills",
+        "fields": [
+          "t_brawl",
+          "t_streetwise",
+          "t_alertness",
+          "t_expression",
+          "t_instruction",
+          "t_intuition",
+          "t_subterfuge",
+          "t_awareness",
+          "t_dodge",
+          "t_athletics",
+          "t_intimidation",
+          "s_leadership",
+          "s_research",
+          "s_firearms",
+          "s_do",
+          "s_etiquette",
+          "s_stealth",
+          "s_meditation",
+          "s_drive",
+          "s_survival",
+          "s_technology",
+          "s_melee"
+        ],
+        "per": 2,
+        "first": 3,
+        "freebie": 2
+      },
+      {
+        "id": "knowledges",
+        "fields": [
+          "k_computer",
+          "k_cosmology",
+          "k_culture",
+          "k_linguistics",
+          "k_medicine",
+          "k_science",
+          "k_occult",
+          "k_law",
+          "k_investigation",
+          "k_enigmas",
+          "k_lore"
+        ],
+        "per": 1,
+        "first": 3,
+        "freebie": 2
+      },
+      {
+        "id": "spheres",
+        "fields": [
+          "sph_time",
+          "sph_spirit",
+          "sph_entropy",
+          "sph_correspondence",
+          "sph_matter",
+          "sph_prime",
+          "sph_forces",
+          "sph_mind",
+          "sph_life"
+        ],
+        "per": 8,
+        "first": 10,
+        "freebie": 7,
+        "affinity": {
+          "field": "affinity_sphere",
+          "prefix": "sph_",
+          "per": 7
+        }
+      },
+      {
+        "id": "arete",
+        "fields": [
+          "arete"
+        ],
+        "per": 8,
+        "freebie": 4
+      },
+      {
+        "id": "willpower",
+        "fields": [
+          "willpower"
+        ],
+        "per": 1,
+        "freebie": 1
+      }
+    ]
+  },
   "presets": [
     {
       "id": "initiative",
@@ -38,7 +187,8 @@
         },
         {
           "type": "text",
-          "id": "nature"
+          "id": "nature",
+          "suggest": "archetypes"
         },
         {
           "type": "text",
@@ -46,11 +196,27 @@
         },
         {
           "type": "text",
-          "id": "demeanor"
+          "id": "demeanor",
+          "suggest": "archetypes"
         },
         {
           "type": "text",
           "id": "tradition"
+        },
+        {
+          "type": "text",
+          "id": "affinity_sphere",
+          "options": [
+            "time",
+            "spirit",
+            "entropy",
+            "correspondence",
+            "matter",
+            "prime",
+            "forces",
+            "mind",
+            "life"
+          ]
         },
         {
           "type": "text",
@@ -588,7 +754,8 @@
           "columns": [
             {
               "type": "text",
-              "id": "bg_name"
+              "id": "bg_name",
+              "suggest": "backgrounds"
             },
             {
               "type": "dots",
@@ -941,16 +1108,27 @@
       "layout": "stack",
       "fields": [
         {
+          "type": "text",
+          "id": "nature_name",
+          "mirror": "nature"
+        },
+        {
           "type": "textarea",
           "id": "nature_desc",
           "rows": 3
+        },
+        {
+          "type": "text",
+          "id": "demeanor_name",
+          "mirror": "demeanor"
         },
         {
           "type": "textarea",
           "id": "demeanor_desc",
           "rows": 3
         }
-      ]
+      ],
+      "single": true
     },
     {
       "id": "merits_flaws",

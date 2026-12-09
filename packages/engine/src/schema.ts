@@ -13,7 +13,22 @@ const testKind = z.enum(TEST_KINDS).optional();
  * `mark: true` puts a tick box in the line of the label, at its right end (label `<id>.mark`, stored under `<id>_used`): "used in this Mystery"
  * next to a Pride or a Shame.
  */
-const textField = z.object({ type: z.literal('text'), id: ident, group, defaultFrom: z.literal('account_name').optional(), mark: z.boolean().optional() });
+const textField = z.object({
+  type: z.literal('text'),
+  id: ident,
+  group,
+  defaultFrom: z.literal('account_name').optional(),
+  mark: z.boolean().optional(),
+  /** Names offered while typing (a list of `suggestions` of the template); any other text is still taken. */
+  suggest: ident.optional(),
+  /**
+   * The same value as another text field of the sheet, shown in a second place (Mage: the name of the Nature above its description and in the
+   * details). Nothing is stored under this field's own id: reading and writing go to the other field.
+   */
+  mirror: ident.optional(),
+  /** A pick from a short list instead of free text: the value is one of these ids (labels `<id>.<option>`), or empty. */
+  options: z.array(ident).min(1).optional(),
+});
 const textareaField = z.object({
   type: z.literal('textarea'),
   id: ident,
@@ -171,7 +186,8 @@ export const supplyDice = z.string().regex(/^[1-4]d([2-9]|1[0-9]|20)$/);
 const col = { id: ident, width: z.number().int().min(5).max(95).optional() };
 
 const tableColumn = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('text'), ...col }),
+  /** `suggest`: names offered while typing (a list of `suggestions` of the template). */
+  z.object({ type: z.literal('text'), ...col, suggest: ident.optional() }),
   z.object({
     type: z.literal('number'),
     ...col,
@@ -474,6 +490,34 @@ export const templateSchema = z.object({
    * against `difficulty`, or against the value of the number field `difficultyFrom` when the sheet has one (so that the table can change it).
    * Label: `preset.<id>`.
    */
+  /**
+   * Lists of names offered while typing in a text field or a text column with `suggest` (Mage: the archetypes of Nature and Demeanor, the
+   * Backgrounds). Labels `suggest.<list>.<item>` are what is offered, and what is stored when picked: a name in the language of the sheet.
+   */
+  suggestions: z.record(ident, z.array(ident).min(1)).optional(),
+  /**
+   * The experience calculator: what the next dot of a trait costs. `cost` = the current rating times `per`, or `first` when the trait has none
+   * yet; a Sphere named by the choice field `affinity.field` (its value is the Sphere's id without `affinity.prefix`) costs `affinity.per`
+   * instead. `freebies` are the costs of a dot in free points at creation. Buying adds the cost to `spent`. Labels `xp.<group id>`.
+   */
+  xp: z
+    .object({
+      spent: ident,
+      available: ident,
+      groups: z
+        .array(
+          z.object({
+            id: ident,
+            fields: z.array(ident).min(1),
+            per: z.number().int().positive(),
+            first: z.number().int().positive().optional(),
+            freebie: z.number().int().positive().optional(),
+            affinity: z.object({ field: ident, prefix: z.string(), per: z.number().int().positive() }).optional(),
+          }),
+        )
+        .min(1),
+    })
+    .optional(),
   presets: z
     .array(z.object({ id: ident, attribute: ident, ability: ident.optional(), difficulty: z.number().int().min(2).max(10).default(6), difficultyFrom: ident.optional() }))
     .optional(),

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
-import { CardEvaluator, sanitizeValues, systemSchema, templateSchema, upgradeValues, upgradeCard, validateTemplate, type Labels } from '../src';
+import { CardEvaluator, sanitizeValues, systemSchema, templateSchema, upgradeValues, upgradeCard, xpPrice, validateTemplate, type Labels } from '../src';
 
 const dir = join(fileURLToPath(new URL('.', import.meta.url)), '../../../templates/wod');
 const read = (f: string) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
@@ -208,9 +208,45 @@ describe('mage: the layout of version 5', () => {
 
   it('an old card file: the Avatar becomes a Background row, the foci notes a note', () => {
     const up = upgradeCard('mage-handbook', 3, { name: 'R', hl_1: true, avatar_desc: 'Płomień', foci: 'Różdżka', backgrounds: [{ bg_name: 'Awatar', bg_rating: 3 }] });
-    assert.deepEqual(up.values, { name: 'R', health: [2], backgrounds: [{ bg_name: 'Awatar', bg_rating: 3, bg_description: 'Płomień' }] });
+    assert.deepEqual(up.values, { name: 'R', health: [2], backgrounds: [{ bg_name: 'Avatar', bg_rating: 3, bg_description: 'Płomień' }] });
     assert.deepEqual(up.notes, [{ title: 'Rekwizyty (notatki z karty)', body: 'Różdżka' }]);
     assert.deepEqual(sanitizeValues(template, up.values).errors, []);
+  });
+});
+
+describe('mage: version 6', () => {
+  const price = (values: Record<string, unknown>, field: string) => xpPrice(template, new CardEvaluator(template, values), field);
+
+  it('experience costs as in the handbook table: new Ability 3, Knowledge x1, Talent/Skill x2, Attribute x4, Willpower x1, Arete x8', () => {
+    assert.equal(price({}, 'k_occult')?.xp, 3);
+    assert.equal(price({ k_occult: 2 }, 'k_occult')?.xp, 2);
+    assert.equal(price({}, 't_alertness')?.xp, 3);
+    assert.equal(price({ t_alertness: 2 }, 't_alertness')?.xp, 4);
+    assert.equal(price({ wits: 3 }, 'wits')?.xp, 12);
+    assert.equal(price({}, 'willpower')?.xp, 5, 'Willpower 5 by default costs 5');
+    assert.equal(price({ arete: 3 }, 'arete')?.xp, 24);
+  });
+
+  it('a new Sphere 10, the Sphere of the Tradition x7, others x8; nothing above the maximum', () => {
+    assert.equal(price({}, 'sph_forces')?.xp, 10);
+    assert.equal(price({ sph_forces: 2 }, 'sph_forces')?.xp, 16);
+    const aff = price({ sph_forces: 2, affinity_sphere: 'forces' }, 'sph_forces');
+    assert.equal(aff?.xp, 14);
+    assert.equal(aff?.affinity, true);
+    assert.equal(price({ sph_forces: 5 }, 'sph_forces')?.xp, null);
+    assert.equal(price({ sph_forces: 2 }, 'sph_forces')?.freebie, 7);
+  });
+
+  it('the names of Nature and Demeanor are shown twice and stored once; the Tradition Sphere is one of the nine', () => {
+    const { values, errors } = sanitizeValues(template, { nature: 'Wizjoner', nature_name: 'inny', affinity_sphere: 'mind' });
+    assert.deepEqual(errors, []);
+    assert.deepEqual(values, { nature: 'Wizjoner', affinity_sphere: 'mind' });
+    assert.deepEqual(sanitizeValues(template, { affinity_sphere: 'cooking' }).errors, ['affinity_sphere: not one of the choices']);
+  });
+
+  it('an old card file gets the Background spelled Avatar', () => {
+    const up = upgradeCard('mage-handbook', 5, { backgrounds: [{ bg_name: 'Awatar', bg_rating: 2 }, { bg_name: 'Mentor' }] });
+    assert.deepEqual(up.values['backgrounds'], [{ bg_name: 'Avatar', bg_rating: 2 }, { bg_name: 'Mentor' }]);
   });
 });
 
