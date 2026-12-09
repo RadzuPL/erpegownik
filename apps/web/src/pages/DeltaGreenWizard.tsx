@@ -51,8 +51,6 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
   const c = deltaGreenCreation(template)!;
   const labels = loaded.labels[lang] ?? {};
   const L = (key: string) => labels[key] ?? key;
-  /** A label with the number of its box on the paper sheet in front, when the sheet numbers it. */
-  const N = (role: string, text: string) => (c.numbers?.[role] ? `${c.numbers[role]}. ${text}` : text);
   const tip = (key: string | undefined) => (key && labels[`${key}.desc`] ? <Hint text={labels[`${key}.desc`]!} /> : null);
 
   const [step, setStep] = useState<Step>('agent');
@@ -183,10 +181,10 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
         <div data-step="agent">
           <p className="muted small">{t('dgw.agent.hint', { page: c.page })}</p>
           <label className="form-field">
-            <span>{N('name', L(c.fields.name))}</span>
+            <span>{L(c.fields.name)}</span>
             <input type="text" name="wiz-name" maxLength={200} value={text.name} onChange={(e) => setText({ ...text, name: e.target.value })} />
           </label>
-          <h3 className="wiz-group-title">{N('profession', t('dgw.profession'))}</h3>
+          <h3 className="wiz-group-title">{L(c.fields.profession)}</h3>
           <ul className="wiz-types">
             {c.professions.map((p) => (
               <li key={p.id}>
@@ -199,7 +197,7 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
           </ul>
           {(['employer', 'nationality', 'sex', 'age'] as const).map((k) => (
             <label key={k} className="form-field">
-              <span>{N(k, L(c.fields[k]))}</span>
+              <span>{L(c.fields[k])}</span>
               <input type="text" name={`wiz-${k}`} maxLength={200} value={text[k]} onChange={(e) => setText({ ...text, [k]: e.target.value })} />
             </label>
           ))}
@@ -209,8 +207,9 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
       {step === 'stats' && (
         <div data-step="stats">
           <p className="muted small">{t('dgw.stats.hint', { page: c.page })}</p>
+          <h3 className="wiz-group-title">{L('section.statistics')}</h3>
           <fieldset className="wiz-items">
-            <legend>{N('statistics', t('dgw.stats.array'))}</legend>
+            <legend>{t('dgw.stats.array')}</legend>
             {c.arrays.map((a, i) => (
               <label key={i} className="wiz-radio">
                 <input type="radio" name="wiz-array" value={i} checked={choice.array === i} onChange={() => pickArray(i)} />
@@ -254,7 +253,7 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
           </ul>
           {choice.stats[c.fields.pow] !== undefined && choice.stats.str !== undefined && choice.stats.con !== undefined && (
             <p className="wiz-left ok" role="status" data-derived>
-              {c.numbers?.derived ? `${c.numbers.derived}. ` : ''}
+              {L('section.derived')}:{' '}
               {t('dgw.stats.derived', {
                 hp: Math.ceil((choice.stats.str + choice.stats.con) / 2),
                 wp: choice.stats[c.fields.pow]!,
@@ -389,14 +388,16 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
       {step === 'bonds' && profession && (
         <div data-step="bonds">
           <p className="muted small">{t('dgw.bonds.hint', { n: profession.bonds, cha: choice.stats[c.fields.cha] ?? '–', page: c.page + 1 })}</p>
+          <h3 className="wiz-group-title">{L('section.bonds')}</h3>
           {choice.bonds.map((b, i) => (
             <label key={i} className="form-field">
-              <span>{i === 0 ? N('bonds', t('dgw.bonds.one', { n: i + 1 })) : t('dgw.bonds.one', { n: i + 1 })}</span>
+              <span>{t('dgw.bonds.one', { n: i + 1 })}</span>
               <input type="text" name={`wiz-bond-${i}`} maxLength={200} value={b} onChange={(e) => set({ bonds: choice.bonds.map((x, j) => (j === i ? e.target.value : x)) })} />
             </label>
           ))}
+          <h3 className="wiz-group-title">{L('section.motivations')}</h3>
           <label className="form-field">
-            <span>{N('motivations', L(c.fields.motivations))}</span>
+            <span>{L(c.fields.motivations)}</span>
             <textarea name="wiz-motivations" rows={5} maxLength={5000} placeholder={t('dgw.bonds.motivPh')} value={text.motivations} onChange={(e) => setText({ ...text, motivations: e.target.value })} />
           </label>
         </div>
