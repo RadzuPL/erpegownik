@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useI18n } from './i18n';
 
 /**
@@ -191,7 +192,9 @@ export function CropDialog(props: {
     }
   }
 
-  return (
+  // drawn at the end of <body>: inside the sheet's sticky header (a blur makes it the containing block of `position: fixed`) the dialog was
+  // laid out in the header's box and its top went off the screen
+  return createPortal(
     <div className="crop-backdrop">
       <div className="crop-dialog" role="dialog" aria-modal="true" aria-labelledby="crop-title">
         <h2 id="crop-title">{props.title}</h2>
@@ -238,6 +241,7 @@ export function CropDialog(props: {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
