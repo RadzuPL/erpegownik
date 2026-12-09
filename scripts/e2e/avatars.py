@@ -119,7 +119,12 @@ with sync_playwright() as pw:
     # ---- a character's picture is cropped too, and the character's own picture wins over the account's in the list
     card = call(a, 'POST', '/api/characters', {'templateId': 'coc7-modern'})['body']['character']['id']
     a.goto(BASE + f'/c/{card}'); a.wait_for_selector('input[name=avatar]', state='attached')
+    # scrolled down, so that the header of the sheet sticks: the dialog is still in the middle of the screen, whole (it was once laid out inside
+    # the sticky header, whose blur makes it the box of anything fixed, and its top went off the screen)
+    a.evaluate('window.scrollTo(0, document.body.scrollHeight)'); a.wait_for_timeout(300)
     a.set_input_files('input[name=avatar]', '/tmp/avatar-halves.png'); a.wait_for_selector('.crop-dialog canvas')
+    dlg = a.locator('.crop-dialog').bounding_box(); vh = a.viewport_size['height']
+    assert dlg['y'] >= 0 and dlg['y'] + dlg['height'] <= vh, (dlg, vh)
     a.screenshot(path=OUT + '/95-avatar-crop-character.png')
     a.click('button[name=crop-use]'); a.wait_for_selector('.avatar-btn img')
     assert call(a, 'GET', f'/api/characters/{card}')['body']['character']['avatarVersion']
