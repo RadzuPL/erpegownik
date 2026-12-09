@@ -19,8 +19,12 @@ export const IA_MAX_D6 = 30;
 export const IA_MAX_POWER = 4;
 export const IA_POWER_SIDES = [8, 10, 12] as const;
 export type IaPowerSides = (typeof IA_POWER_SIDES)[number];
-/** What pushing costs: a physical or a mental damage (p. 37); `none` for a roll that cannot be pushed (a Defence Roll). */
-export type IaStrain = 'physical' | 'mental' | 'none';
+/** What a push costs: a box of physical or mental damage; `ai`: a vehicle's AI test, whose push costs nothing but rolls a complication die (p. 56); `none`: never pushed. */
+export type IaStrain = 'physical' | 'mental' | 'ai' | 'none';
+
+/** The complication die of a pushed AI test (p. 56): 1 hallucinations, 2 critical error, 3 glitch, 4-6 the AI works as it should. */
+export type IaComplication = 'hallucination' | 'critical' | 'glitch' | 'none';
+export const iaComplication = (value: number): IaComplication => (value === 1 ? 'hallucination' : value === 2 ? 'critical' : value === 3 ? 'glitch' : 'none');
 
 export interface IronAngelsRequest {
   /** The d6 of the pool (Attribute + skill + modifiers), never below zero. */
@@ -47,6 +51,8 @@ export interface IronAngelsResult {
   /** How many times the roll was pushed so far. */
   pushes: number;
   maxPushes: number;
+  /** The complication die of a pushed AI test (p. 56), rolled with the push; absent otherwise. */
+  complication?: number;
 }
 
 /** What one die is worth (p. 36). */
@@ -77,7 +83,7 @@ export const canPushIronAngels = (r: IronAngelsResult): boolean => r.strain !== 
 /** The whole pool again; the new roll stands (p. 37). Nothing when it is not allowed. */
 export function pushIronAngels(r: IronAngelsResult, rng: Rng): IronAngelsResult | undefined {
   if (!canPushIronAngels(r)) return undefined;
-  return readIronAngels(
+  const next = readIronAngels(
     throwAll(
       r.dice.map((d) => d.sides),
       rng,
@@ -86,6 +92,8 @@ export function pushIronAngels(r: IronAngelsResult, rng: Rng): IronAngelsResult 
     r.pushes + 1,
     r.maxPushes,
   );
+  // a vehicle's push costs no damage: one more d6 of another colour says whether its AI misbehaves (p. 56)
+  return r.strain === 'ai' ? { ...next, complication: rng.int(1, 6) } : next;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------

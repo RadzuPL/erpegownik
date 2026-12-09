@@ -7,6 +7,7 @@ import {
   canActYearZero,
   canBuyKepler,
   canPushIronAngels,
+  iaComplication,
   pushIronAngels,
   canRerollKepler,
   KEPLER_DEFAULT_DICE,
@@ -62,7 +63,7 @@ import { api, ApiError, type DiscordStatus, type NamedId } from '../api';
 import { getPref, setPref } from '../consent';
 import { useI18n, type TKey } from '../i18n';
 import { Hint } from '../ui';
-import { IronAngelsBar, IronAngelsBody, type IaCtl } from './ironangels';
+import { IronAngelsBar, IronAngelsBody, IronAngelsVehicleBar, type IaCtl, type IavCtl } from './ironangels';
 
 /** Rolls and settings of one card. Local rolls are made here, in the browser; Discord rolls are made by the server. */
 
@@ -630,6 +631,8 @@ interface BarProps {
   kp?: KeplerCtl;
   /** Iron Angels: what the sheet says about the pool, and the way to tick the damage a push costs. */
   ia?: IaCtl;
+  /** Iron Angels, a vehicle: the AI, the armour, the Hull and the weapons, and the way to note a lost AI level. */
+  iav?: IavCtl;
   /** Mage: wounds, Willpower, conditions and what a roll of magic needs. */
   mg?: MageCtl;
 }
@@ -943,7 +946,7 @@ const DICE_CHOICES: Array<[number, string, TKey]> = [
   [2, '+2', 'roll.bonus2'],
 ];
 
-export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz, ob, kp, ia, mg }: BarProps) {
+export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz, ob, kp, ia, iav, mg }: BarProps) {
   const { t } = useI18n();
   const target = rolls.settings.roll;
   const where =
@@ -1015,6 +1018,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
       {template.roll === 'obscure' && ob && <ObscureBar rolls={rolls} ob={ob} />}
       {template.roll === 'kepler' && <KeplerBar rolls={rolls} />}
       {template.roll === 'ironangels' && ia && <IronAngelsBar template={template} ev={ev} labels={labels} rolls={rolls} ia={ia} />}
+      {template.roll === 'ironangels' && iav && <IronAngelsVehicleBar rolls={rolls} iav={iav} />}
       {template.roll === 'yearzero' && yz && <YearZeroBar template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} yz={yz} />}
       {rolls.error && (
         <p className="msg error" role="alert">
@@ -1086,7 +1090,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                       {t('roll.markUsed')}
                     </button>
                   ))}
-                {result.kind === 'ironangels' && e.actions && ia && canPushIronAngels(result) && (
+                {result.kind === 'ironangels' && e.actions && ia && result.strain !== 'ai' && canPushIronAngels(result) && (
                   <button
                     type="button"
                     className="btn sm"
@@ -1099,6 +1103,22 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                   >
                     {t(result.strain === 'mental' ? 'roll.ia.pushMental' : 'roll.ia.pushPhysical')}
                     {result.pushes > 0 ? ` (${t('roll.ia.again')})` : ''}
+                  </button>
+                )}
+                {result.kind === 'ironangels' && e.actions && iav && result.strain === 'ai' && canPushIronAngels(result) && (
+                  <button
+                    type="button"
+                    className="btn sm"
+                    data-ia-push
+                    disabled={rolls.busy}
+                    title={t('roll.iav.pushTitle')}
+                    onClick={async () => {
+                      // a critical error takes an AI level until the vehicle is repaired (p. 56): the sheet notes it, as a push of a character ticks its damage
+                      const pushed = await rolls.iaPush(e.id);
+                      if (pushed?.complication !== undefined && iaComplication(pushed.complication) === 'critical') iav.loseLevel();
+                    }}
+                  >
+                    {t('roll.iav.push')}
                   </button>
                 )}
                 {result.kind === 'kepler' && e.actions && kp && canBuyKepler(result) && (

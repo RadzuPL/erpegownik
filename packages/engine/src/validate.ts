@@ -231,9 +231,20 @@ export function validateTemplate(t: Template): string[] {
       if (places.some((r) => !r)) errors.push(`creation.equipment group "${group}": every item of it needs a place (roll)`);
     }
   }
-  if (t.roll === 'ironangels' || t.ironangels) {
+  if (t.ironangelsVehicle) {
+    const v = t.ironangelsVehicle;
+    const typeOf = (id: string) => flat.find((f) => f.id === id)?.type;
+    if (t.roll !== 'ironangels') errors.push('the block "ironangelsVehicle" needs roll "ironangels"');
+    for (const id of [v.ai.auto, v.ai.assist, v.aiLoss, v.armor, v.hull]) if (typeOf(id) !== 'number' && typeOf(id) !== 'computed') errors.push(`ironangelsVehicle: "${id}" is not a number`);
+    if (typeOf(v.hullDamage) !== 'dots') errors.push(`ironangelsVehicle: "${v.hullDamage}" is not a dots field`);
+    const wf = flat.find((x) => x.id === v.weapons.table);
+    const wc = wf?.type === 'table' ? wf.columns : undefined;
+    if (!wc?.some((c) => c.id === v.weapons.name && c.type === 'text') || !wc.some((c) => c.id === v.weapons.mod && c.type === 'number')) errors.push('ironangelsVehicle.weapons: the name or the modifier is not a column of the table');
+    for (const col of [v.weapons.count, v.weapons.points]) if (col && !wc?.some((c) => c.id === col && c.type === 'number')) errors.push(`ironangelsVehicle.weapons: "${col}" is not a number column of the table`);
+  }
+  if ((t.roll === 'ironangels' && !t.ironangelsVehicle) || t.ironangels) {
     const ia = t.ironangels;
-    if (!ia) errors.push('roll "ironangels" needs the block "ironangels"');
+    if (!ia) errors.push('roll "ironangels" needs the block "ironangels" (a character) or "ironangelsVehicle" (a vehicle)');
     else {
       const typeOf = (id: string) => flat.find((f) => f.id === id)?.type;
       const attrs = new Set(pools.filter((f) => (f.type === 'dots' || f.type === 'number') && f.pool === 'attribute').map((f) => f.id));
@@ -313,6 +324,25 @@ export function validateTemplate(t: Template): string[] {
     tableCols(tb.weapons.table, [tb.weapons.name, tb.weapons.damage, tb.weapons.mod, tb.weapons.range, tb.weapons.gearPort, tb.weapons.traits]);
     tableCols(tb.gear.table, [tb.gear.name, tb.gear.gearPort, tb.gear.note]);
     tableCols(tb.relations.table, [tb.relations.kind, tb.relations.who]);
+  }
+  if (t.creation?.kind === 'ironangels-vehicle') {
+    const c = t.creation;
+    if (!t.ironangelsVehicle) errors.push('creation "ironangels-vehicle" needs the block "ironangelsVehicle"');
+    for (const [role, id] of Object.entries(c.fields)) if (!flat.some((f) => f.id === id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);
+    const kind = flat.find((f) => f.id === c.fields.kind);
+    const kinds = kind?.type === 'text' ? (kind.options ?? []) : [];
+    for (const m of c.models) if (!kinds.includes(m.kind)) errors.push(`creation.models.${m.id}: "${m.kind}" is not an option of "${c.fields.kind}"`);
+    const wt = flat.find((f) => f.id === c.weapons.table);
+    if (wt?.type !== 'table') errors.push(`creation.weapons: "${c.weapons.table}" is not a table`);
+    else {
+      const w = c.weapons;
+      for (const col of [w.name, w.dmg, w.mod, w.range, w.count, w.points, w.traits]) if (!wt.columns.some((x) => x.id === col)) errors.push(`creation.weapons: "${col}" is not a column of "${c.weapons.table}"`);
+      const range = wt.columns.find((x) => x.id === c.weapons.range);
+      const ranges = range?.type === 'choice' ? range.options : [];
+      for (const w of c.vehicleWeapons) if (!ranges.includes(w.range)) errors.push(`creation.vehicleWeapons.${w.id}: "${w.range}" is not an option of the range column`);
+    }
+    const models = new Set(c.models.map((m) => m.id));
+    for (const w of c.vehicleWeapons) for (const m of w.fits) if (!models.has(m)) errors.push(`creation.vehicleWeapons.${w.id}: unknown model "${m}"`);
   }
   if (t.creation?.kind === 'kepler') {
     const c = t.creation;

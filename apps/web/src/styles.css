@@ -2624,6 +2624,15 @@ textarea {
 .td-val.again {
   border-style: dashed;
 }
+/* the complication die of a pushed vehicle AI test (Iron Angels p. 56): a die "of another colour" */
+.td-val.complication {
+  border-style: dashed;
+  border-color: var(--accent);
+}
+.td-val.complication.bad {
+  border-color: var(--danger);
+  color: var(--danger);
+}
 .td-val.big {
   padding: 0.1rem 0.6rem;
   font-size: 1.25rem;
@@ -3806,6 +3815,8 @@ td.has-roll input { width: calc(100% - 2rem); }
 }
 
 .grid-table select { min-width: 12rem; }
+/* a table whose columns have widths in the template: a pick fits its column instead of running over the next one */
+.grid-table.sized select { min-width: 0; width: 100%; }
 
 .sec-vitals .group .chk { grid-column: auto; align-self: center; }
 
@@ -5834,20 +5845,24 @@ html.print-page body {
   grid-column: 1 / -1;
   grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
 }
-.sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box) {
+.sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box),
+.sheet-body[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) {
   grid-column: 1 / -1;
   justify-content: flex-start;
   gap: 1rem;
 }
-.sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box) .dots-label {
+.sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box) .dots-label,
+.sheet-body[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) .dots-label {
   min-width: 11rem;
 }
-.sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box) .dots-wrap {
+.sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box) .dots-wrap,
+.sheet-body[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) .dots-wrap {
   margin-left: 0;
 }
 /* on a phone the damage boxes go under their name, so that ten of them still fit in one line */
 @media (max-width: 600px) {
-  .sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box) {
+  .sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box),
+  .sheet-body[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.35rem;

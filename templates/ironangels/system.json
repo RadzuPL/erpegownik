@@ -12,6 +12,14 @@
         "pl": "Iron Angels: Karta postaci",
         "en": "Iron Angels: Character sheet"
       }
+    },
+    {
+      "id": "vehicle",
+      "file": "vehicle",
+      "name": {
+        "pl": "Iron Angels: Karta pojazdu",
+        "en": "Iron Angels: Vehicle sheet"
+      }
     }
   ]
 }

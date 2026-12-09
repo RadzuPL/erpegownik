@@ -1,0 +1,539 @@
+{
+  "id": "ironangels-vehicle",
+  "system": "ironangels",
+  "variant": "vehicle",
+  "version": 1,
+  "roll": "ironangels",
+  "ironangelsVehicle": {
+    "ai": {
+      "auto": "ai_auto_now",
+      "assist": "ai_assist_now"
+    },
+    "aiLoss": "ai_loss",
+    "armor": "armor",
+    "hull": "hull",
+    "hullDamage": "hull_dmg",
+    "weapons": {
+      "table": "vweapons",
+      "name": "vw_name",
+      "mod": "vw_mod",
+      "count": "vw_count",
+      "points": "vw_points"
+    }
+  },
+  "creation": {
+    "kind": "ironangels-vehicle",
+    "page": 58,
+    "fields": {
+      "kind": "kind",
+      "model": "name",
+      "squad": "squad",
+      "crew": "crew",
+      "hull": "hull",
+      "armor": "armor",
+      "aiAuto": "ai_auto",
+      "aiAssist": "ai_assist",
+      "powerCore": "power_core",
+      "mass": "mass",
+      "length": "length",
+      "speed": "speed"
+    },
+    "weapons": {
+      "table": "vweapons",
+      "name": "vw_name",
+      "dmg": "vw_dmg",
+      "mod": "vw_mod",
+      "range": "vw_range",
+      "count": "vw_count",
+      "points": "vw_points",
+      "traits": "vw_traits"
+    },
+    "models": [
+      {
+        "id": "hydroblade",
+        "kind": "other",
+        "crew": 2,
+        "hull": 7,
+        "ai": [
+          6,
+          3
+        ],
+        "mass": 0.8,
+        "length": 3.2,
+        "starter": false
+      },
+      {
+        "id": "sports_car",
+        "kind": "other",
+        "crew": 2,
+        "hull": 9,
+        "ai": [
+          6,
+          3
+        ],
+        "mass": 1.6,
+        "length": 4.5,
+        "starter": false,
+        "armor": 3
+      },
+      {
+        "id": "van",
+        "kind": "other",
+        "crew": 7,
+        "hull": 10,
+        "ai": [
+          4,
+          2
+        ],
+        "mass": 3.2,
+        "length": 6.2,
+        "starter": false,
+        "armor": 3
+      },
+      {
+        "id": "clan_truck",
+        "kind": "other",
+        "crew": 18,
+        "hull": 13,
+        "ai": [
+          4,
+          2
+        ],
+        "mass": 18.0,
+        "length": 15.0,
+        "starter": false,
+        "armor": 5
+      },
+      {
+        "id": "una_tank",
+        "kind": "other",
+        "crew": 5,
+        "hull": 20,
+        "ai": [
+          6,
+          3
+        ],
+        "mass": 62.0,
+        "length": 9.7,
+        "starter": false,
+        "armor": 14
+      },
+      {
+        "id": "scorpion",
+        "kind": "transporter",
+        "crew": 5,
+        "hull": 11,
+        "ai": [
+          8,
+          4
+        ],
+        "mass": 9.0,
+        "length": 6.0,
+        "starter": true,
+        "armor": 7,
+        "powerCore": 4
+      },
+      {
+        "id": "goliath",
+        "kind": "transporter",
+        "crew": 6,
+        "hull": 15,
+        "ai": [
+          8,
+          4
+        ],
+        "mass": 22.0,
+        "length": 8.0,
+        "starter": true,
+        "armor": 9,
+        "powerCore": 14
+      },
+      {
+        "id": "police_heli",
+        "kind": "other",
+        "crew": 5,
+        "hull": 9,
+        "ai": [
+          6,
+          3
+        ],
+        "mass": 5.0,
+        "length": 11.0,
+        "starter": false,
+        "armor": 2
+      },
+      {
+        "id": "vesper",
+        "kind": "ironwing",
+        "crew": 4,
+        "hull": 8,
+        "ai": [
+          6,
+          3
+        ],
+        "mass": 4.0,
+        "length": 10.5,
+        "starter": false,
+        "armor": 3
+      },
+      {
+        "id": "reaper",
+        "kind": "ironwing",
+        "crew": 5,
+        "hull": 12,
+        "ai": [
+          8,
+          4
+        ],
+        "mass": 12.0,
+        "length": 17.0,
+        "starter": true,
+        "armor": 6,
+        "powerCore": 10
+      },
+      {
+        "id": "valkyrie",
+        "kind": "ironwing",
+        "crew": 16,
+        "hull": 18,
+        "ai": [
+          10,
+          5
+        ],
+        "mass": 28.0,
+        "length": 26.0,
+        "starter": false,
+        "armor": 7,
+        "powerCore": 16
+      },
+      {
+        "id": "sky_crusader",
+        "kind": "ironwing",
+        "crew": 35,
+        "hull": 19,
+        "ai": [
+          10,
+          5
+        ],
+        "mass": 35.0,
+        "length": 34.0,
+        "starter": false,
+        "armor": 8,
+        "powerCore": 45
+      }
+    ],
+    "vehicleWeapons": [
+      {
+        "id": "vortex",
+        "dmg": 5,
+        "mod": 1,
+        "range": "long",
+        "cost": 3,
+        "rocket": false,
+        "fits": [
+          "scorpion",
+          "goliath",
+          "vesper",
+          "reaper",
+          "valkyrie",
+          "sky_crusader"
+        ]
+      },
+      {
+        "id": "anathema",
+        "dmg": 7,
+        "mod": 2,
+        "range": "extreme",
+        "cost": 3,
+        "rocket": false,
+        "fits": [
+          "goliath",
+          "reaper",
+          "valkyrie",
+          "sky_crusader"
+        ]
+      },
+      {
+        "id": "dragon",
+        "dmg": 3,
+        "mod": 0,
+        "range": "medium",
+        "cost": 2,
+        "rocket": false,
+        "fits": [
+          "scorpion",
+          "goliath",
+          "reaper",
+          "valkyrie",
+          "sky_crusader"
+        ]
+      },
+      {
+        "id": "hellstorm",
+        "dmg": 3,
+        "mod": 4,
+        "range": "long",
+        "cost": 2,
+        "rocket": false,
+        "fits": [
+          "scorpion",
+          "goliath",
+          "vesper",
+          "reaper",
+          "valkyrie",
+          "sky_crusader"
+        ]
+      },
+      {
+        "id": "nilfheim",
+        "dmg": 4,
+        "mod": 1,
+        "range": "extreme",
+        "cost": 1,
+        "rocket": true,
+        "fits": [
+          "goliath",
+          "vesper",
+          "reaper",
+          "valkyrie",
+          "sky_crusader"
+        ]
+      },
+      {
+        "id": "red_redemption",
+        "dmg": 5,
+        "mod": 2,
+        "range": "extreme",
+        "cost": 1,
+        "rocket": true,
+        "fits": [
+          "goliath",
+          "reaper",
+          "valkyrie",
+          "sky_crusader"
+        ]
+      },
+      {
+        "id": "thanatos",
+        "dmg": 6,
+        "mod": 2,
+        "range": "extreme",
+        "cost": 1,
+        "rocket": true,
+        "fits": [
+          "valkyrie",
+          "sky_crusader"
+        ]
+      }
+    ]
+  },
+  "suggestions": {
+    "models": [
+      "hydroblade",
+      "sports_car",
+      "van",
+      "clan_truck",
+      "una_tank",
+      "scorpion",
+      "goliath",
+      "police_heli",
+      "vesper",
+      "reaper",
+      "valkyrie",
+      "sky_crusader"
+    ],
+    "vweapons": [
+      "vortex",
+      "anathema",
+      "dragon",
+      "hellstorm",
+      "nilfheim",
+      "red_redemption",
+      "thanatos"
+    ]
+  },
+  "sections": [
+    {
+      "id": "vehicle",
+      "tab": "vehicle",
+      "public": true,
+      "fields": [
+        {
+          "type": "text",
+          "id": "name",
+          "suggest": "models"
+        },
+        {
+          "type": "text",
+          "id": "kind",
+          "options": [
+            "ironwing",
+            "transporter",
+            "other"
+          ]
+        },
+        {
+          "type": "text",
+          "id": "squad"
+        }
+      ]
+    },
+    {
+      "id": "damage",
+      "tab": "vehicle",
+      "single": true,
+      "fields": [
+        {
+          "type": "dots",
+          "id": "hull_dmg",
+          "max": 20,
+          "maxFrom": "hull",
+          "shape": "box"
+        }
+      ]
+    },
+    {
+      "id": "tech",
+      "tab": "vehicle",
+      "fields": [
+        {
+          "type": "number",
+          "id": "crew",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "type": "number",
+          "id": "hull",
+          "min": 1,
+          "max": 20
+        },
+        {
+          "type": "number",
+          "id": "armor",
+          "min": 0,
+          "max": 20
+        },
+        {
+          "type": "number",
+          "id": "ai_auto",
+          "min": 0,
+          "max": 12
+        },
+        {
+          "type": "number",
+          "id": "ai_assist",
+          "min": 0,
+          "max": 6
+        },
+        {
+          "type": "number",
+          "id": "power_core",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "type": "text",
+          "id": "mass"
+        },
+        {
+          "type": "text",
+          "id": "length"
+        },
+        {
+          "type": "text",
+          "id": "speed"
+        }
+      ]
+    },
+    {
+      "id": "ai_state",
+      "tab": "vehicle",
+      "fields": [
+        {
+          "type": "number",
+          "id": "ai_loss",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "computed",
+          "id": "ai_auto_now",
+          "formula": "max(0, ai_auto - ai_loss)"
+        },
+        {
+          "type": "computed",
+          "id": "ai_assist_now",
+          "formula": "max(0, ai_assist - ai_loss)"
+        },
+        {
+          "type": "computed",
+          "id": "ram_damage",
+          "formula": "ceil(hull / 2)"
+        }
+      ]
+    },
+    {
+      "id": "vweapons",
+      "tab": "vehicle",
+      "single": true,
+      "fields": [
+        {
+          "type": "table",
+          "id": "vweapons",
+          "columns": [
+            {
+              "type": "text",
+              "id": "vw_name",
+              "width": 22,
+              "suggest": "vweapons"
+            },
+            {
+              "type": "number",
+              "id": "vw_dmg",
+              "width": 9
+            },
+            {
+              "type": "number",
+              "id": "vw_mod",
+              "width": 9,
+              "min": -5,
+              "max": 10
+            },
+            {
+              "type": "choice",
+              "id": "vw_range",
+              "width": 16,
+              "options": [
+                "close",
+                "medium",
+                "long",
+                "extreme"
+              ]
+            },
+            {
+              "type": "number",
+              "id": "vw_count",
+              "width": 9,
+              "min": 0,
+              "max": 20
+            },
+            {
+              "type": "number",
+              "id": "vw_points",
+              "width": 9,
+              "min": 0,
+              "max": 20
+            },
+            {
+              "type": "text",
+              "id": "vw_traits",
+              "width": 26
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -533,6 +533,53 @@ export const ironAngelsCreationSchema = z.object({
   text: z.array(ident),
 });
 export type IronAngelsCreation = z.output<typeof ironAngelsCreationSchema>;
+
+/**
+ * The creation wizard of an Iron Angels vehicle (handbook pp. 54-59): a model from the table of p. 58, whose numbers fill the technical data, and the
+ * weapon configuration of p. 58: any weapons the model takes (the list of p. 59) whose cost together is not above the Hull points. A rocket is
+ * counted by the piece (p. 59); `starter` marks the models a SQUAD starts with (a Reaper and a Scorpion or a Goliat, p. 54).
+ */
+export const ironAngelsVehicleCreationSchema = z.object({
+  kind: z.literal('ironangels-vehicle'),
+  /** Printed page of the vehicle table. */
+  page: z.number().int().positive(),
+  fields: z.object({
+    kind: ident, model: ident, squad: ident, crew: ident, hull: ident, armor: ident, aiAuto: ident, aiAssist: ident, powerCore: ident, mass: ident, length: ident, speed: ident,
+  }),
+  weapons: z.object({ table: ident, name: ident, dmg: ident, mod: ident, range: ident, count: ident, points: ident, traits: ident }),
+  /** The models of p. 58: no `armor` or `powerCore` where the table has a dash. Mass in tonnes and length in metres; the speed is a label. */
+  models: z
+    .array(
+      z.object({
+        id: ident,
+        kind: z.enum(['ironwing', 'transporter', 'other']),
+        crew: z.number().int().min(0),
+        hull: z.number().int().min(1).max(20),
+        armor: z.number().int().min(0).max(20).optional(),
+        ai: z.tuple([z.number().int().min(0).max(12), z.number().int().min(0).max(6)]),
+        powerCore: z.number().int().min(0).optional(),
+        mass: z.number().positive(),
+        length: z.number().positive(),
+        starter: z.boolean().default(false),
+      }),
+    )
+    .min(1),
+  /** The vehicle weapons of p. 59 with their cost in Hull points (p. 58) and the models they fit. */
+  vehicleWeapons: z
+    .array(
+      z.object({
+        id: ident,
+        dmg: z.number().int().min(0).max(20),
+        mod: z.number().int().min(-5).max(10),
+        range: z.enum(['close', 'medium', 'long', 'extreme']),
+        cost: z.number().int().min(1).max(20),
+        rocket: z.boolean().default(false),
+        fits: z.array(ident).min(1),
+      }),
+    )
+    .min(1),
+});
+export type IronAngelsVehicleCreation = z.output<typeof ironAngelsVehicleCreationSchema>;
 export type IronAngelsItem = z.output<typeof iaItem>;
 /** One skill a profession gives (starter p. 17-18): a skill of the sheet, or `language` (a row of the extra skills); `spec` names a fixed field of it
  * (label `creation.spec.<id>`), `pick` asks the player to type it; `alt` is "this or that". */
@@ -591,7 +638,15 @@ export const deltaGreenCreationSchema = z.object({
   ),
 });
 export type DeltaGreenCreation = z.output<typeof deltaGreenCreationSchema>;
-export const anyCreationSchema = z.discriminatedUnion('kind', [creationSchema, archetypeCreationSchema, obscureCreationSchema, keplerCreationSchema, ironAngelsCreationSchema, deltaGreenCreationSchema]);
+export const anyCreationSchema = z.discriminatedUnion('kind', [
+  creationSchema,
+  archetypeCreationSchema,
+  obscureCreationSchema,
+  keplerCreationSchema,
+  ironAngelsCreationSchema,
+  ironAngelsVehicleCreationSchema,
+  deltaGreenCreationSchema,
+]);
 
 /**
  * What the roll bar of an Iron Angels sheet reads (handbook pp. 26, 32-37): the field with the Power Die of an Attribute (an option id ending in its
@@ -614,6 +669,22 @@ export const ironAngelsSheetSchema = z.object({
   weapons: z.object({ table: ident, name: ident, mod: ident }),
 });
 export type IronAngelsSheet = z.output<typeof ironAngelsSheetSchema>;
+
+/**
+ * What the roll bar of an Iron Angels vehicle reads (pp. 54-59): the two digits of the AI level (the d6 of an autonomous test, the bonus d6 a pilot
+ * gets in Assist), the levels the AI lost to critical errors (each takes one off both digits until repaired, p. 56), the armour (the d6 of the
+ * vehicle's defence), the hull and its damage boxes, and the weapons table (name and modifier columns; the count and the Hull points a row takes,
+ * which the bar adds up against the Hull, p. 58).
+ */
+export const ironAngelsVehicleSchema = z.object({
+  ai: z.object({ auto: ident, assist: ident }),
+  aiLoss: ident,
+  armor: ident,
+  hull: ident,
+  hullDamage: ident,
+  weapons: z.object({ table: ident, name: ident, mod: ident, count: ident.optional(), points: ident.optional() }),
+});
+export type IronAngelsVehicle = z.output<typeof ironAngelsVehicleSchema>;
 
 /**
  * A kind of Condition on a Year Zero sheet whose Conditions are not all alike (Vaesen. Mityczne istoty, pp. 24, 40): the Attributes it
@@ -656,6 +727,8 @@ export const templateSchema = z.object({
   percentileRules: z.enum(['dg']).optional(),
   /** Iron Angels: what the roll bar reads from the sheet (see `ironAngelsSheetSchema`). */
   ironangels: ironAngelsSheetSchema.optional(),
+  /** Iron Angels: the vehicle sheet (see `ironAngelsVehicleSchema`). */
+  ironangelsVehicle: ironAngelsVehicleSchema.optional(),
   /** The creation wizard, when the sheet has one. */
   creation: anyCreationSchema.optional(),
   /**

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { GRAAL_MAX_PART, GraalError, rollGraal, type GraalResult } from './graal';
 import { KEPLER_DEFAULT_DICE, KEPLER_MAX_DICE, KEPLER_MAX_LEVEL, rollKepler, type KeplerResult } from './kepler';
-import { IA_MAX_D6, IA_MAX_POWER, rollIronAngels, type IronAngelsResult } from './ironangels';
+import { iaComplication, IA_MAX_D6, IA_MAX_POWER, rollIronAngels, type IronAngelsResult } from './ironangels';
 import { OBSCURE_MAX_ENERGY, OBSCURE_MAX_FEAR, rollObscure, type ObscureResult } from './obscure';
 import { YEARZERO_MAX_DICE, rollYearZero, type YearZeroResult } from './yearzero';
 
@@ -216,7 +216,7 @@ const ironangelsRequest = z.object({
   label,
   d6: z.number().int().min(0).max(IA_MAX_D6),
   power: z.array(z.union([z.literal(8), z.literal(10), z.literal(12)])).max(IA_MAX_POWER).default([]),
-  strain: z.enum(['physical', 'mental', 'none']).default('none'),
+  strain: z.enum(['physical', 'mental', 'ai', 'none']).default('none'),
   maxPushes: z.number().int().min(1).max(2).default(1),
   parts: z
     .object({
@@ -1025,7 +1025,17 @@ export function describeRoll(r: RollResult, lang: Lang): RollText {
       extras.push(`${pl ? 'Cecha' : 'Attribute'} ${p.attribute} + ${pl ? 'Umiejętność' : 'Skill'} ${p.skill}${p.modifier ? ` ${p.modifier > 0 ? '+' : '−'} ${Math.abs(p.modifier)} mod.` : ''}`);
     }
     extras.push(`[${r.dice.map((d) => (d.sides === 6 ? String(d.value) : `${d.value}/${pl ? 'k' : 'd'}${d.sides}`)).join(', ')}]`);
-    if (r.pushes > 0) {
+    if (r.pushes > 0 && r.strain === 'ai') {
+      // a vehicle's push costs no damage; the complication die says what its AI does (p. 56)
+      const c = r.complication ?? 6;
+      const what = {
+        hallucination: pl ? 'Halucynacje: SI od razu robi coś groźnego' : 'Hallucinations: the AI does something dangerous at once',
+        critical: pl ? 'Błąd krytyczny: SI traci poziom (−1/−1) do naprawy' : 'Critical error: the AI loses a level (−1/−1) until repaired',
+        glitch: pl ? 'Glitch: SI robi coś pozornie niegroźnego' : 'Glitch: the AI does something harmless-looking',
+        none: pl ? 'SI działa normalnie' : 'the AI works as it should',
+      }[iaComplication(c)];
+      extras.push(pl ? `Forsowany test SI · kość komplikacji ${c}: ${what}` : `Pushed AI test · complication die ${c}: ${what}`);
+    } else if (r.pushes > 0) {
       // Polish: 1 obrażenie, 2-4 obrażenia (the most a roll can be pushed is twice)
       const one = r.pushes === 1;
       const what = r.strain === 'physical' ? (pl ? (one ? 'obrażenie fizyczne' : 'obrażenia fizyczne') : 'physical damage') : pl ? (one ? 'obrażenie psychiczne' : 'obrażenia psychiczne') : 'mental damage';

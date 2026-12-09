@@ -368,17 +368,29 @@ Iron Angels is the role-playing game of a friend of the maintainer. The source i
 | Ranks by PR: podporucznik, porucznik, kapitan, major, pułkownik, generał | `creation.rank.<1-6>`, written to `rank` | 29 |
 | Auron-7: 7 Armour Points, 3 Energy Points, 10 GearPort slots; as many upgrades as PR: StormCharge, NanoCarbon (+1 Armour Point), PowerPack (+1 Energy, up to three times), CyberWizard, Cortex, Cargo (+3 GearPort) | `armor_max`, `energy_max`, `gearport_max` (formulas), `upg_*` | 26, 32-34 |
 | Weapons and their GearPort (a grenade takes half a slot; the service pistol Shadow is carried outside the GearPort); weapons are picked freely before every mission | `creation.weapons`, `creation.gear` (the OWL drone for the combat technician only); the wizard checks the GearPort | 27, 48-53 |
+| **Vehicles** (pp. 54-59; the vehicle sheet of July 2026 gives the fields: class/name, damage boxes, SQUAD, crew, Hull, armour, AI level x/y, PowerCore, mass, length, top speed, the weapon configuration with name, base damage, mod, range, traits) | `templates/ironangels/vehicle.json` (template `ironangels-vehicle`, block `ironangelsVehicle`); one vehicle per sheet, its kind (ironwing, transporter, other) a pick; *Szt.* (count) and *Pkt* (Hull points) are my columns, not on the paper | 54-59 |
+| The AI level x/y: x is the d6 of every test the vehicle makes on its own (Autonomous), y the pilot's bonus dice in Assist; Manual is the pilot alone | `ai_auto`, `ai_assist`; the button *Test SI* rolls x d6 plus the weapon modifier; the bar tells the pilot what to add on their own sheet | 55, 59 |
+| Armour: the d6 of the vehicle's defence test (fire, an explosion, a collision) | the button *Obrona pojazdu*: armour as d6, no Armour Die, never pushed | 55 |
+| Damage up to the Hull makes the vehicle unusable | `hull_dmg` (boxes up to the Hull, at most 20); a warning on the bar | 55 |
+| Ramming: base damage = half the Hull, rounded up | `ram_damage` | 55 |
+| A push of an AI test (Autonomous only) rerolls the pool and costs no damage; one more d6 is rolled: 1 hallucinations, 2 critical error (a permanent loss of one AI level, −1/−1, until repaired), 3 glitch, 4-6 all right | strain `ai` in `ironangels.ts` (`complication`, `iaComplication`); the push button of the log; a 2 adds one to `ai_loss` on the sheet, and `ai_auto_now` / `ai_assist_now` are the digits minus it | 56 |
+| Firing from a vehicle: Autonomous tests x plus the weapon modifier; Assist tests the operator's Marksmanship plus y plus the weapon modifier, **without the Armour Die even with an active HoloCom**; a rocket's Explosion counts once | the bar's hint | 59 |
+| Weapon configuration: any weapons whose cost together is not above the Hull points; VORTEX and ANATHEMA 3, DRAGON and HELLSTORM 2, every rocket 1; rockets are limited to the pieces fitted. Example: a Goliat (Hull 15) with ANATHEMA, DRAGON, 4 NILFHEIM and 6 RED REDEMPTION | `creation.vehicleWeapons` (`cost`, `rocket`, `fits`), `iavPoints`, `iavProblems`; the bar sums the *Pkt* column and warns over the Hull | 58 |
+| The vehicles table (crew, Hull, armour, AI, PowerCore, mass, length, speed) and the vehicle weapons table (damage, mod, range, compatible vehicles, traits) | `creation.models`, `creation.vehicleWeapons` | 58, 59 |
+| A SQUAD starts with one Reaper ironwing and one Scorpion or Goliat | ★ in the wizard | 54 |
 
 **Open questions** (asked of the maintainer on 2026-12-09 and parked by him: "later"; each one is a value of the template, so it can be changed without code):
 
 1. **The Professional Skill at creation.** p. 24 says it starts at level 2, p. 27 says it must have *at least* 2 of the 13 points. The wizard takes exactly 2 (`professionalMin` = `professionalMax` = 2). Can a player put more into it?
 2. **Roles above PR 2.** The book lists its three roles for ranks 1-2 and says the group agrees with the GM at which level a new role is available (p. 25). The wizard offers the three up to PR 2 and an own role at any PR. Are the book's roles allowed above PR 2?
 3. **The second push of a talent** is offered when the talent's name is in the talents table; the sheet does not check more than that.
-4. **The Armour Die** goes on every skill marked with a helmet while *W Auronie* is on. HoloCom (p. 34) is not modelled separately.
+4. **The Armour Die** goes on every skill marked with a helmet while *W Auronie* is on. HoloCom (p. 34) is not modelled separately. (p. 59 says only that firing a vehicle weapon in Assist adds no Armour Die even with an active HoloCom.)
+5. **A critical error (p. 56)** says both "a permanent loss of one AI level (−1/−1)" and "a −1 to every later Autonomous and Assist test until the vehicle is repaired". I read these as one effect (the lost level is the −1), so `ai_loss` takes one die off each digit and nothing more; if the −1 comes on top of the lost level, it is a modifier on the bar.
+6. **More than one of the same cannon** on a vehicle (two VORTEX) is not forbidden by p. 58; the wizard allows it within the Hull points.
 
 **Where the handouts differ from the handbook** (the handbook's version is used): Mesjasz's flaw *Syndrom bohatera* (handouts: *Syndrom ocalałego*); Showtime! *once a session* is only in the handbook; *Urodzony z giwerą* includes energy weapons in the handbook.
 
-**Not built yet:** the vehicle sheet (a separate release, the maintainer's decision), the damage of an attack (successes over the first one as extra damage or effects, p. 44), Critical Wounds and Psychological Traumas, sponsorship contracts, Determination Points (optional, p. 28), experience.
+**Not built yet:** the damage of an attack (successes over the first one as extra damage or effects, p. 44), Critical Wounds and Psychological Traumas, sponsorship contracts, Determination Points (optional, p. 28), experience; for vehicles: flying (altitude zones, crashes, p. 58), the movement in zones and initiative of an autonomous vehicle (3 Action Points, p. 55), repairs (p. 56), counting rockets down as they are fired.
 
 ## How the dice were checked
 
