@@ -810,5 +810,508 @@
         }
       ]
     }
-  ]
+  ],
+  "creation": {
+    "kind": "deltagreen",
+    "page": 16,
+    "fields": {
+      "name": "name",
+      "profession": "profession",
+      "employer": "employer",
+      "nationality": "nationality",
+      "sex": "sex",
+      "age": "age_dob",
+      "bonds": "bonds",
+      "bondName": "bond_name",
+      "bondValue": "bond_value",
+      "motivations": "motivations",
+      "disorders": "disorders",
+      "extraSkills": "extra_skills",
+      "san": "san",
+      "bp": "bp",
+      "occult": "sk_occult",
+      "unnatural": "sk_unnatural",
+      "cha": "cha",
+      "pow": "pow"
+    },
+    "statistics": [
+      "str",
+      "con",
+      "dex",
+      "int",
+      "pow",
+      "cha"
+    ],
+    "arrays": [
+      [
+        13,
+        13,
+        12,
+        12,
+        11,
+        11
+      ],
+      [
+        15,
+        14,
+        12,
+        11,
+        10,
+        10
+      ],
+      [
+        17,
+        14,
+        13,
+        10,
+        10,
+        8
+      ]
+    ],
+    "bonus": {
+      "count": 8,
+      "points": 20,
+      "cap": 80
+    },
+    "kinds": {
+      "sk_science": "science",
+      "sk_craft": "craft",
+      "sk_art": "art",
+      "sk_pilot": "pilot",
+      "sk_military_science": "military_science"
+    },
+    "languageKind": "language",
+    "professions": [
+      {
+        "id": "anthropologist",
+        "bonds": 4,
+        "skills": [
+          {
+            "skill": "sk_anthropology",
+            "value": 50,
+            "alt": [
+              {
+                "skill": "sk_anthropology",
+                "value": 50
+              },
+              {
+                "skill": "sk_archeology",
+                "value": 50
+              }
+            ]
+          },
+          {
+            "skill": "sk_bureaucracy",
+            "value": 40
+          },
+          {
+            "skill": "sk_history",
+            "value": 60
+          },
+          {
+            "skill": "language",
+            "value": 50,
+            "pick": true
+          },
+          {
+            "skill": "language",
+            "value": 30,
+            "pick": true
+          },
+          {
+            "skill": "sk_occult",
+            "value": 40
+          },
+          {
+            "skill": "sk_persuade",
+            "value": 40
+          }
+        ],
+        "choose": 2,
+        "options": [
+          {
+            "skill": "sk_anthropology",
+            "value": 40
+          },
+          {
+            "skill": "sk_archeology",
+            "value": 40
+          },
+          {
+            "skill": "sk_humint",
+            "value": 50
+          },
+          {
+            "skill": "sk_ride",
+            "value": 50
+          },
+          {
+            "skill": "sk_navigate",
+            "value": 50
+          },
+          {
+            "skill": "sk_search",
+            "value": 60
+          },
+          {
+            "skill": "sk_survival",
+            "value": 50
+          }
+        ]
+      },
+      {
+        "id": "engineer",
+        "bonds": 3,
+        "skills": [
+          {
+            "skill": "sk_computer_science",
+            "value": 60
+          },
+          {
+            "skill": "sk_science",
+            "value": 40,
+            "spec": "mathematics"
+          },
+          {
+            "skill": "sk_craft",
+            "value": 30,
+            "spec": "electrician"
+          },
+          {
+            "skill": "sk_craft",
+            "value": 30,
+            "spec": "mechanic"
+          },
+          {
+            "skill": "sk_craft",
+            "value": 40,
+            "spec": "microelectronics"
+          },
+          {
+            "skill": "sk_sigint",
+            "value": 40
+          }
+        ],
+        "choose": 4,
+        "options": [
+          {
+            "skill": "sk_bureaucracy",
+            "value": 50
+          },
+          {
+            "skill": "language",
+            "value": 40,
+            "pick": true
+          },
+          {
+            "skill": "sk_accounting",
+            "value": 50
+          },
+          {
+            "skill": "sk_science",
+            "value": 40,
+            "pick": true
+          },
+          {
+            "skill": "sk_heavy_machinery",
+            "value": 50
+          },
+          {
+            "skill": "sk_law",
+            "value": 40
+          },
+          {
+            "skill": "sk_craft",
+            "value": 40,
+            "pick": true
+          }
+        ]
+      },
+      {
+        "id": "federal_agent",
+        "bonds": 3,
+        "skills": [
+          {
+            "skill": "sk_bureaucracy",
+            "value": 40
+          },
+          {
+            "skill": "sk_firearms",
+            "value": 50
+          },
+          {
+            "skill": "sk_alertness",
+            "value": 50
+          },
+          {
+            "skill": "sk_humint",
+            "value": 60
+          },
+          {
+            "skill": "sk_forensics",
+            "value": 30
+          },
+          {
+            "skill": "sk_criminology",
+            "value": 50
+          },
+          {
+            "skill": "sk_persuade",
+            "value": 50
+          },
+          {
+            "skill": "sk_law",
+            "value": 30
+          },
+          {
+            "skill": "sk_drive",
+            "value": 50
+          },
+          {
+            "skill": "sk_search",
+            "value": 50
+          },
+          {
+            "skill": "sk_unarmed_combat",
+            "value": 60
+          }
+        ],
+        "choose": 1,
+        "options": [
+          {
+            "skill": "sk_heavy_weapons",
+            "value": 50
+          },
+          {
+            "skill": "sk_pharmacy",
+            "value": 50
+          },
+          {
+            "skill": "sk_computer_science",
+            "value": 50
+          },
+          {
+            "skill": "language",
+            "value": 50,
+            "pick": true
+          },
+          {
+            "skill": "sk_accounting",
+            "value": 60
+          }
+        ]
+      },
+      {
+        "id": "physician",
+        "bonds": 3,
+        "skills": [
+          {
+            "skill": "sk_bureaucracy",
+            "value": 50
+          },
+          {
+            "skill": "sk_pharmacy",
+            "value": 50
+          },
+          {
+            "skill": "sk_medicine",
+            "value": 60
+          },
+          {
+            "skill": "sk_science",
+            "value": 60,
+            "spec": "biology"
+          },
+          {
+            "skill": "sk_persuade",
+            "value": 40
+          },
+          {
+            "skill": "sk_first_aid",
+            "value": 60
+          },
+          {
+            "skill": "sk_search",
+            "value": 40
+          }
+        ],
+        "choose": 2,
+        "options": [
+          {
+            "skill": "sk_surgery",
+            "value": 50
+          },
+          {
+            "skill": "sk_forensics",
+            "value": 50
+          },
+          {
+            "skill": "sk_science",
+            "value": 50,
+            "pick": true
+          },
+          {
+            "skill": "sk_psychotherapy",
+            "value": 60
+          }
+        ]
+      },
+      {
+        "id": "scientist",
+        "bonds": 4,
+        "skills": [
+          {
+            "skill": "sk_bureaucracy",
+            "value": 40
+          },
+          {
+            "skill": "sk_computer_science",
+            "value": 40
+          },
+          {
+            "skill": "sk_science",
+            "value": 60,
+            "pick": true
+          },
+          {
+            "skill": "sk_science",
+            "value": 50,
+            "pick": true
+          },
+          {
+            "skill": "sk_science",
+            "value": 50,
+            "pick": true
+          }
+        ],
+        "choose": 3,
+        "options": [
+          {
+            "skill": "sk_pharmacy",
+            "value": 40
+          },
+          {
+            "skill": "language",
+            "value": 40,
+            "pick": true
+          },
+          {
+            "skill": "sk_forensics",
+            "value": 40
+          },
+          {
+            "skill": "sk_accounting",
+            "value": 50
+          },
+          {
+            "skill": "sk_law",
+            "value": 40
+          },
+          {
+            "skill": "sk_craft",
+            "value": 40,
+            "pick": true
+          }
+        ]
+      },
+      {
+        "id": "special_forces",
+        "bonds": 2,
+        "skills": [
+          {
+            "skill": "sk_athletics",
+            "value": 60
+          },
+          {
+            "skill": "sk_melee_weapons",
+            "value": 50
+          },
+          {
+            "skill": "sk_heavy_weapons",
+            "value": 50
+          },
+          {
+            "skill": "sk_firearms",
+            "value": 60
+          },
+          {
+            "skill": "sk_alertness",
+            "value": 60
+          },
+          {
+            "skill": "sk_demolitions",
+            "value": 40
+          },
+          {
+            "skill": "sk_navigate",
+            "value": 50
+          },
+          {
+            "skill": "sk_swim",
+            "value": 50
+          },
+          {
+            "skill": "sk_survival",
+            "value": 50
+          },
+          {
+            "skill": "sk_stealth",
+            "value": 50
+          },
+          {
+            "skill": "sk_unarmed_combat",
+            "value": 60
+          },
+          {
+            "skill": "sk_military_science",
+            "value": 60,
+            "spec": "land"
+          }
+        ],
+        "choose": 0,
+        "options": []
+      }
+    ],
+    "traumas": [
+      {
+        "id": "violence",
+        "occult": 10,
+        "san": 5,
+        "cha": -3,
+        "adapt": [
+          "violence_1",
+          "violence_2",
+          "violence_3",
+          "violence_adapted"
+        ]
+      },
+      {
+        "id": "captivity",
+        "occult": 10,
+        "san": 5,
+        "pow": -3,
+        "adapt": [
+          "helpless_1",
+          "helpless_2",
+          "helpless_3",
+          "helpless_adapted"
+        ]
+      },
+      {
+        "id": "hard_experience",
+        "occult": 10,
+        "san": 5,
+        "skills": 4,
+        "skillBonus": 10,
+        "dropBond": true
+      },
+      {
+        "id": "unnatural",
+        "occult": 20,
+        "san": "pow",
+        "unnatural": 10,
+        "disorder": true
+      }
+    ]
+  }
 }

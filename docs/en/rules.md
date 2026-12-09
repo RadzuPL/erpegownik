@@ -330,7 +330,20 @@ The source is the Polish starter **Delta Green: Dostęp ograniczony** (52 pages;
 | Unarmed Combat does 1D4−1 | the fixed row of the weapons table, `1K4 − 1 + MO` | p. 35 |
 | The weapons table: skill %, base range, damage, armor piercing, lethality %, kill radius, ammo | the table `weapons`; attack and damage rolls | the sheet (p. 14) |
 
-**Not built.** A creation wizard (the starter has a short one, pp. 16-18: six professions, three arrays of statistics, the number of Bonds, eight +20% bonuses with a cap of 80%, the past trauma of a veteran on p. 18), a roll of Lethality (a percentile roll under the lethality %, with the damage of a failure being the sum of the two dice as d10s, p. 35), the rules of Sanity loss and protecting it with Willpower and a Bond (pp. 36-38), the knock-out and the CON test at 2 HP or less (p. 35). Pushing a roll and spending Luck are Call of Cthulhu rules and are switched off on this sheet.
+**The creation wizard** (2026-12-09, pp. 16-19; numbers in the `creation` block of `templates/deltagreen/agent.json`, arithmetic in `packages/engine/src/deltagreen.ts`):
+
+| Rule or fact | In Erpegownik | Page |
+|---|---|---|
+| Statistics come from one of three sets, each value given to one statistic: 13 13 12 12 11 11, 15 14 12 11 10 10, 17 14 13 10 10 8 | `arrays`; the step *Statistics* offers only the values still free | 16 |
+| Six professions, each with its skills and values, some with a choice between two skills or a specialisation to name, and a list from which some more skills are chosen: Anthropologist or Historian (4 Bonds, choose 2), Computer Scientist or Engineer (3 Bonds, choose 4), Federal Agent (3 Bonds, choose 1), Physician (3 Bonds, choose 2), Scientist (4 Bonds, choose 3), Special Operator (2 Bonds, none) | `professions` (`skills`, `options`, `choose`, `bonds`); a professional value replaces the base value | 17-18 |
+| A second Foreign Language, a second Science or Craft, or one that the sheet has no row for goes to the extra skills | rows of `extra_skills` with the kind (`kinds`, `languageKind`) in the prefix column | the sheet (p. 13) |
+| Eight bonuses of +20% to any skills, none above 80%; what is left over goes to another skill | `bonus` (`count` 8, `points` 20, `cap` 80); **my reading**: a click adds up to 20 and never past 80, the rest stays in a pool of 160 points to be given elsewhere; a new skill (a language) can be added and raised in this step; Unnatural is not excluded here, as the page does not exclude it | 18 |
+| Each Bond starts at CHA; motivations are written down | the `bonds` table gets the names typed and CHA as the score | 17 |
+| A veteran takes one past trauma from the table: brutal violence (Occult +10%, −5 SAN, −3 CHA and each Bond −3, adapted to Violence), captivity or imprisonment (Occult +10%, −5 SAN, −3 POW that does not lower SAN, adapted to Helplessness), hard experience (Occult +10%, −5 SAN, +10% to four skills other than Unnatural, one Bond goes), things man was not meant to know (Occult +20%, SAN reduced by POW, Unnatural +10%, a new Breaking Point, a disorder) | `traumas`; the Bonds take the CHA after the trauma; the adapted boxes are ticked; the disorder gets a line in `disorders` whose details the Handler sets. **My reading**: SAN comes from POW before the trauma, the Breaking Point is the final SAN minus the final POW; the +10% of a hard experience is not held to 80% | 19 |
+
+The wizard writes only the fields; nothing in the sheet changes. Pages in its texts are the printed ones. Not built in it: the distinguishing feature is offered but not required, and the age and the employer are free text.
+
+**Not built.** A roll of Lethality (a percentile roll under the lethality %, with the damage of a failure being the sum of the two dice as d10s, p. 35), the rules of Sanity loss and protecting it with Willpower and a Bond (pp. 36-38), the knock-out and the CON test at 2 HP or less (p. 35). Pushing a roll and spending Luck are Call of Cthulhu rules and are switched off on this sheet.
 
 ## Iron Angels: checked against the handbook
 

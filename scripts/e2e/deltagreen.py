@@ -94,6 +94,83 @@ with sync_playwright() as pw:
     p.screenshot(path=OUT + '/135-dg-remarks.png', full_page=True)
     p.emulate_media(color_scheme='light'); p.locator('.sec-nav [role=tab]', has_text='Agent').click(); p.wait_for_timeout(300)
     p.screenshot(path=OUT + '/136-dg-agent-light.png', full_page=True)
+
+    # the creation wizard (starter pp. 16-19): a federal agent, array 1, Accounting from the options, eight bonuses, a hard experience
+    p.emulate_media(color_scheme='dark')
+    p.goto(BASE + '/cards/new'); p.wait_for_selector('select[name=system]')
+    p.select_option('select[name=system]', label='Delta Green')
+    expect(p.locator('button[name=wizard]')).to_be_enabled()
+    p.click('button[name=wizard]'); p.wait_for_selector('.wizard [name=wiz-name]')
+    expect(p.locator('button[name=wiz-next]')).to_be_disabled()
+    p.fill('[name=wiz-name]', 'Reyes, Ana'); p.click('[data-type=federal_agent]')
+    p.fill('[name=wiz-employer]', 'FBI'); p.fill('[name=wiz-nationality]', 'USA'); p.fill('[name=wiz-age]', '38')
+    p.screenshot(path=OUT + '/137-dgw-agent.png', full_page=True)
+    p.click('button[name=wiz-next]')
+
+    p.check('[name=wiz-array][value="0"]')
+    for stat, v in [('str', 13), ('con', 12), ('dex', 11), ('int', 13), ('pow', 12), ('cha', 11)]:
+        p.select_option(f'[name=wiz-stat-{stat}]', str(v))
+    expect(p.locator('[name=wiz-note-str]')).to_have_count(1)    # 13 is above 12: room for a distinguishing feature
+    expect(p.locator('[name=wiz-note-dex]')).to_have_count(0)
+    p.fill('[name=wiz-note-int]', 'pamięć do twarzy')
+    expect(p.locator('[data-derived]')).to_contain_text('PW 13 · PSW 12 · PP 60 · PZ 48')
+    p.screenshot(path=OUT + '/138-dgw-stats.png', full_page=True)
+    p.click('button[name=wiz-next]')
+
+    expect(p.locator('button[name=wiz-next]')).to_be_disabled()   # one option still to choose
+    p.click('[name=wiz-opt-4]')
+    expect(p.locator('[name=wiz-opt-0]')).to_be_disabled()
+    p.screenshot(path=OUT + '/139-dgw-skills.png', full_page=True)
+    p.click('button[name=wiz-next]')
+
+    expect(p.locator('[data-left]')).to_have_attribute('data-left', '160')
+    p.click('[name=wiz-bonus-sk_firearms]'); p.click('[name=wiz-bonus-sk_firearms]')   # 50 -> 70 -> 80: the second gives only 10
+    expect(p.locator('[data-skill=sk_firearms] b')).to_have_text('80%')
+    expect(p.locator('[name=wiz-bonus-sk_firearms]')).to_be_disabled()
+    for k in ['sk_alertness', 'sk_alertness', 'sk_drive', 'sk_search', 'sk_stealth']:
+        p.click(f'[name=wiz-bonus-{k}]')
+    p.select_option('[name=wiz-new-kind]', 'language'); p.fill('[name=wiz-new-name]', 'rosyjski'); p.click('[name=wiz-new-add]')
+    p.click('[name=wiz-bonus-n0]'); p.click('[name=wiz-bonus-n0]')
+    expect(p.locator('[data-left]')).to_have_attribute('data-left', '0')
+    expect(p.locator('[name=wiz-bonus-sk_drive]')).to_be_disabled()
+    p.screenshot(path=OUT + '/140-dgw-bonus.png', full_page=True)
+    p.click('button[name=wiz-next]')
+
+    for i, b in enumerate(['Marco, brat', 'Kościół św. Antoniego', 'Agent Holt, partner']):
+        p.fill(f'[name=wiz-bond-{i}]', b)
+    p.fill('[name=wiz-motivations]', 'Sprawiedliwość\nRodzina')
+    p.click('button[name=wiz-next]')
+
+    p.check('[name=wiz-trauma][value=hard_experience]')
+    expect(p.locator('button[name=wiz-create]')).to_be_disabled()
+    for i, k in enumerate(['sk_firearms', 'sk_alertness', 'sk_drive', 'sk_search']):
+        p.select_option(f'[name=wiz-tskill-{i}]', k)
+    p.select_option('[name=wiz-drop-bond]', '1')
+    # hard experience (p. 19): Occult +10, SAN -5; BP = SAN - POW
+    expect(p.locator('[data-sanity]')).to_contain_text('PP 55 · PZ 43')
+    expect(p.locator('[data-sanity]')).to_contain_text('Okultyzm 20%')
+    p.screenshot(path=OUT + '/141-dgw-past.png', full_page=True)
+    p.set_viewport_size({'width': 390, 'height': 844}); p.wait_for_timeout(300)
+    assert p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), 'the wizard scrolls sideways on a phone'
+    p.screenshot(path=OUT + '/141-dgw-past-phone.png', full_page=True)
+    p.emulate_media(color_scheme='light'); p.wait_for_timeout(200)
+    p.screenshot(path=OUT + '/141-dgw-past-phone-light.png', full_page=True)
+    p.emulate_media(color_scheme='dark'); p.set_viewport_size({'width': 1280, 'height': 900})
+    p.click('button[name=wiz-create]')
+    p.wait_for_url('**/c/*'); p.wait_for_selector('.rollbar')
+    made = p.url.rsplit('/', 1)[1]
+    v = call(p, 'GET', f'/api/characters/{made}')['body']['character']['values']
+    assert v['name'] == 'Reyes, Ana' and v['employer'] == 'FBI' and v['age_dob'] == '38', v
+    assert v['profession'] == 'Agent Federalny', v
+    assert (v['str'], v['con'], v['dex'], v['int'], v['pow'], v['cha']) == (13, 12, 11, 13, 12, 11), v
+    assert v['int_note'] == 'pamięć do twarzy', v
+    assert v['sk_firearms'] == 90 and v['sk_alertness'] == 90 and v['sk_drive'] == 80 and v['sk_search'] == 80, v
+    assert v['sk_stealth'] == 30 and v['sk_occult'] == 20, v
+    assert v['san'] == 55 and v['bp'] == 43, v
+    assert [b['bond_name'] for b in v['bonds']] == ['Marco, brat', 'Agent Holt, partner'] and all(b['bond_value'] == 11 for b in v['bonds']), v['bonds']
+    assert [(r['prefix'], r['skill_name'], r['value']) for r in v['extra_skills']] == [('language', 'rosyjski', 40)], v['extra_skills']
+    expect(p.locator('input[name=san]')).to_have_value('55')
+    p.screenshot(path=OUT + '/142-dgw-made.png', full_page=True)
     assert errors == [], errors
     print('deltagreen e2e ok')
     browser.close()

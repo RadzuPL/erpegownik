@@ -5,6 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import {
   CardEvaluator,
+  deltaGreenBonuses,
+  deltaGreenCreation,
+  deltaGreenProblems,
+  deltaGreenSanity,
+  deltaGreenSkills,
+  deltaGreenValues,
+  emptyDeltaGreenChoice,
+  type DeltaGreenChoice,
   canAct,
   canPush,
   canSpendLuck,
@@ -152,5 +160,109 @@ describe('the Delta Green system and its Agent sheet', () => {
     assert.equal(new CardEvaluator(template, { str: 14 }).value('damage_bonus'), '+1');
     assert.equal(withDamageBonus('1K4 − 1 + MO', '+1'), '1K4 − 1+1');
     assert.equal(withDamageBonus('1K4 − 1 + MO', '0'), '1K4 − 1');
+  });
+});
+
+describe('Delta Green: the creation wizard (starter pp. 16-19)', () => {
+  const c = deltaGreenCreation(template)!;
+  const stats = { str: 11, con: 10, dex: 10, int: 15, pow: 14, cha: 12 };
+  const agent = (over: Partial<DeltaGreenChoice> = {}): DeltaGreenChoice => ({
+    ...emptyDeltaGreenChoice(),
+    profession: 'federal_agent',
+    options: [3],
+    specs: { o3: 'hiszpański' },
+    array: 1,
+    stats,
+    bonuses: ['sk_dodge', 'sk_dodge', 'sk_firearms', 'sk_humint', 'sk_occult', 'sk_persuade', 'sk_law', 'sk_psychotherapy'],
+    bonds: ['Taylor, były mąż', 'Waite, partner', 'Matka'],
+    ...over,
+  });
+  let n = 0;
+  const extras = { name: 'Dana Cornwell', professionName: 'Agent Federalny', specText: (id: string) => labels.pl![`creation.spec.${id}`]!, rowId: () => `r${++n}` };
+
+  it('has six professions with the Bonds of p. 17, three arrays and eight bonuses of 20 up to 80%', () => {
+    assert.deepEqual(c.professions.map((p) => [p.id, p.bonds, p.choose]), [
+      ['anthropologist', 4, 2], ['engineer', 3, 4], ['federal_agent', 3, 1], ['physician', 3, 2], ['scientist', 4, 3], ['special_forces', 2, 0],
+    ]);
+    assert.deepEqual(c.arrays.map((a) => a.reduce((x, y) => x + y, 0)), [72, 72, 72]);
+    assert.deepEqual(c.bonus, { count: 8, points: 20, cap: 80 });
+    for (const p of c.professions) for (const k of [`creation.profession.${p.id}`]) assert.ok(labels.pl![k] && labels.en![k], k);
+    for (const tr of c.traumas) assert.ok(labels.pl![`creation.trauma.${tr.id}.desc`] && labels.en![`creation.trauma.${tr.id}.desc`]);
+  });
+
+  it('a complete Federal Agent has no problems; the profession values replace the bases and a language becomes an extra row', () => {
+    assert.deepEqual(deltaGreenProblems(template, agent()), []);
+    const sk = Object.fromEntries(deltaGreenSkills(template, agent()).map((s) => [s.key, s]));
+    assert.equal(sk.sk_humint!.value, 60);
+    assert.equal(sk.sk_unarmed_combat!.value, 60);
+    assert.equal(sk.x0!.kind, 'language');
+    assert.equal(sk.x0!.value, 50);
+  });
+
+  it('a bonus adds 20 but never past 80; what does not fit stays in the pool and a click that adds nothing is a problem', () => {
+    const b = deltaGreenBonuses(template, agent({ bonuses: ['sk_unarmed_combat', 'sk_unarmed_combat'] }));
+    assert.equal(b.levels.sk_unarmed_combat, 80);
+    assert.equal(b.left, 160 - 20);
+    assert.equal(b.wasted, 1);
+    assert.ok(deltaGreenProblems(template, agent({ bonuses: ['sk_unarmed_combat', 'sk_unarmed_combat'] })).includes('bonus_cap'));
+    assert.ok(deltaGreenProblems(template, agent({ bonuses: ['sk_dodge'] })).includes('bonus_left'));
+  });
+
+  it('checks the options, the typed fields, the statistics and the Bonds', () => {
+    assert.ok(deltaGreenProblems(template, agent({ options: [] })).includes('options'));
+    assert.ok(deltaGreenProblems(template, agent({ specs: {} })).includes('spec'));
+    assert.ok(deltaGreenProblems(template, agent({ stats: { ...stats, str: 17 } })).includes('stats'));
+    assert.ok(deltaGreenProblems(template, agent({ bonds: ['a', 'b'] })).includes('bonds'));
+    // an option the profession already gives is refused (p. 17: "których jeszcze nie posiadasz")
+    const anth: Partial<DeltaGreenChoice> = { profession: 'anthropologist', alts: { 0: 0 }, specs: { p3: 'łacina', p4: 'grecki' }, options: [0, 2], bonds: ['a', 'b', 'c', 'd'] };
+    assert.ok(deltaGreenProblems(template, agent(anth)).includes('options'));
+    assert.ok(!deltaGreenProblems(template, agent({ ...anth, options: [1, 2] })).includes('options'));
+  });
+
+  it('a second field of a named skill becomes a row: the Engineer has Craft (Electrician) on the sheet and two more Crafts as rows', () => {
+    const sk = deltaGreenSkills(template, agent({ profession: 'engineer', options: [0, 2, 4, 5] }));
+    assert.equal(sk.find((s) => s.key === 'sk_craft')!.spec!.id, 'electrician');
+    assert.deepEqual(sk.filter((s) => s.kind === 'craft').map((s) => [s.spec!.id, s.value]), [['mechanic', 30], ['microelectronics', 40]]);
+  });
+
+  it('writes the sheet: statistics, skills, rows, Bonds at CHA; a rookie keeps the worked-out SAN and BP', () => {
+    const v = deltaGreenValues(template, agent(), extras);
+    assert.equal(v.pow, 14);
+    assert.equal(v.sk_dodge, 70);
+    assert.equal(v.sk_humint, 80);
+    assert.equal(v.sk_alertness, 50);
+    assert.equal(v.sk_athletics, undefined, 'a skill at its base is not written');
+    assert.deepEqual(v.bonds, [{ bond_name: 'Taylor, były mąż', bond_value: 12 }, { bond_name: 'Waite, partner', bond_value: 12 }, { bond_name: 'Matka', bond_value: 12 }]);
+    assert.equal((v.extra_skills as Array<Record<string, unknown>>)[0]!.skill_name, 'hiszpański');
+    assert.equal(v.san, undefined);
+    const ev = new CardEvaluator(template, v);
+    assert.equal(ev.value('san'), 70);
+    assert.equal(ev.value('bp'), 56);
+  });
+
+  it('the traumas of a veteran (p. 19)', () => {
+    const violence = deltaGreenValues(template, agent({ trauma: 'violence' }), extras);
+    assert.equal(violence.cha, 9);
+    assert.equal((violence.bonds as Array<Record<string, unknown>>)[0]!.bond_value, 9);
+    assert.equal(violence.sk_occult, 40);
+    assert.equal(violence.san, 65);
+    assert.equal(violence.bp, 51);
+    assert.equal(violence.violence_adapted, true);
+    const captive = agent({ trauma: 'captivity' });
+    assert.deepEqual(deltaGreenSanity(template, captive), { san: 65, bp: 54 });
+    assert.equal(deltaGreenValues(template, captive, extras).pow, 11);
+    const hard = agent({ trauma: 'hard_experience', traumaSkills: ['sk_alertness', 'sk_forensics', 'sk_occult', 'sk_drive'], dropBond: 2 });
+    assert.deepEqual(deltaGreenProblems(template, hard), []);
+    const hv = deltaGreenValues(template, hard, extras);
+    assert.equal(hv.sk_alertness, 60);
+    assert.equal(hv.sk_occult, 50, 'Occult +10 from the bonus step, +10 from the trauma, +10 as one of the four');
+    assert.equal((hv.bonds as unknown[]).length, 2);
+    assert.ok(deltaGreenProblems(template, agent({ trauma: 'hard_experience', traumaSkills: ['sk_unnatural', 'sk_forensics', 'sk_occult', 'sk_drive'], dropBond: 0 })).includes('trauma_skills'));
+    const un = deltaGreenValues(template, agent({ trauma: 'unnatural' }), { ...extras, disorderText: 'zaburzenie' });
+    assert.equal(un.san, 56);
+    assert.equal(un.bp, 42);
+    assert.equal(un.sk_unnatural, 10);
+    assert.equal(un.disorders, 'zaburzenie');
+    assert.equal(new CardEvaluator(template, un).value('san_max'), 89);
   });
 });

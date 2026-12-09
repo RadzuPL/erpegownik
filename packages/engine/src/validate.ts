@@ -256,6 +256,30 @@ export function validateTemplate(t: Template): string[] {
       if (!wc?.some((c) => c.id === ia.weapons.name && c.type === 'text') || !wc.some((c) => c.id === ia.weapons.mod && c.type === 'number')) errors.push('ironangels.weapons: the name or the modifier is not a column of the table');
     }
   }
+  if (t.creation?.kind === 'deltagreen') {
+    const c = t.creation;
+    if (t.percentileRules !== 'dg') errors.push('creation "deltagreen" needs percentileRules "dg"');
+    // the bond columns are columns of the bonds table, checked below
+    for (const [role, id] of Object.entries(c.fields)) if (role !== 'bondName' && role !== 'bondValue' && !flat.some((f) => f.id === id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);
+    const skills = new Set(flat.filter((f) => f.type === 'skill').map((f) => f.id));
+    for (const id of c.statistics) if (!flat.some((f) => f.id === id && f.type === 'number')) errors.push(`creation.statistics: "${id}" is not a number field`);
+    for (const id of Object.keys(c.kinds)) if (!flat.some((f) => f.id === id && f.type === 'skill' && f.named)) errors.push(`creation.kinds: "${id}" is not a named skill`);
+    const extra = flat.find((f) => f.id === c.fields.extraSkills);
+    if (extra?.type !== 'table' || !extra.skills) errors.push('creation.fields.extraSkills: not a table of extra skills');
+    else {
+      const kinds = extra.columns.find((col) => col.id === extra.skills!.prefix);
+      const opts = kinds && kinds.type === 'choice' ? kinds.options : [];
+      for (const k of [...Object.values(c.kinds), c.languageKind]) if (!opts.includes(k)) errors.push(`creation.kinds: "${k}" is not a kind of the extra skills`);
+    }
+    const bonds = flat.find((f) => f.id === c.fields.bonds);
+    if (bonds?.type !== 'table' || !bonds.columns.some((col) => col.id === c.fields.bondName) || !bonds.columns.some((col) => col.id === c.fields.bondValue)) errors.push('creation.fields.bonds: not a table with the bond columns');
+    const known = (id: string) => skills.has(id) || id === c.languageKind;
+    for (const p of c.professions) {
+      for (const e of [...p.skills, ...p.skills.flatMap((x) => x.alt ?? []), ...p.options]) if (!known(e.skill)) errors.push(`creation.professions.${p.id}: unknown skill "${e.skill}"`);
+      if (p.choose > p.options.length) errors.push(`creation.professions.${p.id}: choose more than the options`);
+    }
+    for (const tr of c.traumas) for (const id of tr.adapt ?? []) if (!flat.some((f) => f.id === id && f.type === 'checkbox')) errors.push(`creation.traumas.${tr.id}: "${id}" is not a checkbox`);
+  }
   if (t.creation?.kind === 'ironangels') {
     const c = t.creation;
     if (t.roll !== 'ironangels') errors.push('creation "ironangels" needs roll "ironangels"');
