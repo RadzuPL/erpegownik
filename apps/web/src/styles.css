@@ -5855,6 +5855,10 @@ html.print-page body {
 .sheet-body[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) .dots-label {
   min-width: 11rem;
 }
+/* a one-column section lets the label grow (.layout-grid.single): the vehicle's damage boxes stay next to their name, not at the far right */
+.sheet-body[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) .dots-label {
+  flex: 0 0 auto;
+}
 .sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box) .dots-wrap,
 .sheet-body[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) .dots-wrap {
   margin-left: 0;
