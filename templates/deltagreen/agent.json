@@ -2,7 +2,7 @@
   "id": "deltagreen-agent",
   "system": "deltagreen",
   "variant": "agent",
-  "version": 1,
+  "version": 2,
   "rules": "dg",
   "roll": "percentile",
   "percentileRules": "dg",
@@ -42,11 +42,6 @@
           "id": "education",
           "rows": 3,
           "wide": true
-        },
-        {
-          "type": "text",
-          "id": "player",
-          "defaultFrom": "account_name"
         }
       ]
     },
@@ -203,7 +198,8 @@
           "id": "bp",
           "min": 0,
           "max": 99,
-          "formula": "pow * 4"
+          "formula": "pow * 4",
+          "group": "bp"
         }
       ]
     },
@@ -285,11 +281,6 @@
         },
         {
           "type": "checkbox",
-          "id": "violence_adapted",
-          "group": "violence"
-        },
-        {
-          "type": "checkbox",
           "id": "helpless_1",
           "group": "helpless"
         },
@@ -301,11 +292,6 @@
         {
           "type": "checkbox",
           "id": "helpless_3",
-          "group": "helpless"
-        },
-        {
-          "type": "checkbox",
-          "id": "helpless_adapted",
           "group": "helpless"
         }
       ]
@@ -845,19 +831,6 @@
       ]
     },
     {
-      "id": "recruitment",
-      "tab": "story",
-      "band": "remarks",
-      "layout": "stack",
-      "fields": [
-        {
-          "type": "textarea",
-          "id": "recruitment",
-          "rows": 4
-        }
-      ]
-    },
-    {
       "id": "approving",
       "tab": "story",
       "layout": "grid",
@@ -1339,8 +1312,7 @@
         "adapt": [
           "violence_1",
           "violence_2",
-          "violence_3",
-          "violence_adapted"
+          "violence_3"
         ]
       },
       {
@@ -1351,8 +1323,7 @@
         "adapt": [
           "helpless_1",
           "helpless_2",
-          "helpless_3",
-          "helpless_adapted"
+          "helpless_3"
         ]
       },
       {

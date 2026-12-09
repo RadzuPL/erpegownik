@@ -50,6 +50,11 @@ with sync_playwright() as pw:
     p.goto(BASE + f'/c/{card}'); p.wait_for_selector('.rollbar')
     # starter p. 16: STR 12, CON 13, POW 14 -> 13 HP, 14 WP, 70 SAN, BP 56
     expect(p.locator('[data-times=str]')).to_contain_text('60')
+    expect(p.locator('input[name=player]')).to_have_count(0)
+    ys = [round(p.locator(f'.sec-statistics .group[data-group=stat_{k}]').bounding_box()['y']) for k in ['str', 'con', 'dex', 'int']]
+    assert ys[0] == ys[1] == ys[2] and ys[3] > ys[0], ys   # three columns on a wide screen
+    hs = [round(p.locator(f'.sec-derived .group[data-group={k}]').bounding_box()['height']) for k in ['hp', 'wp', 'san', 'bp']]
+    assert max(hs) - min(hs) <= 1, hs   # the Breaking Point is a box like the other three
     expect(p.locator('input[name=hp_max]')).to_have_attribute('placeholder', '13')
     expect(p.locator('input[name=wp_max]')).to_have_attribute('placeholder', '14')
     expect(p.locator('input[name=san]')).to_have_attribute('placeholder', '70')
@@ -90,8 +95,15 @@ with sync_playwright() as pw:
     p.locator('.sec-nav [role=tab]', has_text='Psychika').click()
     p.screenshot(path=OUT + '/133-dg-psyche.png', full_page=True)
     # 13. Sanity loss sits on one line, as on the paper sheet
-    boxes = [p.locator(f'input[name={n}]').bounding_box() for n in ['violence_1', 'violence_adapted', 'helpless_1', 'helpless_adapted']]
+    boxes = [p.locator(f'input[name={n}]').bounding_box() for n in ['violence_1', 'violence_3', 'helpless_1', 'helpless_3']]
     assert max(b['y'] for b in boxes) - min(b['y'] for b in boxes) < 6, boxes
+    expect(p.locator('.sec-san_loss input[type=checkbox]')).to_have_count(6)   # three boxes each, "adaptacja" is a word
+    expect(p.locator('.sec-san_loss .group-after')).to_have_text(['adaptacja', 'adaptacja'])
+    # text boxes side by side grow to the tallest one: drag Motivations down, Disorders follows (and its height is not kept)
+    mot = p.locator('textarea[name=motivations]'); dis = p.locator('textarea[name=disorders]')
+    b = mot.bounding_box(); p.mouse.move(b['x'] + b['width'] - 5, b['y'] + b['height'] - 5); p.mouse.down(); p.mouse.move(b['x'] + b['width'] - 5, b['y'] + b['height'] + 150, steps=8); p.mouse.up()
+    p.wait_for_timeout(300)
+    assert abs(mot.bounding_box()['height'] - dis.bounding_box()['height']) < 3, (mot.bounding_box(), dis.bounding_box())
     expect(p.locator('.band[data-band=psychological] .band-label')).to_have_text('Profil psychologiczny')
     p.emulate_media(color_scheme='dark'); p.wait_for_timeout(300)
     p.screenshot(path=OUT + '/133-dg-psyche-dark.png', full_page=True)
@@ -100,8 +112,13 @@ with sync_playwright() as pw:
     p.emulate_media(color_scheme='light'); p.locator('.sec-nav [role=tab]', has_text='Psychika').click()
     p.locator('.sec-nav [role=tab]', has_text='Walka i sprzęt').click()
     p.screenshot(path=OUT + '/134-dg-combat.png', full_page=True)
+    expect(p.locator('.sec-injuries .fld.area > span.sr-only')).to_have_count(1)   # the section title only, the box's own label is for a screen reader
+    expect(p.locator('.sec-gear .fld.area > span.sr-only')).to_have_count(1)
     p.locator('.sec-nav [role=tab]', has_text='Uwagi').click()
     p.screenshot(path=OUT + '/135-dg-remarks.png', full_page=True)
+    expect(p.locator('.sec-approving .fld > span.sr-only')).to_have_count(1)
+    expect(p.locator('textarea[name=details]')).to_have_attribute('placeholder', re.compile('zwerbowany'))
+    expect(p.locator('textarea[name=recruitment]')).to_have_count(0)
     p.emulate_media(color_scheme='light'); p.locator('.sec-nav [role=tab]', has_text='Agent').click(); p.wait_for_timeout(300)
     p.screenshot(path=OUT + '/136-dg-agent-light.png', full_page=True)
 

@@ -237,4 +237,55 @@ describe('migrations', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+  it('moves the Delta Green sheet to template version 2 (migration 31), the same way as upgradeCard', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chronomancer-mig31-'));
+    try {
+      const file = join(dir, 'old.sqlite');
+      const old = new DatabaseSync(file);
+      old.exec('PRAGMA foreign_keys = ON');
+      for (const m of MIGRATIONS.slice(0, 30)) old.exec(m);
+      old.exec('PRAGMA user_version = 30');
+      const now = new Date().toISOString();
+      old.exec(`INSERT INTO users (id, email, password_hash, role, status, created_at) VALUES ('u1', 'a@x.pl', 'h', 'user', 'active', '${now}')`);
+      const card = (id: string, template: string, data: object) =>
+        old.prepare('INSERT INTO characters (id, owner_id, template_id, template_version, data, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?, ?)').run(id, 'u1', template, JSON.stringify(data), now, now);
+      const cards: Record<string, object> = {
+        // adapted to violence: three boxes; the player becomes a note; the recruitment text goes after the notes
+        d1: { name: 'Reyes', player: 'Ola', violence_adapted: true, violence_2: true, details: 'Notatki', recruitment: 'Bo musiał' },
+        // no notes yet: the recruitment text alone; helplessness not adapted stays as it was
+        d2: { name: 'Holt', recruitment: 'Długi', helpless_adapted: false, helpless_1: true },
+        // both do not fit 20000 characters: a note
+        d3: { name: 'Długi', details: 'x'.repeat(19999), recruitment: 'Za długie' },
+        // empty boxes vanish
+        d4: { name: 'Puste', player: ' ', recruitment: '' },
+      };
+      for (const [id, d] of Object.entries(cards)) card(id, 'deltagreen-agent', d);
+      card('c1', 'coc7-modern', { name: 'Harvey', player: 'zostaje', recruitment: 'zostaje' });
+      old.prepare("INSERT INTO character_links (token, character_id, kind, template_id, template_version, data, taken_at, created_at) VALUES ('t1', 'd1', 'snapshot', 'deltagreen-agent', 1, ?, ?, ?)").run(JSON.stringify(cards['d1']), now, now);
+      old.close();
+
+      const db = openDb(file);
+      const data = (id: string) => JSON.parse((db.prepare('SELECT data FROM characters WHERE id = ?').get(id) as { data: string }).data);
+      const notes = (id: string) => db.prepare('SELECT title, body FROM character_notes WHERE character_id = ? ORDER BY title').all(id).map((r) => ({ ...(r as object) }));
+      for (const [id, d] of Object.entries(cards)) {
+        const up = upgradeCard('deltagreen-agent', 1, d as Record<string, unknown>);
+        assert.deepEqual(data(id), up.values, `${id}: the same as upgradeCard`);
+        assert.deepEqual(notes(id), [...up.notes].sort((x, y) => x.title.localeCompare(y.title)), `${id}: the same notes as upgradeCard`);
+      }
+      assert.deepEqual(data('d1'), { name: 'Reyes', violence_1: true, violence_2: true, violence_3: true, details: 'Notatki\n\nBo musiał' });
+      assert.deepEqual(notes('d1'), [{ title: 'Gracz (z karty)', body: 'Ola' }]);
+      assert.deepEqual(data('d2'), { name: 'Holt', helpless_1: true, details: 'Długi' });
+      assert.equal(data('d3').details.length, 19999);
+      assert.deepEqual(notes('d3'), [{ title: 'Dlaczego Agent został zwerbowany (z karty)', body: 'Za długie' }]);
+      assert.deepEqual(data('d4'), { name: 'Puste' });
+      assert.deepEqual(data('c1'), { name: 'Harvey', player: 'zostaje', recruitment: 'zostaje' });
+      assert.deepEqual({ ...(db.prepare("SELECT template_version, rev FROM characters WHERE id = 'd1'").get() as object) }, { template_version: 2, rev: 1 });
+      const snap = db.prepare("SELECT template_version, data FROM character_links WHERE token = 't1'").get() as { template_version: number; data: string };
+      assert.equal(snap.template_version, 2);
+      assert.deepEqual(JSON.parse(snap.data), { name: 'Reyes', violence_1: true, violence_2: true, violence_3: true, details: 'Notatki\n\nBo musiał' });
+      db.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

@@ -6054,7 +6054,7 @@ html.print-page body {
   min-height: 0;
   gap: 0.35rem;
 }
-.sheet-body[data-system='deltagreen'] .sec-san_loss .chk:not(:has(input[name$='_adapted'])) > span {
+.sheet-body[data-system='deltagreen'] .sec-san_loss .chk > span {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -6062,7 +6062,36 @@ html.print-page body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.sheet-body[data-system='deltagreen'] .sec-san_loss .chk:has(input[name$='_adapted']) {
-  margin-left: 0.25rem;
+.sheet-body[data-system='deltagreen'] .sec-san_loss .group-after {
+  margin-left: 0.35rem;
+}
+
+/* 8. Statistics in three stretched columns, 9. Derived attributes in four (the Breaking Point is a box like the other three) */
+@media (min-width: 900px) {
+  .sheet-body[data-system='deltagreen'] .sec-statistics .layout-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sheet-body[data-system='deltagreen'] .sec-derived .layout-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Boxes side by side grow to the tallest one of their row, on every sheet: the groups and the text boxes (a text box dragged taller pulls
+   its neighbours along; only the dragged height is kept, area.tsx). Single short fields stay aligned at the bottom. */
+.layout-grid > .group,
+.layout-grid > .fld.area {
+  align-self: stretch;
+}
+.fld.area > textarea {
+  flex: 1 1 auto;
+}
+
+/* a word printed after the boxes of a group (`group.<id>.after`), lit when all of them are ticked */
+.group-after {
   font-style: italic;
+  color: var(--muted);
+}
+.group-after.on {
+  color: var(--text);
+  font-weight: 600;
 }
