@@ -155,6 +155,11 @@ export interface RollCtl {
   /** Bonus (+) or penalty (-) dice for the next percentile roll; back to 0 after every roll. */
   dice: number;
   setDice(n: number): void;
+  /** The template's `percentileRules`: `dg` makes every percentile and development roll of the sheet a Delta Green one. */
+  rules?: 'dg';
+  /** Delta Green: the modifier of the next test in per cent (−40..40, starter p. 33); back to 0 after every roll. */
+  modifier: number;
+  setModifier(n: number): void;
   /** Graal dice for the next Mroczny Graal test; back to 0 after every roll. */
   graal: number;
   setGraal(n: number): void;
@@ -180,10 +185,14 @@ export interface RollCtl {
   clear(): void;
 }
 
-/** p. 105: tick a skill after a success, but not after a success that a bonus die helped with (nor, p. 111, one that Luck changed). */
+/**
+ * p. 105: tick a skill after a success, but not after a success that a bonus die helped with (nor, p. 111, one that Luck changed).
+ * Delta Green (the starter's sheet, p. 13): the box is ticked after a failure instead.
+ */
 function markable(req: RollRequest, result: RollResult, meta?: RollMeta): string | undefined {
   if (!meta?.markId || req.kind !== 'percentile' || result.kind !== 'percentile') return undefined;
   const success = result.level !== 'fail' && result.level !== 'fumble';
+  if (result.rules === 'dg') return success ? undefined : meta.markId;
   return success && req.dice <= 0 && !result.luck ? meta.markId : undefined;
 }
 
@@ -247,11 +256,13 @@ export function useRolls(
   lang: Locale,
   errText: (code: string) => string,
   campaigns: LogCampaign[] = [],
+  rules?: 'dg',
 ): RollCtl {
   const [log, setLog] = useState<RollEntry[]>(() => loadLog(characterId));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dice, setDice] = useState(0);
+  const [modifier, setModifier] = useState(0);
   const [graal, setGraal] = useState(0);
   const [kepler, setKeplerState] = useState<{ dice: number; kind: KeplerDieKind }>({ dice: KEPLER_DEFAULT_DICE, kind: 'normal' });
   const setKepler = useCallback((next: Partial<{ dice: number; kind: KeplerDieKind }>) => setKeplerState((k) => ({ ...k, ...next })), []);
@@ -311,6 +322,9 @@ export function useRolls(
       guarded(async () => {
         // No bonus or penalty dice on a Sanity test (Keeper's Book p. 170)
         if (req.kind === 'percentile' && req.test === 'sanity') req = { ...req, dice: 0 };
+        // Delta Green: no bonus dice, the Handler's modifier instead (starter p. 33); its development adds 1D4
+        if (rules === 'dg' && req.kind === 'percentile') req = { ...req, rules, dice: 0, ...(modifier !== 0 ? { modifier } : {}) };
+        if (rules === 'dg' && req.kind === 'development') req = { ...req, rules };
         let entry: Omit<RollEntry, 'id' | 'at'>;
         if (viaServer) {
           const a = await api<Answer>('POST', `/api/characters/${characterId}/roll`, { request: req, lang, today: localDay() });
@@ -322,11 +336,12 @@ export function useRolls(
         add(entry);
         setToCampaign(true);
         if (req.kind === 'percentile' && req.dice !== 0) setDice(0);
+        if (req.kind === 'percentile' && modifier !== 0) setModifier(0);
         if (req.kind === 'graal' && req.graal !== 0) setGraal(0);
         if (req.kind === 'kepler') setKeplerState({ dice: KEPLER_DEFAULT_DICE, kind: 'normal' });
         return entry.result!;
       }),
-    [guarded, viaServer, campaign, characterId, lang, add, errText],
+    [guarded, viaServer, campaign, characterId, lang, add, errText, rules, modifier],
   );
 
   const push = useCallback(
@@ -454,7 +469,7 @@ export function useRolls(
   const pickCounter = useRef(0);
   const pickPool = useCallback((p: Omit<PoolPick, 'n'>) => setPick({ ...p, n: ++pickCounter.current }), []);
 
-  return { settings, campaign, toCampaign, setToCampaign, pick, pickPool, log, busy, error, dice, setDice, graal, setGraal, kepler, setKepler, roll, keplerAct, push, spendLuck, yearZero, rollDamage, markWindRaised, markPeTaken, note, clear };
+  return { settings, campaign, toCampaign, setToCampaign, pick, pickPool, log, busy, error, dice, setDice, rules, modifier, setModifier, graal, setGraal, kepler, setKepler, roll, keplerAct, push, spendLuck, yearZero, rollDamage, markWindRaised, markPeTaken, note, clear };
 }
 
 // ---------------------------------------------------------------------------
@@ -481,6 +496,8 @@ export interface DevCtl {
   /** Puts the rolled results on the sheet, wipes those ticks, and leaves a note in the log. */
   apply(): void;
   busy: boolean;
+  /** Delta Green: the ticks are failures and every one adds 1D4 (the texts of the panel follow). */
+  dg: boolean;
 }
 
 export function useDevelopment(sheet: DevSheet, skills: SkillField[], rolls: RollCtl): DevCtl {
@@ -543,7 +560,7 @@ export function useDevelopment(sheet: DevSheet, skills: SkillField[], rolls: Rol
     });
   }, [rolled, sheet, rolls, t]);
 
-  return { marked, rolled, open, setOpen, rollOne, apply, busy: rolls.busy };
+  return { marked, rolled, open, setOpen, rollOne, apply, busy: rolls.busy, dg: rolls.rules === 'dg' };
 }
 
 // ---------------------------------------------------------------------------
@@ -875,6 +892,10 @@ export interface YearZeroCtl {
 export const kindFor = (yz: YearZeroCtl, attribute: string | undefined): ConditionKindCtl | undefined =>
   yz.kinds.find((k) => k.attributes === null || (attribute !== undefined && k.attributes.includes(attribute))) ?? (yz.kinds.length === 1 ? yz.kinds[0] : undefined);
 
+/** Delta Green, starter p. 33: −20 or +20, −40 or +40 in exceptional cases. */
+const DG_MODIFIERS = [-40, -20, 0, 20, 40];
+const dgModText = (n: number): string => `${n > 0 ? '+' : '−'}${Math.abs(n)}%`;
+
 const DICE_CHOICES: Array<[number, string, TKey]> = [
   [-2, '−2', 'roll.penalty2'],
   [-1, '−1', 'roll.penalty1'],
@@ -931,7 +952,16 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
           </button>
         )}
       </div>
-      {template.roll === 'percentile' && (
+      {template.roll === 'percentile' && rolls.rules === 'dg' && (
+        <div className="seg dice-seg" role="group" aria-label={t('roll.dgMod')} data-dg-mod>
+          {DG_MODIFIERS.map((n) => (
+            <button key={n} type="button" className={rolls.modifier === n ? 'on' : ''} aria-pressed={rolls.modifier === n} title={t(n === 0 ? 'roll.dgModNone' : 'roll.dgModTitle', { n: dgModText(n) })} onClick={() => rolls.setModifier(n)}>
+              {n === 0 ? '0' : dgModText(n)}
+            </button>
+          ))}
+        </div>
+      )}
+      {template.roll === 'percentile' && rolls.rules !== 'dg' && (
         <div className="seg dice-seg" role="group" aria-label={t('roll.dice')}>
           {DICE_CHOICES.filter(([n]) => Math.abs(n) <= rolls.settings.rules.maxDice).map(([n, text, title]) => (
             <button key={n} type="button" className={rolls.dice === n ? 'on' : ''} aria-pressed={rolls.dice === n} title={t(title)} onClick={() => rolls.setDice(n)}>
@@ -2130,12 +2160,12 @@ export function DevelopmentPanel({ dev, sheet, lang }: { dev: DevCtl; sheet: Dev
           {t('dev.title')}
         </button>
         <span className="muted small">{t('dev.marked', { n: dev.marked.length })}</span>
-        <Hint text={t('dev.hint')} />
+        <Hint text={t(dev.dg ? 'dev.hintDg' : 'dev.hint')} />
       </div>
       {dev.open && (
         <div className="dev-body">
           {dev.marked.length === 0 ? (
-            <p className="muted small">{t('dev.none')}</p>
+            <p className="muted small">{t(dev.dg ? 'dev.noneDg' : 'dev.none')}</p>
           ) : (
             <>
               <table className="dev-table">

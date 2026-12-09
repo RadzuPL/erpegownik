@@ -80,6 +80,13 @@ const percentileRequest = z.object({
   test: z.enum(TEST_KINDS).default('skill'),
   /** A weapon's malfunction number: a roll at or above it cannot be bought up with Luck (p. 111). */
   malfunction: z.number().int().min(1).max(100).optional(),
+  /**
+   * Whose rules read the roll. Absent: Call of Cthulhu 7th ed. `dg`: Delta Green (starter *Dostęp ograniczony* p. 33): success at or under
+   * the value, a double or 01 on a success is a critical, a double or 00 on a failure a fumble, no bonus dice (`dice` is ignored), no push, no Luck.
+   */
+  rules: z.enum(['dg']).optional(),
+  /** Delta Green: the Handler's modifier in per cent (p. 33: ±20, ±40 in exceptional cases), added to the value. */
+  modifier: z.number().int().min(-40).max(40).optional(),
 });
 
 const poolPart = z.object({
@@ -126,6 +133,8 @@ const developmentRequest = z.object({
   kind: z.literal('development'),
   label,
   value: z.number().int().min(0).max(999),
+  /** `dg`: Delta Green (starter p. 13, the sheet): a skill ticked after a failure simply grows by 1D4, nothing is rolled against it. */
+  rules: z.enum(['dg']).optional(),
 });
 
 /** A free roll of dice, e.g. damage: `1D6+2`, `2K6 - 1`. Parsed by `parseDiceExpression`; the sheet puts its damage modifier in before it asks. */
@@ -219,6 +228,10 @@ export interface PercentileResult {
   dice: number;
   test: TestKind;
   malfunction?: number;
+  /** Delta Green rules (see the request); absent for Call of Cthulhu. */
+  rules?: 'dg';
+  /** Delta Green: the modifier that was added to `target` (the value on the sheet); `level` is worked out against the sum. */
+  modifier?: number;
   /** The tens dice as rolled, 0..9 each (the first one is the ordinary one). */
   tens: number[];
   units: number;
@@ -268,6 +281,8 @@ export interface PoolResult {
 export interface DevelopmentRollResult extends DevelopmentResult {
   kind: 'development';
   label: string;
+  /** Delta Green: `roll` is the 1D4 that was added, and the skill always grows. */
+  rules?: 'dg';
 }
 
 /** One term of a dice expression: dice (`count`d`sides`, with what they showed) or a fixed number. */
@@ -329,6 +344,7 @@ export function successLevel(roll: number, target: number): SuccessLevel {
 /** Order of the draws: the tens dice first (one, plus one per bonus or penalty die), then the units die. */
 export function rollPercentile(input: PercentileInput, rng: Rng): PercentileResult {
   const req = percentileRequest.parse(input);
+  if (req.rules === 'dg') return rollDeltaGreen(req, rng);
   const extra = Math.abs(req.dice);
   const tens = Array.from({ length: 1 + extra }, () => rng.int(0, 9));
   const units = rng.int(0, 9);
@@ -346,6 +362,45 @@ export function rollPercentile(input: PercentileInput, rng: Rng): PercentileResu
     units,
     roll,
     level: successLevel(roll, req.target),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Delta Green: percentile test (starter *Delta Green: Dostęp ograniczony* p. 33)
+// ---------------------------------------------------------------------------
+
+/**
+ * p. 33: at or under the value is a success; a success with the same number on both dice, or 01, is a critical success; a failure with the same
+ * number on both dice, or 00 (100), is a critical failure. 100 is a failure whatever the value (it is "00" on the dice). The levels are the
+ * shared `SuccessLevel` names: `regular` is a plain success, `extreme` and `hard` never happen.
+ */
+export function deltaGreenLevel(roll: number, target: number): SuccessLevel {
+  const double = roll < 100 && roll >= 11 && roll % 11 === 0;
+  if (roll === 100) return 'fumble';
+  if (roll <= target) return roll === 1 || double ? 'critical' : 'regular';
+  return double ? 'fumble' : 'fail';
+}
+
+/** The value a Delta Green test is rolled against: the value and the modifier, never below 0 nor above 99 (p. 12: a skill is 0-99%). */
+export const deltaGreenTarget = (target: number, modifier = 0): number => Math.max(0, Math.min(99, target + modifier));
+
+function rollDeltaGreen(req: PercentileRequest, rng: Rng): PercentileResult {
+  const tens = rng.int(0, 9);
+  const units = rng.int(0, 9);
+  const roll = tens * 10 + units || 100;
+  const modifier = req.modifier ?? 0;
+  return {
+    kind: 'percentile',
+    label: req.label,
+    target: req.target,
+    dice: 0,
+    test: req.test,
+    rules: 'dg',
+    ...(modifier !== 0 ? { modifier } : {}),
+    tens: [tens],
+    units,
+    roll,
+    level: deltaGreenLevel(roll, deltaGreenTarget(req.target, modifier)),
   };
 }
 
@@ -448,6 +503,16 @@ export function rollDevelopment(value: number, rng: Rng): DevelopmentResult {
   const after = value + gain;
   const sanity = improved && value < 90 && after >= 90 ? rng.int(1, 6) + rng.int(1, 6) : undefined;
   return { value, roll, improved, gain, after, ...(sanity !== undefined ? { sanity } : {}) };
+}
+
+/**
+ * Delta Green (the sheet in the starter, p. 13): after the session every skill ticked after a failure grows by 1D4. The skill stops at 99
+ * (p. 12: a skill is 0-99%).
+ */
+export function rollDeltaGreenDevelopment(value: number, rng: Rng): DevelopmentResult {
+  const roll = rng.int(1, 4);
+  const after = Math.min(99, value + roll);
+  return { value, roll, improved: after > value, gain: after - value, after };
 }
 
 // ---------------------------------------------------------------------------
@@ -691,6 +756,7 @@ export function performRoll(req: RollRequest, rng: Rng): RollResult {
   if (req.kind === 'yearzero') return rollYearZero(req, rng);
   if (req.kind === 'obscure') return { ...rollObscure(req, rng), label: req.label };
   if (req.kind === 'kepler') return { ...rollKepler(req, rng), label: req.label };
+  if (req.rules === 'dg') return { kind: 'development', label: req.label, rules: 'dg', ...rollDeltaGreenDevelopment(req.value, rng) };
   return { kind: 'development', label: req.label, ...rollDevelopment(req.value, rng) };
 }
 
@@ -705,7 +771,7 @@ const failed = (r: PercentileResult): boolean => (r.level === 'fail' || r.level 
  * or Sanity-loss rolls (p. 96). One of pushing and Luck, never both (p. 110).
  */
 export function canPush(r: RollResult): r is PercentileResult {
-  return r.kind === 'percentile' && r.test === 'skill' && failed(r);
+  return r.kind === 'percentile' && r.rules === undefined && r.test === 'skill' && failed(r);
 }
 
 /**
@@ -717,6 +783,7 @@ export function canPush(r: RollResult): r is PercentileResult {
 export function canSpendLuck(r: RollResult): r is PercentileResult {
   return (
     r.kind === 'percentile' &&
+    r.rules === undefined &&
     (r.test === 'skill' || r.test === 'combat') &&
     (r.level === 'fail' || r.level === 'regular' || r.level === 'hard') &&
     !r.pushed &&
@@ -815,6 +882,12 @@ const LEVEL_TONE: Record<SuccessLevel, Tone> = {
 
 export const levelText = (level: SuccessLevel, lang: Lang): string => LEVEL_TEXT[lang][level];
 
+/** Delta Green has one kind of success (starter p. 33). */
+const DG_LEVEL_TEXT: Record<Lang, Partial<Record<SuccessLevel, string>>> = {
+  pl: { regular: 'Sukces' },
+  en: { regular: 'Success' },
+};
+
 const GRAAL_TEXT: Record<Lang, Record<GraalResult['outcome'], string>> = {
   pl: { doom: 'Zagłada', complication: 'Komplikacja', minor: 'Mniejszy sukces', major: 'Większy sukces' },
   en: { doom: 'Doom', complication: 'Complication', minor: 'Minor success', major: 'Major success' },
@@ -836,6 +909,15 @@ export function describeRoll(r: RollResult, lang: Lang): RollText {
           ? pl ? (n === 1 ? 'Kość premiowa' : '2 kości premiowe') : n === 1 ? 'Bonus die' : '2 bonus dice'
           : pl ? (n === 1 ? 'Kość karna' : '2 kości karne') : n === 1 ? 'Penalty die' : '2 penalty dice';
       extras.push(`${name} (${pl ? 'dziesiątki' : 'tens'} ${tens} → ${String(Math.floor(r.roll / 10) * 10 % 100).padStart(2, '0')})`);
+    }
+    if (r.rules === 'dg') {
+      const mod = r.modifier ? `${r.modifier > 0 ? '+' : '−'}${Math.abs(r.modifier)}` : '';
+      const target = r.modifier ? deltaGreenTarget(r.target, r.modifier) : r.target;
+      return {
+        headline: `${r.roll}/${target} – ${DG_LEVEL_TEXT[lang][r.level] ?? LEVEL_TEXT[lang][r.level]}`,
+        detail: mod ? (pl ? `Modyfikator ${mod}% (wartość ${r.target}%)` : `Modifier ${mod}% (value ${r.target}%)`) : '',
+        tone: LEVEL_TONE[r.level],
+      };
     }
     return {
       headline: `${r.roll}/${r.target} – ${LEVEL_TEXT[lang][r.level]}`,
@@ -948,6 +1030,9 @@ export function describeRoll(r: RollResult, lang: Lang): RollText {
     return { headline, detail: extras.join(' · '), tone: n === 0 ? 'bad' : n >= 3 ? 'critical' : 'good' };
   }
 
+  if (r.kind === 'development' && r.rules === 'dg') {
+    return { headline: pl ? `Rozwój +${r.gain} (1K4) → ${r.after}%` : `Improves +${r.gain} (1D4) → ${r.after}%`, detail: '', tone: 'good' };
+  }
   if (r.kind === 'development') {
     const head = r.improved
       ? pl ? `Rozwój +${r.gain} → ${r.after}%` : `Improves +${r.gain} → ${r.after}%`

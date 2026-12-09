@@ -309,6 +309,29 @@ Kepler is a homebrew system of a friend of the maintainer (the author calls it K
 
 **Not built.** The roll of damage (the author does not say how damage dice are counted), a full attack, a quick attack, a dodge, a counter, disarming and the rest of the attack rules as such (the player sets the number of dice), the effects of traits on a roll (the rerolls, the two successes that a point of Willpower buys for Authority or Internal Arsenal, no Willpower with a firearm from the kit), the roll for Initiative, spending experience.
 
+## Delta Green: checked against the starter
+
+The source is the Polish starter **Delta Green: Dostęp ograniczony** (52 pages; the printed page is the PDF page minus one, the pages below are the printed ones) and the official Polish **Agent sheet** (*Karta Agenta*, the DD 315 form) that the maintainer attached. The full rulebook (*Podręcznik Agenta*) was not supplied. The English names are the standard Delta Green terms, from memory: the Polish books do not have them.
+
+| Rule or fact | In Erpegownik | Source |
+|---|---|---|
+| Six statistics: STR, CON, DEX, INT, POW, CHA, usually 3-18; a test of a statistic is rolled under the statistic ×5; a statistic below 9 or above 12 gets a distinguishing feature | number fields with `times: 5` (the product is shown and the 🎲 rolls against it), a text field `<id>_note` per statistic | p. 11 |
+| HP = the average of STR and CON rounded up, WP = POW, SAN = POW × 5, Breaking Point = SAN − POW (example: STR 12, CON 13, POW 14 → 13 HP, 14 WP, 70 SAN, BP 56) | `hp_max`, `wp_max`, `san` (start value), `bp` (`pow * 4`); the current HP and WP follow their maximum until a number is typed | p. 16 |
+| When SAN falls to the Breaking Point the Agent gains a disorder and a new BP is worked out (current SAN − POW) | `bp` is typed over by the player; the tooltip says how | pp. 11, 37 |
+| The highest SAN is 99 minus Unnatural; therapy restores SAN up to POW × 5 | `san_max` = `99 - sk_unnatural` | p. 38 |
+| Bonds start at CHA each; the number depends on the profession | the table `bonds` (name and score), filled in by hand | pp. 12, 17 |
+| Three boxes each for Violence and Helplessness; marked on a loss without going insane, cleared on going insane; three marks = adapted (Violence: −1D6 CHA and as much from every Bond; Helplessness: −1D6 POW) | checkboxes `violence_1..3`, `helpless_1..3`, `violence_adapted`, `helpless_adapted`; nothing is changed automatically | pp. 12, 38 |
+| 42 skills with their base values, as printed on the sheet; Art, Craft, Military Science, Pilot and Science are chosen fields; foreign languages and other skills are added | `skill` fields with `base`; `named` on the five; the table `extra_skills` | the sheet (p. 13) |
+| A test: 1D100, at or under the value is a success; a success with the same number on both dice, or 01, is a critical success; a failure with the same number on both dice, or 00, is a critical failure | `percentileRules: "dg"`, `deltaGreenLevel` in `dice.ts` | p. 33 |
+| The Handler may set a −20% or +20% modifier, −40% or +40% in exceptional cases | the modifier buttons of the roll bar (back to 0 after a roll); the value with the modifier is kept between 0 and 99 | p. 33 |
+| A Luck test is a plain 50% roll | not on the sheet (not printed on it); the free dice roller does it | p. 33 |
+| Tick the box of a skill when a test of it fails; after the session add 1D4 to every ticked skill and clear the boxes. Unnatural has no box | `mark` on every skill but `sk_unnatural`; the roll log offers the tick after a failure; the development panel rolls 1D4 per skill (never above 99) and clears the ticks | the sheet (p. 13) |
+| Strength changes the damage of Unarmed Combat and Melee Weapons: −2 at STR 3-4, −1 at 5-8, +1 at 13-16, +2 at 17-18; the damage can fall to zero but not below | `damage_bonus` = `damage_mod(str)` (rule module `dg`); `MO` in the damage of a weapon is replaced by it. **The "not below zero" is not enforced** by the dice roller: the tooltip says so | p. 35 |
+| Unarmed Combat does 1D4−1 | the fixed row of the weapons table, `1K4 − 1 + MO` | p. 35 |
+| The weapons table: skill %, base range, damage, armor piercing, lethality %, kill radius, ammo | the table `weapons`; attack and damage rolls | the sheet (p. 14) |
+
+**Not built.** A creation wizard (the starter has a short one, pp. 16-18: six professions, three arrays of statistics, the number of Bonds, eight +20% bonuses with a cap of 80%, the past trauma of a veteran on p. 18), a roll of Lethality (a percentile roll under the lethality %, with the damage of a failure being the sum of the two dice as d10s, p. 35), the rules of Sanity loss and protecting it with Willpower and a Bond (pp. 36-38), the knock-out and the CON test at 2 HP or less (p. 35). Pushing a roll and spending Luck are Call of Cthulhu rules and are switched off on this sheet.
+
 ## How the dice were checked
 
 Before the dice code was written, the dice bot of the group (`ganz-graf-dice-roller`) was audited. It takes its numbers from Python's `random` module (a Mersenne Twister seeded by the operating system), never seeds it by hand, and makes every die with `randint`, which discards the draws that would favour small results instead of folding them with a modulo. It was run on a million rolls per test: d2 to d1000, sums of two dice, pairs of consecutive rolls, exploding dice, the wild magic table without repeats. Every chi-square check passed (27 of 27), and twelve fresh starts gave twelve different sequences. The limits on the number of dice and of re-rolls hold too. One thing is not ideal and was not copied: a Mersenne Twister is not a cryptographic generator.

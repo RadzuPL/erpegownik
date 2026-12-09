@@ -96,6 +96,7 @@ export function validateTemplate(t: Template): string[] {
   }
   const pools = flat.filter((f) => (f.type === 'dots' || f.type === 'number') && f.pool);
   if (t.roll === 'percentile' && rollable.length === 0) errors.push('roll "percentile" but no field has roll: true');
+  if (t.percentileRules !== undefined && t.roll !== 'percentile') errors.push('percentileRules needs roll: "percentile"');
   if (t.roll === 'graal' && rollable.length === 0) errors.push('roll "graal" but no field has roll: true');
   if (t.roll === 'graal' && rollable.some((f) => f.type !== 'number')) errors.push('roll "graal": only number fields can have roll: true');
   // the Wind of Corruption is optional (some fan sheets have none; their rolls never apply it), but a field called wind must be one the roll can read
