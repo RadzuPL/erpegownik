@@ -62,6 +62,8 @@ with sync_playwright() as pw:
     expect(p.locator('[data-points]')).to_have_attribute('data-points', '15/15')
     expect(more('[data-item=vortex]')).to_be_disabled()                  # no point left
     p.fill('[name=wiz-squad]', 'Shadow Legion')
+    expect(p.locator('button[name=wiz-create]')).to_have_text('Utwórz pojazd')
+    expect(p.locator('.wizard h2')).to_have_text('Kreator pojazdu')
     p.screenshot(path=OUT + '/iav-wizard-weapons.png', full_page=True)
     p.click('button[name=wiz-create]'); p.wait_for_selector('.sheet', timeout=15000)
     card = p.url.split('/c/')[1].split('/')[0].split('?')[0]
@@ -74,6 +76,9 @@ with sync_playwright() as pw:
     # ---- the sheet
     p.wait_for_selector('[data-dots=hull_dmg]')
     expect(p.locator('[data-dots=hull_dmg] .dot')).to_have_count(15)     # one box per Hull point
+    # the boxes sit next to their name, not at the far right of the section
+    gap = p.evaluate("(() => { const f = document.querySelector('[data-dots=hull_dmg]').closest('.dots-fld'); return f.querySelector('.dot').getBoundingClientRect().left - f.querySelector('.dots-label').getBoundingClientRect().right; })()")
+    assert gap < 40, gap
     expect(p.locator('output[name=ram_damage]')).to_have_text('8')        # ceil(15 / 2), p. 55
     expect(p.locator('output[name=ai_auto_now]')).to_have_text('8')
     expect(p.locator('[data-iav-points]')).to_have_attribute('data-iav-points', '15/15')

@@ -79,8 +79,8 @@ export function IronAngelsVehicleWizard({ loaded, onCancel }: { loaded: LoadedTe
   if (at >= 1 && picked) summary.push({ label: L(c.fields.model), value: `${L(`creation.model.${picked.id}`)} · ${facts(picked)}` });
 
   return (
-    <section className="panel form wizard" aria-label={t('wiz.title')}>
-      <h2>{t('wiz.title')}</h2>
+    <section className="panel form wizard" aria-label={t('iav.title')}>
+      <h2>{t('iav.title')}</h2>
       <ol className="wiz-steps" aria-label={t('wiz.steps')}>
         {STEPS.map((s, i) => (
           <li key={s} className={s === step ? 'on' : i < at ? 'done' : ''} aria-current={s === step ? 'step' : undefined}>
@@ -178,7 +178,7 @@ export function IronAngelsVehicleWizard({ loaded, onCancel }: { loaded: LoadedTe
           </button>
         ) : (
           <button type="button" className="btn primary" name="wiz-create" disabled={problems.length > 0 || busy} onClick={() => void create()}>
-            {t('wiz.create')}
+            {t('iav.create')}
           </button>
         )}
       </div>
