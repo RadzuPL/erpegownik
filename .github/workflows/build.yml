@@ -8,7 +8,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    # Weekly rebuild: fresh base image and the newest dependency versions. It is a release of its own (middle number up).
+    # Weekly rebuild: fresh base image and the newest dependency versions. It is a release of its own (last number up, like a push).
     - cron: "41 3 * * 1"
   workflow_dispatch:
 
@@ -98,7 +98,7 @@ jobs:
       - name: Work out the version
         id: version
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then export FORCE_MINOR=1; fi
+          if [ "${{ github.event_name }}" = "schedule" ]; then export FORCE_PATCH=1; fi
           version=$(bash scripts/next_version.sh)
           echo "Version: $version"
           echo "value=$version" >> "$GITHUB_OUTPUT"

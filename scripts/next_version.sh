@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Prints the version (without the leading "v") to build for the current commit.
 #
-#   FORCE_MINOR=1 (the weekly rebuild)  -> the newest tag with the middle number raised, even when nothing
-#                                          was committed, so that every refreshed image gets its own number
+#   FORCE_PATCH=1 (the weekly rebuild)  -> the newest tag bumped like a normal push (the last number, unless a
+#                                          subject since it ends in [minor]/[major]), even when nothing was
+#                                          committed, so that every refreshed image gets its own number without
+#                                          the middle number climbing every week
 #   HEAD already carries a vX.Y.Z tag  -> that version (re-runs do not burn numbers)
 #   no vX.Y.Z tag exists yet           -> 0.1.0
 #   otherwise the newest tag, bumped according to the commit messages since it:
@@ -20,7 +22,7 @@ newest_tag() { git tag --list "$pattern" --sort=-v:refname | head -n1 || true; }
 
 last=$(newest_tag)
 
-if [ "${FORCE_MINOR:-0}" != "1" ]; then
+if [ "${FORCE_PATCH:-0}" != "1" ]; then
   at_head=$(git tag --points-at HEAD --list "$pattern" --sort=-v:refname | head -n1 || true)
   if [ -n "$at_head" ]; then
     echo "${at_head#v}"
@@ -34,11 +36,6 @@ if [ -z "$last" ]; then
 fi
 
 IFS=. read -r major minor patch <<<"${last#v}"
-
-if [ "${FORCE_MINOR:-0}" = "1" ]; then
-  echo "${major}.$((minor + 1)).0"
-  exit 0
-fi
 
 subjects=$(git log --format=%s "${last}..HEAD")
 

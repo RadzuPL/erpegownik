@@ -24,7 +24,7 @@ Workflow [.github/workflows/build.yml](../../.github/workflows/build.yml) to pot
 | **Temat** commita kończy się `[minor]` | rośnie środkowa liczba, ostatnia wraca do zera (`0.1.4` → `0.2.0`) |
 | **Temat** commita kończy się `[major]` | rośnie pierwsza liczba (`0.1.4` → `1.0.0`) |
 | Commit ma już tag (ponowne uruchomienie) | ta sama wersja, numer się nie spala |
-| Poniedziałkowy rebuild | rośnie środkowa liczba, nawet gdy nic nie zacommitowano |
+| Poniedziałkowy rebuild | rośnie ostatnia liczba, nawet gdy nic nie zacommitowano (temat z `[minor]`/`[major]` od ostatniego tagu nadal się liczy) |
 
 Liczy się tylko pierwsza linia komunikatu i tylko jej sam koniec. Te same słowa w treści komunikatu, w pliku czy w opisie pull requesta nic nie zmieniają. Z sesji agenta nie da się usunąć tagu ani release'u, więc nigdy nie kończ tematu tymi słowami przypadkiem.
 
@@ -36,7 +36,7 @@ bash scripts/next_version.sh
 
 ## Poniedziałkowy rebuild
 
-Co poniedziałek o 03:41 UTC potok uruchamia się sam, ze świeżym obrazem bazowym (poprawki bezpieczeństwa Node) i najnowszymi wersjami zależności, bo obraz powstaje bez pliku blokady. To osobne wydanie, nazwane `vX.Y.0 (weekly rebuild)`. Jego notatki wymieniają wszystko, co wydano od poprzedniego poniedziałkowego rebuildu.
+Co poniedziałek o 03:41 UTC potok uruchamia się sam, ze świeżym obrazem bazowym (poprawki bezpieczeństwa Node) i najnowszymi wersjami zależności, bo obraz powstaje bez pliku blokady. To osobne wydanie, nazwane `vX.Y.Z (weekly rebuild)`. Do 2026-12-07 podnosił środkową liczbę (stąd v0.4.0 i v0.5.0 bez zmian w kodzie); od 2026-12-09 podnosi ostatnią, jak zwykły push, więc środkowa liczba znów coś znaczy. Jego notatki wymieniają wszystko, co wydano od poprzedniego poniedziałkowego rebuildu.
 
 ## Gdzie widać wersję
 
