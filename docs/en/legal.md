@@ -13,6 +13,7 @@ The pages `/privacy` and `/terms` (public, in Polish and English) and the card t
 | The texts, both languages, as data | `apps/web/src/legal.ts` (`legalDoc(kind, lang, operator)`, `LEGAL_DATE`) |
 | The pages | `apps/web/src/pages/Legal.tsx` (`Legal`, and `LegalNote`, the sentence under the sign-in and registration forms); routes `/privacy` and `/terms` in `PUBLIC_PAGES` in `App.tsx`; links in `SiteFooter` (`chrome.tsx`) |
 | Who is the controller | `OPERATOR_NAME` and `CONTACT_EMAIL` (`config.ts`, `operator` in `GET /api/config`, `AppConfig.operator`). Empty is allowed: the pages then say so in a warning and write "the administrator of this instance". |
+| The processors in section 4 of the policy | `PRIVACY_PROXY` and `PRIVACY_MAIL` (`processor()` in `config.ts`, `operator.proxy` and `operator.mail` in `GET /api/config`, `processorsPl` / `processorsEn` in `legal.ts`); `cloudflare` and `google` by default |
 | The question about the browser's storage | `apps/web/src/consent.ts` (the store, `getPref` / `setPref`, `useConsent`), `cookies.tsx` (the card), `public/theme.js` (the theme, which runs before React and has its own copy of the rule) |
 
 ## What the browser may keep
@@ -47,7 +48,7 @@ Change the matching sentence in the same commit when one of these changes.
 The texts describe an instance in a typical setup and contain a few assumptions that every administrator should check for their own:
 
 - **The service is free** (Terms, section 1).
-- **Processors** (Policy, section 4): traffic goes through Cloudflare (the tunnel and the domain), and mail through Google's SMTP. If your instance sits behind another proxy or sends mail another way, change that section in `legal.ts`.
+- **Processors** (Policy, section 4): by default traffic goes through Cloudflare (the tunnel and the domain), and mail through Google's SMTP. If your instance sits behind another proxy or sends mail another way, set `PRIVACY_PROXY` and `PRIVACY_MAIL` (a provider's name, or `none`; see [configuration](configuration.md)).
 - **Minimum age** is 16 (the Polish age of digital consent).
 - **Backups**: the text says data "may stay in them for some time", with no period. If you keep backups for a set time, put it in.
 - **Unconfirmed accounts** are deleted after 7 days (`purgeExpired`, `PENDING_DAYS` in `routes/auth.ts`, hourly), **only when the instance has e-mail**: without it an administrator activates accounts, so a waiting one is not dropped. The Policy's section 5 says 7 days; an instance with no mail should change that sentence.

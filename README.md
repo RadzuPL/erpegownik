@@ -47,7 +47,7 @@ Jeden kontener Dockera (Node 22, TypeScript, React, SQLite), interfejs po polsku
 | Vaesen | Postać i Siedziba (wspólna karta) | ✓ | pula Year Zero, Stany fizyczne i psychiczne |
 | OBSCURE | Postać i rewers karty po śmierci | ✓ | Test Wysiłku |
 | Kepler (system autorski) | Postać | ✓ | pula k10 |
-| Iron Angels (system autorski) | Postać i pojazd | ✓ | pula k6 z Kośćmi Potęgi i Pancerza |
+| Iron Angels | Postać i pojazd | ✓ | pula k6 z Kośćmi Potęgi i Pancerza |
 
 Systemy są danymi (`templates/`), nie kodem: nowy system to folder z plikami JSON. Opis formatu: [docs/pl/templates.md](docs/pl/templates.md). Reguły zaimplementowane w kartach, z numerami stron podręczników: [docs/pl/rules.md](docs/pl/rules.md).
 
@@ -74,7 +74,7 @@ Notatki dla agentów AI pracujących nad kodem są w [CLAUDE.md](CLAUDE.md) i [d
 
 ## Prawa do systemów gier
 
-Erpegownik to nieoficjalne narzędzie fanowskie, niezwiązane z wydawcami ani autorami obsługiwanych gier. Repozytorium nie zawiera tekstów, grafik ani logotypów z podręczników: tylko nazwy pól i cech, liczby, wzory i krótkie podpowiedzi własnymi słowami, z numerami stron, żeby każdy mógł sprawdzić regułę we własnym egzemplarzu. Nazwy gier należą do ich właścicieli. Kepler i Iron Angels to systemy autorskie niezależnych twórców i prawa do nich należą do autorów. Szczegóły: [docs/pl/development.md](docs/pl/development.md#źródła-i-prawa).
+Erpegownik to nieoficjalne narzędzie fanowskie, niezwiązane z wydawcami ani autorami obsługiwanych gier. Repozytorium nie zawiera tekstów, grafik ani logotypów z podręczników: tylko nazwy pól i cech, liczby, wzory i krótkie podpowiedzi własnymi słowami, z numerami stron, żeby każdy mógł sprawdzić regułę we własnym egzemplarzu. Nazwy gier należą do ich właścicieli. Kepler to system autorski niezależnego twórcy i prawa do niego należą do autora. Szczegóły: [docs/pl/development.md](docs/pl/development.md#źródła-i-prawa).
 
 ## Licencja
 
@@ -131,7 +131,7 @@ One Docker container (Node 22, TypeScript, React, SQLite), a Polish and English 
 | Vaesen | Character and Headquarters (shared card) | ✓ | Year Zero pool, physical and mental Conditions |
 | OBSCURE | Character and the back of the card after death | ✓ | Effort Test |
 | Kepler (independent system) | Character | ✓ | d10 pool |
-| Iron Angels (independent system) | Character and vehicle | ✓ | d6 pool with Power and Armour Dice |
+| Iron Angels | Character and vehicle | ✓ | d6 pool with Power and Armour Dice |
 
 Systems are data (`templates/`), not code: a new system is a folder of JSON files. The format: [docs/en/templates.md](docs/en/templates.md). The rules implemented in the sheets, with page numbers of the rulebooks: [docs/en/rules.md](docs/en/rules.md). Most of the supported games are published in Polish, so the sheets follow the Polish editions; English labels use standard terms.
 
@@ -158,7 +158,7 @@ Notes for AI coding agents are in [CLAUDE.md](CLAUDE.md) and [docs/agent/](docs/
 
 ## Rights to the game systems
 
-Erpegownik is an unofficial fan tool, not affiliated with the publishers or authors of the supported games. The repository contains no text, artwork or logos from the rulebooks: only field and trait names, numbers, formulas and short hints in its own words, with page numbers so that anyone can check a rule in their own copy. Game names belong to their owners. Kepler and Iron Angels are independent systems whose rights belong to their authors. Details: [docs/en/development.md](docs/en/development.md#sources-and-rights).
+Erpegownik is an unofficial fan tool, not affiliated with the publishers or authors of the supported games. The repository contains no text, artwork or logos from the rulebooks: only field and trait names, numbers, formulas and short hints in its own words, with page numbers so that anyone can check a rule in their own copy. Game names belong to their owners. Kepler is an independent system whose rights belong to its author. Details: [docs/en/development.md](docs/en/development.md#sources-and-rights).
 
 ## Licence
 

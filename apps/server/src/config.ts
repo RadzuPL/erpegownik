@@ -37,7 +37,8 @@ export interface Config {
   adminPassword?: string;
   sessionDays: number;
   /** Who runs this instance (OPERATOR_NAME) and where to write to them (CONTACT_EMAIL); shown on the privacy policy and the terms. */
-  operator: { name: string; email: string };
+  /** Who runs the instance, and the services named as processors on /privacy (`proxy`, `mail`: a known key, `none`, or a name). */
+  operator: { name: string; email: string; proxy: string; mail: string };
 }
 
 const bool = (v: string | undefined, def: boolean): boolean => {
@@ -98,6 +99,17 @@ function discordClient(env: Record<string, string | undefined>): Config['discord
   return { clientId, clientSecret };
 }
 
+/**
+ * A processor named on the privacy page: empty means the default (what the reference deployment uses), `none` leaves it out,
+ * a known key (`cloudflare`, `google`) picks its full sentence, anything else is the name of the provider, put into a generic one.
+ */
+export function processor(raw: string | undefined, fallback: string): string {
+  const v = raw?.trim().replace(/\s+/g, ' ').slice(0, 80) ?? '';
+  if (!v) return fallback;
+  const key = v.toLowerCase();
+  return key === 'none' || key === 'cloudflare' || key === 'google' ? key : v;
+}
+
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
   const port = int(env.PORT, 3000);
   const dataDir = resolve(env.DATA_DIR || './data');
@@ -144,6 +156,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     adminEmail: env.ADMIN_EMAIL?.trim().toLowerCase() || undefined,
     adminPassword: env.ADMIN_PASSWORD || undefined,
     sessionDays: int(env.SESSION_DAYS, 30),
-    operator: { name: env.OPERATOR_NAME?.trim().slice(0, 120) ?? '', email: env.CONTACT_EMAIL?.trim().slice(0, 254) ?? '' },
+    operator: {
+      name: env.OPERATOR_NAME?.trim().slice(0, 120) ?? '',
+      email: env.CONTACT_EMAIL?.trim().slice(0, 254) ?? '',
+      proxy: processor(env.PRIVACY_PROXY, 'cloudflare'),
+      mail: processor(env.PRIVACY_MAIL, 'google'),
+    },
   };
 }

@@ -54,9 +54,9 @@ Erpegownik is an unofficial fan tool and is not affiliated with the publishers o
 - The repository contains no text, artwork, logos or scans from the rulebooks. The templates hold field and trait names, base values, formulas and short hints written in the project's own words, with a page number, so that a rule can be checked in one's own copy.
 - The field list of the Call of Cthulhu sheet follows the community sheet *Karta Badacza – współczesna* by Krzysztof "graywulf" Stępień; the Mage sheet follows the sheet in the Polish handbook *Mag: Wstąpienie*; the Delta Green sheet follows the Agent sheet of the Polish starter.
 - The fan sheets of Mroczny Graal (universal, pirate, Harry Potter, Star Wars, Pokémon, Ilvermorny) follow sheets shared by the players' community. Erpegownik takes only the field names, the Archetype names and the layout, with no artwork, logos or crests, and claims no rights to the brands in them.
-- Kepler and Iron Angels are independent systems; their rights belong to their authors.
+- Iron Angels is a published game; the sheets take only names, numbers and the layout of its published character and vehicle sheets. Kepler is an independent system; its rights belong to its author.
 - The list of systems offered to a new account contains only names of published games.
 
 ## Licence
 
-Code: [GNU AGPL-3.0](../../LICENSE). The licence covers Erpegownik's code, not rights to the supported games or the independent systems. The Inter font: [SIL Open Font License](../../apps/web/public/fonts/OFL.txt) (https://github.com/rsms/inter).
+Code: [GNU AGPL-3.0](../../LICENSE). The licence covers Erpegownik's code, not rights to the supported games. The Inter font: [SIL Open Font License](../../apps/web/public/fonts/OFL.txt) (https://github.com/rsms/inter).

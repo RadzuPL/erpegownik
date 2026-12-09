@@ -13,6 +13,7 @@ Strony `/privacy` i `/terms` (publiczne, po polsku i angielsku) oraz karta, któ
 | Teksty w obu językach, jako dane | `apps/web/src/legal.ts` (`legalDoc(kind, lang, operator)`, `LEGAL_DATE`) |
 | Strony | `apps/web/src/pages/Legal.tsx` (`Legal` oraz `LegalNote`, zdanie pod formularzami logowania i rejestracji); trasy `/privacy` i `/terms` w `PUBLIC_PAGES` w `App.tsx`; linki w `SiteFooter` (`chrome.tsx`) |
 | Kto jest administratorem danych | `OPERATOR_NAME` i `CONTACT_EMAIL` (`config.ts`, `operator` w `GET /api/config`, `AppConfig.operator`). Puste jest dozwolone: strony pokazują wtedy ostrzeżenie i piszą „administrator tej instancji”. |
+| Podmioty przetwarzające w sekcji 4 polityki | `PRIVACY_PROXY` i `PRIVACY_MAIL` (`processor()` w `config.ts`, `operator.proxy` i `operator.mail` w `GET /api/config`, `processorsPl` / `processorsEn` w `legal.ts`); domyślnie `cloudflare` i `google` |
 | Pytanie o pamięć przeglądarki | `apps/web/src/consent.ts` (magazyn, `getPref` / `setPref`, `useConsent`), `cookies.tsx` (karta), `public/theme.js` (motyw, który działa przed Reactem i ma własną kopię reguły) |
 
 ## Co wolno przeglądarce zapamiętać
@@ -47,7 +48,7 @@ Gdy któryś się zmieni, zmień odpowiednie zdanie w tym samym commicie.
 Teksty opisują instancję w typowym układzie i zawierają kilka założeń, które każdy administrator powinien sprawdzić u siebie:
 
 - **Serwis jest bezpłatny** (Regulamin, sekcja 1).
-- **Podmioty przetwarzające** (Polityka, sekcja 4): ruch idzie przez Cloudflare (tunel i domena), a poczta przez SMTP Google. Jeśli Twoja instancja stoi za innym proxy albo wysyła pocztę inaczej, popraw tę sekcję w `legal.ts`.
+- **Podmioty przetwarzające** (Polityka, sekcja 4): domyślnie ruch idzie przez Cloudflare (tunel i domena), a poczta przez SMTP Google. Jeśli Twoja instancja stoi za innym proxy albo wysyła pocztę inaczej, ustaw `PRIVACY_PROXY` i `PRIVACY_MAIL` (nazwa dostawcy albo `none`, zobacz [konfigurację](configuration.md)).
 - **Minimalny wiek** to 16 lat (polski wiek zgody cyfrowej).
 - **Kopie zapasowe**: tekst mówi, że dane „mogą w nich zostać przez jakiś czas”, bez okresu. Jeśli masz określony okres przechowywania kopii, wpisz go.
 - **Niepotwierdzone konta** są usuwane po 7 dniach (`purgeExpired`, `PENDING_DAYS` w `routes/auth.ts`, co godzinę), **tylko gdy instancja ma pocztę**: bez niej konta aktywuje administrator, więc oczekujące nie znika. Sekcja 5 Polityki mówi o 7 dniach; instancja bez poczty powinna zmienić to zdanie.
