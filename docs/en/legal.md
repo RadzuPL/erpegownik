@@ -1,8 +1,10 @@
 # Privacy policy, terms and the cookie question
 
+🇵🇱 [Wersja polska](../pl/legal.md)
+
 The pages `/privacy` and `/terms` (public, in Polish and English) and the card that asks what the browser may keep. They exist because the instance is open to people the administrator does not know, and because Google asks an app that signs people in for a public privacy policy and terms of service.
 
-**These texts are a drafted baseline, not legal advice.** They describe what the code does; the administrator is responsible for them being right for his instance. Read the list at the end before opening the instance to strangers.
+**These texts are a drafted baseline, not legal advice.** They describe what the code does; the administrator is responsible for them being right for their instance. Read the list at the end before opening the instance to strangers.
 
 ## Where things are
 
@@ -38,14 +40,18 @@ Change the matching sentence in the same commit when one of these changes.
 - Who sees what: a player of the same campaign or session sees the basics of another player's sheet (the identity section only, never the rest or the notes); an administrator sees e-mails and sheets (not their notes) but no diary of others; a GM of a campaign or of a session sees the sheets pinned to the campaign or brought to the session (no notes) and may write announcements there (the GM of a campaign is its owner with the GM role there, or a member the owner gave that role; the GM of a session is its organiser with the GM role there, or an account the organiser names); a campaign can be handed over to a member who agrees, and then it, its sessions and polls belong to the new owner while the former owner stays in it as a player; visitors see numbers of open sessions, never names.
 - Mail: activation and password reset only; the only picture is the logo inside the message.
 - No analytics, ads, third-party scripts or fonts (Inter is served from `/fonts/`). The one outgoing request of the server that is not a mail, Discord or Google call is the update check (`UPDATE_CHECK`, `updates.ts`): an anonymous GET of the latest release of the repository from `api.github.com`, with the program's name and version and no user data. Not worth a sentence in the policy for that reason; if it ever carries anything about a person, it is.
-- Minimum age 16 (an operator's choice; the Polish age of digital consent is 16).
+- Minimum age 16 (the administrator may change it; the Polish age of digital consent is 16).
 
-## Confirmed by the maintainer (2026-11-17), and what is still open
+## Before you open an instance to strangers
 
-- The service is free, and he means it to stay so (Terms, section 1). The tunnel and the domain are Cloudflare; mail goes through Google's SMTP from an address in that domain (Policy, section 4). The minimum age stays 16.
-- Backups: the text keeps "may stay in them for some time" and gives no period; he chose not to define one. Put a real period in if that changes.
-- Accounts that never confirm their address are deleted after 7 days (`purgeExpired`, `PENDING_DAYS` in `routes/auth.ts`, hourly). **Only when the instance has e-mail**: without it an administrator is the one who activates accounts, so a waiting one is not forgotten. The Policy's section 5 says 7 days; an instance with no mail should change that sentence.
-- `OPERATOR_NAME` and `CONTACT_EMAIL` are still to be set by the maintainer. The controller of a service open to strangers has to be named: in practice the full name (a pseudonym does not identify anybody) or the firm, and an address that is read. The home address is not needed.
-- The Terms are accepted by use (a sentence under the forms), not by a checkbox. A checkbox with a stored date is stronger evidence and a small migration.
+The texts describe an instance in a typical setup and contain a few assumptions that every administrator should check for their own:
+
+- **The service is free** (Terms, section 1).
+- **Processors** (Policy, section 4): traffic goes through Cloudflare (the tunnel and the domain), and mail through Google's SMTP. If your instance sits behind another proxy or sends mail another way, change that section in `legal.ts`.
+- **Minimum age** is 16 (the Polish age of digital consent).
+- **Backups**: the text says data "may stay in them for some time", with no period. If you keep backups for a set time, put it in.
+- **Unconfirmed accounts** are deleted after 7 days (`purgeExpired`, `PENDING_DAYS` in `routes/auth.ts`, hourly), **only when the instance has e-mail**: without it an administrator activates accounts, so a waiting one is not dropped. The Policy's section 5 says 7 days; an instance with no mail should change that sentence.
+- **The controller** (`OPERATOR_NAME`, `CONTACT_EMAIL`): a service open to strangers has to name one. In practice the full name (a pseudonym does not identify anybody) or the firm, and an address that is read. A home address is not needed.
+- **The Terms are accepted** by using the service (a sentence under the forms), not by a checkbox. A checkbox with a stored date would be stronger evidence and a small migration.
 
 Dates of the texts: `LEGAL_DATE` in `legal.ts` (2026-11-19). Change it with every change of meaning; people are told in the service of important changes.

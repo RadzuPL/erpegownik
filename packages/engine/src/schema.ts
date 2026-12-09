@@ -426,7 +426,7 @@ export const obscureCreationSchema = z.object({
 });
 export type ObscureCreation = z.output<typeof obscureCreationSchema>;
 /**
- * The creation wizard of Kepler (a homebrew system of the maintainer's friend; the source is the author's creation text and the printed sheet, there are no
+ * The creation wizard of Kepler (an independent homebrew system; the source is the author's creation text and the printed sheet, there are no
  * book pages): pick an archetype (it raises four skills by a level), a few traits (some exclude each other), spread the free points over the skills, then
  * the equipment. Only names and numbers are data here. Labels: `creation.archetype.<id>` (`.desc`, `.kit`), `creation.trait.<id>` (`.desc`), `creation.extra.<id>`,
  * `creation.firearm.<id>`.
@@ -460,7 +460,7 @@ export const keplerCreationSchema = z.object({
 });
 export type KeplerCreation = z.output<typeof keplerCreationSchema>;
 /**
- * The creation wizard of Iron Angels (a homebrew game of the maintainer's friend; handbook of January 2026, "Ścieżka tworzenia Postaci", printed
+ * The creation wizard of Iron Angels (an independent homebrew game; handbook of January 2026, "Ścieżka tworzenia Postaci", printed
  * pp. 26-27, with the archetypes, specialisations and roles of pp. 19-25, the Auron-7 upgrades of p. 34 and the weapons of pp. 49-53). Only names,
  * numbers and page numbers are data here; the short texts in the labels are paraphrases. Labels: `creation.archetype.<id>`, `creation.flaw.<id>`,
  * `creation.spec.<id>`, `creation.talent.<id>`, `creation.role.<id>`, `creation.prof.<skill id>`, `creation.turning.<id>`, `creation.upgrade.<id>`,

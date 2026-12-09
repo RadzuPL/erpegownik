@@ -1,70 +1,165 @@
 # Erpegownik
 
-**PL:** Aplikacja dla graczy i mistrzów gry RPG: dziennik sesji i kampanii, kalendarz, umawianie terminów z ekipą, statystyki roczne oraz karty postaci (Zew Cthulhu 7. ed., Mag: Wstąpienie, Mroczny Graal, Tajemnice Pętli i Powodzi, Vaesen, Delta Green) z rzutami kośćmi, także na Discordzie, oraz pokoje do wspólnych rzutów z ekipą. Self-hostowana, jeden kontener (Node 22, TypeScript, React, SQLite). Powstała ze złączenia dwóch aplikacji, Chronomancera (dziennik sesji) i Charmancera (karty postaci). Datamancer i Melomancer to osobne aplikacje.
+**Erpegownik** to aplikacja dla graczy i mistrzów gry RPG, którą stawiasz na własnym serwerze. Łączy w jednym miejscu dziennik sesji i kampanii, umawianie terminów z drużyną, roczne statystyki oraz karty postaci z rzutami kośćmi, także na Discordzie.
 
-**EN:** An app for RPG players and game masters: a log of sessions and campaigns, a calendar, scheduling dates with the group, yearly statistics, and character sheets (Call of Cthulhu 7th ed., Mage: The Ascension, Mroczny Graal, Tales from the Loop and Things from the Flood, Vaesen, Delta Green) with dice rolls, also on Discord, and rooms for rolling dice together with friends. Self-hosted, one container (Node 22, TypeScript, React, SQLite). It was made by merging two apps, Chronomancer (the session diary) and Charmancer (character sheets). Datamancer and Melomancer are separate apps.
+Jeden kontener Dockera (Node 22, TypeScript, React, SQLite), interfejs po polsku i angielsku, jasny i ciemny motyw, działa na komputerze i na telefonie.
 
-Status: stages 1 to 5 are built (stage 5 = the character sheets brought over from Charmancer). The repository, the image (`ghcr.io/radzupl/erpegownik`), the container and the domain are named Erpegownik; the database file, the cookies, the browser storage keys and the package scope still say `chronomancer` on purpose (renaming them would log everybody out or start an empty database).
+🇬🇧 [English below](#english)
 
-## Features / Funkcje
+## Co potrafi
 
-| Feature / Funkcja | Stage / Etap |
+**Dziennik i planowanie**
+
+- Sesje i kampanie, jako gracz albo jako MG, także wpisywane wstecz.
+- Kalendarz miesięczny z sesjami i zajętymi terminami, eksport do `.ics` i link „dodaj do Kalendarza Google”.
+- Ankiety terminów pod linkiem; głosować mogą też goście bez konta, a wybrany termin od razu staje się sesją.
+- Zaproszenia do kampanii linkiem albo bezpośrednio do znajomego, zapowiedzi MG, powiadomienia w aplikacji.
+- Sesje otwarte: link do zapisów, limit miejsc, lista oczekujących i opcjonalna publiczna lista otwartych sesji.
+- Statystyki za rok albo za wszystkie lata: liczba sesji, systemy, godziny, kampanie, kto najczęściej prowadzi.
+- Przekazanie kampanii innemu członkowi i rola MG niezależna od właściciela kampanii.
+
+**Karty postaci**
+
+- Karty liczą wartości pochodne same, mają podpowiedzi, autozapis (który nie nadpisze nowszej zmiany z innego okna), obrazek postaci i notatki z sesji.
+- Rzuty kośćmi z karty, dziennik rzutów i opcjonalne wysyłanie rzutów na kanał Discorda przez bota.
+- Kreatory postaci prowadzące krok po kroku przez tworzenie bohatera (w części systemów).
+- Karta w kampanii: MG czyta karty graczy, gracze widzą imiona i obrazki postaci, rzuty trafiają do dziennika rzutów kampanii.
+- Wspólne karty drużyny (np. Siedziba w Vaesen), które edytują wszyscy członkowie kampanii.
+- Eksport i import karty do pliku, druk i PDF, wysłanie kopii na inne konto, linki do podglądu karty tylko do odczytu.
+
+**Pozostałe**
+
+- Kości z ekipą: pokoje do wspólnego rzucania pod linkiem, bez zakładania konta.
+- Konta z e-mailem i hasłem, logowanie przez Google i Discorda, znajomi, eksport wszystkich swoich danych do JSON, usuwanie konta.
+- Podłączenie własnego agenta AI przez [MCP](docs/pl/mcp.md): dopisywanie rozegranych sesji z podglądem i cofnięciem, czytanie i zmiana wartości kart.
+- Polityka prywatności, regulamin i pytanie o cookies z prawdziwym wyborem; żadnej analityki ani skryptów zewnętrznych.
+- Panel administratora: użytkownicy, wszystkie karty (tylko do odczytu), nowości na stronie głównej, stan serwera i sprawdzanie nowszej wersji.
+
+## Obsługiwane systemy
+
+| System | Karta | Kreator | Rzuty z karty |
+|---|---|---|---|
+| Zew Cthulhu 7. edycja | Badacz (współczesny) | – | test procentowy, kości premii i kary, forsowanie, Szczęście, rozwój |
+| Delta Green | Karta Agenta | ✓ | test procentowy, krytyki na dublach, rozwój |
+| Mag: Wstąpienie (Świat Mroku) | Mag | – | pula kości, magia, Siła Woli, inicjatywa |
+| Mroczny Graal | karta podstawowa i sześć kart fanowskich | – | test z kośćmi Graala |
+| Tajemnice Pętli, Tajemnice Powodzi | Dzieciak, Nastolatka | ✓ | pula Year Zero, forsowanie, Szczęście, Duma |
+| Vaesen | Postać i Siedziba (wspólna karta) | ✓ | pula Year Zero, Stany fizyczne i psychiczne |
+| OBSCURE | Postać i rewers karty po śmierci | ✓ | Test Wysiłku |
+| Kepler (system autorski) | Postać | ✓ | pula k10 |
+| Iron Angels (system autorski) | Postać i pojazd | ✓ | pula k6 z Kośćmi Potęgi i Pancerza |
+
+Systemy są danymi (`templates/`), nie kodem: nowy system to folder z plikami JSON. Opis formatu: [docs/pl/templates.md](docs/pl/templates.md). Reguły zaimplementowane w kartach, z numerami stron podręczników: [docs/pl/rules.md](docs/pl/rules.md).
+
+## Szybki start
+
+```bash
+docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v ./erpegownik-data:/data -e BASE_URL=http://localhost:3000 -e ADMIN_EMAIL=admin@example.com -e ADMIN_PASSWORD='zmien-to-haslo-123' ghcr.io/radzupl/erpegownik:latest
+```
+
+Otwórz http://localhost:3000 i zaloguj się kontem administratora. Bez ustawień SMTP poczta jest wyłączona, a nowe konta aktywujesz sam na stronie **Użytkownicy**.
+
+Pełna instrukcja (Unraid, Cloudflare Tunnel, poczta, Google, Discord, bot do rzutów): [docs/pl/deployment.md](docs/pl/deployment.md). Wszystkie zmienne środowiskowe: [docs/pl/configuration.md](docs/pl/configuration.md).
+
+## Dokumentacja
+
+| Dla kogo | Dokument |
 |---|---|
-| Accounts: e-mail + password with activation, Sign in with Google and Discord, password reset, deleting the account / Konta: e-mail + hasło z aktywacją, logowanie przez Google i Discorda, reset hasła, usuwanie konta | 1 |
-| Sessions and campaigns, as a player or a GM, past ones too / Sesje i kampanie, jako gracz lub MG, także wsteczne | 1 |
-| Your own list of RPG systems, editable / Własna lista systemów RPG, z edycją | 1 |
-| Month calendar with busy times / Kalendarz miesięczny z zajętymi terminami | 1 |
-| Statistics for a year or for all years / Statystyki dla roku albo wszystkich lat | 1 |
-| PL/EN, light and dark theme / PL/EN, motyw jasny i ciemny | 1 |
-| Invitations to a campaign by link, members with a read-only view / Zaproszenia do kampanii linkiem, członkowie z widokiem tylko do odczytu | 2 |
-| Date polls with a link, guests can vote; the chosen date becomes a session / Ankiety terminów z linkiem, głosują też goście; wybrany termin staje się sesją | 2 |
-| Announcements on a campaign and a session, in-app notifications / Zapowiedzi przy kampanii i sesji, powiadomienia w aplikacji | 2 |
-| Handing a campaign over to a member (an offer they accept), the GM as a role of the campaign who reads the sheets and writes announcements without owning it / Przekazanie kampanii członkowi (propozycja, którą przyjmuje), MG jako rola w kampanii, który czyta karty i pisze ogłoszenia, nie będąc właścicielem | 4 |
-| Open sessions: sign-up link, seats and a waiting list, an optional public list of open sessions, visible without an account (signing up needs one) / Sesje otwarte: link do zapisów, miejsca i lista oczekujących, opcjonalna publiczna lista otwartych sesji, widoczna bez konta (zapis wymaga konta) | 3 |
-| .ics export and an "add to Google Calendar" link (no import) / Eksport .ics i link „dodaj do Kalendarza Google” (bez importu) | 3 |
-| Sign in with Discord / Logowanie przez Discorda | 3 |
-| A picture of the account: uploaded and cropped from a bigger image (drag and zoom), or taken from Google / Discord (when the account is made with it, and with a button on the Account page); shown small next to the name in the top bar and in the lists of people; the same crop in front of the picture of a character / Obrazek konta: wgrywany i kadrowany z większego zdjęcia (przeciąganie i powiększanie) albo pobierany z Google / Discorda (przy zakładaniu konta tym logowaniem i przyciskiem na stronie Konto); mały obok nazwy w górnym pasku i na listach osób; to samo kadrowanie przed obrazkiem postaci | 5 |
-| Friends and profiles that can be found by name (hidden by default) / Znajomi i profile do znalezienia po nazwie (domyślnie ukryte) | 4 |
-| Invitations to a campaign or a session addressed to a friend, answered under Sign-ups / Zaproszenia do kampanii i sesji adresowane do znajomego, z odpowiedzią w Zapisach | 4 |
-| Download all your data as one JSON file / Pobranie wszystkich swoich danych jednym plikiem JSON | 4 |
-| A list of open sessions for visitors without an account / Lista otwartych sesji dla gości bez konta | 4 |
-| Read-only links to a sheet (**Share** on My sheets, with one field to send a copy): *always current* and *snapshot*, shown as the real sheet a GM sees, with no notes, settings or account name; the owner refreshes a snapshot or turns a link off for good / Linki do karty tylko do odczytu (**Udostępnij** na Moje karty, z jednym polem do wysłania kopii): *zawsze aktualny* i *migawka*, pokazywane jako prawdziwa karta, jaką widzi MG, bez notatek, ustawień i nazwy konta; właściciel odświeża migawkę albo wyłącza link na zawsze | 5 |
-| Character sheets for Call of Cthulhu 7th ed., Mage: The Ascension and Mroczny Graal (five Archetypes with the dice given and the dice left, the Taint and the Wind of Corruption with the effects of each level, a 🎲 at every Archetype; six more fan-made sheets: universal, pirate, Harry Potter, Star Wars, Pokémon, Ilvermorny; Mage with health levels by kind of damage, the wound penalty in every roll and a roll of magic on Arete with Spheres, Quintessence, Willpower and Paradox, a roll of Arete or Willpower alone, an Initiative button and an experience calculator): automatic calculation, tooltips, autosave that never overwrites newer work from another window (also for notes, settings and the picture), picture, session notes / Karty postaci do Zewu Cthulhu 7. ed., Maga: Wstąpienie i Mrocznego Graala (pięć Archetypów z kośćmi przydzielonymi i pozostałymi, Skaza i Wiatr Spaczenia ze skutkami każdego poziomu, 🎲 przy każdym Archetypie; sześć dalszych kart fanowskich: uniwersalna, piracka, Harry Potter, Gwiezdne wojny, Pokémon, Ilvermorny; Mag z poziomami zdrowia według rodzaju obrażeń, karą za rany w każdym rzucie i rzutem na magię z Arete, Sferami, Kwintesencją, Siłą Woli i Paradoksem, rzutem samym Arete albo Siłą Woli, przyciskiem Inicjatywy i kalkulatorem PD): automatyczne liczenie, podpowiedzi, autozapis, który nie nadpisze nowszej pracy z innego okna (także notatek, ustawień i obrazka), obrazek, notatki z sesji | 5 |
-| Character sheets for **Tajemnice Pętli** and **Tajemnice Powodzi** (Tales from the Loop, Things from the Flood; Year Zero), with a **creation wizard** (Type, age and Attributes, skills, Special Item and the short texts, the points counted for you): the roll bar takes the Attribute, the Skill and the bonus dice and takes the ticked Conditions off by itself; a push, Luck (the Loop), Pride, Shame and Scars (as the sheet has them) are buttons in the roll log / Karty postaci do **Tajemnic Pętli** i **Tajemnic Powodzi** (Year Zero) z **kreatorem postaci** (Typ, wiek i Cechy, umiejętności, Wyjątkowy Przedmiot i krótkie teksty, punkty liczone za ciebie): pasek rzutu bierze Cechę, Umiejętność i kości premiowe, a kary za zaznaczone Stany odejmuje sam; forsowanie, Szczęście (Pętla), Duma, Wstyd i Blizny (zależnie od karty) to przyciski w dzienniku rzutów | 5 |
-| Character sheet of **Vaesen** (Year Zero; Conditions of two kinds, physical and mental, that take dice from the Attributes of their kind; a push ticks one of the rolled Attribute's kind) and its **Headquarters**, a **shared card of a campaign**: only a GM sets it, every member edits it, a player sends the GM a copy of one they made; a creation wizard, a plain Resources roll and gear/armour modifiers in the roll bar / Karta postaci **Vaesen** (Year Zero; Stany dwóch rodzajów, fizyczne i psychiczne, zabierają kości Atrybutom swojego rodzaju; forsowanie zaznacza Stan rodzaju rzuconego Atrybutu) i jej **Siedziba**, czyli **wspólna karta kampanii**: ustawia ją tylko MG, edytują wszyscy członkowie, gracz wysyła MG kopię własnej; kreator postaci, rzut Zasobnością i modyfikatory rynsztunku i pancerza w pasku rzutów | 5 |
-| Character sheet of **OBSCURE** (found-footage horror): the Effort Test with Energy and Fear Dice, and the **back of the card for a dead character** (a bare-number die after death, two kinds of ghost with a switch of the active one, a way back to the living card), plus a creation wizard / Karta **OBSCURE** (horror found footage): Test Wysiłku z Kośćmi Energii i Lęku oraz **rewers karty zmarłej postaci** (rzut po śmierci jako sama liczba, dwa rodzaje ducha z przełącznikiem aktywnej wersji, powrót do żywej karty) i kreator | 5 |
-| Character sheet of **Kepler** (a friend's homebrew system): skills as circles, the places for extra skills, traits with their effects, and a creation wizard (archetype, traits that exclude each other, free points as dots with the level cap, equipment), permanent dots with a padlock, and the dice (a pool of d10, strong and weak dice, a reroll, successes bought with Willpower) / Karta **Kepler** (autorski system znajomego): umiejętności jako kółka, miejsca na umiejętności dodatkowe, cechy z ich działaniem i kreator postaci (archetyp, cechy wykluczające się, punkty wolne jako kropki z limitem poziomu, ekwipunek), kropki na stałe z kłódką i kości (pula k10, silne i słabe kości, przerzut, sukcesy kupowane Siłą Woli) | 5 |
-| Character sheet of **Delta Green** (the Agent sheet of the Polish starter): statistics ×5, HP, WP, SAN and the Breaking Point worked out, Bonds, Violence and Helplessness boxes, 42 skills, weapons; a test with criticals on doubles and a ±20/±40 modifier, the tick after a failure and 1D4 development; a **creation wizard** from the starter (profession, a set of statistics, the profession's skills, eight +20% bonuses capped at 80%, Bonds, a veteran's past) / Karta **Delta Green** (Karta Agenta z polskiego startera): cechy ×5, wyliczone PW, PSW, PP i Punkt Załamania, Więzi, okienka Przemocy i Bezsilności, 42 umiejętności, broń; test z krytykami na dublach i modyfikatorem ±20/±40, zaznaczenie po porażce i rozwój o 1K4; **kreator postaci** ze startera (profesja, zestaw statystyk, umiejętności profesji, osiem premii +20% do 80%, Więzi, przeszłość weterana) | 5 |
-| Character sheet of **Iron Angels** (a friend's own RPG): Attributes and skills as dots, Power Dice, Professional Skill, Resilience and damage, the Auron-7 with upgrades and GearPort, weapons and gear; a **creation wizard** along the book's path (PR, archetype and Flaw, specialisation and talent, role, story, the coin and Attributes, skills, description, upgrades and weapons) and the dice (a d6 pool with the Power and Armour Dice, successes by the face, a push that ticks damage, the Defence Roll) / Karta **Iron Angels** (autorski system znajomego): Cechy i Umiejętności jako kropki, Kości Potęgi, Umiejętność Profesjonalna, Odporność i obrażenia, Auron-7 z Ulepszeniami i GearPort, broń i wyposażenie; **kreator postaci** według ścieżki z podręcznika (PR, Archetyp i Skaza, Specjalizacja i Talent, Rola, historia, moneta i Cechy, Umiejętności, opis, Ulepszenia i broń) i kości (pula k6 z Kością Potęgi i Kością Pancerza, sukcesy według wyniku, forsowanie zaznaczające obrażenie, Rzut Obrony) | 5 |
-| **Iron Angels vehicle sheet**: technical data, damage up to the Hull, the AI level and lost levels, ramming damage, weapon configuration in Hull points; a **wizard** (a model from the book's table, weapons within the Hull) and the dice (an AI test pushed with a complication die, the vehicle's defence) / **Karta pojazdu Iron Angels**: dane techniczne, uszkodzenia do Kadłuba, Poziom SI i utracone poziomy, obrażenia taranowania, konfiguracja uzbrojenia w punktach Kadłuba; **kreator** (model z tabeli podręcznika, broń w limicie Kadłuba) i kości (test SI forsowany z kością komplikacji, obrona pojazdu) | 5 |
-| Dice on the sheet (test, bonus/penalty dice, push, Luck, development, dice pools), a log of rolls; optionally posted to a Discord channel by the dice bot, which lists only the servers and channels open to the person and signs the message with their name, or posts it under their name and picture where the bot may make webhooks / Kości na karcie (test, kości bonusowe i kary, pchnięcie, Szczęście, rozwój, pule kości), dziennik rzutów; opcjonalnie wysyłane na kanał Discorda przez bota, który pokazuje tylko serwery i kanały otwarte dla danej osoby i podpisuje wiadomość jej imieniem albo pisze jej imieniem i obrazkiem tam, gdzie bot może robić webhooki | 5 |
-| **Team dice** / Kości z ekipą: a link in the top bar, open to everybody (no account needed): type a room name and you are in; the character you play is typed in the roller and every roll is signed *Character – guest* or *Character – account name*; a strip of dice, a choice of system (free dice, Mroczny Graal, Call of Cthulhu, Mage), a link to copy; rooms live in the server's memory only. Display names of accounts are unique. / Link na górnej belce, otwarty dla wszystkich (konto niepotrzebne): wpisz nazwę pokoju i jesteś w środku; postać wpisuje się w turlaczu, a rzut jest podpisany *Postać – gość* albo *Postać – nazwa konta*; pasek kości, wybór systemu (wolne kości, Mroczny Graal, Zew Cthulhu, Mag), link do skopiowania; pokoje żyją tylko w pamięci serwera. Nazwy wyświetlane kont są unikalne. | 5 |
-| **Roll log of a campaign**: a sheet put in a campaign sends its rolls to the session of that day (or *outside a session*); the *Rolls* tab of a session and of a campaign, a *To campaign* button keeps one roll to yourself; 300 rolls per session, 180 days / **Dziennik rzutów kampanii**: karta przypięta do kampanii wysyła rzuty do sesji z tego dnia (albo *poza sesją*); zakładka *Rzuty* sesji i kampanii, przycisk *Do kampanii* zostawia jeden rzut tylko dla gracza; 300 rzutów na sesję, 180 dni | 5 |
-| A character in a campaign: the GM reads the sheet (read only), the players see the name and the picture / Postać w kampanii: MG czyta kartę (tylko do odczytu), gracze widzą imię i obrazek | 5 |
-| A character in a session: a friend who accepted an invitation brings a sheet of their own, the GM of the session (also one the organiser names) reads the sheets read only, everybody sees who plays what / Postać na sesji: znajomy, który przyjął zaproszenie, wybiera własną kartę, MG sesji (także wskazany przez organizatora) czyta karty tylko do odczytu, wszyscy widzą, kto kim gra | 5 |
-| Sessions and campaigns on tabs, a warning before leaving with unsaved changes, a limit of players and a separate limit of sign-ups, taking a participant out of a session, marking a campaign member as absent from one session so that it does not count in their statistics / Sesje i kampanie na zakładkach, ostrzeżenie przed wyjściem z niezapisanymi zmianami, limit graczy i osobny limit zapisów, usuwanie uczestnika z sesji, oznaczanie członka kampanii jako nieobecnego na jednej sesji, żeby nie liczyła mu się do statystyk | 5 |
-| Export and import of a sheet to a file, print / PDF, send a copy to another account / Eksport i import karty do pliku, druk / PDF, wysłanie kopii na inne konto | 5 |
-| A friend link (`/f/<token>`): send it to anybody and they become your friend with one click, also when your profile is hidden; a new account is told to set a display name and to decide whether it can be found / Link do znajomych (`/f/<token>`): wyślij go komukolwiek, a ta osoba jednym kliknięciem zostanie Twoim znajomym, także gdy profil jest ukryty; nowe konto dostaje powiadomienie, żeby ustawić nazwę wyświetlaną i zdecydować, czy można je znaleźć | 5 |
-| A start page for visitors: what Erpegownik does, with small pictures, the sign-in box beside it, and the latest news written by an administrator (a public list at `/news`, per language of the page) / Strona główna dla gości: co robi Erpegownik, z małymi obrazkami, okienko logowania obok i najnowsze nowości pisane przez administratora (publiczna lista pod `/news`, według języka strony) | 5 |
-| A question about cookies with a real choice (necessary only, or also remember language, theme and recent rooms on this device), a public Privacy policy (`/privacy`) and Terms (`/terms`) in Polish and English, naming the controller you set in `OPERATOR_NAME` and `CONTACT_EMAIL` / Pytanie o cookies z prawdziwym wyborem (tylko niezbędne albo także zapamiętywanie języka, motywu i ostatnich pokoi na tym urządzeniu), publiczna Polityka prywatności (`/privacy`) i Regulamin (`/terms`) po polsku i angielsku, z administratorem ustawionym w `OPERATOR_NAME` i `CONTACT_EMAIL` | 4 |
-| Connect your own AI agent (MCP): a personal token and one address; the agent adds already played sessions with a preview and an undo, reads the diary, reads character sheets and changes the values of the ones you may edit, never deletes / Podłącz własnego agenta AI (MCP): osobisty token i jeden adres; agent dodaje odbyte sesje z podglądem i cofnięciem, czyta dziennik, czyta karty postaci i zmienia wartości tych, które możesz edytować, niczego nie kasuje | 4 |
-| Administrator: all sheets (read only), users, news, and a Settings page with the version and a check for a newer release, uptime, state of the dice bot, load of the container and statistics / Administrator: wszystkie karty (tylko do odczytu), użytkownicy, nowości oraz strona Ustawienia z wersją i sprawdzaniem nowszego wydania, czasem działania, stanem bota, obciążeniem kontenera i statystykami | 5 |
+| Wszyscy | [Założenia i funkcje](docs/pl/concept.md) · [Plany](docs/pl/roadmap.md) |
+| Gracze i MG | [Karty postaci i kampanie](docs/pl/characters.md) · [Eksport, import i druk karty](docs/pl/export.md) · [Agenci AI (MCP)](docs/pl/mcp.md) · [Reguły z podręczników](docs/pl/rules.md) |
+| Administratorzy | [Wdrożenie](docs/pl/deployment.md) · [Konfiguracja](docs/pl/configuration.md) · [Prywatność i regulamin](docs/pl/legal.md) · [Wersje i wydania](docs/pl/releases.md) |
+| Programiści | [Rozwój](docs/pl/development.md) · [Model danych](docs/pl/data-model.md) · [Szablony systemów](docs/pl/templates.md) · [Testy](docs/pl/testing.md) |
 
-## Documentation / Dokumentacja
+Notatki dla agentów AI pracujących nad kodem są w [CLAUDE.md](CLAUDE.md) i [docs/agent/](docs/agent/) (po angielsku).
 
-| | PL | EN |
-|---|---|---|
-| Założenia / Concept | [docs/pl/concept.md](docs/pl/concept.md) | [docs/en/concept.md](docs/en/concept.md) |
-| Etapy / Roadmap | [docs/pl/roadmap.md](docs/pl/roadmap.md) | [docs/en/roadmap.md](docs/en/roadmap.md) |
-| Agenci AI (MCP) / AI agents (MCP) | [docs/pl/mcp.md](docs/pl/mcp.md) | [docs/en/mcp.md](docs/en/mcp.md) |
-| Model danych / Data model | [docs/pl/data-model.md](docs/pl/data-model.md) | [docs/en/data-model.md](docs/en/data-model.md) |
-| Postacie i kampanie / Characters and campaigns | [docs/pl/characters.md](docs/pl/characters.md) | [docs/en/characters.md](docs/en/characters.md) |
-| Szablony systemów / Templates | [docs/pl/templates.md](docs/pl/templates.md) | [docs/en/templates.md](docs/en/templates.md) |
-| Eksport, import i druk karty / Export, import and print | [docs/pl/export.md](docs/pl/export.md) | [docs/en/export.md](docs/en/export.md) |
-| Reguły z podręczników / Rules checked against the books | [docs/pl/rules.md](docs/pl/rules.md) | [docs/en/rules.md](docs/en/rules.md) |
-| Wdrożenie / Deployment | [docs/pl/deployment.md](docs/pl/deployment.md) | [docs/en/deployment.md](docs/en/deployment.md) |
-| Konfiguracja / Configuration | [docs/pl/configuration.md](docs/pl/configuration.md) | [docs/en/configuration.md](docs/en/configuration.md) |
-| Wydania / Releases | [docs/pl/releases.md](docs/pl/releases.md) | [docs/en/releases.md](docs/en/releases.md) |
-| Testy / Testing | [docs/pl/testing.md](docs/pl/testing.md) | [docs/en/testing.md](docs/en/testing.md) |
-| Rozwój / Development | [docs/pl/development.md](docs/pl/development.md) | [docs/en/development.md](docs/en/development.md) |
-| Przekazanie sesji / Handover | [docs/pl/handover.md](docs/pl/handover.md) | [docs/en/handover.md](docs/en/handover.md) |
+## Prawa do systemów gier
+
+Erpegownik to nieoficjalne narzędzie fanowskie, niezwiązane z wydawcami ani autorami obsługiwanych gier. Repozytorium nie zawiera tekstów, grafik ani logotypów z podręczników: tylko nazwy pól i cech, liczby, wzory i krótkie podpowiedzi własnymi słowami, z numerami stron, żeby każdy mógł sprawdzić regułę we własnym egzemplarzu. Nazwy gier należą do ich właścicieli. Kepler i Iron Angels to systemy autorskie niezależnych twórców i prawa do nich należą do autorów. Szczegóły: [docs/pl/development.md](docs/pl/development.md#źródła-i-prawa).
+
+## Licencja
+
+Kod jest udostępniony na licencji [GNU AGPL-3.0](LICENSE): możesz go używać, zmieniać i stawiać u siebie, a jeśli udostępniasz innym zmienioną wersję jako usługę, musisz udostępnić też jej kod. Licencja obejmuje kod Erpegownika, nie prawa do samych gier: nazwy systemów i treści z nich należą do ich właścicieli (zobacz wyżej). Czcionka Inter jest na licencji [SIL Open Font License](apps/web/public/fonts/OFL.txt).
+
+---
+
+<a id="english"></a>
+
+# Erpegownik (English)
+
+**Erpegownik** is a self-hosted app for tabletop RPG players and game masters. It brings together a diary of sessions and campaigns, scheduling with your group, yearly statistics, and character sheets with dice rolls, including rolls posted to Discord.
+
+One Docker container (Node 22, TypeScript, React, SQLite), a Polish and English interface, light and dark themes, works on desktop and on a phone.
+
+## Features
+
+**Diary and planning**
+
+- Sessions and campaigns, as a player or as a GM, including past ones.
+- A month calendar with sessions and busy times, `.ics` export and an "add to Google Calendar" link.
+- Date polls behind a link; guests without an account can vote too, and the chosen date becomes a session.
+- Campaign invitations by link or directly to a friend, GM announcements, in-app notifications.
+- Open sessions: a sign-up link, a seat limit, a waiting list and an optional public list of open sessions.
+- Statistics for one year or all years: number of sessions, systems, hours, campaigns, who runs games for you most often.
+- Handing a campaign over to another member, and a GM role that does not have to be the campaign's owner.
+
+**Character sheets**
+
+- Sheets work out derived values on their own, with tooltips, autosave (which never overwrites a newer change from another window), a character picture and session notes.
+- Dice rolls from the sheet, a roll log, and optional posting of rolls to a Discord channel by a bot.
+- Creation wizards that walk you through making a character (for some systems).
+- Sheets in a campaign: the GM reads the players' sheets, players see the characters' names and pictures, rolls go to the campaign's roll log.
+- Shared group cards (such as the Headquarters in Vaesen) that every member of the campaign can edit.
+- Export and import of a sheet to a file, print and PDF, sending a copy to another account, read-only view links.
+
+**Other**
+
+- Team dice: rooms for rolling dice together behind a link, no account needed.
+- Accounts with e-mail and password, sign-in with Google and Discord, friends, export of all your data as JSON, account deletion.
+- Connect your own AI agent over [MCP](docs/en/mcp.md): add sessions you already played with a preview and an undo, read sheets and change their values.
+- A privacy policy, terms and a cookie question with a real choice; no analytics and no third-party scripts.
+- An administrator panel: users, all sheets (read only), news on the start page, server status and a check for a newer release.
+
+## Supported systems
+
+| System | Sheet | Wizard | Rolls from the sheet |
+|---|---|---|---|
+| Call of Cthulhu 7th edition | Investigator (modern) | – | percentile test, bonus and penalty dice, push, Luck, development |
+| Delta Green | Agent sheet | ✓ | percentile test, criticals on doubles, development |
+| Mage: The Ascension (World of Darkness) | Mage | – | dice pool, magic, Willpower, initiative |
+| Mroczny Graal | base sheet and six fan sheets | – | test with Graal dice |
+| Tales from the Loop, Things from the Flood | Kid, Teen | ✓ | Year Zero pool, push, Luck, Pride |
+| Vaesen | Character and Headquarters (shared card) | ✓ | Year Zero pool, physical and mental Conditions |
+| OBSCURE | Character and the back of the card after death | ✓ | Effort Test |
+| Kepler (independent system) | Character | ✓ | d10 pool |
+| Iron Angels (independent system) | Character and vehicle | ✓ | d6 pool with Power and Armour Dice |
+
+Systems are data (`templates/`), not code: a new system is a folder of JSON files. The format: [docs/en/templates.md](docs/en/templates.md). The rules implemented in the sheets, with page numbers of the rulebooks: [docs/en/rules.md](docs/en/rules.md). Most of the supported games are published in Polish, so the sheets follow the Polish editions; English labels use standard terms.
+
+## Quick start
+
+```bash
+docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v ./erpegownik-data:/data -e BASE_URL=http://localhost:3000 -e ADMIN_EMAIL=admin@example.com -e ADMIN_PASSWORD='change-me-please-123' ghcr.io/radzupl/erpegownik:latest
+```
+
+Open http://localhost:3000 and sign in with the admin account. Without SMTP settings e-mail is off and you activate new accounts yourself on the **Users** page.
+
+The full guide (Unraid, Cloudflare Tunnel, e-mail, Google, Discord, the dice bot): [docs/en/deployment.md](docs/en/deployment.md). All environment variables: [docs/en/configuration.md](docs/en/configuration.md).
+
+## Documentation
+
+| Audience | Documents |
+|---|---|
+| Everyone | [Concept and features](docs/en/concept.md) · [Roadmap](docs/en/roadmap.md) |
+| Players and GMs | [Character sheets and campaigns](docs/en/characters.md) · [Export, import and print](docs/en/export.md) · [AI agents (MCP)](docs/en/mcp.md) · [Rules from the books](docs/en/rules.md) |
+| Administrators | [Deployment](docs/en/deployment.md) · [Configuration](docs/en/configuration.md) · [Privacy and terms](docs/en/legal.md) · [Versions and releases](docs/en/releases.md) |
+| Developers | [Development](docs/en/development.md) · [Data model](docs/en/data-model.md) · [System templates](docs/en/templates.md) · [Testing](docs/en/testing.md) |
+
+Notes for AI coding agents are in [CLAUDE.md](CLAUDE.md) and [docs/agent/](docs/agent/).
+
+## Rights to the game systems
+
+Erpegownik is an unofficial fan tool, not affiliated with the publishers or authors of the supported games. The repository contains no text, artwork or logos from the rulebooks: only field and trait names, numbers, formulas and short hints in its own words, with page numbers so that anyone can check a rule in their own copy. Game names belong to their owners. Kepler and Iron Angels are independent systems whose rights belong to their authors. Details: [docs/en/development.md](docs/en/development.md#sources-and-rights).
+
+## Licence
+
+The code is released under the [GNU AGPL-3.0](LICENSE): you may use it, change it and host it yourself, and if you offer a modified version to others as a service, you have to publish its code too. The licence covers Erpegownik's code, not rights to the games themselves: system names and content belong to their owners (see above). The Inter font is under the [SIL Open Font License](apps/web/public/fonts/OFL.txt).

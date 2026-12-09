@@ -2,8 +2,6 @@
 
 🇵🇱 [Wersja polska](../pl/releases.md)
 
-Numbering and releases work exactly as in Erpegownik and Melomancer, so one habit covers all the projects.
-
 ## What happens on every push to `main`
 
 The workflow [.github/workflows/build.yml](../../.github/workflows/build.yml) is a release pipeline. Every push to `main` goes through it, **including a push that only changes docs**, so batch related work into one push.
@@ -26,7 +24,7 @@ The workflow [.github/workflows/build.yml](../../.github/workflows/build.yml) is
 | The commit is already tagged (a re-run) | the same version, no number is burnt |
 | The Monday rebuild | the last number goes up even if nothing was committed (a `[minor]`/`[major]` subject since the last tag still counts) |
 
-Only the first line of a commit message, and only its very end, counts. The same words in the body of a message, in a file or in a pull request description change nothing. A tag or a release cannot be deleted from an agent session, so never end a subject with those words by accident.
+Only the first line of a commit message, and only its very end, counts. The same words in the body of a message, in a file or in a pull request description change nothing. A released number is not taken back (the tag and the release stay), so never end a subject with those words by accident.
 
 To see the number the next push would get:
 
@@ -36,7 +34,7 @@ bash scripts/next_version.sh
 
 ## The Monday rebuild
 
-Every Monday at 03:41 UTC the pipeline runs on its own, with a fresh base image (security fixes of Node) and the newest versions of the dependencies, because the image is built without a lock file. It is a release of its own, titled `vX.Y.Z (weekly rebuild)`. Until 2026-12-07 it raised the middle number (that is why v0.4.0 and v0.5.0 carry no code changes); since 2026-12-09 it raises the last one, like a push, so the middle number means something again. Its notes list everything that was released since the previous Monday rebuild.
+Every Monday at 03:41 UTC the pipeline runs on its own, with a fresh base image (security fixes of Node) and the newest versions of the dependencies, because the image is built without a lock file. It is a release of its own, titled `vX.Y.Z (weekly rebuild)`, and raises the last number like a push. (Earlier rebuilds raised the middle one, which is why versions 0.4.0 and 0.5.0 carry no code changes.) Its notes list everything that was released since the previous Monday rebuild.
 
 ## Where the version shows
 
@@ -56,4 +54,4 @@ The releases themselves are on https://github.com/RadzuPL/erpegownik/releases. A
 
 ## The image and the repository
 
-The image is published to GitHub Container Registry. While the repository and the package are private, Unraid cannot pull it; the package is made public before the first installation (package page → *Package settings* → *Change visibility*), and then no login is needed.
+The image is published to GitHub Container Registry as a public package, so pulling it needs no login. A fork has to make its own package public once (package page → *Package settings* → *Change visibility*).

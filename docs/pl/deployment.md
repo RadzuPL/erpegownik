@@ -6,7 +6,7 @@ Erpegownik to jeden kontener i jeden folder z danymi (baza SQLite). Obraz buduje
 
 https://github.com/RadzuPL/erpegownik/pkgs/container/erpegownik
 
-Obraz jest publiczny (repozytorium na razie jest prywatne), więc Unraid pobiera go bez logowania.
+Obraz jest publiczny, więc Unraid i Docker pobierają go bez logowania.
 
 ## Unraid
 
@@ -42,7 +42,7 @@ mkdir -p /boot/config/plugins/dockerMan/templates-user && cat > /boot/config/plu
   <DonateLink/>
   <Requires/>
   <Config Name="WebUI Port" Target="3000" Default="3000" Mode="tcp" Description="Port of the web interface." Type="Port" Display="always" Required="true" Mask="false">3000</Config>
-  <Config Name="Data" Target="/data" Default="/mnt/nvme/appdata/erpegownik" Mode="rw" Description="SQLite database. Use a direct pool path (not /mnt/user)." Type="Path" Display="always" Required="true" Mask="false">/mnt/nvme/appdata/erpegownik</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/cache/appdata/erpegownik" Mode="rw" Description="SQLite database. Use a direct pool path (not /mnt/user)." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/erpegownik</Config>
   <Config Name="Public URL" Target="BASE_URL" Default="https://erpegownik.example.com" Mode="" Description="Address users open in the browser, WITHOUT a trailing slash. Used in e-mail links and for the cookie Secure flag (https)." Type="Variable" Display="always" Required="true" Mask="false">https://erpegownik.example.com</Config>
   <Config Name="Admin e-mail" Target="ADMIN_EMAIL" Default="" Mode="" Description="Account that is created (or promoted to administrator) at start." Type="Variable" Display="always" Required="true" Mask="false"/>
   <Config Name="Admin password" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Password for a NEW admin account (at least 10 characters). An existing account's password is never overwritten. Can be removed from the template after the first start." Type="Variable" Display="always" Required="true" Mask="true"/>
@@ -75,7 +75,7 @@ EOF
 2. Z listy **Template** wybierz **my-erpegownik** (sekcja *User templates*).
 3. Wypełnij pola widoczne od razu:
    - **WebUI Port**: `3000` (zmień, jeśli port jest zajęty).
-   - **Data**: `/mnt/nvme/appdata/erpegownik`. Podaj bezpośrednią ścieżkę puli; nie trzymaj bazy pod `/mnt/user` (FUSE i SQLite się nie lubią).
+   - **Data**: `/mnt/cache/appdata/erpegownik`. Podaj bezpośrednią ścieżkę puli (jej nazwa zależy od serwera, np. `cache`); nie trzymaj bazy pod `/mnt/user` (FUSE i SQLite się nie lubią).
    - **Public URL**: adres, pod którym ludzie będą wchodzić, z `https://` i **bez** ukośnika na końcu, np. `https://erpegownik.example.com`.
    - **Admin e-mail** i **Admin password** (min. 10 znaków).
    - **Open registration**: `true` albo `false`.
@@ -100,12 +100,12 @@ Każdy push do repozytorium to release: publikuje nowy obraz `latest` razem z nu
 ## Inny host z Dockerem
 
 ```bash
-docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true ghcr.io/radzupl/erpegownik:latest
+docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/cache/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true ghcr.io/radzupl/erpegownik:latest
 ```
 
 ## Za Cloudflare (tunel i subdomena)
 
-Tak Erpegownik jest przewidziany do publikacji: kontener jest dostępny wyłącznie przez Cloudflare Tunnel, pod własną subdomeną, bez otwierania portu na routerze. Nazwy poniżej pochodzą z angielskiego panelu Cloudflare z chwili pisania; Cloudflare co jakiś czas je zmienia, więc szukaj najbliższej. Opis Cloudflare: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
+Zalecany sposób publikacji: kontener jest dostępny wyłącznie przez Cloudflare Tunnel, pod własną subdomeną, bez otwierania portu na routerze. Nazwy poniżej pochodzą z angielskiego panelu Cloudflare z chwili pisania; Cloudflare co jakiś czas je zmienia, więc szukaj najbliższej. Opis Cloudflare: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
 
 Jeśli tunel do Twojego serwera Unraid już działa (dla innej aplikacji), potrzebujesz tylko kroków 3 i 4.
 
@@ -123,9 +123,8 @@ Pozostałe uwagi:
 
 - Zostaw `TRUST_PROXY=true`. Aplikacja czyta wtedy adres odwiedzającego z `CF-Connecting-IP` i liczy limity na odwiedzającego, a nie na proxy. Nie włączaj tego, gdy kontener jest dostępny wprost z internetu, bo nagłówek dałoby się podrobić.
 - Rejestracja to publiczny endpoint: postaw przed nim swoje zwykłe reguły WAF i botów Cloudflare. Sama aplikacja limituje rejestracje, logowania i resety haseł na adres i na konto.
-- **Kości z ekipą** (`/teamdice`) trzymają jedno długie połączenie na osobę (Server-Sent Events, `GET /api/teamdice/stream`). Aplikacja wysyła `Cache-Control: no-store`, `X-Accel-Buffering: no` i linię podtrzymującą co 20 sekund; proxy nie może buforować odpowiedzi ani zrywać bezczynnych połączeń wcześniej niż po tym czasie (nginx: `proxy_buffering off`, `proxy_read_timeout 1h` dla tej ścieżki). Nie sprawdzone jeszcze przez prawdziwy tunel Cloudflare ani proxy Unraida: jeśli historia odświeża się dopiero po przeładowaniu strony, tu trzeba szukać.
+- **Kości z ekipą** (`/teamdice`) trzymają jedno długie połączenie na osobę (Server-Sent Events, `GET /api/teamdice/stream`). Aplikacja wysyła `Cache-Control: no-store`, `X-Accel-Buffering: no` i linię podtrzymującą co 20 sekund; proxy nie może buforować odpowiedzi ani zrywać bezczynnych połączeń wcześniej niż po tym czasie (nginx: `proxy_buffering off`, `proxy_read_timeout 1h` dla tej ścieżki). Jeśli historia odświeża się dopiero po przeładowaniu strony, przyczyny szukaj w buforowaniu proxy.
 - Przy tunelu kontener nie potrzebuje portu opublikowanego na zewnątrz; do `3000` dociera tylko `cloudflared`. Inny reverse proxy działa tak samo: skieruj go na `http://<adres kontenera>:3000` i zostaw `BASE_URL` oraz `TRUST_PROXY` jak wyżej.
-- Tej drogi nie sprawdzono z piaskownicy, w której powstała aplikacja (nie ma tam Cloudflare): pierwszy prawdziwy test należy do Ciebie, a informacje o różnicach są mile widziane.
 
 ## Poczta
 
@@ -141,13 +140,11 @@ Z SMTP (pola **advanced** w szablonie albo zmienne `-e`):
 | `SMTP_USER`, `SMTP_PASS` | dane skrzynki |
 | `SMTP_FROM` | `Erpegownik <no-reply@example.com>` |
 
-Sprawdź to rejestrując drugie konto: mail aktywacyjny (ważny 24 godziny) musi dojść. Jeśli nie dojdzie, przyczyna jest w logu kontenera (`[mail] sending failed: ...`). Kod poczty sprawdzono na prawdziwym serwerze (Gmail, zobacz niżej) w dawnym Charmancerze, który miał ten sam kod, a opiekun dostał 2026-11-16 mail z resetem hasła z Erpegownika przez własny SMTP.
+Sprawdź to rejestrując drugie konto: mail aktywacyjny (ważny 24 godziny) musi dojść. Jeśli nie dojdzie, przyczyna jest w logu kontenera (`[mail] sending failed: ...`).
 
 Wiadomości (aktywacja konta i reset hasła) mają wygląd aplikacji: ciemny pasek z logo i żółtą linią, biała karta z nagłówkiem, przycisk w przygaszonej żółci, pod nim wypisany link dla programów, które nie pokazują przycisku, oraz część tekstowa dla programów bez HTML. Jedyny obrazek to logo i jedzie ono w środku wiadomości (jako załącznik wbudowany), więc nic nie jest skądkolwiek ładowane i nic nie zdradza, że wiadomość otwarto. Wiersz, który lista poczty pokazuje obok tematu, to krótkie zdanie, a nie początek układu.
 
 ### Wysyłanie przez konto Gmail
-
-Sprawdzone 2026-11-03 w dawnym Charmancerze, po którym Erpegownik odziedziczył kod poczty, na prawdziwym koncie Gmail: mail do odzyskania hasła dotarł. Powtórzone w samym Erpegowniku 2026-11-16: mail z resetem hasła dotarł.
 
 Google nie przyjmuje zwykłego hasła konta do SMTP. Potrzebujesz **hasła aplikacji**: 16-znakowego hasła, które Google tworzy dla jednej aplikacji i które można w każdej chwili odebrać, nie ruszając prawdziwego hasła. Opis od Google: https://support.google.com/accounts/answer/185833
 
@@ -174,7 +171,7 @@ Na Unraidzie: zakładka **Docker** → kliknij ikonę Erpegownika → **Edit** �
 Na innym hoście z Dockerem: pełne polecenie z szybkiego startu z dodanymi sześcioma zmiennymi (podmień `ty@gmail.com` i hasło):
 
 ```bash
-docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e SMTP_HOST=smtp.gmail.com -e SMTP_PORT=465 -e SMTP_SECURE=true -e SMTP_USER=ty@gmail.com -e SMTP_PASS=abcdefghijklmnop -e SMTP_FROM='Erpegownik <ty@gmail.com>' ghcr.io/radzupl/erpegownik:latest
+docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/cache/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e SMTP_HOST=smtp.gmail.com -e SMTP_PORT=465 -e SMTP_SECURE=true -e SMTP_USER=ty@gmail.com -e SMTP_PASS=abcdefghijklmnop -e SMTP_FROM='Erpegownik <ty@gmail.com>' ghcr.io/radzupl/erpegownik:latest
 ```
 
 Sprawdź to jak wyżej: zarejestruj drugie konto i poczekaj na mail aktywacyjny. Gmail wysyła jako samo konto (zamienia inny adres nadawcy, chyba że jest on zweryfikowanym aliasem konta), więc `SMTP_FROM` ustaw na ten sam adres co `SMTP_USER`.
@@ -191,9 +188,7 @@ Jeśli nie działa, zajrzyj do logu kontenera:
 
 Gdy skonfigurujesz klienta OAuth w Google, strony logowania i rejestracji dostają przycisk **Zaloguj się przez Google**. Kto go użyje, nie potrzebuje hasła ani maila potwierdzającego: adres potwierdziło już Google. Hasła działają obok.
 
-> **Stan:** kod logowania przez Google sprawdzono 2026-11-03 na prawdziwym koncie Google w dawnym Charmancerze (który miał ten sam kod), a opiekun potwierdził 2026-11-13, że logowanie działa na prawdziwym serwerze dawnego Chronomancera. Przypadek niepotwierdzonego konta (zarejestrowanego z hasłem, nigdy niepotwierdzonego) działał tylko na fałszywym Google, w testach.
-
-**Obrazek konta.** Te same dwa logowania mogą nadać kontu obrazek: pole `picture` od Google (adres przepisujemy tak, by prosić o kwadrat 256 px) oraz, dla Discorda, hash avatara z `/users/@me` (adres na CDN Discorda, WebP, a dla animowanego PNG). Serwer pobiera go **jeden raz**, tylko z `*.googleusercontent.com` albo `cdn.discordapp.com`, przez https, bez podążania za przekierowaniem, najwyżej 300 KB i tylko gdy pierwsze bajty są PNG, JPEG lub WebP (`picture-import.ts`); żaden token nie jest zachowywany. Dzieje się to, gdy konto **zakłada** to logowanie, oraz gdy osoba naciśnie **Weź z Google** / **Weź z Discorda** w **Ustawienia konta** → **Konto** → **Obrazek konta** (to jeszcze jedno przejście przez dostawcę, na adresach przekierowania, które już zarejestrowałeś: nic nowego do ustawienia). Nieudane pobranie nigdy nie zatrzymuje logowania; konto powstaje bez obrazka i przyciski można nacisnąć później. Przetestowane na atrapach (odpowiedzi Google i Discorda oraz pobieranie); prowadzący potwierdził 2026-11-19, że pobieranie obrazka z Google i z Discorda działa na prawdziwym serwerze.
+**Obrazek konta.** Te same dwa logowania mogą nadać kontu obrazek: pole `picture` od Google (adres przepisujemy tak, by prosić o kwadrat 256 px) oraz, dla Discorda, hash avatara z `/users/@me` (adres na CDN Discorda, WebP, a dla animowanego PNG). Serwer pobiera go **jeden raz**, tylko z `*.googleusercontent.com` albo `cdn.discordapp.com`, przez https, bez podążania za przekierowaniem, najwyżej 300 KB i tylko gdy pierwsze bajty są PNG, JPEG lub WebP (`picture-import.ts`); żaden token nie jest zachowywany. Dzieje się to, gdy konto **zakłada** to logowanie, oraz gdy osoba naciśnie **Weź z Google** / **Weź z Discorda** w **Ustawienia konta** → **Konto** → **Obrazek konta** (to jeszcze jedno przejście przez dostawcę, na adresach przekierowania, które już zarejestrowałeś: nic nowego do ustawienia). Nieudane pobranie nigdy nie zatrzymuje logowania; konto powstaje bez obrazka i przyciski można nacisnąć później.
 
 Jak dobierane są konta:
 
@@ -234,7 +229,7 @@ Na Unraidzie: zakładka **Docker** → kliknij ikonę Erpegownika → **Edit** �
 Na innym hoście z Dockerem to pełna komenda z szybkiego startu z dwiema zmiennymi więcej (podstaw swoje wartości):
 
 ```bash
-docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e GOOGLE_CLIENT_ID=123456789-abcdef.apps.googleusercontent.com -e GOOGLE_CLIENT_SECRET='GOCSPX-twoj-sekret' -e DISCORD_CLIENT_ID=123456789012345678 -e DISCORD_CLIENT_SECRET='twoj-sekret-discorda' ghcr.io/radzupl/erpegownik:latest
+docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/cache/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e GOOGLE_CLIENT_ID=123456789-abcdef.apps.googleusercontent.com -e GOOGLE_CLIENT_SECRET='GOCSPX-twoj-sekret' -e DISCORD_CLIENT_ID=123456789012345678 -e DISCORD_CLIENT_SECRET='twoj-sekret-discorda' ghcr.io/radzupl/erpegownik:latest
 ```
 
 Potrzebne są obie zmienne. Przy samej jednej kontener zapisuje w logu ostrzeżenie, a przycisk zostaje wyłączony.
@@ -259,7 +254,7 @@ Gracz, który nie chce już z tego korzystać, może usunąć Erpegownika na htt
 
 ## Logowanie przez Discorda
 
-> **Stan:** logowanie przez Discorda potwierdził opiekun na prawdziwym serwerze 2026-11-15 (logowanie prawdziwym kontem Discorda). Nazwy stron i przycisków w Developer Portal poniżej są z pamięci, jak to wyglądało; Discord zmienia to co jakiś czas, więc kieruj się nazwami na ekranie.
+> Discord co jakiś czas zmienia nazwy stron i przycisków w Developer Portal; jeśli coś wygląda inaczej niż poniżej, kieruj się nazwami na ekranie.
 
 Gdy skonfigurujesz aplikację w Discordzie, strony logowania i rejestracji dostają przycisk **Zaloguj się przez Discorda** obok przycisku Google (każdy pokazuje się tylko wtedy, gdy jest skonfigurowany). Kto go użyje, nie potrzebuje hasła ani maila potwierdzającego: adres potwierdził już Discord.
 
@@ -332,23 +327,6 @@ Co warto wiedzieć:
 - **Rzut wygląda, jakby wysłał go gracz.** Tam, gdzie bot ma na kanale *Manage Webhooks*, tworzy jeden webhook (o nazwie *Erpegownik*, widoczny w **Edytuj kanał** → **Integracje** → **Webhooki**), zapamiętuje go w bazie (tabela `discord_webhooks`, jeden wiersz na kanał) i pisze przez niego imieniem gracza z tego serwera i jego obrazkiem; wiadomość ma etykietę *APP*, którą Discord dokłada do wszystkiego, co wysyła webhook lub bot, więc to wygląd, a nie podszywanie się: imię i obrazek pochodzą z zapytania o członka, nigdy z przeglądarki. Webhook, który bot zrobił wcześniej, jest znajdowany ponownie po restarcie albo po utracie bazy. Jeśli ktoś usunie webhook, bot zrobi nowy przy następnym rzucie. Tam, gdzie nie może go zrobić, albo Discord odrzuci nazwę (nazwa webhooka nie może zawierać *clyde* ani *discord* i ma najwyżej 80 znaków) lub wiadomość, bot pisze sam, z imieniem osoby nad tytułem, dokładnie jak dotąd; kanał, na którym bot nie zdołał zdobyć webhooka, nie jest pytany ponownie przez 30 sekund, więc świeżo nadane uprawnienie działa przy następnym rzucie. **Gdy rzut nie przychodzi jako gracz**, karta mówi o tym pod rzutem (*Poszło od bota, nie pod Twoim imieniem: …*) i po **Wyślij wiadomość testową**, razem z tym, co odpowiedział sam Discord (np. `listing webhooks: HTTP 403, Discord 50013: Missing Permissions` znaczy, że bot nie ma *Manage Webhooks* na tym kanale: sprawdź uprawnienia samego kanału, **Edytuj kanał** → **Uprawnienia**, czy nie ma nadpisania, które je zabiera). Ten sam powód jest raz na kanał w logu kontenera: linia zaczynająca się od `[erpegownik] dice bot: a roll in channel`. Rzut, na który odpowiedź Discorda nie przyszła, **nie** jest wysyłany drugi raz. Adres webhooka jest sekretem jak token: żyje tylko w bazie i nigdy w logu, odpowiedzi ani eksporcie danych.
 - Token żyje tylko w środowisku kontenera. Nigdy nie trafia do bazy ani do logu.
 - Obrazek postaci osoba kadruje w przeglądarce (przeciągnięcie i powiększenie pod okrągłą maską), a przeglądarka zmniejsza go do 256 × 256 pikseli (JPEG, zwykle 20–40 KB) i trzyma w bazie, w osobnej tabeli. Pobrać go może tylko właściciel karty, administrator i uczestnicy kampanii, w której karta jest; przyjmowane są tylko PNG, JPEG i WebP, nigdy SVG, najwyżej 300 KB; znika razem z kartą. Gdy karta rzuca przez bota, obrazek dołączany jest do każdej wiadomości jako miniatura.
-- Sprawdzone dotąd tylko na fałszywym API Discorda (żądania i obsługa błędów są przetestowane, także tworzenie i użycie webhooków). Bot dawnego Charmancera był już na prawdziwych serwerach, więc pierwszy prawdziwy rzut przez Erpegownika to pierwszy prawdziwy test tego kodu.
-
-## Przeniesienie instalacji na nazwę obrazu Erpegownik
-
-Do 2026-11-16 obraz nazywał się `ghcr.io/radzupl/chronomancer`. Wydania trafiają teraz do `ghcr.io/radzupl/erpegownik`, a stara nazwa nie dostaje nowych wersji. Działający kontener przełącza się tak, a w katalogu danych nic się nie zmienia (plik bazy zachowuje nazwę):
-
-1. Pierwsze uruchomienie workflow *Test, build and release* po zmianie nazwy tworzy pakiet. Raz ustaw go jako publiczny: https://github.com/users/RadzuPL/packages/container/erpegownik/settings → **Danger Zone** → **Change visibility** → **Public**.
-2. W Unraidzie otwórz zakładkę **Docker** → kontener → **Edit**, w razie potrzeby przełącz na **Advanced View** i ustaw **Repository** na `ghcr.io/radzupl/erpegownik:latest`. Jeśli zmieniasz też nazwę kontenera, zmień **Name** i, w tunelu Cloudflare, adres usługi, gdy używa nazwy kontenera (`erpegownik:3000`). Ścieżkę **Data** zostaw bez zmian. **Apply**.
-
-## Przenosiny z Charmancera
-
-Dla własnej przeprowadzki opiekuna; innych użytkowników nie było. Nazwy kontenera, domeny, repozytorium i obrazu **nie** zmieniają się przy złączeniu (zmieni się je później, osobno).
-
-1. W starym Charmancerze, dla każdej karty wartej zachowania: **Moje karty** → **Eksport** (zaznacz **Dołącz notatki z sesji**, jeśli ich chcesz). Każdy daje plik `*.charmancer.json`.
-2. W Erpegowniku: **Moje karty** → **Importuj z pliku**, po jednym pliku. Pliki zapisane przez Charmancera (`charmancer-card`) są czytane; każdy import tworzy **nową** kartę.
-3. Aplikacja Discorda Charmancera staje się aplikacją Erpegownika: zmień jej nazwę w Developer Portal, jeśli chcesz, potem ustaw w kontenerze `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` (OAuth2 → Client Secret, **nie** token bota) i `DISCORD_BOT_TOKEN`, a adres przekierowania z kroku 3 *Logowania przez Discorda* dodaj w **OAuth2** → **Redirects**. Bot zostaje na serwerach, na których już jest.
-4. Zatrzymaj stary kontener Charmancera, gdy karty są już przeniesione. Jego bazy Erpegownik nie czyta, celowo.
 
 ## Zadania admina (strona Użytkownicy)
 
@@ -367,7 +345,7 @@ Dla własnej przeprowadzki opiekuna; innych użytkowników nie było. Nazwy kont
 Cały stan jest w folderze danych (`chronomancer.sqlite` oraz pliki `-wal` i `-shm`, gdy kontener działa). Dla spójnej kopii zatrzymaj najpierw kontener, potem skopiuj trzy pliki:
 
 ```bash
-mkdir -p /mnt/user/backups/erpegownik && cp /mnt/nvme/appdata/erpegownik/chronomancer.sqlite* /mnt/user/backups/erpegownik/
+mkdir -p /mnt/user/backups/erpegownik && cp /mnt/cache/appdata/erpegownik/chronomancer.sqlite* /mnt/user/backups/erpegownik/
 ```
 
 Przywracanie: zatrzymaj kontener, włóż pliki z powrotem do folderu danych i uruchom go ponownie.

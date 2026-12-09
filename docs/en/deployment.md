@@ -6,7 +6,7 @@ Erpegownik is one container with one folder of data (a SQLite database). The ima
 
 https://github.com/RadzuPL/erpegownik/pkgs/container/erpegownik
 
-The image is public (the repository is private for now), so Unraid pulls it without any login.
+The image is public, so Unraid and Docker pull it without any login.
 
 ## Unraid
 
@@ -42,7 +42,7 @@ mkdir -p /boot/config/plugins/dockerMan/templates-user && cat > /boot/config/plu
   <DonateLink/>
   <Requires/>
   <Config Name="WebUI Port" Target="3000" Default="3000" Mode="tcp" Description="Port of the web interface." Type="Port" Display="always" Required="true" Mask="false">3000</Config>
-  <Config Name="Data" Target="/data" Default="/mnt/nvme/appdata/erpegownik" Mode="rw" Description="SQLite database. Use a direct pool path (not /mnt/user)." Type="Path" Display="always" Required="true" Mask="false">/mnt/nvme/appdata/erpegownik</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/cache/appdata/erpegownik" Mode="rw" Description="SQLite database. Use a direct pool path (not /mnt/user)." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/erpegownik</Config>
   <Config Name="Public URL" Target="BASE_URL" Default="https://erpegownik.example.com" Mode="" Description="Address users open in the browser, WITHOUT a trailing slash. Used in e-mail links and for the cookie Secure flag (https)." Type="Variable" Display="always" Required="true" Mask="false">https://erpegownik.example.com</Config>
   <Config Name="Admin e-mail" Target="ADMIN_EMAIL" Default="" Mode="" Description="Account that is created (or promoted to administrator) at start." Type="Variable" Display="always" Required="true" Mask="false"/>
   <Config Name="Admin password" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Password for a NEW admin account (at least 10 characters). An existing account's password is never overwritten. Can be removed from the template after the first start." Type="Variable" Display="always" Required="true" Mask="true"/>
@@ -75,7 +75,7 @@ EOF
 2. In the **Template** drop-down choose **my-erpegownik** (section *User templates*).
 3. Fill in the fields that are always visible:
    - **WebUI Port**: `3000` (change it if the port is taken).
-   - **Data**: `/mnt/nvme/appdata/erpegownik`. Use a direct pool path; do not put the database under `/mnt/user` (FUSE and SQLite do not get along).
+   - **Data**: `/mnt/cache/appdata/erpegownik`. Use a direct pool path; do not put the database under `/mnt/user` (FUSE and SQLite do not get along).
    - **Public URL**: the address people will open, with `https://` and **without** a trailing slash, for example `https://erpegownik.example.com`.
    - **Admin e-mail** and **Admin password** (at least 10 characters).
    - **Open registration**: `true` or `false`.
@@ -100,12 +100,12 @@ Every push to the repository is a release: it publishes a new `latest` image tog
 ## Any other Docker host
 
 ```bash
-docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true ghcr.io/radzupl/erpegownik:latest
+docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/cache/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true ghcr.io/radzupl/erpegownik:latest
 ```
 
 ## Behind Cloudflare (tunnel and subdomain)
 
-The way Erpegownik is meant to be published: the container is reached only through a Cloudflare Tunnel, under its own subdomain, with no port opened on the router. The names below are those of Cloudflare's English dashboard as of writing; Cloudflare renames things from time to time, so look for the closest one. Cloudflare's own description: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
+The recommended way to publish it: the container is reached only through a Cloudflare Tunnel, under its own subdomain, with no port opened on the router. The names below are those of Cloudflare's English dashboard as of writing; Cloudflare renames things from time to time, so look for the closest one. Cloudflare's own description: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
 
 If a tunnel to your Unraid server already runs (for another app), you need only steps 3 and 4.
 
@@ -123,9 +123,8 @@ Other points:
 
 - Keep `TRUST_PROXY=true`. The app then reads the visitor's address from `CF-Connecting-IP` and applies its rate limits per visitor instead of per proxy. Never enable it when the container is reachable directly from the internet, because the header could then be forged.
 - Registration is a public endpoint: use your usual Cloudflare WAF and bot rules in front of it. The app itself limits registrations, logins and password resets per address and per account.
-- **Team dice** (`/teamdice`) keeps one long-lived connection open per person (Server-Sent Events, `GET /api/teamdice/stream`). The app sends `Cache-Control: no-store`, `X-Accel-Buffering: no` and a keep-alive line every 20 seconds; a proxy must not buffer the response or cut idle connections sooner than that (nginx: `proxy_buffering off`, `proxy_read_timeout 1h` for that path). Not tried through a real Cloudflare tunnel or Unraid proxy yet: if the history only updates after a reload, this is the place to look.
+- **Team dice** (`/teamdice`) keeps one long-lived connection open per person (Server-Sent Events, `GET /api/teamdice/stream`). The app sends `Cache-Control: no-store`, `X-Accel-Buffering: no` and a keep-alive line every 20 seconds; a proxy must not buffer the response or cut idle connections sooner than that (nginx: `proxy_buffering off`, `proxy_read_timeout 1h` for that path). If the history only updates after a reload, look for buffering in the proxy.
 - With a tunnel the container needs no published port to the outside; `3000` is reached only by `cloudflared`. Another reverse proxy works the same way: point it at `http://<container address>:3000` and keep `BASE_URL` and `TRUST_PROXY` as above.
-- This route has not been tried from the sandbox where the app was written (no Cloudflare there): the first real run is yours, and reports of any difference are welcome.
 
 ## E-mail
 
@@ -141,13 +140,11 @@ With SMTP (**advanced** fields of the template, or `-e` variables):
 | `SMTP_USER`, `SMTP_PASS` | credentials of the mailbox |
 | `SMTP_FROM` | `Erpegownik <no-reply@example.com>` |
 
-Test it by registering a second account: the activation mail (valid 24 hours) must arrive. If it does not, the reason is in the container log (`[mail] sending failed: ...`). The mail code was checked against a real server (Gmail, see below) in the former Charmancer, which had the same code, and the maintainer received the password-reset mail from Erpegownik through his own SMTP on 2026-11-16.
+Test it by registering a second account: the activation mail (valid 24 hours) must arrive. If it does not, the reason is in the container log (`[mail] sending failed: ...`).
 
 The messages (account activation and password reset) are made in the look of the app: a dark bar with the logo and the yellow line, a white card with a heading, a button in the muted yellow, the link spelled out under it for programs that do not show the button, and a plain text part for programs that show no HTML at all. The only picture is the logo and it travels inside the message (as an inline attachment), so nothing is loaded from anywhere and nothing can tell anybody that a message was opened. The line a mail list shows next to the subject is a short sentence, not the start of the layout.
 
 ### Sending through a Gmail account
-
-Checked on 2026-11-03 in the former Charmancer, whose mail code Erpegownik inherited, against a real Gmail account: the password-recovery mail arrived. Repeated with Erpegownik itself on 2026-11-16: the password-reset mail arrived.
 
 Google does not accept the normal password of an account for SMTP. You need an **app password**: a 16-character password that Google makes for one application, which can be taken away at any time without touching the real password. Google's own description: https://support.google.com/accounts/answer/185833
 
@@ -174,7 +171,7 @@ On Unraid: **Docker** tab → click the Erpegownik icon → **Edit** → **Show 
 On any other Docker host, this is the full command of the quick start with the six variables added (replace `you@gmail.com` and the password):
 
 ```bash
-docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e SMTP_HOST=smtp.gmail.com -e SMTP_PORT=465 -e SMTP_SECURE=true -e SMTP_USER=you@gmail.com -e SMTP_PASS=abcdefghijklmnop -e SMTP_FROM='Erpegownik <you@gmail.com>' ghcr.io/radzupl/erpegownik:latest
+docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/cache/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e SMTP_HOST=smtp.gmail.com -e SMTP_PORT=465 -e SMTP_SECURE=true -e SMTP_USER=you@gmail.com -e SMTP_PASS=abcdefghijklmnop -e SMTP_FROM='Erpegownik <you@gmail.com>' ghcr.io/radzupl/erpegownik:latest
 ```
 
 Test as above: register a second account and wait for the activation mail. Gmail sends as the account itself (it replaces another sender address unless that address is a verified alias of the account), so keep `SMTP_FROM` the same as `SMTP_USER`.
@@ -189,11 +186,9 @@ To stop Erpegownik sending mail, delete its entry on https://myaccount.google.co
 
 ## Sign in with Google
 
-> **Status:** the Google sign-in code was checked on 2026-11-03 against a real Google account in the former Charmancer (which had the same code), and the maintainer confirmed on 2026-11-13 that signing in works on the real server of the former Chronomancer. The case of an unconfirmed account (registered with a password, never confirmed) has only run against a fake Google, in tests.
-
 With a Google OAuth client set up, the login and sign-up pages get a **Sign in with Google** button. Whoever uses it needs no password and no confirmation e-mail: Google has already confirmed the address. Passwords keep working next to it.
 
-**The picture of the account.** The same two sign-ins can give the account a picture: Google's `picture` claim (the address is rewritten to ask for a 256 px square) and, for Discord, the avatar hash of `/users/@me` (the address on Discord's CDN, a WebP, or a PNG for an animated one). It is fetched by the server **once**, from `*.googleusercontent.com` or `cdn.discordapp.com` only, over https, without following a redirect, at most 300 KB and only when the first bytes are a PNG, a JPEG or a WebP (`picture-import.ts`); no token is kept. It happens when the account is **made** by that sign-in, and when the person presses **Use my Google picture** / **Use my Discord picture** in **Account settings** → **Account** → **Picture of the account** (that is one more round trip to the provider and uses the redirect addresses you already registered: nothing new to set up). A failed fetch never stops a sign-in; the account is made without a picture and the buttons can be pressed later. Tested against fakes (the answers of Google and Discord and the fetcher), and the maintainer confirmed on 2026-11-19 that taking the picture from Google and from Discord works on the real server.
+**The picture of the account.** The same two sign-ins can give the account a picture: Google's `picture` claim (the address is rewritten to ask for a 256 px square) and, for Discord, the avatar hash of `/users/@me` (the address on Discord's CDN, a WebP, or a PNG for an animated one). It is fetched by the server **once**, from `*.googleusercontent.com` or `cdn.discordapp.com` only, over https, without following a redirect, at most 300 KB and only when the first bytes are a PNG, a JPEG or a WebP (`picture-import.ts`); no token is kept. It happens when the account is **made** by that sign-in, and when the person presses **Use my Google picture** / **Use my Discord picture** in **Account settings** → **Account** → **Picture of the account** (that is one more round trip to the provider and uses the redirect addresses you already registered: nothing new to set up). A failed fetch never stops a sign-in; the account is made without a picture and the buttons can be pressed later.
 
 How the accounts are matched:
 
@@ -234,7 +229,7 @@ On Unraid: **Docker** tab → click the Erpegownik icon → **Edit** → fill in
 On any other Docker host, this is the full command of the quick start with the two variables added (replace the values):
 
 ```bash
-docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e GOOGLE_CLIENT_ID=123456789-abcdef.apps.googleusercontent.com -e GOOGLE_CLIENT_SECRET='GOCSPX-your-secret' -e DISCORD_CLIENT_ID=123456789012345678 -e DISCORD_CLIENT_SECRET='your-discord-secret' ghcr.io/radzupl/erpegownik:latest
+docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/cache/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true -e GOOGLE_CLIENT_ID=123456789-abcdef.apps.googleusercontent.com -e GOOGLE_CLIENT_SECRET='GOCSPX-your-secret' -e DISCORD_CLIENT_ID=123456789012345678 -e DISCORD_CLIENT_SECRET='your-discord-secret' ghcr.io/radzupl/erpegownik:latest
 ```
 
 Both variables are needed. With only one of them the container logs a warning and the button stays off.
@@ -259,7 +254,7 @@ A player who no longer wants to use it can remove Erpegownik from https://myacco
 
 ## Sign in with Discord
 
-> **Status:** the Discord sign-in was confirmed by the maintainer on the real server on 2026-11-15 (a sign-in through a real Discord account). The names of the pages and buttons in the Developer Portal below are from memory of how it looked; Discord changes it from time to time, so go by the names on screen.
+> Discord renames pages and buttons in the Developer Portal from time to time; if something looks different from the steps below, go by the names on screen.
 
 With a Discord application set up, the login and sign-up pages get a **Sign in with Discord** button next to the Google one (each shows only when it is configured). Whoever uses it needs no password and no confirmation e-mail: Discord has already confirmed the address.
 
@@ -332,23 +327,6 @@ What to know:
 - **A roll appears as if the player had sent it.** Where the bot has *Manage Webhooks* in the channel, it makes one webhook there (named *Erpegownik*, visible under **Edit Channel** → **Integrations** → **Webhooks**), keeps it in the database (table `discord_webhooks`, one row per channel) and posts through it with the player's name in that server and their picture; the message carries the *APP* label that Discord puts on everything a webhook or a bot posts, so this is a look, not a way to impersonate anyone: the name and picture come from the member lookup, never from the browser. A webhook the bot made earlier is found again after a restart or after the database is lost. If someone deletes the webhook, the bot makes a new one at the next roll. Where it may not make one, or Discord refuses the name (a webhook name may not contain *clyde* or *discord*, and is at most 80 characters) or the message, the bot posts the message itself, with the person's name above the title, exactly as before; a channel where the bot could not get a webhook is not asked again for 30 seconds, so a permission just given works at the next roll. **When a roll does not come as the player**, the sheet says so under the roll (*Posted by the bot, not under your name: …*) and after **Send a test message**, with what Discord itself answered (for example `listing webhooks: HTTP 403, Discord 50013: Missing Permissions` means the bot lacks *Manage Webhooks* in that channel: look at the channel's own permissions, **Edit Channel** → **Permissions**, for an overwrite that denies it). The same reason is in the container's log once per channel: a line starting `[erpegownik] dice bot: a roll in channel`. A roll whose answer from Discord never came is **not** posted a second time. The webhook's address is a secret like the token: it lives only in the database, and never in a log, a response or the export of the data.
 - The token lives only in the environment of the container. It is never written to the database or the log.
 - The picture of a character is cropped by the person in the browser (drag and zoom under a round mask) and shrunk to 256 × 256 pixels (JPEG, usually 20–40 KB) and kept in the database, in a table of its own. Only the owner of the sheet, an administrator and the members of a campaign the sheet is in can fetch it; only PNG, JPEG and WebP are accepted, never SVG, at most 300 KB; it goes away with the sheet. When a sheet rolls through the bot, the picture is attached to each message as its thumbnail.
-- Checked so far only against a fake Discord API (the requests and the error handling are tested; making and using webhooks included). The bot of the former Charmancer was already on real servers, so the first real roll through Erpegownik is the first real test of this code.
-
-## Moving an installation to the Erpegownik image name
-
-Until 2026-11-16 the image was called `ghcr.io/radzupl/chronomancer`. Releases now go to `ghcr.io/radzupl/erpegownik`, and the old name gets no new versions. A running container is switched like this, and nothing in the data folder changes (the database file keeps its name):
-
-1. The first run of the *Test, build and release* workflow after the rename creates the package. Make it public once: https://github.com/users/RadzuPL/packages/container/erpegownik/settings → **Danger Zone** → **Change visibility** → **Public**.
-2. In Unraid open the **Docker** tab → the container → **Edit**, switch to **Advanced View** if needed, and set **Repository** to `ghcr.io/radzupl/erpegownik:latest`. If you also rename the container, change **Name** and, in the Cloudflare tunnel, the service address when it uses the container name (`erpegownik:3000`). Keep the **Data** path as it is. **Apply**.
-
-## Moving over from Charmancer
-
-For the maintainer's own move; there were no other users. The names of the container, the domain, the repository and the image are **not** changed by the merge (they are changed later, on their own).
-
-1. In the old Charmancer, for every sheet worth keeping: **My sheets** → **Export** (tick **Include session notes** if you want them). Each makes a `*.charmancer.json` file.
-2. In Erpegownik: **My sheets** → **Import from file**, one file at a time. Files written by Charmancer (`charmancer-card`) are read; every import makes a **new** sheet.
-3. The Discord application of Charmancer becomes the one of Erpegownik: rename it in the Developer Portal if you like, then set `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` (OAuth2 → Client Secret, **not** the bot token) and `DISCORD_BOT_TOKEN` in the container, and add the redirect address from *Sign in with Discord* step 3 under **OAuth2** → **Redirects**. The bot stays on the servers it is already on.
-4. Stop the old Charmancer container when the sheets are across. Its database is not read by Erpegownik, on purpose.
 
 ## Admin tasks (Users page)
 
@@ -367,7 +345,7 @@ For the maintainer's own move; there were no other users. The names of the conta
 All state is in the data folder (`chronomancer.sqlite`, plus `-wal` and `-shm` files while the container runs). For a consistent copy stop the container first, then copy the three files:
 
 ```bash
-mkdir -p /mnt/user/backups/erpegownik && cp /mnt/nvme/appdata/erpegownik/chronomancer.sqlite* /mnt/user/backups/erpegownik/
+mkdir -p /mnt/user/backups/erpegownik && cp /mnt/cache/appdata/erpegownik/chronomancer.sqlite* /mnt/user/backups/erpegownik/
 ```
 
 To restore, stop the container, put the files back into the data folder and start it again.

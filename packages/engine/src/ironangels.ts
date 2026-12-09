@@ -2,7 +2,7 @@ import type { Rng } from './dice';
 import type { IronAngelsSheet } from './schema';
 
 /**
- * Iron Angels (a homebrew game of the maintainer's friend; the handbook "Iron Angels. Gra fabularna", January 2026, printed pages).
+ * Iron Angels (an independent homebrew game; the handbook "Iron Angels. Gra fabularna", January 2026, printed pages).
  *
  * A test is a pool of d6: the Attribute plus the skill plus the modifiers (p. 36, "Schemat puli kości"). To it go the Power Dice
  * (p. 36): the die of Strength or Dexterity (a d8 or a d10, flipped with a coin at creation, p. 26) on a skill of that Attribute, and

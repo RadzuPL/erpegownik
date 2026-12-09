@@ -324,7 +324,7 @@ export const MIGRATIONS: string[] = [
   CREATE UNIQUE INDEX invitations_session ON invitations(session_id, invitee_id) WHERE session_id IS NOT NULL;
   CREATE INDEX invitations_invitee ON invitations(invitee_id);
   `,
-  // 9: character sheets, brought over from Charmancer: the cards, their pictures (a table of their own, so that reading a card never
+  // 9: character sheets: the cards, their pictures (a table of their own, so that reading a card never
   // drags the bytes along), the notes of a card (the owner only), and the card a member put into a campaign. A card's `rev` counts
   // the saved changes of its values, so that a save from an out-of-date window can be refused. `discord_allowed`: who may send rolls to Discord.
   `

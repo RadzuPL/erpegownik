@@ -9,7 +9,7 @@ Unraid (krok po kroku): [deployment.md](deployment.md) · szablon: [unraid/erpeg
 Dowolny host z Dockerem:
 
 ```bash
-docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true ghcr.io/radzupl/erpegownik:latest
+docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/cache/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true ghcr.io/radzupl/erpegownik:latest
 ```
 
 Otwórz adres, zaloguj się kontem admina i gotowe. Bez zmiennych `SMTP_*` poczta jest wyłączona, a nowe konta aktywujesz sam na stronie **Użytkownicy** (konto założone przyciskiem Google jest aktywne od razu: adres potwierdziło Google).

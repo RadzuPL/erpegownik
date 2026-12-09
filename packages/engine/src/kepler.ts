@@ -1,7 +1,7 @@
 import type { Rng } from './dice';
 
 /**
- * Kepler (the homebrew of the maintainer's friend; there is no book, the rules are on the second page of the author's sheet, "Skrót Mechaniczny").
+ * Kepler (an independent homebrew system; there is no book, the rules are on the second page of the author's sheet, "Skrót Mechaniczny").
  *
  * A standard test is a pool of six d10 (fewer when something takes dice away: a quick attack has one die less). A die that shows a value equal
  * to or lower than the skill is a success; on an ordinary die a 1 counts as two successes, on a **strong** die a 1 and a 2 do, and on a **weak** die

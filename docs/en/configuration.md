@@ -9,7 +9,7 @@ Unraid (step by step): [deployment.md](deployment.md) · template: [unraid/erpeg
 Any Docker host:
 
 ```bash
-docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/nvme/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true ghcr.io/radzupl/erpegownik:latest
+docker run -d --name erpegownik --restart unless-stopped -p 3000:3000 -v /mnt/cache/appdata/erpegownik:/data -e BASE_URL=https://erpegownik.example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='change-me-please-123' -e TRUST_PROXY=true ghcr.io/radzupl/erpegownik:latest
 ```
 
 Open the address, log in with the admin account, done. Without `SMTP_*` variables e-mail is off and you activate new accounts yourself on the **Users** page (an account made with the Google button is active at once: Google has confirmed the address).
