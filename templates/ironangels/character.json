@@ -993,42 +993,48 @@
           "id": "phys_res",
           "formula": "ceil((strength + dexterity) / 2) + pr + 2 + phys_res_bonus",
           "min": 0,
-          "max": 20
+          "max": 20,
+          "group": "phys"
         },
         {
           "type": "number",
           "id": "phys_res_bonus",
           "min": 0,
           "max": 3,
-          "base": 0
+          "base": 0,
+          "group": "phys"
         },
         {
           "type": "dots",
           "id": "phys_dmg",
           "max": 20,
           "maxFrom": "phys_res",
-          "shape": "box"
+          "shape": "box",
+          "group": "phys"
         },
         {
           "type": "number",
           "id": "ment_res",
           "formula": "ceil((intelligence + empathy) / 2) + ment_res_bonus",
           "min": 0,
-          "max": 20
+          "max": 20,
+          "group": "ment"
         },
         {
           "type": "number",
           "id": "ment_res_bonus",
           "min": 0,
           "max": 3,
-          "base": 0
+          "base": 0,
+          "group": "ment"
         },
         {
           "type": "dots",
           "id": "ment_dmg",
           "max": 20,
           "maxFrom": "ment_res",
-          "shape": "box"
+          "shape": "box",
+          "group": "ment"
         }
       ]
     },
@@ -1108,14 +1114,16 @@
           "id": "energy_max",
           "formula": "3 + upg_powerpack",
           "min": 0,
-          "max": 6
+          "max": 6,
+          "group": "energy"
         },
         {
           "type": "dots",
           "id": "energy",
           "max": 6,
           "maxFrom": "energy_max",
-          "shape": "box"
+          "shape": "box",
+          "group": "energy"
         },
         {
           "type": "computed",
@@ -1138,37 +1146,43 @@
           "type": "dots",
           "id": "upg_stormcharge",
           "max": 1,
-          "shape": "box"
+          "shape": "box",
+          "base": 0
         },
         {
           "type": "dots",
           "id": "upg_nanocarbon",
           "max": 1,
-          "shape": "box"
+          "shape": "box",
+          "base": 0
         },
         {
           "type": "dots",
           "id": "upg_powerpack",
           "max": 3,
-          "shape": "box"
+          "shape": "box",
+          "base": 0
         },
         {
           "type": "dots",
           "id": "upg_cyberwizard",
           "max": 1,
-          "shape": "box"
+          "shape": "box",
+          "base": 0
         },
         {
           "type": "dots",
           "id": "upg_cortex",
           "max": 1,
-          "shape": "box"
+          "shape": "box",
+          "base": 0
         },
         {
           "type": "dots",
           "id": "upg_cargo",
           "max": 1,
-          "shape": "box"
+          "shape": "box",
+          "base": 0
         }
       ]
     },

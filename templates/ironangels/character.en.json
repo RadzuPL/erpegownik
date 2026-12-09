@@ -503,5 +503,8 @@
   "creation.gear.synthar": "Synthar explosive charge",
   "creation.gear.synthar.traits": "Explosion 10/3/Close, Piercing (6), remote detonation",
   "suggest.gear.synthar": "Synthar explosive charge",
-  "creation.decimal": "."
+  "creation.decimal": ".",
+  "group.phys": "Physical",
+  "group.ment": "Mental",
+  "group.energy": "Energy"
 }
