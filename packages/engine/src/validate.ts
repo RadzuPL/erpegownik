@@ -231,6 +231,64 @@ export function validateTemplate(t: Template): string[] {
       if (places.some((r) => !r)) errors.push(`creation.equipment group "${group}": every item of it needs a place (roll)`);
     }
   }
+  if (t.roll === 'ironangels' || t.ironangels) {
+    const ia = t.ironangels;
+    if (!ia) errors.push('roll "ironangels" needs the block "ironangels"');
+    else {
+      const typeOf = (id: string) => flat.find((f) => f.id === id)?.type;
+      const attrs = new Set(pools.filter((f) => (f.type === 'dots' || f.type === 'number') && f.pool === 'attribute').map((f) => f.id));
+      const skills = new Set(pools.filter((f) => (f.type === 'dots' || f.type === 'number') && f.pool === 'ability').map((f) => f.id));
+      for (const [a, id] of Object.entries(ia.power)) {
+        if (!attrs.has(a)) errors.push(`ironangels.power: "${a}" is not an Attribute of the sheet`);
+        const f = flat.find((x) => x.id === id);
+        if (f?.type !== 'text' || !f.options) errors.push(`ironangels.power.${a}: "${id}" is not a text field with options`);
+      }
+      for (const a of [...ia.mental, ...Object.keys(ia.doublePush)]) if (!attrs.has(a)) errors.push(`ironangels: "${a}" is not an Attribute of the sheet`);
+      for (const k of [...ia.armorSkills, ...ia.cortexSkills, ...ia.recognitionSkills]) if (!skills.has(k)) errors.push(`ironangels: "${k}" is not a skill of the sheet`);
+      for (const id of [ia.cortex, ia.damage.physical, ia.damage.mental]) if (typeOf(id) !== 'dots') errors.push(`ironangels: "${id}" is not a dots field`);
+      for (const id of [ia.recognition, ia.armorPoints]) if (typeOf(id) !== 'number' && typeOf(id) !== 'computed') errors.push(`ironangels: "${id}" is not a number`);
+      const cols = (id: string) => {
+        const f = flat.find((x) => x.id === id);
+        return f?.type === 'table' ? f.columns : undefined;
+      };
+      if (!cols(ia.talents.table)?.some((c) => c.id === ia.talents.column && c.type === 'text')) errors.push('ironangels.talents: not a text column of a table');
+      const wc = cols(ia.weapons.table);
+      if (!wc?.some((c) => c.id === ia.weapons.name && c.type === 'text') || !wc.some((c) => c.id === ia.weapons.mod && c.type === 'number')) errors.push('ironangels.weapons: the name or the modifier is not a column of the table');
+    }
+  }
+  if (t.creation?.kind === 'ironangels') {
+    const c = t.creation;
+    if (t.roll !== 'ironangels') errors.push('creation "ironangels" needs roll "ironangels"');
+    for (const [role, id] of Object.entries(c.fields)) if (!flat.some((f) => f.id === id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);
+    for (const id of c.text) if (!flat.some((f) => f.id === id && (f.type === 'text' || f.type === 'textarea'))) errors.push(`creation.text: "${id}" is not a text field`);
+    const attrs = new Set(pools.filter((f) => (f.type === 'dots' || f.type === 'number') && f.pool === 'attribute').map((f) => f.id));
+    const skills = new Set(pools.filter((f) => (f.type === 'dots' || f.type === 'number') && f.pool === 'ability').map((f) => f.id));
+    for (const [a, slot] of Object.entries(c.profSlots)) {
+      if (!attrs.has(a)) errors.push(`creation.profSlots: "${a}" is not an Attribute`);
+      if (!flat.some((f) => f.id === slot.name && f.type === 'text')) errors.push(`creation.profSlots.${a}: "${slot.name}" is not a text field`);
+      if (!skills.has(slot.level)) errors.push(`creation.profSlots.${a}: "${slot.level}" is not a skill`);
+    }
+    for (const sp of c.specializations) {
+      if (!attrs.has(sp.main)) errors.push(`creation.specializations.${sp.id}: "${sp.main}" is not an Attribute`);
+      for (const k of sp.skills) if (!skills.has(k)) errors.push(`creation.specializations.${sp.id}: "${k}" is not a skill`);
+    }
+    for (const r of c.roles) if (!c.profSlots[r.attribute]) errors.push(`creation.roles.${r.id}: the Attribute "${r.attribute}" has no professional slot`);
+    for (const u of c.upgrades) if (!flat.some((f) => f.id === u.field && f.type === 'dots')) errors.push(`creation.upgrades.${u.id}: "${u.field}" is not a dots field`);
+    if (!c.upgrades.some((u) => u.field === c.cargo.field)) errors.push('creation.cargo: the field is not one of the upgrades');
+    if (c.freeWeapon && !c.weapons.some((w) => w.id === c.freeWeapon)) errors.push(`creation.freeWeapon: unknown weapon "${c.freeWeapon}"`);
+    const powerOptions = Object.values(t.ironangels?.power ?? {}).map((id) => flat.find((f) => f.id === id)).map((f) => (f?.type === 'text' ? (f.options ?? []) : []));
+    for (const opts of powerOptions) if (!opts.includes(c.coin.heads) || !opts.includes(c.coin.tails)) errors.push('creation.coin: heads and tails must be options of the Power Die fields');
+    const tableCols = (id: string, cols: string[]) => {
+      const f = flat.find((x) => x.id === id);
+      if (f?.type !== 'table') return errors.push(`creation.tables: "${id}" is not a table`);
+      for (const col of cols) if (!f.columns.some((x) => x.id === col)) errors.push(`creation.tables: "${col}" is not a column of "${id}"`);
+    };
+    const tb = c.tables;
+    tableCols(tb.talents.table, [tb.talents.name, tb.talents.note]);
+    tableCols(tb.weapons.table, [tb.weapons.name, tb.weapons.damage, tb.weapons.mod, tb.weapons.range, tb.weapons.gearPort, tb.weapons.traits]);
+    tableCols(tb.gear.table, [tb.gear.name, tb.gear.gearPort, tb.gear.note]);
+    tableCols(tb.relations.table, [tb.relations.kind, tb.relations.who]);
+  }
   if (t.creation?.kind === 'kepler') {
     const c = t.creation;
     for (const [role, id] of Object.entries(c.fields)) if (!flat.some((f) => f.id === id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);
@@ -310,7 +368,7 @@ export function validateTemplate(t: Template): string[] {
       }
     }
   }
-  if (t.roll !== 'pool' && t.roll !== 'yearzero' && pools.length > 0) errors.push('Fields have pool set but the template roll is not "pool" or "yearzero"');
+  if (t.roll !== 'pool' && t.roll !== 'yearzero' && t.roll !== 'ironangels' && pools.length > 0) errors.push('Fields have pool set but the template roll is not "pool", "yearzero" or "ironangels"');
 
   const known = new Set<string>(Object.keys(builtins));
   known.add('if');

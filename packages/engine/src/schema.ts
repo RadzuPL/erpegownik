@@ -453,7 +453,104 @@ export const keplerCreationSchema = z.object({
   traits: z.array(z.object({ id: ident, group: ident.optional(), pain: z.number().int().min(0).max(5).optional(), vitality: z.number().int().min(0).max(5).optional() })).min(1),
 });
 export type KeplerCreation = z.output<typeof keplerCreationSchema>;
-export const anyCreationSchema = z.discriminatedUnion('kind', [creationSchema, archetypeCreationSchema, obscureCreationSchema, keplerCreationSchema]);
+/**
+ * The creation wizard of Iron Angels (a homebrew game of the maintainer's friend; handbook of January 2026, "Ścieżka tworzenia Postaci", printed
+ * pp. 26-27, with the archetypes, specialisations and roles of pp. 19-25, the Auron-7 upgrades of p. 34 and the weapons of pp. 49-53). Only names,
+ * numbers and page numbers are data here; the short texts in the labels are paraphrases. Labels: `creation.archetype.<id>`, `creation.flaw.<id>`,
+ * `creation.spec.<id>`, `creation.talent.<id>`, `creation.role.<id>`, `creation.prof.<skill id>`, `creation.turning.<id>`, `creation.upgrade.<id>`,
+ * `creation.weapon.<id>`, `creation.gear.<id>` (each with `.desc` where it has an effect), `creation.rank.<1..6>`, `creation.relation.<id>`.
+ */
+const iaItem = z.object({
+  id: ident,
+  damage: z.number().int().min(0).max(20).optional(),
+  mod: z.number().int().min(-5).max(10),
+  range: z.enum(['melee', 'close', 'medium', 'long', 'extreme']).optional(),
+  /** GearPort slots it takes (a grenade takes half of one); none: it does not count (the service pistol, p. 49). */
+  gearPort: z.number().min(0).max(13).optional(),
+  /** Only a character of this specialisation may take it (the OWL drone, p. 53). */
+  only: ident.optional(),
+});
+export const ironAngelsCreationSchema = z.object({
+  kind: z.literal('ironangels'),
+  /** Printed page of the creation path. */
+  page: z.number().int().positive(),
+  /** The sheet's fields the wizard writes to. */
+  fields: z.object({
+    name: ident, pr: ident, rank: ident, age: ident, service: ident, archetype: ident, flaw: ident,
+    specialization: ident, role: ident, turningPoint: ident, goal: ident, squad: ident,
+  }),
+  /** Level of Recognition (PR) 1-6 (p. 26). */
+  pr: z.object({ min: z.number().int().min(1), max: z.number().int().max(10) }),
+  /** At most this many years of service (p. 26). */
+  serviceMax: z.number().int().positive(),
+  attributePoints: z.number().int().positive(),
+  attributeMin: z.number().int().min(0),
+  attributeMax: z.number().int().positive(),
+  /** The main Attribute of the specialisation can go this high (p. 27). */
+  mainMax: z.number().int().positive(),
+  skillPoints: z.number().int().positive(),
+  /** The three skills of the specialisation, and every other one (p. 27). */
+  specSkillMax: z.number().int().positive(),
+  otherSkillMax: z.number().int().min(0),
+  /** The professional skill of the role at creation: at least 2 (p. 27); the most is the maintainer's reading of "all other skills max. 2", to be confirmed. */
+  professionalMin: z.number().int().min(0),
+  professionalMax: z.number().int().positive(),
+  /** The coin of step 11 (p. 26): what heads and tails give, as the option ids of the Power Die fields. */
+  coin: z.object({ heads: ident, tails: ident }),
+  /** For every Attribute: the text field of the name and the dots field of the level of its professional skill (the free line of the printed sheet). */
+  profSlots: z.record(ident, z.object({ name: ident, level: ident })),
+  archetypes: z.array(z.object({ id: ident, flaws: z.array(ident).min(1) })).min(1),
+  specializations: z.array(z.object({ id: ident, main: ident, skills: z.array(ident).length(3), talents: z.array(ident).min(1) })).min(1),
+  /** The roles of the book and the Attribute of their professional skill; `maxPr` is the highest PR they are listed for (p. 24). A role of one's own is always possible (p. 25). */
+  roles: z.array(z.object({ id: ident, skill: ident, attribute: ident, maxPr: z.number().int().positive() })).min(1),
+  turningPoints: z.array(ident).min(1),
+  /** The relations the wizard asks for (p. 26), written as rows of the table `relations`. */
+  relations: z.array(ident).min(1),
+  /** The upgrades of the Auron-7 (p. 34): as many as the PR; the field is the number of times it was taken. */
+  upgrades: z.array(z.object({ id: ident, field: ident, max: z.number().int().positive() })).min(1),
+  /** The upgrade that adds GearPort slots (Cargo, p. 34). */
+  cargo: z.object({ field: ident, slots: z.number().int().positive() }),
+  /** GearPort slots of the armour (p. 32). */
+  gearPort: z.number().int().positive(),
+  weapons: z.array(iaItem).min(1),
+  gear: z.array(iaItem),
+  /** The weapon every operator has, outside the GearPort (p. 49). */
+  freeWeapon: ident.optional(),
+  /** The tables the wizard writes rows into, and their columns. */
+  tables: z.object({
+    talents: z.object({ table: ident, name: ident, note: ident }),
+    weapons: z.object({ table: ident, name: ident, damage: ident, mod: ident, range: ident, gearPort: ident, traits: ident }),
+    gear: z.object({ table: ident, name: ident, gearPort: ident, note: ident }),
+    relations: z.object({ table: ident, kind: ident, who: ident }),
+  }),
+  /** Text fields of the last step, in this order. */
+  text: z.array(ident),
+});
+export type IronAngelsCreation = z.output<typeof ironAngelsCreationSchema>;
+export type IronAngelsItem = z.output<typeof iaItem>;
+export const anyCreationSchema = z.discriminatedUnion('kind', [creationSchema, archetypeCreationSchema, obscureCreationSchema, keplerCreationSchema, ironAngelsCreationSchema]);
+
+/**
+ * What the roll bar of an Iron Angels sheet reads (handbook pp. 26, 32-37): the field with the Power Die of an Attribute (an option id ending in its
+ * number of sides, `k8`), the Attributes whose skills cost mental damage when pushed, the skills the Armour Die goes with (the helmet icon of the
+ * printed sheet) and the two Cortex adds, the PR that adds dice to Charisma, the armour points of the Defence Roll, the damage boxes a push
+ * marks, the table of talents and which talent allows a second push of an Attribute's skills, and the table of weapons whose modifier a roll can add.
+ */
+export const ironAngelsSheetSchema = z.object({
+  power: z.record(ident, ident),
+  mental: z.array(ident),
+  armorSkills: z.array(ident),
+  cortexSkills: z.array(ident),
+  cortex: ident,
+  recognition: ident,
+  recognitionSkills: z.array(ident),
+  armorPoints: ident,
+  damage: z.object({ physical: ident, mental: ident }),
+  talents: z.object({ table: ident, column: ident }),
+  doublePush: z.record(ident, ident),
+  weapons: z.object({ table: ident, name: ident, mod: ident }),
+});
+export type IronAngelsSheet = z.output<typeof ironAngelsSheetSchema>;
 
 /**
  * A kind of Condition on a Year Zero sheet whose Conditions are not all alike (Vaesen. Mityczne istoty, pp. 24, 40): the Attributes it
@@ -487,13 +584,15 @@ export const templateSchema = z.object({
    * (Tajemnice Pętli and Powodzi: Attribute + skill dice, sixes are successes; `pool: attribute` and `pool: ability` dots) or `obscure`
    * (OBSCURE: 2d6 plus Energy and Fear dice, see `obscure.ts`; the fields `pe` and `pl` are the Energy and Fear Points).
    */
-  roll: z.enum(['percentile', 'pool', 'graal', 'yearzero', 'obscure', 'kepler']).optional(),
+  roll: z.enum(['percentile', 'pool', 'graal', 'yearzero', 'obscure', 'kepler', 'ironangels']).optional(),
   /**
    * Whose rules read a `percentile` sheet's rolls: absent for Call of Cthulhu 7th ed. (levels of success, bonus dice, push, Luck, development by a
    * roll over the skill), `dg` for Delta Green (one success level, criticals on doubles, a ±20/±40 modifier instead of bonus dice, the tick of a skill
    * goes on after a failure and the development adds 1D4). Only with `roll: "percentile"`.
    */
   percentileRules: z.enum(['dg']).optional(),
+  /** Iron Angels: what the roll bar reads from the sheet (see `ironAngelsSheetSchema`). */
+  ironangels: ironAngelsSheetSchema.optional(),
   /** The creation wizard, when the sheet has one. */
   creation: anyCreationSchema.optional(),
   /**

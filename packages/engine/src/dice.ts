@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { GRAAL_MAX_PART, GraalError, rollGraal, type GraalResult } from './graal';
 import { KEPLER_DEFAULT_DICE, KEPLER_MAX_DICE, KEPLER_MAX_LEVEL, rollKepler, type KeplerResult } from './kepler';
+import { IA_MAX_D6, IA_MAX_POWER, rollIronAngels, type IronAngelsResult } from './ironangels';
 import { OBSCURE_MAX_ENERGY, OBSCURE_MAX_FEAR, rollObscure, type ObscureResult } from './obscure';
 import { YEARZERO_MAX_DICE, rollYearZero, type YearZeroResult } from './yearzero';
 
@@ -206,7 +207,27 @@ const keplerRequest = z.object({
   dieKind: z.enum(['normal', 'strong', 'weak']).default('normal'),
 });
 
-export const rollRequestSchema = z.discriminatedUnion('kind', [percentileRequest, poolRequest, developmentRequest, diceRequest, graalRequest, yearzeroRequest, obscureRequest, keplerRequest]);
+/**
+ * Iron Angels: a pool of d6 with Power Dice (see `ironangels.ts`). The sheet adds up the Attribute, the skill and the modifiers; `parts` is only what
+ * the log shows. A push follows the roll.
+ */
+const ironangelsRequest = z.object({
+  kind: z.literal('ironangels'),
+  label,
+  d6: z.number().int().min(0).max(IA_MAX_D6),
+  power: z.array(z.union([z.literal(8), z.literal(10), z.literal(12)])).max(IA_MAX_POWER).default([]),
+  strain: z.enum(['physical', 'mental', 'none']).default('none'),
+  maxPushes: z.number().int().min(1).max(2).default(1),
+  parts: z
+    .object({
+      attribute: z.number().int().min(0).max(10),
+      skill: z.number().int().min(0).max(10),
+      modifier: z.number().int().min(-10).max(20),
+    })
+    .optional(),
+});
+
+export const rollRequestSchema = z.discriminatedUnion('kind', [percentileRequest, poolRequest, developmentRequest, diceRequest, graalRequest, yearzeroRequest, obscureRequest, keplerRequest, ironangelsRequest]);
 export type RollRequest = z.output<typeof rollRequestSchema>;
 export type PercentileRequest = z.output<typeof percentileRequest>;
 /** What a caller may leave out (`dice`, `test`): the rolling functions fill it in. */
@@ -218,6 +239,7 @@ export type GraalRollRequest = z.output<typeof graalRequest>;
 export type YearZeroRollRequest = z.output<typeof yearzeroRequest>;
 export type ObscureRollRequest = z.output<typeof obscureRequest>;
 export type KeplerRollRequest = z.output<typeof keplerRequest>;
+export type IronAngelsRollRequest = z.output<typeof ironangelsRequest>;
 
 export type SuccessLevel = 'critical' | 'extreme' | 'hard' | 'regular' | 'fail' | 'fumble';
 
@@ -319,7 +341,12 @@ export interface KeplerRollResult extends KeplerResult {
   label: string;
 }
 
-export type RollResult = PercentileResult | PoolResult | DevelopmentRollResult | DiceResult | GraalRollResult | YearZeroResult | ObscureRollResult | KeplerRollResult;
+export interface IronAngelsRollResult extends IronAngelsResult {
+  label: string;
+  parts?: { attribute: number; skill: number; modifier: number };
+}
+
+export type RollResult = PercentileResult | PoolResult | DevelopmentRollResult | DiceResult | GraalRollResult | YearZeroResult | ObscureRollResult | KeplerRollResult | IronAngelsRollResult;
 
 export class RollError extends Error {
   constructor(readonly code: 'empty_pool' | 'specialty_needs_4' | 'bad_expression' | 'too_many_dice' | 'too_big') {
@@ -756,6 +783,8 @@ export function performRoll(req: RollRequest, rng: Rng): RollResult {
   if (req.kind === 'yearzero') return rollYearZero(req, rng);
   if (req.kind === 'obscure') return { ...rollObscure(req, rng), label: req.label };
   if (req.kind === 'kepler') return { ...rollKepler(req, rng), label: req.label };
+  if (req.kind === 'ironangels' && req.d6 + req.power.length === 0) throw new RollError('empty_pool');
+  if (req.kind === 'ironangels') return { ...rollIronAngels(req, rng), label: req.label, ...(req.parts ? { parts: req.parts } : {}) };
   if (req.rules === 'dg') return { kind: 'development', label: req.label, rules: 'dg', ...rollDeltaGreenDevelopment(req.value, rng) };
   return { kind: 'development', label: req.label, ...rollDevelopment(req.value, rng) };
 }
@@ -984,6 +1013,26 @@ export function describeRoll(r: RollResult, lang: Lang): RollText {
     if (r.rerolled) extras.push(pl ? `Przerzut: ${r.rerolled.was === 10 ? 0 : r.rerolled.was} → ${r.dice[r.rerolled.index] === 10 ? 0 : r.dice[r.rerolled.index]}` : `Reroll: ${r.rerolled.was === 10 ? 0 : r.rerolled.was} → ${r.dice[r.rerolled.index] === 10 ? 0 : r.dice[r.rerolled.index]}`);
     if (r.bought > 0) extras.push(pl ? `Siła Woli: +${r.bought} (kości dały ${r.successes})` : `Willpower: +${r.bought} (the dice gave ${r.successes})`);
     return { headline: r.total === 0 ? (pl ? 'Porażka' : 'Failure') : `${r.total} ${word(r.total)}`, detail: extras.join(' · '), tone: r.total === 0 ? 'fumble' : r.total >= 4 ? 'critical' : 'good' };
+  }
+
+  if (r.kind === 'ironangels') {
+    const n = r.successes;
+    const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+    const headline = n === 0 ? (pl ? 'Porażka' : 'Failure') : pl ? `${n} ${n === 1 ? 'sukces' : few ? 'sukcesy' : 'sukcesów'}` : `${n} ${n === 1 ? 'success' : 'successes'}`;
+    const extras: string[] = [];
+    if (r.parts) {
+      const p = r.parts;
+      extras.push(`${pl ? 'Cecha' : 'Attribute'} ${p.attribute} + ${pl ? 'Umiejętność' : 'Skill'} ${p.skill}${p.modifier ? ` ${p.modifier > 0 ? '+' : '−'} ${Math.abs(p.modifier)} mod.` : ''}`);
+    }
+    extras.push(`[${r.dice.map((d) => (d.sides === 6 ? String(d.value) : `${d.value}/${pl ? 'k' : 'd'}${d.sides}`)).join(', ')}]`);
+    if (r.pushes > 0) {
+      // Polish: 1 obrażenie, 2-4 obrażenia (the most a roll can be pushed is twice)
+      const one = r.pushes === 1;
+      const what = r.strain === 'physical' ? (pl ? (one ? 'obrażenie fizyczne' : 'obrażenia fizyczne') : 'physical damage') : pl ? (one ? 'obrażenie psychiczne' : 'obrażenia psychiczne') : 'mental damage';
+      extras.push(pl ? `Forsowany rzut (${r.pushes}×): +${r.pushes} ${what}` : `Pushed roll (${r.pushes}×): +${r.pushes} ${what}`);
+    }
+    if (n >= 2 && r.strain !== 'none') extras.push(pl ? 'Wyczyn' : 'Feat');
+    return { headline, detail: extras.join(' · '), tone: n === 0 ? 'bad' : n >= 3 ? 'critical' : 'good' };
   }
 
   if (r.kind === 'obscure') {

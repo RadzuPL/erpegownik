@@ -1,0 +1,1272 @@
+{
+  "id": "ironangels-character",
+  "system": "ironangels",
+  "variant": "character",
+  "version": 1,
+  "roll": "ironangels",
+  "ironangels": {
+    "power": {
+      "strength": "power_str",
+      "dexterity": "power_dex"
+    },
+    "mental": [
+      "intelligence",
+      "empathy"
+    ],
+    "armorSkills": [
+      "combat",
+      "endurance",
+      "impact",
+      "agility",
+      "marksmanship",
+      "perception"
+    ],
+    "cortexSkills": [
+      "assessment",
+      "technology"
+    ],
+    "cortex": "upg_cortex",
+    "recognition": "pr",
+    "recognitionSkills": [
+      "charisma"
+    ],
+    "armorPoints": "armor_now",
+    "damage": {
+      "physical": "phys_dmg",
+      "mental": "ment_dmg"
+    },
+    "talents": {
+      "table": "talents",
+      "column": "talent_name"
+    },
+    "doublePush": {
+      "strength": "demolisher",
+      "dexterity": "daredevil",
+      "intelligence": "quick_wit",
+      "empathy": "psychologist"
+    },
+    "weapons": {
+      "table": "weapons",
+      "name": "weapon_name",
+      "mod": "weapon_mod"
+    }
+  },
+  "creation": {
+    "kind": "ironangels",
+    "page": 26,
+    "fields": {
+      "name": "name",
+      "pr": "pr",
+      "rank": "rank",
+      "age": "age",
+      "service": "service_years",
+      "archetype": "archetype",
+      "flaw": "flaw",
+      "specialization": "specialization",
+      "role": "role",
+      "turningPoint": "turning_point",
+      "goal": "goal",
+      "squad": "squad"
+    },
+    "pr": {
+      "min": 1,
+      "max": 6
+    },
+    "serviceMax": 10,
+    "attributePoints": 14,
+    "attributeMin": 2,
+    "attributeMax": 4,
+    "mainMax": 5,
+    "skillPoints": 13,
+    "specSkillMax": 4,
+    "otherSkillMax": 2,
+    "professionalMin": 2,
+    "professionalMax": 2,
+    "coin": {
+      "heads": "k8",
+      "tails": "k10"
+    },
+    "profSlots": {
+      "strength": {
+        "name": "str_prof_name",
+        "level": "str_prof"
+      },
+      "dexterity": {
+        "name": "dex_prof_name",
+        "level": "dex_prof"
+      },
+      "intelligence": {
+        "name": "int_prof_name",
+        "level": "int_prof"
+      },
+      "empathy": {
+        "name": "emp_prof_name",
+        "level": "emp_prof"
+      }
+    },
+    "archetypes": [
+      {
+        "id": "avenger",
+        "flaws": [
+          "battle_fury",
+          "hyperfocus",
+          "unstable"
+        ]
+      },
+      {
+        "id": "saviour",
+        "flaws": [
+          "mission_veteran",
+          "adrenaline_overdrive",
+          "sacrifice_obsession"
+        ]
+      },
+      {
+        "id": "risk_taker",
+        "flaws": [
+          "adrenaline_hunger",
+          "bravado",
+          "no_civilian_life"
+        ]
+      },
+      {
+        "id": "celebrity",
+        "flaws": [
+          "best_of_the_best",
+          "narcissist",
+          "criticism_allergy"
+        ]
+      },
+      {
+        "id": "desperado",
+        "flaws": [
+          "addiction",
+          "nightmares",
+          "tremors"
+        ]
+      },
+      {
+        "id": "schemer",
+        "flaws": [
+          "no_empathy",
+          "paranoia",
+          "puppet_master"
+        ]
+      },
+      {
+        "id": "messiah",
+        "flaws": [
+          "defiance",
+          "hero_syndrome",
+          "hothead"
+        ]
+      }
+    ],
+    "specializations": [
+      {
+        "id": "assault_operator",
+        "main": "strength",
+        "skills": [
+          "combat",
+          "marksmanship",
+          "impact"
+        ],
+        "talents": [
+          "demolisher",
+          "hulk",
+          "born_with_a_gun"
+        ]
+      },
+      {
+        "id": "combat_tech",
+        "main": "intelligence",
+        "skills": [
+          "technology",
+          "assessment",
+          "agility"
+        ],
+        "talents": [
+          "hacker",
+          "quick_wit",
+          "manipulator"
+        ]
+      },
+      {
+        "id": "heavy_gunner",
+        "main": "dexterity",
+        "skills": [
+          "marksmanship",
+          "endurance",
+          "agility"
+        ],
+        "talents": [
+          "titan",
+          "veteran",
+          "rain_of_fire"
+        ]
+      },
+      {
+        "id": "sniper",
+        "main": "dexterity",
+        "skills": [
+          "marksmanship",
+          "composure",
+          "perception"
+        ],
+        "talents": [
+          "born_with_a_gun",
+          "killer",
+          "gallows_humour"
+        ]
+      },
+      {
+        "id": "field_medic",
+        "main": "dexterity",
+        "skills": [
+          "medicine",
+          "agility",
+          "perception"
+        ],
+        "talents": [
+          "paramedic",
+          "steel_nerves",
+          "indestructible"
+        ]
+      },
+      {
+        "id": "infiltrator",
+        "main": "intelligence",
+        "skills": [
+          "assessment",
+          "technology",
+          "charisma"
+        ],
+        "talents": [
+          "psychologist",
+          "thick_skinned",
+          "interrogation"
+        ]
+      }
+    ],
+    "roles": [
+      {
+        "id": "angel_of_death",
+        "skill": "tactical_sense",
+        "attribute": "intelligence",
+        "maxPr": 2
+      },
+      {
+        "id": "traitor_hunter",
+        "skill": "situation_control",
+        "attribute": "intelligence",
+        "maxPr": 2
+      },
+      {
+        "id": "gladiator",
+        "skill": "showtime",
+        "attribute": "dexterity",
+        "maxPr": 2
+      }
+    ],
+    "turningPoints": [
+      "should_have_died",
+      "judgement_day",
+      "legacy",
+      "betrayal",
+      "ashes",
+      "blood_on_hands",
+      "cheat_fate",
+      "blood_debt",
+      "ultimatum",
+      "limit",
+      "last_one",
+      "experiment",
+      "black_box",
+      "honour",
+      "brotherhood"
+    ],
+    "relations": [
+      "buddy",
+      "rival",
+      "enemy",
+      "authority"
+    ],
+    "upgrades": [
+      {
+        "id": "stormcharge",
+        "field": "upg_stormcharge",
+        "max": 1
+      },
+      {
+        "id": "nanocarbon",
+        "field": "upg_nanocarbon",
+        "max": 1
+      },
+      {
+        "id": "powerpack",
+        "field": "upg_powerpack",
+        "max": 3
+      },
+      {
+        "id": "cyberwizard",
+        "field": "upg_cyberwizard",
+        "max": 1
+      },
+      {
+        "id": "cortex",
+        "field": "upg_cortex",
+        "max": 1
+      },
+      {
+        "id": "cargo",
+        "field": "upg_cargo",
+        "max": 1
+      }
+    ],
+    "cargo": {
+      "field": "upg_cargo",
+      "slots": 3
+    },
+    "gearPort": 10,
+    "weapons": [
+      {
+        "id": "knife",
+        "damage": 2,
+        "mod": 0,
+        "range": "melee",
+        "gearPort": 1
+      },
+      {
+        "id": "gladius",
+        "damage": 2,
+        "mod": 2,
+        "range": "melee",
+        "gearPort": 2
+      },
+      {
+        "id": "shadow",
+        "damage": 1,
+        "mod": 2,
+        "range": "medium"
+      },
+      {
+        "id": "taurus_r8",
+        "damage": 2,
+        "mod": 1,
+        "range": "medium",
+        "gearPort": 2
+      },
+      {
+        "id": "km_104",
+        "damage": 1,
+        "mod": 2,
+        "range": "medium",
+        "gearPort": 2
+      },
+      {
+        "id": "defender_4",
+        "damage": 2,
+        "mod": 2,
+        "range": "long",
+        "gearPort": 4
+      },
+      {
+        "id": "plunderbuss",
+        "damage": 3,
+        "mod": 1,
+        "range": "medium",
+        "gearPort": 4
+      },
+      {
+        "id": "bh_15",
+        "damage": 3,
+        "mod": 2,
+        "range": "long",
+        "gearPort": 5
+      },
+      {
+        "id": "taurus_t4",
+        "mod": 1,
+        "range": "long",
+        "gearPort": 5
+      },
+      {
+        "id": "frag_grenade",
+        "mod": 0,
+        "range": "medium",
+        "gearPort": 0.5
+      },
+      {
+        "id": "demo_grenade",
+        "mod": 0,
+        "range": "medium",
+        "gearPort": 0.5
+      },
+      {
+        "id": "stun_grenade",
+        "mod": 0,
+        "range": "medium",
+        "gearPort": 0.5
+      },
+      {
+        "id": "taurus_m50",
+        "damage": 3,
+        "mod": 1,
+        "range": "medium",
+        "gearPort": 5
+      },
+      {
+        "id": "bh_440",
+        "damage": 3,
+        "mod": 2,
+        "range": "extreme",
+        "gearPort": 5
+      },
+      {
+        "id": "km_308",
+        "damage": 4,
+        "mod": 1,
+        "range": "extreme",
+        "gearPort": 6
+      },
+      {
+        "id": "anathema_v5",
+        "damage": 6,
+        "mod": 2,
+        "range": "extreme",
+        "gearPort": 6
+      }
+    ],
+    "gear": [
+      {
+        "id": "owl",
+        "mod": 4,
+        "range": "extreme",
+        "gearPort": 3,
+        "only": "combat_tech"
+      },
+      {
+        "id": "pack_15",
+        "mod": 0,
+        "gearPort": 1
+      },
+      {
+        "id": "pack_25",
+        "mod": 0,
+        "gearPort": 2
+      },
+      {
+        "id": "hyperdopamine_injector",
+        "mod": 2,
+        "range": "melee",
+        "gearPort": 0
+      },
+      {
+        "id": "neurotoxin_injector",
+        "mod": 2,
+        "range": "melee",
+        "gearPort": 0
+      },
+      {
+        "id": "synthar",
+        "mod": 0,
+        "range": "long",
+        "gearPort": 1
+      }
+    ],
+    "freeWeapon": "shadow",
+    "tables": {
+      "talents": {
+        "table": "talents",
+        "name": "talent_name",
+        "note": "talent_note"
+      },
+      "weapons": {
+        "table": "weapons",
+        "name": "weapon_name",
+        "damage": "weapon_dmg",
+        "mod": "weapon_mod",
+        "range": "weapon_range",
+        "gearPort": "weapon_gp",
+        "traits": "weapon_traits"
+      },
+      "gear": {
+        "table": "gear",
+        "name": "gear_name",
+        "gearPort": "gear_gp",
+        "note": "gear_note"
+      },
+      "relations": {
+        "table": "relations",
+        "kind": "rel_kind",
+        "who": "rel_who"
+      }
+    },
+    "text": [
+      "look",
+      "hyperdopamine",
+      "trauma_trigger",
+      "gadget",
+      "serial",
+      "base",
+      "home_enclave",
+      "birthplace"
+    ]
+  },
+  "suggestions": {
+    "archetypes": [
+      "avenger",
+      "saviour",
+      "risk_taker",
+      "celebrity",
+      "desperado",
+      "schemer",
+      "messiah"
+    ],
+    "specializations": [
+      "assault_operator",
+      "combat_tech",
+      "heavy_gunner",
+      "sniper",
+      "field_medic",
+      "infiltrator"
+    ],
+    "roles": [
+      "angel_of_death",
+      "traitor_hunter",
+      "gladiator"
+    ],
+    "flaws": [
+      "battle_fury",
+      "hyperfocus",
+      "unstable",
+      "mission_veteran",
+      "adrenaline_overdrive",
+      "sacrifice_obsession",
+      "adrenaline_hunger",
+      "bravado",
+      "no_civilian_life",
+      "best_of_the_best",
+      "narcissist",
+      "criticism_allergy",
+      "addiction",
+      "nightmares",
+      "tremors",
+      "no_empathy",
+      "paranoia",
+      "puppet_master",
+      "defiance",
+      "hero_syndrome",
+      "hothead"
+    ],
+    "talents": [
+      "demolisher",
+      "hulk",
+      "born_with_a_gun",
+      "hacker",
+      "quick_wit",
+      "manipulator",
+      "titan",
+      "veteran",
+      "rain_of_fire",
+      "killer",
+      "gallows_humour",
+      "paramedic",
+      "steel_nerves",
+      "indestructible",
+      "psychologist",
+      "thick_skinned",
+      "interrogation",
+      "daredevil",
+      "field_surgeon",
+      "lightning_man",
+      "lucky",
+      "ring_flow",
+      "tactical_genius",
+      "gunman",
+      "icon_of_eden",
+      "last_stand",
+      "pounding",
+      "maverick",
+      "hard_to_kill",
+      "unbreakable",
+      "bodyguard",
+      "ugly_mug",
+      "sixth_sense",
+      "tough_guy",
+      "iron_fist"
+    ],
+    "ranks": [
+      "r1",
+      "r2",
+      "r3",
+      "r4",
+      "r5",
+      "r6"
+    ],
+    "relation_kinds": [
+      "buddy",
+      "rival",
+      "enemy",
+      "authority"
+    ],
+    "weapons": [
+      "knife",
+      "gladius",
+      "shadow",
+      "taurus_r8",
+      "km_104",
+      "defender_4",
+      "plunderbuss",
+      "bh_15",
+      "taurus_t4",
+      "frag_grenade",
+      "demo_grenade",
+      "stun_grenade",
+      "taurus_m50",
+      "bh_440",
+      "km_308",
+      "anathema_v5"
+    ],
+    "gear": [
+      "owl",
+      "pack_15",
+      "pack_25",
+      "hyperdopamine_injector",
+      "neurotoxin_injector",
+      "synthar"
+    ]
+  },
+  "sections": [
+    {
+      "id": "identity",
+      "tab": "character",
+      "public": true,
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "archetype",
+          "suggest": "archetypes"
+        },
+        {
+          "type": "number",
+          "id": "pr",
+          "min": 1,
+          "max": 6
+        },
+        {
+          "type": "number",
+          "id": "age",
+          "min": 0,
+          "max": 150
+        },
+        {
+          "type": "text",
+          "id": "specialization",
+          "suggest": "specializations"
+        },
+        {
+          "type": "text",
+          "id": "role",
+          "suggest": "roles"
+        },
+        {
+          "type": "text",
+          "id": "squad"
+        },
+        {
+          "type": "text",
+          "id": "player",
+          "defaultFrom": "account_name"
+        }
+      ]
+    },
+    {
+      "id": "personal",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "text",
+          "id": "serial"
+        },
+        {
+          "type": "text",
+          "id": "rank",
+          "suggest": "ranks"
+        },
+        {
+          "type": "number",
+          "id": "service_years",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "type": "text",
+          "id": "current_date"
+        },
+        {
+          "type": "text",
+          "id": "base"
+        },
+        {
+          "type": "text",
+          "id": "home_enclave"
+        },
+        {
+          "type": "text",
+          "id": "birthplace"
+        }
+      ]
+    },
+    {
+      "id": "story",
+      "tab": "character",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "turning_point",
+          "rows": 3
+        },
+        {
+          "type": "textarea",
+          "id": "goal",
+          "rows": 3
+        },
+        {
+          "type": "textarea",
+          "id": "look",
+          "rows": 3
+        }
+      ]
+    },
+    {
+      "id": "relations",
+      "tab": "character",
+      "single": true,
+      "fields": [
+        {
+          "type": "table",
+          "id": "relations",
+          "columns": [
+            {
+              "type": "text",
+              "id": "rel_kind",
+              "width": 22,
+              "suggest": "relation_kinds"
+            },
+            {
+              "type": "text",
+              "id": "rel_who",
+              "width": 58
+            },
+            {
+              "type": "checkbox",
+              "id": "rel_pc",
+              "width": 10
+            },
+            {
+              "type": "checkbox",
+              "id": "rel_npc",
+              "width": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "attr_strength",
+      "tab": "stats",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "strength",
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "text",
+          "id": "power_str",
+          "options": [
+            "k8",
+            "k10"
+          ]
+        },
+        {
+          "type": "dots",
+          "id": "combat",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "strength"
+        },
+        {
+          "type": "dots",
+          "id": "endurance",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "strength"
+        },
+        {
+          "type": "dots",
+          "id": "impact",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "strength"
+        },
+        {
+          "type": "text",
+          "id": "str_prof_name",
+          "group": "str_prof"
+        },
+        {
+          "type": "dots",
+          "id": "str_prof",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "strength",
+          "group": "str_prof"
+        }
+      ]
+    },
+    {
+      "id": "attr_dexterity",
+      "tab": "stats",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "dexterity",
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "text",
+          "id": "power_dex",
+          "options": [
+            "k8",
+            "k10"
+          ]
+        },
+        {
+          "type": "dots",
+          "id": "agility",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "dexterity"
+        },
+        {
+          "type": "dots",
+          "id": "marksmanship",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "dexterity"
+        },
+        {
+          "type": "dots",
+          "id": "medicine",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "dexterity"
+        },
+        {
+          "type": "text",
+          "id": "dex_prof_name",
+          "group": "dex_prof"
+        },
+        {
+          "type": "dots",
+          "id": "dex_prof",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "dexterity",
+          "group": "dex_prof"
+        }
+      ],
+      "beside": true
+    },
+    {
+      "id": "attr_intelligence",
+      "tab": "stats",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "intelligence",
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "dots",
+          "id": "perception",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "dots",
+          "id": "assessment",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "dots",
+          "id": "technology",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence"
+        },
+        {
+          "type": "text",
+          "id": "int_prof_name",
+          "group": "int_prof"
+        },
+        {
+          "type": "dots",
+          "id": "int_prof",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "intelligence",
+          "group": "int_prof"
+        }
+      ]
+    },
+    {
+      "id": "attr_empathy",
+      "tab": "stats",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "dots",
+          "id": "empathy",
+          "max": 5,
+          "pool": "attribute"
+        },
+        {
+          "type": "dots",
+          "id": "charisma",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "empathy"
+        },
+        {
+          "type": "dots",
+          "id": "insight",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "empathy"
+        },
+        {
+          "type": "dots",
+          "id": "composure",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "empathy"
+        },
+        {
+          "type": "text",
+          "id": "emp_prof_name",
+          "group": "emp_prof"
+        },
+        {
+          "type": "dots",
+          "id": "emp_prof",
+          "max": 5,
+          "pool": "ability",
+          "defaultAttribute": "empathy",
+          "group": "emp_prof"
+        }
+      ],
+      "beside": true
+    },
+    {
+      "id": "resilience",
+      "tab": "state",
+      "fields": [
+        {
+          "type": "number",
+          "id": "phys_res",
+          "formula": "ceil((strength + dexterity) / 2) + pr + 2 + phys_res_bonus",
+          "min": 0,
+          "max": 20
+        },
+        {
+          "type": "number",
+          "id": "phys_res_bonus",
+          "min": 0,
+          "max": 3,
+          "base": 0
+        },
+        {
+          "type": "dots",
+          "id": "phys_dmg",
+          "max": 20,
+          "maxFrom": "phys_res",
+          "shape": "box"
+        },
+        {
+          "type": "number",
+          "id": "ment_res",
+          "formula": "ceil((intelligence + empathy) / 2) + ment_res_bonus",
+          "min": 0,
+          "max": 20
+        },
+        {
+          "type": "number",
+          "id": "ment_res_bonus",
+          "min": 0,
+          "max": 3,
+          "base": 0
+        },
+        {
+          "type": "dots",
+          "id": "ment_dmg",
+          "max": 20,
+          "maxFrom": "ment_res",
+          "shape": "box"
+        }
+      ]
+    },
+    {
+      "id": "talents",
+      "tab": "state",
+      "single": true,
+      "fields": [
+        {
+          "type": "table",
+          "id": "talents",
+          "columns": [
+            {
+              "type": "text",
+              "id": "talent_name",
+              "width": 35,
+              "suggest": "talents"
+            },
+            {
+              "type": "text",
+              "id": "talent_note",
+              "width": 65
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "psyche",
+      "tab": "state",
+      "fields": [
+        {
+          "type": "text",
+          "id": "flaw",
+          "suggest": "flaws"
+        },
+        {
+          "type": "number",
+          "id": "xp",
+          "min": 0,
+          "max": 9999
+        },
+        {
+          "type": "textarea",
+          "id": "trauma_trigger",
+          "rows": 2
+        },
+        {
+          "type": "textarea",
+          "id": "hyperdopamine",
+          "rows": 2
+        },
+        {
+          "type": "checkbox",
+          "id": "hyperdopamine_used"
+        }
+      ]
+    },
+    {
+      "id": "armor",
+      "tab": "gear",
+      "fields": [
+        {
+          "type": "computed",
+          "id": "armor_max",
+          "formula": "7 + upg_nanocarbon"
+        },
+        {
+          "type": "number",
+          "id": "armor_now",
+          "formula": "armor_max",
+          "min": 0,
+          "max": 20
+        },
+        {
+          "type": "number",
+          "id": "energy_max",
+          "formula": "3 + upg_powerpack",
+          "min": 0,
+          "max": 6
+        },
+        {
+          "type": "dots",
+          "id": "energy",
+          "max": 6,
+          "maxFrom": "energy_max",
+          "shape": "box"
+        },
+        {
+          "type": "computed",
+          "id": "gearport_max",
+          "formula": "10 + 3 * upg_cargo"
+        },
+        {
+          "type": "computed",
+          "id": "upgrades_max",
+          "formula": "pr"
+        }
+      ]
+    },
+    {
+      "id": "upgrades",
+      "tab": "gear",
+      "beside": true,
+      "fields": [
+        {
+          "type": "dots",
+          "id": "upg_stormcharge",
+          "max": 1,
+          "shape": "box"
+        },
+        {
+          "type": "dots",
+          "id": "upg_nanocarbon",
+          "max": 1,
+          "shape": "box"
+        },
+        {
+          "type": "dots",
+          "id": "upg_powerpack",
+          "max": 3,
+          "shape": "box"
+        },
+        {
+          "type": "dots",
+          "id": "upg_cyberwizard",
+          "max": 1,
+          "shape": "box"
+        },
+        {
+          "type": "dots",
+          "id": "upg_cortex",
+          "max": 1,
+          "shape": "box"
+        },
+        {
+          "type": "dots",
+          "id": "upg_cargo",
+          "max": 1,
+          "shape": "box"
+        }
+      ]
+    },
+    {
+      "id": "weapons",
+      "tab": "gear",
+      "single": true,
+      "fields": [
+        {
+          "type": "table",
+          "id": "weapons",
+          "columns": [
+            {
+              "type": "text",
+              "id": "weapon_name",
+              "width": 28,
+              "suggest": "weapons"
+            },
+            {
+              "type": "number",
+              "id": "weapon_dmg",
+              "width": 9
+            },
+            {
+              "type": "number",
+              "id": "weapon_mod",
+              "width": 9,
+              "min": -5,
+              "max": 10
+            },
+            {
+              "type": "choice",
+              "id": "weapon_range",
+              "width": 14,
+              "options": [
+                "melee",
+                "close",
+                "medium",
+                "long",
+                "extreme"
+              ]
+            },
+            {
+              "type": "number",
+              "id": "weapon_gp",
+              "width": 9,
+              "max": 13
+            },
+            {
+              "type": "text",
+              "id": "weapon_traits",
+              "width": 31
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gear",
+      "tab": "gear",
+      "single": true,
+      "fields": [
+        {
+          "type": "table",
+          "id": "gear",
+          "columns": [
+            {
+              "type": "text",
+              "id": "gear_name",
+              "width": 40,
+              "suggest": "gear"
+            },
+            {
+              "type": "number",
+              "id": "gear_gp",
+              "width": 12,
+              "max": 13
+            },
+            {
+              "type": "text",
+              "id": "gear_note",
+              "width": 48
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gadget",
+      "tab": "gear",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "gadget",
+          "rows": 2
+        }
+      ]
+    }
+  ]
+}

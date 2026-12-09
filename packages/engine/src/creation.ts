@@ -1,6 +1,6 @@
 import type { Values } from './compute';
 import { OBSCURE_MAX_SUPPLY, parseSupplyDice } from './obscure';
-import type { ArchetypeCreation, Creation, KeplerCreation, ObscureCreation, Template } from './schema';
+import type { ArchetypeCreation, Creation, IronAngelsCreation, KeplerCreation, ObscureCreation, Template } from './schema';
 
 /**
  * The creation wizard of the Year Zero sheets (Tajemnice Pętli p. 61, Tajemnice Powodzi p. 61): the arithmetic of the steps, apart from the screen,
@@ -469,5 +469,252 @@ export function keplerValues(t: Template, choice: KeplerChoice, extras: KeplerEx
     put(slot.name, extras.skillNames[id]);
     if (levels[id] !== undefined && levels[id] !== baseOf(t, slot.level)) v[slot.level] = levels[id]!;
   }
+  return v;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Iron Angels (handbook of January 2026, "Ścieżka tworzenia Postaci", printed pp. 26-27)
+
+/** A role of the player's own (p. 25): its name, the name of its professional skill and the Attribute that skill goes with. */
+export interface IaOwnRole {
+  name: string;
+  skill: string;
+  attribute: string;
+}
+
+export interface IaChoice {
+  pr: number;
+  age: number;
+  service: number;
+  archetype: string;
+  flaw: string;
+  spec: string;
+  talent: string;
+  /** A role of the book, or empty with `ownRole`. */
+  role: string;
+  ownRole?: IaOwnRole;
+  /** The Power Die of every Attribute that has one: the option id (`k8`, `k10`) the coin gave. */
+  power: Record<string, string>;
+  attributes: Record<string, number>;
+  /** The levels of the skills, the professional one under the level field of its slot; a missing one is 0. */
+  skills: Record<string, number>;
+  /** How many times each upgrade was taken, by upgrade id. */
+  upgrades: Record<string, number>;
+  /** How many of each weapon and piece of gear the character takes (a grenade can be taken more than once). */
+  weapons: Record<string, number>;
+  gear: Record<string, number>;
+}
+
+export type IaProblem =
+  | 'pr'
+  | 'age'
+  | 'service'
+  | 'archetype'
+  | 'flaw'
+  | 'spec'
+  | 'talent'
+  | 'role'
+  | 'power'
+  | 'attribute_range'
+  | 'attribute_points'
+  | 'skill_range'
+  | 'skill_points'
+  | 'professional'
+  | 'upgrades'
+  | 'gearport'
+  | 'only';
+
+const iaBlock = (t: Template): IronAngelsCreation | undefined => (t.creation?.kind === 'ironangels' ? t.creation : undefined);
+
+/** The creation block of Iron Angels; undefined for any other kind. */
+export function ironAngelsCreation(t: Template): IronAngelsCreation | undefined {
+  return iaBlock(t);
+}
+
+/** The Attribute the professional skill of the chosen role goes with. */
+export function iaRoleAttribute(t: Template, choice: Pick<IaChoice, 'role' | 'ownRole'>): string | undefined {
+  const c = iaBlock(t);
+  if (!c) return undefined;
+  if (choice.role) return c.roles.find((r) => r.id === choice.role)?.attribute;
+  return choice.ownRole && c.profSlots[choice.ownRole.attribute] ? choice.ownRole.attribute : undefined;
+}
+
+/** The highest an Attribute can start at: the main one of the specialisation up to `mainMax`, the others up to `attributeMax` (p. 27). */
+export function iaAttributeCap(t: Template, spec: string, attribute: string): number {
+  const c = iaBlock(t);
+  if (!c) return 0;
+  return c.specializations.find((s) => s.id === spec)?.main === attribute ? c.mainMax : c.attributeMax;
+}
+
+/** The lowest and highest a skill can start at (p. 27): the specialisation's three up to 4, every other one up to 2, the professional one of the role at least 2; another Attribute's professional slot stays empty. */
+export function iaSkillRange(t: Template, choice: Pick<IaChoice, 'spec' | 'role' | 'ownRole'>, skill: string): { min: number; max: number } {
+  const c = iaBlock(t);
+  if (!c) return { min: 0, max: 0 };
+  const slotOf = Object.entries(c.profSlots).find(([, s]) => s.level === skill)?.[0];
+  if (slotOf !== undefined) return slotOf === iaRoleAttribute(t, choice) ? { min: c.professionalMin, max: c.professionalMax } : { min: 0, max: 0 };
+  const spec = c.specializations.find((s) => s.id === choice.spec);
+  return { min: 0, max: spec?.skills.includes(skill) ? c.specSkillMax : c.otherSkillMax };
+}
+
+/** The skills of the sheet in the order of the template (with the professional slots), each with its Attribute. */
+export function iaSkills(t: Template): Array<{ id: string; attribute: string; professional: boolean }> {
+  const c = iaBlock(t);
+  if (!c) return [];
+  const prof = new Set(Object.values(c.profSlots).map((s) => s.level));
+  return creationLayout(t).skills.map((s) => ({ ...s, professional: prof.has(s.id) }));
+}
+
+/** GearPort slots the armour has with the chosen upgrades (p. 32, Cargo p. 34). */
+export function iaGearPortMax(t: Template, upgrades: Record<string, number>): number {
+  const c = iaBlock(t);
+  if (!c) return 0;
+  const cargo = c.upgrades.find((u) => u.field === c.cargo.field);
+  return c.gearPort + (cargo ? (upgrades[cargo.id] ?? 0) * c.cargo.slots : 0);
+}
+
+/** GearPort slots the chosen weapons and gear take (the service pistol none). */
+export function iaGearPortUsed(t: Template, choice: Pick<IaChoice, 'weapons' | 'gear'>): number {
+  const c = iaBlock(t);
+  if (!c) return 0;
+  let n = 0;
+  for (const w of c.weapons) n += (w.gearPort ?? 0) * (choice.weapons[w.id] ?? 0);
+  for (const g of c.gear) n += (g.gearPort ?? 0) * (choice.gear[g.id] ?? 0);
+  return n;
+}
+
+const sumOf = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
+
+/** What is still wrong with the choices; empty when the character can be made. */
+export function iaProblems(t: Template, choice: IaChoice): IaProblem[] {
+  const c = iaBlock(t);
+  if (!c) return ['pr'];
+  const out: IaProblem[] = [];
+  const int = (n: number) => Number.isInteger(n);
+  if (!int(choice.pr) || choice.pr < c.pr.min || choice.pr > c.pr.max) out.push('pr');
+  if (!int(choice.age) || choice.age < 1 || choice.age > 150) out.push('age');
+  if (!int(choice.service) || choice.service < 0 || choice.service > c.serviceMax) out.push('service');
+  const arch = c.archetypes.find((a) => a.id === choice.archetype);
+  if (!arch) out.push('archetype');
+  else if (!arch.flaws.includes(choice.flaw)) out.push('flaw');
+  const spec = c.specializations.find((s) => s.id === choice.spec);
+  if (!spec) out.push('spec');
+  else if (!spec.talents.includes(choice.talent)) out.push('talent');
+  const own = choice.ownRole;
+  const roleOk = choice.role ? c.roles.some((r) => r.id === choice.role) : Boolean(own && own.name.trim() && own.skill.trim() && c.profSlots[own.attribute]);
+  if (!roleOk) out.push('role');
+  const powerFields = Object.keys(t.ironangels?.power ?? {});
+  if (powerFields.some((a) => choice.power[a] !== c.coin.heads && choice.power[a] !== c.coin.tails)) out.push('power');
+  const layout = creationLayout(t);
+  const attr = layout.attributes.map((id) => choice.attributes[id] ?? 0);
+  if (attr.some((n, i) => !int(n) || n < c.attributeMin || n > iaAttributeCap(t, choice.spec, layout.attributes[i]!))) out.push('attribute_range');
+  if (attr.reduce((a, b) => a + b, 0) !== c.attributePoints) out.push('attribute_points');
+  const skills = iaSkills(t);
+  const roleAttr = iaRoleAttribute(t, choice);
+  const profLevel = roleAttr ? c.profSlots[roleAttr]?.level : undefined;
+  let skillBad = false;
+  for (const s of skills) {
+    const n = choice.skills[s.id] ?? 0;
+    const r = iaSkillRange(t, choice, s.id);
+    if (s.id === profLevel) {
+      if (!int(n) || n < r.min || n > r.max) out.push('professional');
+    } else if (!int(n) || n < r.min || n > r.max) skillBad = true;
+  }
+  if (skillBad) out.push('skill_range');
+  if (skills.reduce((a, s) => a + (choice.skills[s.id] ?? 0), 0) !== c.skillPoints) out.push('skill_points');
+  const upgradesBad = c.upgrades.some((u) => {
+    const n = choice.upgrades[u.id] ?? 0;
+    return !int(n) || n < 0 || n > u.max;
+  });
+  if (upgradesBad || sumOf(choice.upgrades) > choice.pr) out.push('upgrades');
+  const counts = [...Object.values(choice.weapons), ...Object.values(choice.gear)];
+  if (counts.some((n) => !int(n) || n < 0 || n > 20) || iaGearPortUsed(t, choice) > iaGearPortMax(t, choice.upgrades)) out.push('gearport');
+  if (c.gear.some((g) => g.only && (choice.gear[g.id] ?? 0) > 0 && g.only !== choice.spec)) out.push('only');
+  return out;
+}
+
+export interface IaExtras {
+  name?: string;
+  squad?: string;
+  /** What the player reads, in the language of the sheet, by the label key (`creation.archetype.x`, `creation.rank.2`...). */
+  label(key: string): string;
+  /** The turning point as written (picked from the list or the player's own). */
+  turningPoint?: string;
+  goal?: string;
+  /** Who each relation is, by relation id. */
+  relations?: Record<string, string>;
+  /** The short texts of the last step, by field id. */
+  text?: Record<string, string>;
+}
+
+/** The values of the new sheet. Resilience, armour points, energy and the GearPort are worked out by the sheet's formulas. */
+export function iaValues(t: Template, choice: IaChoice, x: IaExtras): Values {
+  const c = iaBlock(t);
+  if (!c) return {};
+  const v: Values = {};
+  const put = (id: string, value: string | undefined) => {
+    const s = (value ?? '').trim();
+    if (s) v[id] = s;
+  };
+  const f = c.fields;
+  put(f.name, x.name);
+  put(f.squad, x.squad);
+  v[f.pr] = choice.pr;
+  put(f.rank, x.label(`creation.rank.${Math.min(6, Math.max(1, choice.pr))}`));
+  v[f.age] = choice.age;
+  v[f.service] = choice.service;
+  put(f.archetype, x.label(`creation.archetype.${choice.archetype}`));
+  put(f.flaw, x.label(`creation.flaw.${choice.flaw}`));
+  put(f.specialization, x.label(`creation.spec.${choice.spec}`));
+  const role = c.roles.find((r) => r.id === choice.role);
+  put(f.role, role ? x.label(`creation.role.${role.id}`) : choice.ownRole?.name);
+  put(f.turningPoint, x.turningPoint);
+  put(f.goal, x.goal);
+  for (const [attr, field] of Object.entries(t.ironangels?.power ?? {})) if (choice.power[attr]) v[field] = choice.power[attr]!;
+  const layout = creationLayout(t);
+  for (const id of layout.attributes) v[id] = choice.attributes[id] ?? c.attributeMin;
+  for (const s of iaSkills(t)) if ((choice.skills[s.id] ?? 0) > 0) v[s.id] = choice.skills[s.id]!;
+  const roleAttr = iaRoleAttribute(t, choice);
+  const slot = roleAttr ? c.profSlots[roleAttr] : undefined;
+  if (slot) put(slot.name, role ? x.label(`creation.prof.${role.skill}`) : choice.ownRole?.skill);
+  for (const u of c.upgrades) if ((choice.upgrades[u.id] ?? 0) > 0) v[u.field] = choice.upgrades[u.id]!;
+  const tb = c.tables;
+  v[tb.talents.table] = [{ [tb.talents.name]: x.label(`creation.talent.${choice.talent}`), [tb.talents.note]: x.label(`creation.talent.${choice.talent}.desc`) }];
+  // one row per item, with the count in the name when there is more than one; a GearPort that is not whole (grenades take half a slot) is written in the traits,
+  // because the column keeps whole numbers
+  const gp = (n: number, traits: string): { gp?: number; traits: string } => {
+    if (Number.isInteger(n)) return { gp: n, traits };
+    const shown = String(n).replace('.', x.label('creation.decimal') === 'creation.decimal' ? '.' : x.label('creation.decimal'));
+    return { traits: `${traits} (GearPort ${shown})` };
+  };
+  const named = (key: string, n: number) => (n > 1 ? `${x.label(key)} ×${n}` : x.label(key));
+  const weaponRows: Array<Record<string, unknown>> = [];
+  for (const w of c.weapons) {
+    const n = choice.weapons[w.id] ?? 0;
+    if (n <= 0) continue;
+    const g = w.gearPort !== undefined ? gp(w.gearPort * n, x.label(`creation.weapon.${w.id}.traits`)) : { traits: x.label(`creation.weapon.${w.id}.traits`) };
+    weaponRows.push({
+      [tb.weapons.name]: named(`creation.weapon.${w.id}`, n),
+      ...(w.damage !== undefined ? { [tb.weapons.damage]: w.damage } : {}),
+      [tb.weapons.mod]: w.mod,
+      ...(w.range ? { [tb.weapons.range]: w.range } : {}),
+      ...(g.gp !== undefined ? { [tb.weapons.gearPort]: g.gp } : {}),
+      [tb.weapons.traits]: g.traits,
+    });
+  }
+  if (weaponRows.length > 0) v[tb.weapons.table] = weaponRows as Values[string];
+  const gearRows: Array<Record<string, unknown>> = [];
+  for (const it of c.gear) {
+    const n = choice.gear[it.id] ?? 0;
+    if (n <= 0) continue;
+    const g = gp((it.gearPort ?? 0) * n, x.label(`creation.gear.${it.id}.traits`));
+    gearRows.push({ [tb.gear.name]: named(`creation.gear.${it.id}`, n), ...(g.gp !== undefined ? { [tb.gear.gearPort]: g.gp } : {}), [tb.gear.note]: g.traits });
+  }
+  if (gearRows.length > 0) v[tb.gear.table] = gearRows as Values[string];
+  const rel = c.relations.map((r) => {
+    const who = (x.relations?.[r] ?? '').trim();
+    return { [tb.relations.kind]: x.label(`creation.relation.${r}`), ...(who ? { [tb.relations.who]: who } : {}) };
+  });
+  v[tb.relations.table] = rel as Values[string];
+  for (const [id, text] of Object.entries(x.text ?? {})) if (c.text.includes(id)) put(id, text);
   return v;
 }

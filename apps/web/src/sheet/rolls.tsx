@@ -6,6 +6,8 @@ import {
   canActKepler,
   canActYearZero,
   canBuyKepler,
+  canPushIronAngels,
+  pushIronAngels,
   canRerollKepler,
   KEPLER_DEFAULT_DICE,
   KEPLER_MAX_BOUGHT,
@@ -43,6 +45,7 @@ import {
   type GraalRollResult,
   type KeplerDieKind,
   type KeplerRollResult,
+  type IronAngelsRollResult,
   type ObscureRollResult,
   type PoolRequest,
   type TestKind,
@@ -59,6 +62,7 @@ import { api, ApiError, type DiscordStatus, type NamedId } from '../api';
 import { getPref, setPref } from '../consent';
 import { useI18n, type TKey } from '../i18n';
 import { Hint } from '../ui';
+import { IronAngelsBar, IronAngelsBody, type IaCtl } from './ironangels';
 
 /** Rolls and settings of one card. Local rolls are made here, in the browser; Discord rolls are made by the server. */
 
@@ -169,6 +173,8 @@ export interface RollCtl {
   roll(req: RollRequest, meta?: RollMeta): Promise<RollResult | undefined>;
   /** Kepler: rerolls one die of a roll, or buys a success with a point of Willpower; a new entry that shows how the roll changed. */
   keplerAct(entryId: number, act: { action: 'reroll'; index: number } | { action: 'buy' }): Promise<KeplerRollResult | undefined>;
+  /** Iron Angels: pushes a roll (the whole pool again); a new entry. */
+  iaPush(entryId: number): Promise<IronAngelsRollResult | undefined>;
   /** The second and last try of a failed roll (pp. 95-96). */
   push(entryId: number): Promise<void>;
   /** Pays Luck to lower a failed roll to a level (p. 110). Gives the price, or nothing when it did not work. */
@@ -197,7 +203,8 @@ function markable(req: RollRequest, result: RollResult, meta?: RollMeta): string
 }
 
 /** Something can still be done about the roll: a push or Luck, or an automatic success. */
-const actionable = (r: RollResult): boolean => (r.kind === 'yearzero' ? canActYearZero(r) : r.kind === 'kepler' ? canActKepler(r) : canAct(r));
+const actionable = (r: RollResult): boolean =>
+  r.kind === 'yearzero' ? canActYearZero(r) : r.kind === 'kepler' ? canActKepler(r) : r.kind === 'ironangels' ? canPushIronAngels(r) : canAct(r);
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -215,6 +222,7 @@ function plausible(e: unknown): e is RollEntry {
   if (r.kind === 'graal') return Array.isArray(r.dice) && isNum(r.dooms) && isNum(r.value) && typeof r.outcome === 'string';
   if (r.kind === 'obscure') return Array.isArray(r.dice) && Array.isArray(r.energyDice) && Array.isArray(r.fearDice) && isNum(r.total) && typeof r.panic === 'boolean';
   if (r.kind === 'kepler') return Array.isArray(r.dice) && Array.isArray(r.each) && isNum(r.level) && isNum(r.bought) && isNum(r.total);
+  if (r.kind === 'ironangels') return Array.isArray(r.dice) && Array.isArray(r.each) && isNum(r.successes) && isNum(r.pushes) && isNum(r.maxPushes) && typeof r.strain === 'string';
   if (r.kind === 'yearzero') return Array.isArray(r.dice) && Array.isArray(r.rerolled) && Array.isArray(r.boosts) && isNum(r.sixes) && isNum(r.successes);
   if (r.kind === 'pool') return Array.isArray(r.dice) && Array.isArray(r.parts) && isNum(r.difficulty) && isNum(r.successes) && typeof r.outcome === 'string';
   return false;
@@ -449,6 +457,35 @@ export function useRolls(
     [guarded, characterId, lang, add, patch, errText],
   );
 
+  const iaPush = useCallback(
+    async (entryId: number) => {
+      const e = logRef.current.find((x) => x.id === entryId);
+      if (!e || !e.actions || e.result?.kind !== 'ironangels') return undefined;
+      const before = e.result;
+      return guarded(async () => {
+        let result: IronAngelsRollResult | undefined;
+        let extra: Partial<RollEntry> = {};
+        let nextId: string | undefined;
+        if (e.rollId) {
+          const a = await api<Answer>('POST', `/api/characters/${characterId}/roll/${e.rollId}/ironangels`, { action: 'push', lang, today: localDay() });
+          result = a.result.kind === 'ironangels' ? a.result : undefined;
+          extra = fromAnswer(a, e.logged === true);
+          nextId = a.rollId;
+        } else {
+          const next = pushIronAngels(before, localRng);
+          result = next ? { ...next, label: before.label, ...(before.parts ? { parts: before.parts } : {}) } : undefined;
+          extra = { sent: false };
+        }
+        if (!result) throw new RollError('empty_pool'); // cannot happen: the button is only offered while a push is allowed
+        // the roll that was made stays as it was; the push is a new entry (p. 37: the second roll stands)
+        patch(entryId, { actions: false });
+        add({ result, request: e.request, ...extra, rollId: nextId, actions: canPushIronAngels(result) && (!e.rollId || nextId !== undefined) });
+        return result;
+      });
+    },
+    [guarded, characterId, lang, add, patch, errText],
+  );
+
   const rollDamage = useCallback(
     async (entryId: number) => {
       const e = logRef.current.find((x) => x.id === entryId);
@@ -469,7 +506,7 @@ export function useRolls(
   const pickCounter = useRef(0);
   const pickPool = useCallback((p: Omit<PoolPick, 'n'>) => setPick({ ...p, n: ++pickCounter.current }), []);
 
-  return { settings, campaign, toCampaign, setToCampaign, pick, pickPool, log, busy, error, dice, setDice, rules, modifier, setModifier, graal, setGraal, kepler, setKepler, roll, keplerAct, push, spendLuck, yearZero, rollDamage, markWindRaised, markPeTaken, note, clear };
+  return { settings, campaign, toCampaign, setToCampaign, pick, pickPool, log, busy, error, dice, setDice, rules, modifier, setModifier, graal, setGraal, kepler, setKepler, roll, keplerAct, iaPush, push, spendLuck, yearZero, rollDamage, markWindRaised, markPeTaken, note, clear };
 }
 
 // ---------------------------------------------------------------------------
@@ -591,6 +628,8 @@ interface BarProps {
   ob?: ObscureCtl;
   /** Kepler: the Willpower the sheet has now and the way to cross a point of it out. */
   kp?: KeplerCtl;
+  /** Iron Angels: what the sheet says about the pool, and the way to tick the damage a push costs. */
+  ia?: IaCtl;
   /** Mage: wounds, Willpower, conditions and what a roll of magic needs. */
   mg?: MageCtl;
 }
@@ -904,7 +943,7 @@ const DICE_CHOICES: Array<[number, string, TKey]> = [
   [2, '+2', 'roll.bonus2'],
 ];
 
-export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz, ob, kp, mg }: BarProps) {
+export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz, ob, kp, ia, mg }: BarProps) {
   const { t } = useI18n();
   const target = rolls.settings.roll;
   const where =
@@ -975,6 +1014,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
       {template.roll === 'pool' && (mg ? <MageBars template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} mg={mg} /> : <PoolBuilder template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} />)}
       {template.roll === 'obscure' && ob && <ObscureBar rolls={rolls} ob={ob} />}
       {template.roll === 'kepler' && <KeplerBar rolls={rolls} />}
+      {template.roll === 'ironangels' && ia && <IronAngelsBar template={template} ev={ev} labels={labels} rolls={rolls} ia={ia} />}
       {template.roll === 'yearzero' && yz && <YearZeroBar template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} yz={yz} />}
       {rolls.error && (
         <p className="msg error" role="alert">
@@ -1023,6 +1063,8 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                 <KeplerBody r={result} onReroll={e.actions && kp && canRerollKepler(result) ? (index) => void rolls.keplerAct(e.id, { action: 'reroll', index }) : undefined} />
               ) : result.kind === 'yearzero' ? (
                 <YearZeroBody r={result} />
+              ) : result.kind === 'ironangels' ? (
+                <IronAngelsBody r={result} />
               ) : (
                 <>
                   <b className="roll-head">{text.headline}</b>
@@ -1044,6 +1086,21 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                       {t('roll.markUsed')}
                     </button>
                   ))}
+                {result.kind === 'ironangels' && e.actions && ia && canPushIronAngels(result) && (
+                  <button
+                    type="button"
+                    className="btn sm"
+                    data-ia-push
+                    disabled={rolls.busy}
+                    title={t('roll.ia.pushTitle')}
+                    onClick={async () => {
+                      if (await rolls.iaPush(e.id)) ia.strain(result.strain === 'mental' ? 'mental' : 'physical');
+                    }}
+                  >
+                    {t(result.strain === 'mental' ? 'roll.ia.pushMental' : 'roll.ia.pushPhysical')}
+                    {result.pushes > 0 ? ` (${t('roll.ia.again')})` : ''}
+                  </button>
+                )}
                 {result.kind === 'kepler' && e.actions && kp && canBuyKepler(result) && (
                   <button
                     type="button"

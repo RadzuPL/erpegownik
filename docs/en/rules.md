@@ -332,6 +332,41 @@ The source is the Polish starter **Delta Green: Dostęp ograniczony** (52 pages;
 
 **Not built.** A creation wizard (the starter has a short one, pp. 16-18: six professions, three arrays of statistics, the number of Bonds, eight +20% bonuses with a cap of 80%, the past trauma of a veteran on p. 18), a roll of Lethality (a percentile roll under the lethality %, with the damage of a failure being the sum of the two dice as d10s, p. 35), the rules of Sanity loss and protecting it with Willpower and a Bond (pp. 36-38), the knock-out and the CON test at 2 HP or less (p. 35). Pushing a roll and spending Luck are Call of Cthulhu rules and are switched off on this sheet.
 
+## Iron Angels: checked against the handbook
+
+Iron Angels is the role-playing game of a friend of the maintainer. The source is the Polish handbook *Iron Angels: Gra Fabularna* (PDF, January 2026, 77 pages; the PDF page numbers equal the printed ones). The maintainer also attached a character sheet and a vehicle sheet (July 2026, the source of the field layout) and handouts with the archetypes, specialisations and roles (August 2025 and undated). **When the handbook and a handout differ, the handbook wins** (the maintainer's rule). The Polish names are the book's; the English ones are mine. The descriptions in the labels are my short paraphrases.
+
+| Rule or fact | In Erpegownik | Page |
+|---|---|---|
+| Four Attributes (Strength, Dexterity, Intelligence, Empathy), three skills each, plus one Professional Skill that comes from the role | `templates/ironangels/character.json`, the sections `attr_*`; the professional skill is a slot per Attribute (`<str/dex/int/emp>_prof_name` + `_prof`) | 17, 36 |
+| A test is a pool of d6: Attribute + skill + modifiers. A die gives successes by its result: 1-5 none, 6-7 one, 8-9 two, 10-11 three, 12 four | `ironangels.ts` (`iaSuccesses`, `rollIronAngels`), request kind `ironangels` in `dice.ts` | 36 |
+| Power Dice: a test of a Strength or Dexterity skill adds that Attribute's Power Die (k8 or k10, decided by a coin at creation: heads k8, tails k10) | `power_str`, `power_dex`; `iaPool` | 26, 36 |
+| Armour Die: in the Auron-7 a test of a skill marked with a helmet (Combat, Endurance, Impact, Agility, Marksmanship, Perception) adds a k10; Overheat makes it a k12 | the chips *W Auronie* (on by default) and *Overheat* on the roll bar; `armorSkills` | 33 |
+| Cortex: the Armour Die also for Assessment and Technology | `upg_cortex`, `cortexSkills` | 34 |
+| A Charisma roll adds as many d6 as the Recognition Level (PR) | `recognitionSkills` | 26 |
+| Two successes or more is a feat (*Wyczyn*): an extra effect | the word *Wyczyn* under the roll | 37 |
+| A push rerolls the whole pool once; it costs one physical damage (Strength and Dexterity skills) or one mental damage (Intelligence and Empathy). Talents Człowiek-demolka, Brawura, Bystrzacha and Psycholog allow a second push | the push button in the log ticks the damage on the sheet; the second push is offered when the talent is written in the talents table | 37, 44 |
+| The Defence Roll: Armour Points as d6 plus a k10 (a k12 with Overheat); each success takes one success of the attacker away; never pushed | the button *Rzut Obrony* | 44 |
+| Physical Resilience = Strength and Dexterity averaged, rounded up, + PR + 2; Mental Resilience = Intelligence and Empathy averaged, rounded up; talents Twardziel and Niezłomny add one each time, at most three times | `phys_res`, `ment_res` (formulas), `phys_res_bonus`, `ment_res_bonus` | 27 |
+| Damage equal to Resilience: Overload (physical) and Breakdown (mental) | a warning on the roll bar | 45 |
+| Creation path in 19 steps: PR 1-6; any age; at most 10 years of service; name; archetype and one Flaw (rolled or picked); specialisation and one of its three talents; role and its Professional Skill; turning point; relations (Buddy, Rival, Enemy, Authority); personal goal; the coin for the Power Dice; 14 points over the Attributes (2-4, the specialisation's Main Attribute up to 5); 13 points over the skills and the Professional Skill (the specialisation's three up to 4, the others up to 2, the Professional Skill at least 2); Resilience; Hyperdopamine Trigger; looks; personal data; weapons; the squad's name | the wizard `IronAngelsWizard.tsx` (nine steps in the book's order), `creation.ts` `ia*` | 20, 26-27 |
+| The role's Professional Skill starts at level 2 | `professionalMin` and `professionalMax` 2 (see the open questions) | 24, 27 |
+| The book's three roles (Anioł Śmierci, Łowca Zdrady, Gladiator) are for ranks 1-2; an own role is agreed with the GM | `roles[].maxPr` 2: the wizard offers them up to PR 2; *Własna rola* always | 24-25 |
+| Ranks by PR: podporucznik, porucznik, kapitan, major, pułkownik, generał | `creation.rank.<1-6>`, written to `rank` | 29 |
+| Auron-7: 7 Armour Points, 3 Energy Points, 10 GearPort slots; as many upgrades as PR: StormCharge, NanoCarbon (+1 Armour Point), PowerPack (+1 Energy, up to three times), CyberWizard, Cortex, Cargo (+3 GearPort) | `armor_max`, `energy_max`, `gearport_max` (formulas), `upg_*` | 26, 32-34 |
+| Weapons and their GearPort (a grenade takes half a slot; the service pistol Shadow is carried outside the GearPort); weapons are picked freely before every mission | `creation.weapons`, `creation.gear` (the OWL drone for the combat technician only); the wizard checks the GearPort | 27, 48-53 |
+
+**Open questions** (asked of the maintainer on 2026-12-09 and parked by him: "later"; each one is a value of the template, so it can be changed without code):
+
+1. **The Professional Skill at creation.** p. 24 says it starts at level 2, p. 27 says it must have *at least* 2 of the 13 points. The wizard takes exactly 2 (`professionalMin` = `professionalMax` = 2). Can a player put more into it?
+2. **Roles above PR 2.** The book lists its three roles for ranks 1-2 and says the group agrees with the GM at which level a new role is available (p. 25). The wizard offers the three up to PR 2 and an own role at any PR. Are the book's roles allowed above PR 2?
+3. **The second push of a talent** is offered when the talent's name is in the talents table; the sheet does not check more than that.
+4. **The Armour Die** goes on every skill marked with a helmet while *W Auronie* is on. HoloCom (p. 34) is not modelled separately.
+
+**Where the handouts differ from the handbook** (the handbook's version is used): Mesjasz's flaw *Syndrom bohatera* (handouts: *Syndrom ocalałego*); Showtime! *once a session* is only in the handbook; *Urodzony z giwerą* includes energy weapons in the handbook.
+
+**Not built yet:** the vehicle sheet (a separate release, the maintainer's decision), the damage of an attack (successes over the first one as extra damage or effects, p. 44), Critical Wounds and Psychological Traumas, sponsorship contracts, Determination Points (optional, p. 28), experience.
+
 ## How the dice were checked
 
 Before the dice code was written, the dice bot of the group (`ganz-graf-dice-roller`) was audited. It takes its numbers from Python's `random` module (a Mersenne Twister seeded by the operating system), never seeds it by hand, and makes every die with `randint`, which discards the draws that would favour small results instead of folding them with a modulo. It was run on a million rolls per test: d2 to d1000, sums of two dice, pairs of consecutive rolls, exploding dice, the wild magic table without repeats. Every chi-square check passed (27 of 27), and twelve fresh starts gave twelve different sequences. The limits on the number of dice and of re-rolls hold too. One thing is not ideal and was not copied: a Mersenne Twister is not a cryptographic generator.
