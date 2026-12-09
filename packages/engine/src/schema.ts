@@ -38,7 +38,13 @@ const textareaField = z.object({
   /** In a section of the grid layout the text takes the whole row, under the short fields. */
   wide: z.boolean().optional(),
 });
-const checkboxField = z.object({ type: z.literal('checkbox'), id: ident, group });
+const checkboxField = z.object({
+  type: z.literal('checkbox'),
+  id: ident,
+  group,
+  /** In a section of the grid layout a box with a long label takes the whole row instead of being wrapped into one column. */
+  wide: z.boolean().optional(),
+});
 
 /** Number typed by the user. Optional `formula`/`base` give a default that the user can override. */
 const numberField = z.object({
@@ -553,6 +559,8 @@ export const deltaGreenCreationSchema = z.object({
     bonds: ident, bondName: ident, bondValue: ident, motivations: ident, disorders: ident, extraSkills: ident,
     san: ident, bp: ident, occult: ident, unnatural: ident, cha: ident, pow: ident,
   }),
+  /** The numbers printed next to the boxes of the paper sheet, shown before the wizard's labels: keys are roles of `fields`, `statistics` or `derived`. */
+  numbers: z.record(ident, z.number().int().min(1).max(99)).optional(),
   /** The six statistics, in the order the wizard shows them. */
   statistics: z.array(ident).length(6),
   /** The arrays of values to assign, one value per statistic (p. 16). */

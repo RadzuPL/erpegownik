@@ -3,6 +3,7 @@
 # development tick and the development phase adds 1D4 (the starter's sheet, p. 13). The dice of the page are scripted. New account only.
 from playwright.sync_api import sync_playwright, expect
 import os
+import re
 BASE = os.environ.get('CHRONO_URL', 'http://127.0.0.1:8099')
 OUT = '/tmp/chronomancer-shots'
 PW = 'tymczasowe-haslo-dg'
@@ -102,6 +103,7 @@ with sync_playwright() as pw:
     expect(p.locator('button[name=wizard]')).to_be_enabled()
     p.click('button[name=wizard]'); p.wait_for_selector('.wizard [name=wiz-name]')
     expect(p.locator('button[name=wiz-next]')).to_be_disabled()
+    expect(p.locator('.wizard label', has=p.locator('[name=wiz-name]'))).to_contain_text('1. ')
     p.fill('[name=wiz-name]', 'Reyes, Ana'); p.click('[data-type=federal_agent]')
     p.fill('[name=wiz-employer]', 'FBI'); p.fill('[name=wiz-nationality]', 'USA'); p.fill('[name=wiz-age]', '38')
     p.screenshot(path=OUT + '/137-dgw-agent.png', full_page=True)
@@ -113,11 +115,13 @@ with sync_playwright() as pw:
     expect(p.locator('[name=wiz-note-str]')).to_have_count(1)    # 13 is above 12: room for a distinguishing feature
     expect(p.locator('[name=wiz-note-dex]')).to_have_count(0)
     p.fill('[name=wiz-note-int]', 'pamięć do twarzy')
-    expect(p.locator('[data-derived]')).to_contain_text('PW 13 · PSW 12 · PP 60 · PZ 48')
+    expect(p.locator('[data-derived]')).to_contain_text('9. PW 13 · PSW 12 · PP 60 · PZ 48')   # the box numbers of the paper sheet
+    expect(p.locator('.wiz-summary, .wizard').first).to_contain_text('1. Profesja')
     p.screenshot(path=OUT + '/138-dgw-stats.png', full_page=True)
     p.click('button[name=wiz-next]')
 
     expect(p.locator('button[name=wiz-next]')).to_be_disabled()   # one option still to choose
+    expect(p.locator('[data-entry="3"] .hint-btn')).to_have_attribute('aria-label', re.compile('HUMINT'))   # what an unfamiliar skill means
     p.click('[name=wiz-opt-4]')
     expect(p.locator('[name=wiz-opt-0]')).to_be_disabled()
     p.screenshot(path=OUT + '/139-dgw-skills.png', full_page=True)
@@ -146,6 +150,9 @@ with sync_playwright() as pw:
     for i, k in enumerate(['sk_firearms', 'sk_alertness', 'sk_drive', 'sk_search']):
         p.select_option(f'[name=wiz-tskill-{i}]', k)
     p.select_option('[name=wiz-drop-bond]', '1')
+    summary = p.locator('.wizard').first
+    for label in ['1. Profesja', '2. Statystyki', '3. Umiejętności', '4. Premie', '5. Więzi']:
+        expect(summary).to_contain_text(label)
     # hard experience (p. 19): Occult +10, SAN -5; BP = SAN - POW
     expect(p.locator('[data-sanity]')).to_contain_text('PP 55 · PZ 43')
     expect(p.locator('[data-sanity]')).to_contain_text('Okultyzm 20%')
@@ -170,6 +177,23 @@ with sync_playwright() as pw:
     assert [b['bond_name'] for b in v['bonds']] == ['Marco, brat', 'Agent Holt, partner'] and all(b['bond_value'] == 11 for b in v['bonds']), v['bonds']
     assert [(r['prefix'], r['skill_name'], r['value']) for r in v['extra_skills']] == [('language', 'rosyjski', 40)], v['extra_skills']
     expect(p.locator('input[name=san]')).to_have_value('55')
+    # the sheet: the First Aid box on one line, the training table across the section
+    p.locator('.sec-nav [role=tab]', has_text='Walka i sprzęt').click()
+    box = p.locator('label', has=p.locator('input[name=first_aid_attempted]')).bounding_box()
+    assert box['height'] < 40, box
+    p.locator('.sec-nav [role=tab]', has_text='Uwagi').click()
+    sec = p.locator('section', has=p.locator('h2', has_text='Dodatkowe szkolenia')).first
+    sec.locator('button', has_text='Dodaj wiersz').click(); sec.locator('button', has_text='Dodaj wiersz').click()
+    sec.locator('input').first.fill('Nurkowanie')
+    tbl = sec.locator('table').first.bounding_box(); wrap = sec.bounding_box()
+    assert tbl['width'] > wrap['width'] * 0.8, (tbl, wrap)
+    p.screenshot(path=OUT + '/143-dg-remarks-training.png', full_page=True)
+    p.set_viewport_size({'width': 390, 'height': 844}); p.wait_for_timeout(300)
+    assert p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), 'the remarks tab scrolls sideways on a phone'
+    expect(sec.locator('input').first).to_be_visible()
+    sec.screenshot(path=OUT + '/143-dg-training-phone.png')
+    p.set_viewport_size({'width': 1280, 'height': 900}); p.wait_for_timeout(300)
+    p.locator('.sec-nav [role=tab]', has_text='Agent').click()
     p.screenshot(path=OUT + '/142-dgw-made.png', full_page=True)
     assert errors == [], errors
     print('deltagreen e2e ok')

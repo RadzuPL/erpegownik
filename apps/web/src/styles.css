@@ -5251,6 +5251,9 @@ html.print-page body {
 .wiz-radio.inline input {
   margin-top: 0;
 }
+.wiz-radio.inline.tight {
+  margin-right: 0.3rem;
+}
 .wiz-rows > li > input[type='text'] {
   width: auto;
   flex: 0 1 12rem;
@@ -5554,7 +5557,8 @@ html.print-page body {
 }
 
 /* a long text in a section of short fields goes on a line of its own, as wide as the section */
-.fld.area.wide {
+.fld.area.wide,
+.chk.wide {
   grid-column: 1 / -1;
 }
 
