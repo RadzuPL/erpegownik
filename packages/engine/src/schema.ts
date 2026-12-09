@@ -528,7 +528,62 @@ export const ironAngelsCreationSchema = z.object({
 });
 export type IronAngelsCreation = z.output<typeof ironAngelsCreationSchema>;
 export type IronAngelsItem = z.output<typeof iaItem>;
-export const anyCreationSchema = z.discriminatedUnion('kind', [creationSchema, archetypeCreationSchema, obscureCreationSchema, keplerCreationSchema, ironAngelsCreationSchema]);
+/** One skill a profession gives (starter p. 17-18): a skill of the sheet, or `language` (a row of the extra skills); `spec` names a fixed field of it
+ * (label `creation.spec.<id>`), `pick` asks the player to type it; `alt` is "this or that". */
+const dgSkill = z.object({
+  skill: ident,
+  value: z.number().int().min(0).max(99),
+  spec: ident.optional(),
+  pick: z.boolean().optional(),
+});
+const dgEntry = dgSkill.extend({ alt: z.array(dgSkill).min(2).optional() });
+export type DeltaGreenSkillEntry = z.output<typeof dgEntry>;
+
+/**
+ * The creation wizard of Delta Green (Polish starter *Dostęp ograniczony*, printed pp. 16-19): a profession, one of three arrays of statistics, the
+ * profession's skills and a few to choose, eight bonuses of +20% (no skill above 80%), the Bonds and motivations, and a past trauma for a veteran.
+ * Only names, numbers and page numbers are data here. Labels: `creation.profession.<id>`, `creation.spec.<id>`, `creation.trauma.<id>` (`.desc`).
+ */
+export const deltaGreenCreationSchema = z.object({
+  kind: z.literal('deltagreen'),
+  page: z.number().int().positive(),
+  /** The sheet's fields the wizard writes to. */
+  fields: z.object({
+    name: ident, profession: ident, employer: ident, nationality: ident, sex: ident, age: ident,
+    bonds: ident, bondName: ident, bondValue: ident, motivations: ident, disorders: ident, extraSkills: ident,
+    san: ident, bp: ident, occult: ident, unnatural: ident, cha: ident, pow: ident,
+  }),
+  /** The six statistics, in the order the wizard shows them. */
+  statistics: z.array(ident).length(6),
+  /** The arrays of values to assign, one value per statistic (p. 16). */
+  arrays: z.array(z.array(z.number().int().min(3).max(18)).length(6)).min(1),
+  /** Bonus skill points (p. 18): `count` bonuses of `points`, and no skill above `cap` at the start. */
+  bonus: z.object({ count: z.number().int().min(1), points: z.number().int().min(1), cap: z.number().int().min(1).max(99) }),
+  /** Skills of the sheet that take a field (`named`): the kind of the extra-skills row a second field of it goes to. `language` is always a row. */
+  kinds: z.record(ident, ident),
+  languageKind: ident,
+  professions: z.array(z.object({ id: ident, bonds: z.number().int().min(0).max(10), skills: z.array(dgEntry).min(1), choose: z.number().int().min(0).default(0), options: z.array(dgSkill).default([]) })).min(1),
+  /** The past traumas of a veteran (p. 19). `san` is the loss: a number, or `pow` (as much as POW). */
+  traumas: z.array(
+    z.object({
+      id: ident,
+      occult: z.number().int().min(0),
+      san: z.union([z.number().int().min(0), z.literal('pow')]),
+      cha: z.number().int().optional(),
+      pow: z.number().int().optional(),
+      /** The adaptation it gives: the checkbox fields that are ticked (the three boxes and the "adapted" one). */
+      adapt: z.array(ident).optional(),
+      /** +`skillBonus` to `skills` skills of the player's choice (never `fields.unnatural`). */
+      skills: z.number().int().min(0).optional(),
+      skillBonus: z.number().int().min(0).optional(),
+      unnatural: z.number().int().min(0).optional(),
+      dropBond: z.boolean().optional(),
+      disorder: z.boolean().optional(),
+    }),
+  ),
+});
+export type DeltaGreenCreation = z.output<typeof deltaGreenCreationSchema>;
+export const anyCreationSchema = z.discriminatedUnion('kind', [creationSchema, archetypeCreationSchema, obscureCreationSchema, keplerCreationSchema, ironAngelsCreationSchema, deltaGreenCreationSchema]);
 
 /**
  * What the roll bar of an Iron Angels sheet reads (handbook pp. 26, 32-37): the field with the Power Die of an Attribute (an option id ending in its

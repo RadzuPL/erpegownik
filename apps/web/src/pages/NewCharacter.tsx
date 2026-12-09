@@ -5,6 +5,7 @@ import { useI18n } from '../i18n';
 import { Link, navigate } from '../router';
 import { ArchetypeWizard } from './ArchetypeWizard';
 import { CreationWizard } from './CreationWizard';
+import { DeltaGreenWizard } from './DeltaGreenWizard';
 import { IronAngelsWizard } from './IronAngelsWizard';
 import { KeplerWizard } from './KeplerWizard';
 import { ObscureWizard } from './ObscureWizard';
@@ -78,6 +79,8 @@ export function NewCharacter() {
           <IronAngelsWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : loaded.template.creation.kind === 'kepler' ? (
           <KeplerWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        ) : loaded.template.creation.kind === 'deltagreen' ? (
+          <DeltaGreenWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : (
           <CreationWizard loaded={loaded} onCancel={() => setWizard(false)} />
         )

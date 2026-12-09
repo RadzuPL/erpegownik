@@ -319,7 +319,20 @@ Kepler to autorski system znajomego maintainera (autor nazywa go na razie Kepler
 | Walka Bez Broni zadaje 1K4−1 | stały wiersz tabeli broni, `1K4 − 1 + MO` | s. 35 |
 | Tabela broni: % umiejętności, zasięg podstawowy, obrażenia, przebicie pancerza, % śmiertelności, promień rażenia, amunicja | tabela `weapons`; rzut na atak i obrażenia | karta (s. 14) |
 
-**Nie zbudowane.** Kreator postaci (starter ma skrócony, s. 16–18: sześć zawodów, trzy zestawy cech, liczba Więzi, osiem premii +20% z limitem 80%, trauma weterana na s. 18), rzut na Śmiertelność (rzut procentowy pod % śmiertelności; przy porażce obrażenia to suma obu kości liczonych jak K10, s. 35), zasady utraty PP i chronienia ich Siłą Woli kosztem Więzi (s. 36–38), utrata przytomności i test KON przy 2 PW lub mniej (s. 35). Forsowanie rzutu i wydawanie Szczęścia to zasady Zewu Cthulhu i na tej karcie są wyłączone.
+**Kreator postaci** (2026-12-09, s. 16–19; liczby w bloku `creation` pliku `templates/deltagreen/agent.json`, rachunki w `packages/engine/src/deltagreen.ts`):
+
+| Reguła lub fakt | W Erpegowniku | Strona |
+|---|---|---|
+| Statystyki pochodzą z jednego z trzech zestawów, każda wartość dla jednej statystyki: 13 13 12 12 11 11, 15 14 12 11 10 10, 17 14 13 10 10 8 | `arrays`; krok *Statystyki* podsuwa tylko wartości jeszcze wolne | 16 |
+| Sześć profesji, każda z umiejętnościami i wartościami, niektóre z wyborem jednej z dwóch umiejętności albo specjalizacją do wpisania, oraz z listą, z której wybiera się jeszcze kilka: Antropolog albo Historyk (4 Więzi, wybór 2), Informatyk albo Inżynier (3 Więzi, wybór 4), Agent Federalny (3 Więzi, wybór 1), Lekarz (3 Więzi, wybór 2), Naukowiec (4 Więzi, wybór 3), Żołnierz Sił Specjalnych (2 Więzi, bez wyboru) | `professions` (`skills`, `options`, `choose`, `bonds`); wartość z profesji zastępuje bazową | 17–18 |
+| Drugi Język Obcy, druga Nauka albo Rzemiosło, albo umiejętność bez wiersza na karcie trafia do dodatkowych umiejętności | wiersze `extra_skills` z rodzajem (`kinds`, `languageKind`) w kolumnie przedrostka | karta (s. 13) |
+| Osiem premii +20% do dowolnych umiejętności, żadna powyżej 80%; nadwyżkę dodaje się do innej umiejętności | `bonus` (`count` 8, `points` 20, `cap` 80); **moje odczytanie**: kliknięcie dodaje do 20 i nigdy ponad 80, reszta zostaje w puli 160 punktów do rozdania gdzie indziej; w tym kroku można dodać nową umiejętność (język) i ją podnieść; Zjawiska Nadnaturalne nie są tu wykluczone, bo strona ich nie wyklucza | 18 |
+| Każda Więź zaczyna od CHA; motywacje się zapisuje | tabela `bonds` dostaje wpisane nazwy i CHA jako wartość | 17 |
+| Weteran bierze jedną traumę z przeszłości z tabeli: brutalna przemoc (Okultyzm +10%, −5 PP, −3 CHA i każda Więź −3, przystosowanie do Przemocy), niewola albo uwięzienie (Okultyzm +10%, −5 PP, −3 MOC bez obniżania PP, przystosowanie do Bezsilności), ciężkie przeżycie (Okultyzm +10%, −5 PP, +10% do czterech umiejętności poza Zjawiskami Nadnaturalnymi, jedna Więź znika), rzeczy, o których człowiek nie powinien wiedzieć (Okultyzm +20%, PP mniejsze o MOC, Zjawiska Nadnaturalne +10%, nowy Punkt Załamania, zaburzenie) | `traumas`; Więzi dostają CHA po traumie; okienka przystosowania są zaznaczone; zaburzenie dostaje linię w `disorders`, której szczegóły ustala OP. **Moje odczytanie**: PP liczone z MOC sprzed traumy, Punkt Załamania to końcowe PP minus końcowa MOC; +10% z ciężkiego przeżycia nie jest ograniczane do 80% | 19 |
+
+Kreator zapisuje tylko pola; sama karta się nie zmienia. Strony w jego tekstach to strony drukowane. Nie zbudowane w nim: cecha wyróżniająca jest proponowana, ale nie wymagana, a wiek i pracodawca to wolny tekst.
+
+**Nie zbudowane.** Rzut na Śmiertelność (rzut procentowy pod % śmiertelności; przy porażce obrażenia to suma obu kości liczonych jak K10, s. 35), zasady utraty PP i chronienia ich Siłą Woli kosztem Więzi (s. 36–38), utrata przytomności i test KON przy 2 PW lub mniej (s. 35). Forsowanie rzutu i wydawanie Szczęścia to zasady Zewu Cthulhu i na tej karcie są wyłączone.
 
 ## Iron Angels: sprawdzone z podręcznikiem
 

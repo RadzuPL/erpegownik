@@ -8,6 +8,7 @@ export { buildFor, damageBonusFor, moveFor } from './rules/coc7';
 export { strengthDamageFor } from './rules/dg';
 export { getRuleFunctions, hasRules } from './rules';
 export * from './dice';
+export * from './deltagreen';
 export * from './graal';
 export * from './kepler';
 export * from './ironangels';

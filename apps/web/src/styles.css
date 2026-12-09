@@ -5238,6 +5238,36 @@ html.print-page body {
   line-height: 1.35;
 }
 
+/* Delta Green wizard: a heading between fields, alternatives on one line, the bonus list and the stat notes */
+.wiz-group-title {
+  margin: 0.9rem 0 0.2rem;
+  font-size: 1rem;
+}
+.wiz-radio.inline {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 1rem 0 0;
+}
+.wiz-radio.inline input {
+  margin-top: 0;
+}
+.wiz-rows > li > input[type='text'] {
+  width: auto;
+  flex: 0 1 12rem;
+  min-width: 0;
+}
+.wiz-bonus > li > b {
+  min-width: 3rem;
+  text-align: right;
+}
+.wiz-bonus > li > .btn {
+  flex: none;
+  min-width: 3.4rem;
+}
+[data-trauma-skills] .wiz-rows > li select {
+  flex: 1 1 auto;
+}
+
 /* Year Zero: a chip that is off is plain (the struck-through look of the other toggles reads as "not allowed"), and the numbers of a stepper get room */
 .pool.yz .chip.toggle:not(.on) {
   text-decoration: none;
