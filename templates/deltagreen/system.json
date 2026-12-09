@@ -1,0 +1,17 @@
+{
+  "id": "deltagreen",
+  "name": {
+    "pl": "Delta Green",
+    "en": "Delta Green"
+  },
+  "variants": [
+    {
+      "id": "agent",
+      "file": "agent",
+      "name": {
+        "pl": "Karta Agenta",
+        "en": "Agent sheet"
+      }
+    }
+  ]
+}

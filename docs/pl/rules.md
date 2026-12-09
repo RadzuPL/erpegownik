@@ -298,6 +298,29 @@ Kepler to autorski system znajomego maintainera (autor nazywa go na razie Kepler
 
 **Niezbudowane.** Rzut na obrażenia (autor nie mówi, jak liczy się kości obrażeń), pełny atak, szybki atak, unik, kontra, rozbrajanie i reszta zasad ataku jako takich (liczbę kości ustawia gracz), wpływ cech na rzut (przerzuty, dwa sukcesy kupowane punktem Siły Woli dla Autorytetu lub Arsenału Wewnętrznego, brak Siły Woli z bronią palną z wyposażenia), rzut na Inicjatywę, wydawanie doświadczenia.
 
+## Delta Green: sprawdzone ze starterem
+
+Źródłem jest polski starter **Delta Green: Dostęp ograniczony** (52 strony; strona drukowana to strona PDF minus jeden, niżej są drukowane) i oficjalna polska **Karta Agenta** (formularz DD 315), które załączył opiekun. Pełnego podręcznika (*Podręcznik Agenta*) nie było. Angielskie nazwy to standardowe terminy Delta Green, z pamięci: polskie książki ich nie mają.
+
+| Zasada albo fakt | W Erpegowniku | Źródło |
+|---|---|---|
+| Sześć cech: S, KON, ZR, INT, MOC, CHA, zwykle 3–18; test cechy rzuca się pod cechą ×5; cecha poniżej 9 albo powyżej 12 dostaje adnotację | pola liczbowe z `times: 5` (iloczyn widać obok, a 🎲 rzuca pod nim), pole tekstowe `<id>_note` przy każdej cesze | s. 11 |
+| PW = średnia z S i KON zaokrąglona w górę, PSW = MOC, PP = MOC × 5, Punkt Załamania = PP − MOC (przykład: S 12, KON 13, MOC 14 → 13 PW, 14 PSW, 70 PP, PZ 56) | `hp_max`, `wp_max`, `san` (wartość startowa), `bp` (`pow * 4`); bieżące PW i PSW idą za maksimum, dopóki nie wpiszesz liczby | s. 16 |
+| Gdy PP spadną do Punktu Załamania, Agent nabawia się zaburzenia, a nowy PZ to aktualne PP − MOC | `bp` gracz wpisuje sam; dymek mówi jak | s. 11, 37 |
+| Najwyższe PP to 99 minus Zjawiska Nadnaturalne; terapia przywraca PP do MOC × 5 | `san_max` = `99 - sk_unnatural` | s. 38 |
+| Każda Więź zaczyna z wartością CHA; ich liczba zależy od zawodu | tabela `bonds` (nazwa i wartość), wypełniana ręcznie | s. 12, 17 |
+| Po trzy okienka przy Przemocy i Bezsilności; krzyżyk przy utracie PP bez niepoczytalności, wymazanie przy niepoczytalności; trzy krzyżyki = adaptacja (Przemoc: −1K6 CHA i tyle samo z każdej Więzi; Bezsilność: −1K6 MOC) | pola `violence_1..3`, `helpless_1..3`, `violence_adapted`, `helpless_adapted`; nic nie zmienia się samo | s. 12, 38 |
+| 42 umiejętności z wartościami podstawowymi, jak na karcie; Sztuka, Rzemiosło, Wojskowość, Pilotowanie i Nauka mają dziedzinę do wpisania; języki obce i inne umiejętności się dopisuje | pola `skill` z `base`; `named` na tych pięciu; tabela `extra_skills` | karta (s. 13) |
+| Test: 1K100, wynik równy wartości albo niższy to sukces; sukces z tą samą cyfrą na obu kościach albo 01 to krytyczny sukces; porażka z tą samą cyfrą na obu kościach albo 00 to krytyczna porażka | `percentileRules: "dg"`, `deltaGreenLevel` w `dice.ts` | s. 33 |
+| OP może dać modyfikator −20% albo +20%, w wyjątkowych sytuacjach −40% albo +40% | przyciski modyfikatora na pasku rzutów (po rzucie wraca do 0); wartość z modyfikatorem jest trzymana między 0 a 99 | s. 33 |
+| Test Szczęścia to zwykły rzut z szansą 50% | nie ma go na karcie (nie jest wydrukowany); robi to rzut wolnymi kośćmi | s. 33 |
+| Zaznacz okienko umiejętności, gdy jej test skończy się porażką; po sesji dodaj 1K4 do każdej zaznaczonej i zmaż zaznaczenia. Zjawiska Nadnaturalne nie mają okienka | `mark` na każdej umiejętności poza `sk_unnatural`; log rzutów proponuje zaznaczenie po porażce; panel rozwoju rzuca 1K4 dla każdej (najwyżej do 99) i czyści zaznaczenia | karta (s. 13) |
+| Siła zmienia obrażenia Walki Bez Broni i Broni Białej: −2 przy S 3–4, −1 przy 5–8, +1 przy 13–16, +2 przy 17–18; obrażenia mogą spaść do zera, ale nie niżej | `damage_bonus` = `damage_mod(str)` (moduł reguł `dg`); `MO` w obrażeniach broni jest nim zastępowane. **„Nie niżej niż zero” nie jest pilnowane** przez rzut kośćmi: mówi o tym dymek | s. 35 |
+| Walka Bez Broni zadaje 1K4−1 | stały wiersz tabeli broni, `1K4 − 1 + MO` | s. 35 |
+| Tabela broni: % umiejętności, zasięg podstawowy, obrażenia, przebicie pancerza, % śmiertelności, promień rażenia, amunicja | tabela `weapons`; rzut na atak i obrażenia | karta (s. 14) |
+
+**Nie zbudowane.** Kreator postaci (starter ma skrócony, s. 16–18: sześć zawodów, trzy zestawy cech, liczba Więzi, osiem premii +20% z limitem 80%, trauma weterana na s. 18), rzut na Śmiertelność (rzut procentowy pod % śmiertelności; przy porażce obrażenia to suma obu kości liczonych jak K10, s. 35), zasady utraty PP i chronienia ich Siłą Woli kosztem Więzi (s. 36–38), utrata przytomności i test KON przy 2 PW lub mniej (s. 35). Forsowanie rzutu i wydawanie Szczęścia to zasady Zewu Cthulhu i na tej karcie są wyłączone.
+
 ## Jak sprawdzono kości
 
 Zanim napisano kod kości, przeprowadzono audyt bota kostkowego grupy (`ganz-graf-dice-roller`). Bierze on liczby z modułu `random` Pythona (Mersenne Twister zasiany przez system operacyjny), nigdy nie zasiewa go ręcznie, a każdą kość robi przez `randint`, który odrzuca losowania faworyzujące małe wyniki zamiast składać je modulo. Puszczono go na milionie rzutów na test: k2 do k1000, sumy dwóch kości, pary kolejnych rzutów, kości eksplodujące, tabela dzikiej magii bez powtórzeń. Każdy test chi-kwadrat przeszedł (27 z 27), a dwanaście świeżych startów dało dwanaście różnych ciągów. Limity liczby kości i rerolli też trzymają. Jedna rzecz nie jest idealna i nie została skopiowana: Mersenne Twister nie jest generatorem kryptograficznym.

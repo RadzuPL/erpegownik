@@ -5,6 +5,7 @@ export * from './validate';
 export * from './format';
 export * from './sanitize';
 export { buildFor, damageBonusFor, moveFor } from './rules/coc7';
+export { strengthDamageFor } from './rules/dg';
 export { getRuleFunctions, hasRules } from './rules';
 export * from './dice';
 export * from './graal';

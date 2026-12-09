@@ -50,6 +50,11 @@ const numberField = z.object({
   formula: formula.optional(),
   base: z.number().optional(),
   thresholds: z.boolean().optional(),
+  /**
+   * The test of this number is rolled against the number times this (Delta Green: a statistic ×5, starter p. 11): the product is shown next to the
+   * input and the roll button uses it. Nothing is stored for it.
+   */
+  times: z.number().int().min(2).max(10).optional(),
   /** A button next to the field rolls a percentile test against its value (needs `roll: "percentile"` on the template); on a `roll: "graal"` template it is an Archetype and rolls a Graal test. */
   roll: z.boolean().optional(),
   test: testKind,
@@ -483,6 +488,12 @@ export const templateSchema = z.object({
    * (OBSCURE: 2d6 plus Energy and Fear dice, see `obscure.ts`; the fields `pe` and `pl` are the Energy and Fear Points).
    */
   roll: z.enum(['percentile', 'pool', 'graal', 'yearzero', 'obscure', 'kepler']).optional(),
+  /**
+   * Whose rules read a `percentile` sheet's rolls: absent for Call of Cthulhu 7th ed. (levels of success, bonus dice, push, Luck, development by a
+   * roll over the skill), `dg` for Delta Green (one success level, criticals on doubles, a ±20/±40 modifier instead of bonus dice, the tick of a skill
+   * goes on after a failure and the development adds 1D4). Only with `roll: "percentile"`.
+   */
+  percentileRules: z.enum(['dg']).optional(),
   /** The creation wizard, when the sheet has one. */
   creation: anyCreationSchema.optional(),
   /**

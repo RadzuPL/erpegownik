@@ -2719,6 +2719,11 @@ textarea {
   break-inside: avoid;
 }
 
+/* Delta Green: no half and fifth values */
+.skill.no-thresholds {
+  grid-template-columns: 1.3rem minmax(0, 1fr) 2.8rem 4.6rem;
+}
+
 .skill-name {
   display: flex;
   align-items: center;

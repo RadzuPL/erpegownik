@@ -74,6 +74,8 @@ interface SheetApi {
   rolls: RollCtl | null;
   /** How the sheet rolls (the template's `roll`): a number field with `roll: true` rolls a Graal test on a `graal` sheet, a percentile test otherwise. */
   rollKind?: Template['roll'];
+  /** The template's `percentileRules` (`dg`: Delta Green). */
+  percentileRules?: Template['percentileRules'];
   /** The development phase; null when no skill of the sheet has a tick box. */
   dev: DevCtl | null;
   /** The values as the server last gave them (when the sheet was opened, or reloaded after a conflict): the dots of a `grow` field that were saved then cannot be taken back. */
@@ -334,7 +336,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
     };
   }, [id, token, access]);
 
-  const rolls = useRolls(id, settings, lang, err, campaigns);
+  const rolls = useRolls(id, settings, lang, err, campaigns, loaded?.template.percentileRules);
   // The padlock of the dots that only grow: shut whenever the sheet is opened
   const [dotsLocked, setDotsLocked] = useState(true);
   const hasGrow = useMemo(() => Boolean(template?.sections.some((sec) => sec.fields.some((f) => f.type === 'dots' && f.grow))), [template]);
@@ -347,7 +349,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
   const api_: SheetApi | null = useMemo(
     () =>
       ev
-        ? { ev, values, labels, lang, t, tpl: templateId, L: (key: string) => labels[key] ?? key, name: (id: string) => nameOf(labels, id), set, readOnly, ownerName: owner.displayName, rolls: template?.roll && ownsCard ? rolls : null, rollKind: template?.roll, dev: devSkills.length > 0 && ownsCard ? dev : null, loaded: loadedRef.current, dotLock: hasGrow && ownsCard && !readOnly ? { locked: dotsLocked, toggle: () => setDotsLocked((v) => !v) } : null }
+        ? { ev, values, labels, lang, t, tpl: templateId, L: (key: string) => labels[key] ?? key, name: (id: string) => nameOf(labels, id), set, readOnly, ownerName: owner.displayName, rolls: template?.roll && ownsCard ? rolls : null, rollKind: template?.roll, percentileRules: template?.percentileRules, dev: devSkills.length > 0 && ownsCard ? dev : null, loaded: loadedRef.current, dotLock: hasGrow && ownsCard && !readOnly ? { locked: dotsLocked, toggle: () => setDotsLocked((v) => !v) } : null }
         : null,
     [ev, values, labels, lang, t, templateId, set, rolls, template, dev, devSkills, readOnly, ownsCard, owner.displayName, hasGrow, dotsLocked],
   );
@@ -608,7 +610,7 @@ function SheetTabs(props: {
           {active.id === NOTES_TAB ? (
             <NotesPanel cardId={characterId} />
           ) : active.id === SETTINGS_TAB ? (
-            <CardSettingsPanel characterId={characterId} settings={settings} rev={settingsRev} onSaved={onSettings} onConflict={onSettingsConflict} campaigns={campaigns} luckRule={template.roll === 'percentile'} poolRules={template.roll === 'pool'} />
+            <CardSettingsPanel characterId={characterId} settings={settings} rev={settingsRev} onSaved={onSettings} onConflict={onSettingsConflict} campaigns={campaigns} luckRule={template.roll === 'percentile' && !template.percentileRules} poolRules={template.roll === 'pool'} />
           ) : (
             <>
               {s.dotLock && active.sections.some((sec) => sec.fields.some((f) => f.type === 'dots' && f.grow)) && <DotLockBar />}
@@ -1207,6 +1209,9 @@ function NumberInput(props: {
   );
 }
 
+/** A number times `n` (a Delta Green statistic ×5); empty when the number is. */
+const timesOf = (v: Val, n: number): number | null => (typeof v === 'number' ? v * n : null);
+
 function Thresholds({ v }: { v: Val }) {
   const { t } = useSheet();
   return (
@@ -1260,7 +1265,7 @@ function NumberFld({ f }: { f: NumberField & { type: 'number' } }) {
           <GraalButton label={graalLabel(s, f)} archetype={s.ev.value(f.id)} windSix={!!s.ev.field('wind') && Number(s.ev.value('wind')) >= 6} noWind={!s.ev.field('wind')} rolls={s.rolls} />
         )}
         {f.roll && s.rolls && s.rollKind === 'yearzero' && <DiceCountButton label={s.name(f.id)} dice={s.ev.value(f.id)} rolls={s.rolls} />}
-        {f.roll && s.rolls && s.rollKind !== 'graal' && s.rollKind !== 'yearzero' && <RollButton label={s.name(f.id)} target={s.ev.value(f.id)} rolls={s.rolls} test={f.test} />}
+        {f.roll && s.rolls && s.rollKind !== 'graal' && s.rollKind !== 'yearzero' && <RollButton label={s.name(f.id)} target={f.times ? timesOf(s.ev.value(f.id), f.times) : s.ev.value(f.id)} rolls={s.rolls} test={f.test} />}
       </span>
       <span className="num-line">
         <NumberInput
@@ -1274,6 +1279,13 @@ function NumberFld({ f }: { f: NumberField & { type: 'number' } }) {
         />
         <ResetButton id={f.id} />
         {f.thresholds && <Thresholds v={s.ev.value(f.id)} />}
+        {f.times && (
+          <span className="thr" data-times={f.id}>
+            <span title={s.t('sheet.times', { n: f.times })}>
+              ×{f.times} <b>{timesOf(s.ev.value(f.id), f.times) ?? '—'}</b>
+            </span>
+          </span>
+        )}
       </span>
     </div>
   );
@@ -1286,16 +1298,18 @@ function SkillRow({ f }: { f: SkillField & { type: 'skill' } }) {
   // "Język Obcy (angielski)": what was written next to the name goes into the roll as well
   const spec = f.named ? str(s.values[nameKey(f.id)]).trim() : '';
   const rollName = spec ? `${s.L(f.id)} (${spec})` : s.L(f.id);
+  // Delta Green has no half and fifth values, and its tick box is for a failure (starter p. 13)
+  const dg = s.percentileRules === 'dg';
   return (
-    <div className="skill" data-skill={f.id} {...tip(f.id)}>
+    <div className={`skill${dg ? ' no-thresholds' : ''}`} data-skill={f.id} {...tip(f.id)}>
       <span className="skill-used">
         {f.mark && (
           <input
             type="checkbox"
             name={usedKey(f.id)}
             checked={s.values[usedKey(f.id)] === true}
-            title={s.t('skill.used')}
-            aria-label={`${s.L(f.id)}: ${s.t('skill.used')}`}
+            title={s.t(dg ? 'skill.usedDg' : 'skill.used')}
+            aria-label={`${s.L(f.id)}: ${s.t(dg ? 'skill.usedDg' : 'skill.used')}`}
             onChange={(e) => s.set(usedKey(f.id), e.target.checked)}
           />
         )}
@@ -1331,12 +1345,16 @@ function SkillRow({ f }: { f: SkillField & { type: 'skill' } }) {
         />
         <ResetButton id={f.id} />
       </span>
-      <span className="box" title={s.t('sheet.half')}>
-        {halfOf(value) ?? '—'}
-      </span>
-      <span className="box" title={s.t('sheet.fifth')}>
-        {fifthOf(value) ?? '—'}
-      </span>
+      {!dg && (
+        <>
+          <span className="box" title={s.t('sheet.half')}>
+            {halfOf(value) ?? '—'}
+          </span>
+          <span className="box" title={s.t('sheet.fifth')}>
+            {fifthOf(value) ?? '—'}
+          </span>
+        </>
+      )}
     </div>
   );
 }
