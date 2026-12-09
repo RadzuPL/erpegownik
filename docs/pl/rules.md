@@ -321,6 +321,41 @@ Kepler to autorski system znajomego maintainera (autor nazywa go na razie Kepler
 
 **Nie zbudowane.** Kreator postaci (starter ma skrócony, s. 16–18: sześć zawodów, trzy zestawy cech, liczba Więzi, osiem premii +20% z limitem 80%, trauma weterana na s. 18), rzut na Śmiertelność (rzut procentowy pod % śmiertelności; przy porażce obrażenia to suma obu kości liczonych jak K10, s. 35), zasady utraty PP i chronienia ich Siłą Woli kosztem Więzi (s. 36–38), utrata przytomności i test KON przy 2 PW lub mniej (s. 35). Forsowanie rzutu i wydawanie Szczęścia to zasady Zewu Cthulhu i na tej karcie są wyłączone.
 
+## Iron Angels: sprawdzone z podręcznikiem
+
+Iron Angels to gra fabularna znajomego maintainera. Źródłem jest polski podręcznik *Iron Angels: Gra Fabularna* (PDF, styczeń 2026, 77 stron; numery stron PDF są równe drukowanym). Maintainer dołączył też kartę postaci i kartę pojazdu (lipiec 2026, z nich jest układ pól) oraz zestawienia archetypów, specjalizacji i ról (sierpień 2025 i bez daty). **Gdy podręcznik i zestawienie się różnią, wygrywa podręcznik** (zasada maintainera). Polskie nazwy są z podręcznika, angielskie są moje. Opisy w etykietach to moje krótkie streszczenia.
+
+| Zasada lub fakt | W Erpegowniku | Strona |
+|---|---|---|
+| Cztery Cechy (Siła, Zręczność, Inteligencja, Empatia), po trzy Umiejętności, do tego jedna Umiejętność Profesjonalna z roli | `templates/ironangels/character.json`, sekcje `attr_*`; Umiejętność Profesjonalna to miejsce przy każdej Cesze (`<str/dex/int/emp>_prof_name` + `_prof`) | 17, 36 |
+| Test to pula k6: Cecha + Umiejętność + modyfikatory. Kość daje sukcesy według wyniku: 1-5 żadnego, 6-7 jeden, 8-9 dwa, 10-11 trzy, 12 cztery | `ironangels.ts` (`iaSuccesses`, `rollIronAngels`), rodzaj rzutu `ironangels` w `dice.ts` | 36 |
+| Kości Potęgi: test Umiejętności Siły albo Zręczności dostaje Kość Potęgi tej Cechy (k8 albo k10, rzut monetą przy tworzeniu: orzeł k8, reszka k10) | `power_str`, `power_dex`; `iaPool` | 26, 36 |
+| Kość Pancerza: w Auronie-7 test Umiejętności z ikoną hełmu (Walka, Wytrzymałość, Impakt, Sprawność, Celność, Percepcja) dostaje k10; Overheat zmienia ją na k12 | przełączniki *W Auronie* (domyślnie włączony) i *Overheat* na pasku rzutów; `armorSkills` | 33 |
+| Cortex: Kość Pancerza także do Oceny sytuacji i Technologii | `upg_cortex`, `cortexSkills` | 34 |
+| Rzut na Charyzmę dostaje tyle k6, ile wynosi Poziom Rozpoznawalności (PR) | `recognitionSkills` | 26 |
+| Dwa sukcesy lub więcej to Wyczyn: dodatkowy efekt | słowo *Wyczyn* pod rzutem | 37 |
+| Forsowanie to jeszcze jeden rzut całą pulą; kosztuje jedno obrażenie fizyczne (Umiejętności Siły i Zręczności) albo psychiczne (Inteligencji i Empatii). Talenty Człowiek-demolka, Brawura, Bystrzacha i Psycholog pozwalają forsować drugi raz | przycisk forsowania w logu zaznacza obrażenie na karcie; drugie forsowanie pojawia się, gdy talent jest wpisany w tabeli talentów | 37, 44 |
+| Rzut Obrony: Punkty Pancerza jako k6 plus k10 (k12 z Overheat); każdy sukces niweluje jeden sukces atakującego; bez forsowania | przycisk *Rzut Obrony* | 44 |
+| Odporność Fizyczna = średnia Siły i Zręczności w górę + PR + 2; Odporność Psychiczna = średnia Inteligencji i Empatii w górę; talenty Twardziel i Niezłomny dodają po jednym, najwyżej trzy razy | `phys_res`, `ment_res` (wzory), `phys_res_bonus`, `ment_res_bonus` | 27 |
+| Obrażenia równe Odporności: Przeciążenie (fizyczne) i Załamanie (psychiczne) | ostrzeżenie na pasku rzutów | 45 |
+| Ścieżka tworzenia w 19 krokach: PR 1-6; dowolny wiek; najwyżej 10 lat służby; imię; Archetyp i jedna Skaza (wylosowana albo wybrana); Specjalizacja i jeden z jej trzech Talentów; Rola i jej Umiejętność Profesjonalna; Punkt Zwrotny; Relacje (Kumpel, Rywal, Wróg, Autorytet); Cel osobisty; moneta na Kości Potęgi; 14 punktów na Cechy (2-4, Cecha Główna Specjalizacji do 5); 13 punktów na Umiejętności i Umiejętność Profesjonalną (trzy Specjalizacji do 4, pozostałe do 2, Profesjonalna co najmniej 2); Odporność; Trigger Hiperdopaminy; wygląd; dane osobowe; uzbrojenie; nazwa SQUADu | kreator `IronAngelsWizard.tsx` (dziewięć kroków w kolejności podręcznika), `creation.ts` `ia*` | 20, 26-27 |
+| Umiejętność Profesjonalna roli zaczyna od poziomu 2 | `professionalMin` i `professionalMax` 2 (zob. otwarte pytania) | 24, 27 |
+| Trzy role z podręcznika (Anioł Śmierci, Łowca Zdrady, Gladiator) są dla rang 1-2; własną rolę ustala się z MG | `roles[].maxPr` 2: kreator pokazuje je do PR 2; *Własna rola* zawsze | 24-25 |
+| Stopnie według PR: podporucznik, porucznik, kapitan, major, pułkownik, generał | `creation.rank.<1-6>`, wpisywane do `rank` | 29 |
+| Auron-7: 7 Punktów Pancerza, 3 Punkty Energii, 10 slotów GearPort; tyle Ulepszeń, ile PR: StormCharge, NanoCarbon (+1 Punkt Pancerza), PowerPack (+1 Energii, do trzech razy), CyberWizard, Cortex, Cargo (+3 GearPort) | `armor_max`, `energy_max`, `gearport_max` (wzory), `upg_*` | 26, 32-34 |
+| Broń i jej GearPort (granat zajmuje pół slotu; pistolet służbowy Shadow nosi się poza GearPort); uzbrojenie wybiera się dowolnie przed każdą misją | `creation.weapons`, `creation.gear` (dron OWL tylko dla Technika Bojowego); kreator pilnuje GearPort | 27, 48-53 |
+
+**Otwarte pytania** (zadane maintainerowi 2026-12-09, odłożone przez niego na później; każde to wartość w szablonie, więc zmiana nie wymaga kodu):
+
+1. **Umiejętność Profesjonalna przy tworzeniu.** S. 24 mówi, że startowo ma poziom 2, s. 27, że musi mieć *co najmniej* 2 z 13 punktów. Kreator daje dokładnie 2 (`professionalMin` = `professionalMax` = 2). Czy gracz może włożyć w nią więcej?
+2. **Role powyżej PR 2.** Podręcznik podaje trzy role dla rang 1-2 i mówi, że na jakim poziomie dostępna jest nowa rola, ustala się z MG (s. 25). Kreator pokazuje te trzy do PR 2, a własną rolę przy każdym PR. Czy role z podręcznika są dostępne powyżej PR 2?
+3. **Drugie forsowanie z talentu** pojawia się, gdy nazwa talentu jest w tabeli talentów; karta nie sprawdza nic więcej.
+4. **Kość Pancerza** idzie do każdej Umiejętności z ikoną hełmu, gdy *W Auronie* jest włączone. HoloCom (s. 34) nie jest osobno ujęty.
+
+**Różnice zestawień i podręcznika** (użyta jest wersja z podręcznika): Skaza Mesjasza *Syndrom bohatera* (zestawienia: *Syndrom ocalałego*); Showtime! *raz na sesję* jest tylko w podręczniku; *Urodzony z giwerą* obejmuje w podręczniku broń energetyczną.
+
+**Jeszcze nie zrobione:** karta pojazdu (osobne wydanie, decyzja maintainera), obrażenia ataku (kolejne sukcesy jako dodatkowe obrażenia lub efekty, s. 44), Rany Krytyczne i Urazy Psychiczne, kontrakty sponsorskie, Punkty Determinacji (opcjonalne, s. 28), doświadczenie.
+
 ## Jak sprawdzono kości
 
 Zanim napisano kod kości, przeprowadzono audyt bota kostkowego grupy (`ganz-graf-dice-roller`). Bierze on liczby z modułu `random` Pythona (Mersenne Twister zasiany przez system operacyjny), nigdy nie zasiewa go ręcznie, a każdą kość robi przez `randint`, który odrzuca losowania faworyzujące małe wyniki zamiast składać je modulo. Puszczono go na milionie rzutów na test: k2 do k1000, sumy dwóch kości, pary kolejnych rzutów, kości eksplodujące, tabela dzikiej magii bez powtórzeń. Każdy test chi-kwadrat przeszedł (27 z 27), a dwanaście świeżych startów dało dwanaście różnych ciągów. Limity liczby kości i rerolli też trzymają. Jedna rzecz nie jest idealna i nie została skopiowana: Mersenne Twister nie jest generatorem kryptograficznym.

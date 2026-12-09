@@ -27,6 +27,8 @@ with sync_playwright() as pw:
     state = OUT + '/admin-state.json'
     adm = browser.new_context(viewport={'width': 1280, 'height': 900}, locale='pl-PL', **({'storage_state': state} if os.path.exists(state) else {})).new_page(); watch(adm)
     adm.goto(BASE + '/')
+    # the page draws after the session is checked: wait for one or the other, or a saved session looks like none
+    adm.wait_for_selector('.nav, input[name=email]')
     if adm.locator('.nav').count() == 0:
         adm.fill('input[name=email]', os.environ['CHRONO_EMAIL']); adm.fill('input[name=password]', os.environ['CHRONO_PASSWORD'])
         adm.click('button[type=submit]')

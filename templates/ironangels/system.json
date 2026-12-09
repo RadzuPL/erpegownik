@@ -1,0 +1,17 @@
+{
+  "id": "ironangels",
+  "name": {
+    "pl": "Iron Angels",
+    "en": "Iron Angels"
+  },
+  "variants": [
+    {
+      "id": "character",
+      "file": "character",
+      "name": {
+        "pl": "Iron Angels: Karta postaci",
+        "en": "Iron Angels: Character sheet"
+      }
+    }
+  ]
+}

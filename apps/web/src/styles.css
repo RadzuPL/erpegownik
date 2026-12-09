@@ -5772,3 +5772,23 @@ html.print-page body {
 .grid-table td .supply-cell .dots {
   flex-wrap: wrap;
 }
+
+/* Iron Angels wizard: the facts under a name in a row (damage, GearPort, traits, what an upgrade does) sit on lines of their own */
+.wiz-rows .wiz-name .wiz-sub {
+  display: block;
+  font-weight: normal;
+}
+
+/* Iron Angels: the four Attributes in two equal columns, and a professional skill's slot as its name over its dots (the dots stay in one line) */
+@media (min-width: 901px) {
+  .sheet-body[data-system='ironangels'] .sec-row:has(.sec-attr_strength),
+  .sheet-body[data-system='ironangels'] .sec-row:has(.sec-attr_intelligence) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.sheet-body[data-system='ironangels'] .group[data-group$='_prof'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ia .ia-chips .chip {
+  white-space: nowrap;
+}

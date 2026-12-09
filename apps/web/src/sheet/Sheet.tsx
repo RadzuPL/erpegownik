@@ -49,6 +49,7 @@ import { goBack, navigate } from '../router';
 import { AvatarPicker, avatarUrl } from './avatar';
 import { NotesPanel } from './notes';
 import { nameOf, tip, TipLayer } from './tips';
+import type { IaCtl } from './ironangels';
 import { CardSettingsPanel, DevelopmentPanel, DiceButton, DiceCountButton, GraalButton, KeplerButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type KeplerCtl, type LogCampaign, type MageCtl, type ObscureCtl, type RollCtl, type YearZeroCtl } from './rolls';
 
 type Row = Record<string, unknown>;
@@ -582,6 +583,7 @@ function SheetTabs(props: {
   const ob = template.roll === 'obscure' ? obscureCtl(template, s) : undefined;
   const kp = template.roll === 'kepler' ? keplerCtl(template, s) : undefined;
   const mg = template.roll === 'pool' ? mageCtl(template, s) : undefined;
+  const ia = template.ironangels ? iaCtl(template, s) : undefined;
   const label = (id: string) => (id === SETTINGS_TAB ? s.t('sheet.settings') : id === NOTES_TAB ? s.t('sheet.notes') : (s.labels[`tab.${id}`] ?? s.L(`section.${id}`)));
 
   return (
@@ -650,6 +652,7 @@ function SheetTabs(props: {
             ob={ob}
             kp={kp}
             mg={mg}
+            ia={ia}
           />
         )}
       </div>
@@ -777,6 +780,67 @@ function mageCtl(template: Template, s: SheetApi): MageCtl | undefined {
 function keplerCtl(template: Template, s: SheetApi): KeplerCtl {
   const now = template.sections.some((sec) => sec.fields.some((f) => f.id === 'willpower')) ? s.ev.value('willpower') : null;
   return { willpower: typeof now === 'number' ? now : null, spend: (n) => typeof now === 'number' && s.set('willpower', Math.max(0, now - n)) };
+}
+
+/**
+ * What an Iron Angels sheet gives the roll bar: the template's `ironangels` block names the fields. A talent counts as written on the card when a
+ * row of the talents table holds its name in the language of the sheet (case and spaces ignored), the name the wizard and the suggestions write.
+ */
+function iaCtl(template: Template, s: SheetApi): IaCtl {
+  const cfg = template.ironangels!;
+  const fields = template.sections.flatMap((sec) => sec.fields);
+  const num = (id: string): number | null => {
+    if (!fields.some((f) => f.id === id)) return null;
+    const v = s.ev.value(id);
+    return typeof v === 'number' ? v : null;
+  };
+  const rows = (id: string): Array<Record<string, unknown>> => (Array.isArray(s.values[id]) ? (s.values[id] as Array<Record<string, unknown>>) : []);
+  const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+  const norm = (v: string) => v.toLowerCase().replace(/\s+/g, ' ').trim();
+  const talents = new Set(rows(cfg.talents.table).map((r) => norm(text(r[cfg.talents.column]))).filter((x) => x !== ''));
+  const hasTalent = (id: string) =>
+    [s.labels[`suggest.talents.${id}`], s.labels[`creation.talent.${id}`]].some((name) => typeof name === 'string' && talents.has(norm(name)));
+  const damageMax = (id: string): number => {
+    const f = fields.find((x) => x.id === id);
+    if (f && f.type === 'dots') {
+      const cap = f.max ?? 5;
+      const from = f.maxFrom ? num(f.maxFrom) : null;
+      return from === null ? cap : Math.min(cap, from);
+    }
+    return 99;
+  };
+  const physDmg = num(cfg.damage.physical) ?? 0;
+  const mentDmg = num(cfg.damage.mental) ?? 0;
+  const physMax = damageMax(cfg.damage.physical);
+  const mentMax = damageMax(cfg.damage.mental);
+  return {
+    cfg,
+    pr: num(cfg.recognition) ?? 0,
+    cortex: (num(cfg.cortex) ?? 0) >= 1,
+    power: (attribute) => {
+      const id = cfg.power[attribute];
+      const v = id ? s.values[id] : undefined;
+      return typeof v === 'string' && v !== '' ? v : undefined;
+    },
+    doublePush: (attribute) => {
+      const id = cfg.doublePush[attribute];
+      return id !== undefined && hasTalent(id);
+    },
+    armorPoints: num(cfg.armorPoints),
+    weapons: rows(cfg.weapons.table).flatMap((r, i) => {
+      const name = text(r[cfg.weapons.name]);
+      const mod = r[cfg.weapons.mod];
+      return name ? [{ key: `${i}:${name}`, name, mod: typeof mod === 'number' ? mod : 0 }] : [];
+    }),
+    skillName: (id) => text(s.values[`${id}_name`]) || undefined,
+    overloaded: physMax > 0 && physDmg >= physMax,
+    brokenDown: mentMax > 0 && mentDmg >= mentMax,
+    strain: (kind) => {
+      const id = kind === 'physical' ? cfg.damage.physical : cfg.damage.mental;
+      const now = num(id) ?? 0;
+      s.set(id, Math.min(kind === 'physical' ? physMax : mentMax, now + 1));
+    },
+  };
 }
 
 /** The tick box that says a character is dead (OBSCURE): asks before it marks the death and before it brings the character back. */

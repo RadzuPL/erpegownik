@@ -10,6 +10,7 @@ export { getRuleFunctions, hasRules } from './rules';
 export * from './dice';
 export * from './graal';
 export * from './kepler';
+export * from './ironangels';
 export * from './obscure';
 export * from './yearzero';
 export * from './creation';

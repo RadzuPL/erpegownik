@@ -5,6 +5,8 @@ import {
   boostYearZero,
   buyKepler,
   canActKepler,
+  canPushIronAngels,
+  pushIronAngels,
   canActYearZero,
   rerollKepler,
   cardSettingsSchema,
@@ -367,7 +369,9 @@ export function registerCharacterRoutes(r: Router, app: App) {
           ? app.rolls.addYearZero(user.id, c.id, request.data, result)
           : request.data.kind === 'kepler' && result.kind === 'kepler' && canActKepler(result)
             ? app.rolls.addKepler(user.id, c.id, request.data, result)
-            : undefined;
+            : request.data.kind === 'ironangels' && result.kind === 'ironangels' && canPushIronAngels(result)
+              ? app.rolls.addIronAngels(user.id, c.id, request.data, result)
+              : undefined;
     // The roll counts even when the message does not get through; the answer says what happened to the message.
     const logged = recordRoll(app, user, c, request.data, result, body['today']);
     ctx.json(200, { result, rollId, logged, ...(await deliver(user, c, result, langOf(body, user))) });
@@ -458,6 +462,28 @@ export function registerCharacterRoutes(r: Router, app: App) {
     const shown = { ...result, label: held.request.label };
     const logged = recordRoll(app, user, c, held.request, shown, body['today']);
     ctx.json(200, { result: shown, rollId: canActKepler(result) ? id : undefined, logged, ...(await deliver(user, c, shown, langOf(body, user))) });
+  });
+
+  /**
+   * Iron Angels: a push of a roll after it was made (handbook p. 37): the whole pool again, once (twice with a talent the roll was made with). The server
+   * keeps the roll and works on it; the damage a push costs is the player's to tick, as on paper (the sheet offers it).
+   */
+  r.add('POST', '/api/characters/:id/roll/:rollId/ironangels', async (ctx) => {
+    const c = owned(ctx);
+    const user = requireUser(app, ctx);
+    limit(app, `roll:${user.id}`, 30, MIN);
+    const body = ctx.object();
+    if (body['action'] !== 'push') throw new HttpError(400, 'invalid_roll');
+    const id = ctx.params['rollId'] ?? '';
+    const held = app.rolls.peek(id, user.id, c.id);
+    if (!held || held.kind !== 'ironangels') throw new HttpError(404, 'roll_expired');
+    const result = pushIronAngels(held.result, app.rng);
+    if (!result) throw new HttpError(409, 'not_available');
+    if (canPushIronAngels(result)) app.rolls.update(id, result);
+    else app.rolls.drop(id);
+    const shown = { ...result, label: held.request.label, ...(held.request.parts ? { parts: held.request.parts } : {}) };
+    const logged = recordRoll(app, user, c, held.request, shown, body['today']);
+    ctx.json(200, { result: shown, rollId: canPushIronAngels(result) ? id : undefined, logged, ...(await deliver(user, c, shown, langOf(body, user))) });
   });
 
   // ---- the picture of the card: only its owner sees it (someone else's card answers 404 like a missing one)
