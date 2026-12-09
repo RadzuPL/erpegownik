@@ -666,8 +666,16 @@ export const ironAngelsSheetSchema = z.object({
   armorPoints: ident,
   damage: z.object({ physical: ident, mental: ident }),
   talents: z.object({ table: ident, column: ident }),
-  doublePush: z.record(ident, ident),
-  weapons: z.object({ table: ident, name: ident, mod: ident }),
+  /** No longer read (pushes have no limit); kept so that older templates still load. */
+  doublePush: z.record(ident, ident).optional(),
+  /** The helmet skills that take the Armour Die only with an active HoloCom (Marksmanship, Perception; p. 32). */
+  holoComSkills: z.array(ident).optional(),
+  /** `damage`: the Base Damage column, for the damage of an attack in the log (p. 44). */
+  weapons: z.object({ table: ident, name: ident, mod: ident, damage: ident.optional() }),
+  /** Determination Points (optional rule, p. 28): the field, and a roll may spend one for an automatic success. */
+  determination: ident.optional(),
+  /** The Critical Threshold of the physical and the mental side (pp. 45-46): number fields the sheet raises by one for every damage past the Resilience. */
+  critical: z.object({ physical: ident, mental: ident }).optional(),
 });
 export type IronAngelsSheet = z.output<typeof ironAngelsSheetSchema>;
 
@@ -683,7 +691,9 @@ export const ironAngelsVehicleSchema = z.object({
   armor: ident,
   hull: ident,
   hullDamage: ident,
-  weapons: z.object({ table: ident, name: ident, mod: ident, count: ident.optional(), points: ident.optional() }),
+  weapons: z.object({ table: ident, name: ident, mod: ident, damage: ident.optional(), count: ident.optional(), points: ident.optional() }),
+  /** The altitude zone of a flying vehicle (p. 58), for the damage of a crash. */
+  altitude: ident.optional(),
 });
 export type IronAngelsVehicle = z.output<typeof ironAngelsVehicleSchema>;
 

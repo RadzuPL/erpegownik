@@ -39,16 +39,20 @@
       "table": "talents",
       "column": "talent_name"
     },
-    "doublePush": {
-      "strength": "demolisher",
-      "dexterity": "daredevil",
-      "intelligence": "quick_wit",
-      "empathy": "psychologist"
-    },
     "weapons": {
       "table": "weapons",
       "name": "weapon_name",
-      "mod": "weapon_mod"
+      "mod": "weapon_mod",
+      "damage": "weapon_dmg"
+    },
+    "holoComSkills": [
+      "marksmanship",
+      "perception"
+    ],
+    "determination": "determination",
+    "critical": {
+      "physical": "phys_crit",
+      "mental": "ment_crit"
     }
   },
   "creation": {
@@ -81,7 +85,7 @@
     "specSkillMax": 4,
     "otherSkillMax": 2,
     "professionalMin": 2,
-    "professionalMax": 2,
+    "professionalMax": 4,
     "coin": {
       "heads": "k8",
       "tails": "k10"
@@ -779,6 +783,34 @@
       ]
     },
     {
+      "id": "contracts",
+      "tab": "character",
+      "single": true,
+      "fields": [
+        {
+          "type": "computed",
+          "id": "contracts_max",
+          "formula": "pr * 2"
+        },
+        {
+          "type": "table",
+          "id": "contracts",
+          "columns": [
+            {
+              "type": "text",
+              "id": "contract_sponsor",
+              "width": 35
+            },
+            {
+              "type": "text",
+              "id": "contract_terms",
+              "width": 65
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "attr_strength",
       "tab": "stats",
       "layout": "stack",
@@ -1014,6 +1046,14 @@
         },
         {
           "type": "number",
+          "id": "phys_crit",
+          "min": 0,
+          "max": 6,
+          "base": 0,
+          "group": "phys"
+        },
+        {
+          "type": "number",
           "id": "ment_res",
           "formula": "ceil((intelligence + empathy) / 2) + ment_res_bonus",
           "min": 0,
@@ -1034,6 +1074,14 @@
           "max": 20,
           "maxFrom": "ment_res",
           "shape": "box",
+          "group": "ment"
+        },
+        {
+          "type": "number",
+          "id": "ment_crit",
+          "min": 0,
+          "max": 6,
+          "base": 0,
           "group": "ment"
         }
       ]
@@ -1072,12 +1120,6 @@
           "suggest": "flaws"
         },
         {
-          "type": "number",
-          "id": "xp",
-          "min": 0,
-          "max": 9999
-        },
-        {
           "type": "textarea",
           "id": "trauma_trigger",
           "rows": 2
@@ -1090,6 +1132,38 @@
         {
           "type": "checkbox",
           "id": "hyperdopamine_used"
+        }
+      ]
+    },
+    {
+      "id": "progress",
+      "tab": "state",
+      "fields": [
+        {
+          "type": "number",
+          "id": "xp",
+          "min": 0,
+          "max": 9999,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "xp_spent",
+          "min": 0,
+          "max": 9999,
+          "base": 0
+        },
+        {
+          "type": "computed",
+          "id": "xp_left",
+          "formula": "xp - xp_spent"
+        },
+        {
+          "type": "dots",
+          "id": "determination",
+          "max": 10,
+          "base": 2,
+          "shape": "box"
         }
       ]
     },

@@ -3,7 +3,7 @@
   "section.vehicle": "Vehicle",
   "section.damage": "Damage",
   "section.tech": "Technical data",
-  "section.ai_state": "AI state and ramming",
+  "section.ai_state": "AI state, flight and ramming",
   "section.vweapons": "Weapon configuration",
   "name": "Class/name of the vehicle",
   "kind": "Kind",
@@ -116,5 +116,7 @@
   "creation.vweapon.red_redemption.traits": "Explosion 9/3/Close, Piercing (6), Flame (6)",
   "creation.vweapon.thanatos": "THANATOS rocket",
   "suggest.vweapons.thanatos": "THANATOS rocket",
-  "creation.vweapon.thanatos.traits": "Explosion 12/4/Medium, Piercing (8)"
+  "creation.vweapon.thanatos.traits": "Explosion 12/4/Medium, Piercing (8)",
+  "altitude": "Altitude zone",
+  "altitude.desc": "A flying vehicle: zones of about 25 m (p. 58). In a crash everyone on board takes d3 physical damage plus 1 for every zone fallen."
 }

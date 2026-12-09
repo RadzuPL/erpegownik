@@ -623,6 +623,13 @@ describe('free dice: damage and the like', () => {
     assert.equal(rollDice({ kind: 'dice', label: 'x', expr: '2D6/2-1' }, scripted([5, 4])).total, 3); // (5+4)/2 = 4, minus 1
   });
 
+  it('takes the lowest die when asked (Farciarz of Iron Angels)', () => {
+    const r = rollDice({ kind: 'dice', label: 'Farciarz', expr: '3K6', unit: 'lowest' }, scripted([5, 2, 4]));
+    assert.equal(r.total, 2);
+    assert.equal(describeRoll(r, 'pl').headline, 'Najniższa: 2');
+    assert.equal(describeRoll(r, 'en').headline, 'Lowest: 2');
+  });
+
   it('rolls the dice in order and adds them up', () => {
     const r = rollDice({ kind: 'dice', label: 'Pięść', expr: '1K3 + 1K4 - 2' }, scripted([2, 4]));
     assert.equal(r.total, 4);

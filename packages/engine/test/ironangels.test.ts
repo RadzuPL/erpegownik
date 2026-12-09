@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { canPushIronAngels, createRng, describeRoll, iaSuccesses, performRoll, pushIronAngels, readIronAngels, rollIronAngels, rollRequestSchema, RollError, type Rng } from '../src';
+import { canPushIronAngels, iaAttackDamage, iaCriticalRow, createRng, describeRoll, iaSuccesses, performRoll, pushIronAngels, readIronAngels, rollIronAngels, rollRequestSchema, RollError, type Rng } from '../src';
 
 /** An Rng that returns what it is told, and complains when a value is out of the range it was asked for. */
 function scripted(values: number[]): Rng {
@@ -31,20 +31,19 @@ describe('Iron Angels: the dice (handbook pp. 36-37)', () => {
     assert.equal(r.pushes, 0);
   });
 
-  it('a push rolls the whole pool again, once, and the new roll stands even when it is worse (p. 37)', () => {
+  it('a push rolls the whole pool again and the new roll stands even when it is worse (p. 37); it can be pushed again', () => {
     const first = readIronAngels([{ sides: 6, value: 6 }, { sides: 10, value: 3 }], 'mental', 0, 1);
     assert.ok(canPushIronAngels(first));
     const pushed = pushIronAngels(first, scripted([1, 2]))!;
     assert.equal(pushed.successes, 0);
     assert.equal(pushed.pushes, 1);
     assert.equal(pushed.strain, 'mental');
-    assert.ok(!canPushIronAngels(pushed));
-    assert.equal(pushIronAngels(pushed, scripted([])), undefined);
+    assert.ok(canPushIronAngels(pushed), 'no limit: the pushes are numbered instead');
+    const third = pushIronAngels(pushIronAngels(pushed, scripted([6, 10]))!, scripted([1, 1]))!;
+    assert.equal(third.pushes, 3);
   });
 
-  it('a Talent that allows it gives a second push; a Defence Roll is never pushed', () => {
-    const twice = readIronAngels([{ sides: 6, value: 1 }], 'physical', 1, 2);
-    assert.ok(canPushIronAngels(twice));
+  it('a Defence Roll is never pushed', () => {
     const defence = rollIronAngels({ d6: 7, power: [10], strain: 'none', maxPushes: 2 }, createRng());
     assert.equal(defence.maxPushes, 0);
     assert.ok(!canPushIronAngels(defence));
@@ -70,5 +69,31 @@ describe('Iron Angels: the dice (handbook pp. 36-37)', () => {
     assert.equal(describeRoll(pushed, 'pl').headline, 'Porażka');
     assert.match(describeRoll(pushed, 'pl').detail, /\+1 obrażenie fizyczne/);
     assert.match(describeRoll(pushed, 'en').detail, /\+1 physical damage/);
+    const five = { ...pushed, pushes: 5 };
+    assert.match(describeRoll(five, 'pl').detail, /Forsowanie nr 5: razem \+5 obrażeń fizycznych/);
+  });
+
+  it('a Determination Point adds a success that stays through a push (p. 28)', () => {
+    const r = rollIronAngels({ d6: 2, power: [], strain: 'physical', maxPushes: 1, auto: 1 }, scripted([1, 6]));
+    assert.equal(r.successes, 2);
+    const p = pushIronAngels(r, scripted([1, 1]))!;
+    assert.equal(p.successes, 1);
+    assert.match(describeRoll({ ...p, label: 'x' } as never, 'pl').detail, /Punkt Determinacji: \+1 sukces/);
+  });
+
+  it('works out the damage of an attack: Base Damage, and again for every Critical Hit, at most three (p. 44)', () => {
+    assert.deepEqual(iaAttackDamage(0, 4), { hits: 0, damage: 0 });
+    assert.deepEqual(iaAttackDamage(1, 4), { hits: 0, damage: 4 });
+    assert.deepEqual(iaAttackDamage(3, 4), { hits: 2, damage: 12 });
+    assert.deepEqual(iaAttackDamage(9, 4), { hits: 3, damage: 16 });
+  });
+
+  it('maps a Critical Threshold to its row of the table (p. 46)', () => {
+    assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 9, -1].map(iaCriticalRow), [0, 1, 1, 3, 4, 5, 6, 6, 0]);
+    const r = { ...rollIronAngels({ d6: 2, power: [], strain: 'physical', maxPushes: 1, damage: 5 }, scripted([8 - 2, 6])), label: 'x' };
+    assert.equal(r.successes, 2);
+    assert.match(describeRoll(r as never, 'pl').detail, /Obrażenia: 10 \(Bazowe 5, 1 Trafienie Krytyczne\)/);
+    const miss = { ...rollIronAngels({ d6: 1, power: [], strain: 'physical', maxPushes: 1, damage: 5 }, scripted([1])), label: 'x' };
+    assert.match(describeRoll(miss as never, 'en').detail, /A miss/);
   });
 });

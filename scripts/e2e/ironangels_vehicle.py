@@ -91,6 +91,7 @@ with sync_playwright() as pw:
     p.evaluate("window.__queue = [...Array(10).fill(0), ...Array(10).fill(5), 1]")
     p.select_option('[name=iav-weapon]', index=1)
     expect(p.locator('button[name=iav-test]')).to_contain_text('10k6')
+    expect(p.locator('button[name=iav-use]')).to_contain_text('zostało 1')
     p.click('button[name=iav-test]')
     p.wait_for_selector('.roll-ia')
     expect(p.locator('.roll-ia').first).to_have_attribute('data-ia-successes', '0')
@@ -100,14 +101,25 @@ with sync_playwright() as pw:
     expect(p.locator('.roll-ia').first).to_have_attribute('data-ia-successes', '10')
     expect(p.locator('[data-iav-complication]')).to_have_attribute('data-iav-complication', '2')
     expect(p.locator('.roll-ia').first).to_contain_text('Błąd krytyczny')
-    expect(p.locator('[data-ia-push]')).to_have_count(0)
+    expect(p.locator('.roll-ia').first).to_contain_text('Obrażenia: 28 (Bazowe 7, 3 Trafienia Krytyczne)')   # 10 successes, at most 3 Critical Hits (p. 44)
+    expect(p.locator('[data-ia-push]')).to_have_count(1)             # no limit on pushes
+    expect(p.locator('[data-ia-push]')).to_contain_text('2. raz')
     expect(p.locator('output[name=ai_auto_now]')).to_have_text('7')        # the lost level is noted (p. 56)
     expect(p.locator('button[name=iav-test]')).to_contain_text('7k6')
     # the vehicle's defence: the armour as d6, never pushed
     p.click('button[name=iav-defence]')
     expect(p.locator('.roll-ia')).to_have_count(3)
     assert p.locator('.roll-ia').first.locator('[data-ia-die]').count() == 9
-    expect(p.locator('[data-ia-push]')).to_have_count(0)
+    expect(p.locator('.roll-ia').first.locator('[data-ia-push]')).to_have_count(0)
+    # a rocket fired: one piece less
+    p.select_option('[name=iav-weapon]', index=3)                    # NILFHEIM, 4 pieces
+    p.click('button[name=iav-use]')
+    expect(p.locator('button[name=iav-use]')).to_contain_text('zostało 3')
+    # a crash from altitude zone 2: d3 + 2
+    p.fill('input[name=altitude]', '2'); p.locator('input[name=altitude]').blur()
+    expect(p.locator('button[name=iav-crash]')).to_contain_text('k3 + 2')
+    p.click('button[name=iav-crash]')
+    expect(p.locator('li.roll').first).to_contain_text('Katastrofa')
     p.screenshot(path=OUT + '/iav-rolls.png', full_page=True)
     p.wait_for_timeout(1800)
     assert call(p, 'GET', f'/api/characters/{card}')['body']['character']['values']['ai_loss'] == 1
@@ -122,6 +134,11 @@ with sync_playwright() as pw:
     assert call(p, 'PUT', f'/api/characters/{card}', {'values': {**v['values'], 'hull_dmg': 15}, 'rev': v['rev']})['status'] == 200
     p.reload(); p.wait_for_selector('[data-iav-warning]')
     expect(p.locator('[data-iav-warning]')).to_contain_text('nie nadaje się do użytku')
+    p.click('button[name=iav-repair]')                                 # a field repair: one Hull point back
+    expect(p.locator('[data-iav-warning]')).to_have_count(1)           # weapons over the Hull still
+    expect(p.locator('[data-iav-warning]')).to_contain_text('16 pkt')
+    p.click('button[name=iav-dock]')
+    expect(p.locator('output[name=ai_auto_now]')).to_have_text('8')    # the lost level is back
 
     # ---- a blank vehicle sheet without the wizard
     blank = call(p, 'POST', '/api/characters', {'templateId': 'ironangels-vehicle'})['body']['character']['id']

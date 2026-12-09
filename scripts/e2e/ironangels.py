@@ -174,28 +174,63 @@ with sync_playwright() as pw:
     p.click('button[name=ia-armor]')                                # out of the armour: no Armour Die
     expect(p.locator('[data-ia-pool]')).to_have_attribute('data-ia-pool', '9k6 + k10')
     p.click('button[name=ia-armor]')
-    expect(p.locator('[data-ia-pool]')).to_contain_text('dwa razy')  # Człowiek-demolka: a Strength test can be pushed twice
+    p.locator('[name=ia-weapon]').select_option(index=1)            # the Gladius: Base Damage 2
+    expect(p.locator('[data-ia-pool]')).to_contain_text('Obrażenia Bazowe 2')
     p.locator('.ia button[type=submit]').click()
     p.wait_for_selector('.roll-ia')
-    assert p.locator('.roll-ia').first.locator('[data-ia-die]').count() == 11
+    assert p.locator('.roll-ia').first.locator('[data-ia-die]').count() == 13   # 9 + Gladius +2 = 11 d6, the Power and the Armour Die
     p.locator('[data-ia-push]').first.click()                       # a push: the whole pool again, one physical damage
     expect(p.locator('.roll-ia')).to_have_count(2)
-    expect(p.locator('[data-ia-push]')).to_have_count(1)            # the second push of the talent is offered on the new entry
-    expect(p.locator('[data-ia-push]').first).to_contain_text('drugi raz')
+    expect(p.locator('[data-ia-push]')).to_have_count(1)            # pushed again, as often as wanted, numbered
+    expect(p.locator('[data-ia-push]').first).to_contain_text('2. raz')
     p.locator('[data-ia-push]').first.click()
     expect(p.locator('.roll-ia')).to_have_count(3)
-    expect(p.locator('[data-ia-push]')).to_have_count(0)
+    expect(p.locator('.roll-ia').first).to_contain_text('Forsowanie nr 2')
+    expect(p.locator('[data-ia-push]').first).to_contain_text('3. raz')
+    # Marksmanship takes the Armour Die only with the HoloCom on (p. 32)
+    p.select_option('[name=ia-attribute]', 'dexterity'); p.select_option('[name=ia-skill]', 'marksmanship')
+    expect(p.locator('[data-ia-pool]')).to_have_attribute('data-ia-pool', '7k6 + k8 + k10')   # Dexterity 3 + Marksmanship 4
+    p.click('button[name=ia-holocom]')
+    expect(p.locator('[data-ia-pool]')).to_have_attribute('data-ia-pool', '7k6 + k8')
+    p.click('button[name=ia-holocom]')
+    # a Determination Point: one automatic success, the point comes off the sheet
+    expect(p.locator('button[name=ia-determination]')).to_contain_text('(2)')
+    p.click('button[name=ia-determination]')
+    p.locator('.ia button[type=submit]').click()
+    expect(p.locator('.roll-ia')).to_have_count(4)
+    expect(p.locator('.roll-ia').first).to_contain_text('Punkt Determinacji')
+    expect(p.locator('button[name=ia-determination]')).to_contain_text('(1)')
     # Empathy is mental: no Power Die, no Armour Die
     p.select_option('[name=ia-attribute]', 'empathy'); p.select_option('[name=ia-skill]', 'insight')
     expect(p.locator('[data-ia-pool]')).to_have_attribute('data-ia-pool', '3k6')
     # the Defence Roll: 8 Armour Points as d6 plus a k10, never pushed
     p.click('button[name=ia-defence]')
-    expect(p.locator('.roll-ia')).to_have_count(4)
+    expect(p.locator('.roll-ia')).to_have_count(5)
     assert p.locator('.roll-ia').first.locator('[data-ia-die]').count() == 9
-    expect(p.locator('[data-ia-push]')).to_have_count(0)
+    expect(p.locator('.roll-ia').first.locator('[data-ia-push]')).to_have_count(0)
     p.screenshot(path=OUT + '/ia-rolls.png', full_page=True)
     p.wait_for_timeout(1800)
     assert call(p, 'GET', f'/api/characters/{card}')['body']['character']['values']['phys_dmg'] == 2   # two pushes of a Strength skill
+
+    # ---- Critical Wounds (pp. 45-46): at the Resilience the threshold is shown; a push past it raises the threshold, not a box
+    v = call(p, 'GET', f'/api/characters/{card}')['body']['character']['values']
+    v.update({'phys_dmg': 8, 'phys_crit': 4})
+    assert call(p, 'PUT', f'/api/characters/{card}', {'values': v})['status'] == 200
+    p.reload(); p.wait_for_selector('[role=tab]')
+    p.locator('[role=tab]', has_text='Cechy').first.click(); p.wait_for_selector('[data-dots=combat]')
+    expect(p.locator('[data-ia-critical=physical]')).to_contain_text('Próg 4: Obrażenia wewnętrzne')
+    expect(p.locator('[data-ia-critical=mental]')).to_have_count(0)
+    p.click('button[name=ia-lucky]')
+    expect(p.locator('.rolllog > li').first).to_contain_text('Najniższa')
+    p.locator('[data-dots=combat] .pick').click()
+    p.locator('.ia button[type=submit]').click()
+    expect(p.locator('.rolllog > li').first.locator('[data-ia-push]')).to_have_count(1)
+    p.locator('.rolllog > li').first.locator('[data-ia-push]').click()
+    expect(p.locator('[data-ia-critical=physical]')).to_contain_text('Próg 5: Krwotok')
+    p.screenshot(path=OUT + '/ia-critical.png', full_page=True)
+    p.wait_for_timeout(1800)
+    v = call(p, 'GET', f'/api/characters/{card}')['body']['character']['values']
+    assert v['phys_dmg'] == 8 and v['phys_crit'] == 5, (v['phys_dmg'], v.get('phys_crit'))
 
     # ---- a sheet made without the wizard: no upgrade ticked still gives the Auron's own numbers
     blank = call(p, 'POST', '/api/characters', {'templateId': 'ironangels-character'})['body']['character']['id']
