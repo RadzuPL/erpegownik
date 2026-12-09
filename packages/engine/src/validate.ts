@@ -263,6 +263,7 @@ export function validateTemplate(t: Template): string[] {
     for (const [role, id] of Object.entries(c.fields)) if (role !== 'bondName' && role !== 'bondValue' && !flat.some((f) => f.id === id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);
     const skills = new Set(flat.filter((f) => f.type === 'skill').map((f) => f.id));
     for (const id of c.statistics) if (!flat.some((f) => f.id === id && f.type === 'number')) errors.push(`creation.statistics: "${id}" is not a number field`);
+    for (const key of Object.keys(c.numbers ?? {})) if (!(key in c.fields) && key !== 'statistics' && key !== 'derived') errors.push(`creation.numbers: "${key}" is not a role of creation.fields, "statistics" or "derived"`);
     for (const id of Object.keys(c.kinds)) if (!flat.some((f) => f.id === id && f.type === 'skill' && f.named)) errors.push(`creation.kinds: "${id}" is not a named skill`);
     const extra = flat.find((f) => f.id === c.fields.extraSkills);
     if (extra?.type !== 'table' || !extra.skills) errors.push('creation.fields.extraSkills: not a table of extra skills');

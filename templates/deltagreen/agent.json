@@ -655,7 +655,8 @@
         },
         {
           "type": "checkbox",
-          "id": "first_aid_attempted"
+          "id": "first_aid_attempted",
+          "wide": true
         },
         {
           "type": "textarea",
@@ -792,7 +793,7 @@
     {
       "id": "training",
       "tab": "story",
-      "layout": "grid",
+      "layout": "stack",
       "fields": [
         {
           "type": "table",
@@ -800,11 +801,13 @@
           "columns": [
             {
               "type": "text",
-              "id": "training"
+              "id": "training",
+              "width": 40
             },
             {
               "type": "text",
-              "id": "training_skill"
+              "id": "training_skill",
+              "width": 60
             }
           ]
         }
@@ -1312,6 +1315,18 @@
         "unnatural": 10,
         "disorder": true
       }
-    ]
+    ],
+    "numbers": {
+      "name": 1,
+      "profession": 2,
+      "employer": 3,
+      "nationality": 4,
+      "sex": 5,
+      "age": 6,
+      "statistics": 8,
+      "derived": 9,
+      "bonds": 11,
+      "motivations": 12
+    }
   }
 }

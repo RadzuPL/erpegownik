@@ -1183,7 +1183,7 @@ function FieldView({ f, sectionSize, sectionId }: { f: Field; sectionSize: numbe
     }
     case 'checkbox':
       return (
-        <label className="chk">
+        <label className={`chk${f.wide ? ' wide' : ''}`}>
           <input type="checkbox" name={f.id} checked={s.values[f.id] === true} onChange={(e) => s.set(f.id, e.target.checked)} />
           <span>{s.L(f.id)}</span>
         </label>

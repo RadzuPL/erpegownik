@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import {
   deltaGreenBonusPool,
   deltaGreenBonuses,
@@ -18,6 +18,7 @@ import {
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { useI18n } from '../i18n';
 import { navigate } from '../router';
+import { Hint } from '../ui';
 import { WizardSummary, type SummaryRow } from './CreationWizard';
 
 type Step = 'agent' | 'stats' | 'skills' | 'bonus' | 'bonds' | 'past';
@@ -50,6 +51,9 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
   const c = deltaGreenCreation(template)!;
   const labels = loaded.labels[lang] ?? {};
   const L = (key: string) => labels[key] ?? key;
+  /** A label with the number of its box on the paper sheet in front, when the sheet numbers it. */
+  const N = (role: string, text: string) => (c.numbers?.[role] ? `${c.numbers[role]}. ${text}` : text);
+  const tip = (key: string | undefined) => (key && labels[`${key}.desc`] ? <Hint text={labels[`${key}.desc`]!} /> : null);
 
   const [step, setStep] = useState<Step>('agent');
   const [choice, setChoice] = useState<DeltaGreenChoice>(emptyDeltaGreenChoice);
@@ -133,13 +137,30 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
 
   // what the steps before the open one chose
   const summary: SummaryRow[] = [];
-  if (at >= 1 && profession) summary.push({ label: L(c.fields.profession), value: `${text.name.trim()} · ${L(`creation.profession.${profession.id}`)}` });
-  if (at >= 2) summary.push({ label: t('dgw.sum.stats'), value: c.statistics.map((s) => `${L(s)} ${choice.stats[s] ?? '–'}`).join(' · ') });
+  // each row is named like the step it comes from
+  const stepLabel = (s: Step) => `${STEPS.indexOf(s) + 1}. ${t(`dgw.step.${s}` as const)}`;
+  if (at >= 1 && profession) summary.push({ label: stepLabel('agent'), value: `${text.name.trim()} · ${L(`creation.profession.${profession.id}`)}` });
+  if (at >= 2) summary.push({ label: stepLabel('stats'), value: c.statistics.map((s) => `${L(s)} ${choice.stats[s] ?? '–'}`).join(' · ') });
+  if (at >= 3 && profession) {
+    // what was chosen in the skills step: the alternatives, the named specialisations and the options
+    const picked: string[] = [];
+    profession.skills.forEach((e, i) => {
+      if (e.alt) {
+        const a = e.alt[choice.alts[i] ?? -1];
+        if (a) picked.push(`${entryName(a)} ${e.value}%`);
+      } else if (e.pick) picked.push(`${entryName(e, choice.specs[`p${i}`])} ${e.value}%`);
+    });
+    for (const i of choice.options) {
+      const o = profession.options[i];
+      if (o) picked.push(`${entryName(o, choice.specs[`o${i}`])} ${o.value}%`);
+    }
+    if (picked.length > 0) summary.push({ label: stepLabel('skills'), value: picked.join(' · ') });
+  }
   if (at >= 4) {
     const raised = Object.entries(bonus.added).map(([k, n]) => `${skillName(skills.find((s) => s.key === k)!)} +${n}`);
-    summary.push({ label: t('dgw.sum.bonus'), value: raised.join(' · ') });
+    summary.push({ label: stepLabel('bonus'), value: raised.join(' · ') });
   }
-  if (at >= 5) summary.push({ label: L(c.fields.bonds), value: choice.bonds.map((b) => b.trim()).join(' · ') });
+  if (at >= 5) summary.push({ label: stepLabel('bonds'), value: choice.bonds.map((b) => b.trim()).join(' · ') });
 
   const sb = deltaGreenSanity(template, choice);
   const statsNow = deltaGreenStats(template, choice);
@@ -162,10 +183,10 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
         <div data-step="agent">
           <p className="muted small">{t('dgw.agent.hint', { page: c.page })}</p>
           <label className="form-field">
-            <span>{L(c.fields.name)}</span>
+            <span>{N('name', L(c.fields.name))}</span>
             <input type="text" name="wiz-name" maxLength={200} value={text.name} onChange={(e) => setText({ ...text, name: e.target.value })} />
           </label>
-          <h3 className="wiz-group-title">{t('dgw.profession')}</h3>
+          <h3 className="wiz-group-title">{N('profession', t('dgw.profession'))}</h3>
           <ul className="wiz-types">
             {c.professions.map((p) => (
               <li key={p.id}>
@@ -178,7 +199,7 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
           </ul>
           {(['employer', 'nationality', 'sex', 'age'] as const).map((k) => (
             <label key={k} className="form-field">
-              <span>{L(c.fields[k])}</span>
+              <span>{N(k, L(c.fields[k]))}</span>
               <input type="text" name={`wiz-${k}`} maxLength={200} value={text[k]} onChange={(e) => setText({ ...text, [k]: e.target.value })} />
             </label>
           ))}
@@ -189,7 +210,7 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
         <div data-step="stats">
           <p className="muted small">{t('dgw.stats.hint', { page: c.page })}</p>
           <fieldset className="wiz-items">
-            <legend>{t('dgw.stats.array')}</legend>
+            <legend>{N('statistics', t('dgw.stats.array'))}</legend>
             {c.arrays.map((a, i) => (
               <label key={i} className="wiz-radio">
                 <input type="radio" name="wiz-array" value={i} checked={choice.array === i} onChange={() => pickArray(i)} />
@@ -233,6 +254,7 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
           </ul>
           {choice.stats[c.fields.pow] !== undefined && choice.stats.str !== undefined && choice.stats.con !== undefined && (
             <p className="wiz-left ok" role="status" data-derived>
+              {c.numbers?.derived ? `${c.numbers.derived}. ` : ''}
               {t('dgw.stats.derived', {
                 hp: Math.ceil((choice.stats.str + choice.stats.con) / 2),
                 wp: choice.stats[c.fields.pow]!,
@@ -253,17 +275,23 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
                 <li key={i} data-entry={i}>
                   <span className="wiz-name">
                     {e.alt.map((a, j) => (
-                      <label key={j} className="wiz-radio inline">
-                        <input type="radio" name={`wiz-alt-${i}`} checked={(choice.alts[i] ?? -1) === j} onChange={() => set({ alts: { ...choice.alts, [i]: j } })} />
-                        <span>{entryName(a)}</span>
-                      </label>
+                      <Fragment key={j}>
+                        <label className="wiz-radio inline">
+                          <input type="radio" name={`wiz-alt-${i}`} checked={(choice.alts[i] ?? -1) === j} onChange={() => set({ alts: { ...choice.alts, [i]: j } })} />
+                          <span>{entryName(a)}</span>
+                        </label>
+                        {tip(a.skill)}
+                      </Fragment>
                     ))}
                   </span>
                   <b>{e.value}%</b>
                 </li>
               ) : (
                 <li key={i} data-entry={i}>
-                  <span className="wiz-name">{entryName(e)}</span>
+                  <span className="wiz-name">
+                    {entryName(e)}
+                    {tip(e.skill)}
+                  </span>
                   {e.pick && <input type="text" name={`wiz-spec-p${i}`} maxLength={60} aria-label={t('dgw.skills.spec', { skill: entryName(e) })} placeholder={t('dgw.skills.specPh')} value={choice.specs[`p${i}`] ?? ''} onChange={(ev) => set({ specs: { ...choice.specs, [`p${i}`]: ev.target.value } })} />}
                   <b>{e.value}%</b>
                 </li>
@@ -278,16 +306,19 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
                   const on = choice.options.includes(i);
                   return (
                     <li key={i} data-option={i}>
-                      <label className="wiz-radio">
-                        <input
-                          type="checkbox"
-                          name={`wiz-opt-${i}`}
-                          checked={on}
-                          disabled={!on && choice.options.length >= profession.choose}
-                          onChange={() => set({ options: on ? choice.options.filter((x) => x !== i) : [...choice.options, i], bonuses: [] })}
-                        />
-                        <span>{entryName(o)}</span>
-                      </label>
+                      <span className="wiz-name">
+                        <label className="wiz-radio inline tight">
+                          <input
+                            type="checkbox"
+                            name={`wiz-opt-${i}`}
+                            checked={on}
+                            disabled={!on && choice.options.length >= profession.choose}
+                            onChange={() => set({ options: on ? choice.options.filter((x) => x !== i) : [...choice.options, i], bonuses: [] })}
+                          />
+                          <span>{entryName(o)}</span>
+                        </label>
+                        {tip(o.skill)}
+                      </span>
                       {o.pick && on && <input type="text" name={`wiz-spec-o${i}`} maxLength={60} aria-label={t('dgw.skills.spec', { skill: entryName(o) })} placeholder={t('dgw.skills.specPh')} value={choice.specs[`o${i}`] ?? ''} onChange={(ev) => set({ specs: { ...choice.specs, [`o${i}`]: ev.target.value } })} />}
                       <b>{o.value}%</b>
                     </li>
@@ -319,6 +350,7 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
                 <li key={s.key} data-skill={s.key}>
                   <span className="wiz-name">
                     {skillName(s)}
+                    {tip(s.field)}
                     {bonus.added[s.key] && <small className="wiz-key"> +{bonus.added[s.key]}</small>}
                   </span>
                   <b>{now}%</b>
@@ -359,12 +391,12 @@ export function DeltaGreenWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
           <p className="muted small">{t('dgw.bonds.hint', { n: profession.bonds, cha: choice.stats[c.fields.cha] ?? '–', page: c.page + 1 })}</p>
           {choice.bonds.map((b, i) => (
             <label key={i} className="form-field">
-              <span>{t('dgw.bonds.one', { n: i + 1 })}</span>
+              <span>{i === 0 ? N('bonds', t('dgw.bonds.one', { n: i + 1 })) : t('dgw.bonds.one', { n: i + 1 })}</span>
               <input type="text" name={`wiz-bond-${i}`} maxLength={200} value={b} onChange={(e) => set({ bonds: choice.bonds.map((x, j) => (j === i ? e.target.value : x)) })} />
             </label>
           ))}
           <label className="form-field">
-            <span>{L(c.fields.motivations)}</span>
+            <span>{N('motivations', L(c.fields.motivations))}</span>
             <textarea name="wiz-motivations" rows={5} maxLength={5000} placeholder={t('dgw.bonds.motivPh')} value={text.motivations} onChange={(e) => setText({ ...text, motivations: e.target.value })} />
           </label>
         </div>
