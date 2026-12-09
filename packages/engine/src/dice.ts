@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { GRAAL_MAX_PART, GraalError, rollGraal, type GraalResult } from './graal';
 import { KEPLER_DEFAULT_DICE, KEPLER_MAX_DICE, KEPLER_MAX_LEVEL, rollKepler, type KeplerResult } from './kepler';
-import { iaComplication, IA_MAX_D6, IA_MAX_POWER, rollIronAngels, type IronAngelsResult } from './ironangels';
+import { iaAttackDamage, iaComplication, IA_MAX_D6, IA_MAX_POWER, rollIronAngels, type IronAngelsResult } from './ironangels';
 import { OBSCURE_MAX_ENERGY, OBSCURE_MAX_FEAR, rollObscure, type ObscureResult } from './obscure';
 import { YEARZERO_MAX_DICE, rollYearZero, type YearZeroResult } from './yearzero';
 
@@ -143,8 +143,8 @@ const diceRequest = z.object({
   kind: z.literal('dice'),
   label,
   expr: z.string().trim().min(1).max(120),
-  /** What the total is, for the words next to it: damage of a weapon. */
-  unit: z.enum(['damage']).optional(),
+  /** What the total is, for the words next to it: damage of a weapon; `lowest`: the total is the lowest die rolled (Farciarz of Iron Angels, p. 38). */
+  unit: z.enum(['damage', 'lowest']).optional(),
 });
 
 /**
@@ -218,6 +218,10 @@ const ironangelsRequest = z.object({
   power: z.array(z.union([z.literal(8), z.literal(10), z.literal(12)])).max(IA_MAX_POWER).default([]),
   strain: z.enum(['physical', 'mental', 'ai', 'none']).default('none'),
   maxPushes: z.number().int().min(1).max(2).default(1),
+  /** Determination Points spent on the test: as many successes that are not rolled (p. 28). */
+  auto: z.number().int().min(0).max(3).optional(),
+  /** The Base Damage of the weapon of an attack: the log works out the damage (p. 44). */
+  damage: z.number().int().min(0).max(30).optional(),
   parts: z
     .object({
       attribute: z.number().int().min(0).max(10),
@@ -326,7 +330,7 @@ export interface DiceResult {
   /** Present only when the expression has brackets or multiplication. */
   layout?: DiceToken[];
   total: number;
-  unit?: 'damage';
+  unit?: 'damage' | 'lowest';
 }
 
 export interface GraalRollResult extends GraalResult {
@@ -752,6 +756,13 @@ function rollTree(text: string, rng: Rng): { terms: DiceTerm[]; layout: DiceToke
 }
 
 export function rollDice(req: DiceRequest, rng: Rng): DiceResult {
+  const r = rollDiceSum(req, rng);
+  if (req.unit !== 'lowest') return r;
+  const faces = r.terms.flatMap((t) => ('rolls' in t ? t.rolls : []));
+  return { ...r, total: faces.length ? Math.min(...faces) : r.total };
+}
+
+function rollDiceSum(req: DiceRequest, rng: Rng): DiceResult {
   if (!LEGACY.test(normalize(req.expr))) {
     const { terms, layout, total } = rollTree(req.expr, rng);
     return { kind: 'dice', label: req.label, terms, layout, total, ...(req.unit ? { unit: req.unit } : {}) };
@@ -988,7 +999,8 @@ export function describeRoll(r: RollResult, lang: Lang): RollText {
         return i === 0 ? (t.sign < 0 ? `−${body}` : body) : `${t.sign < 0 ? '−' : '+'} ${body}`;
       })
       .join(' ');
-    const headline = r.unit === 'damage' ? (pl ? `${r.total} pkt obrażeń` : `${r.total} damage`) : `${pl ? 'Suma' : 'Total'}: ${r.total}`;
+    const headline =
+      r.unit === 'damage' ? (pl ? `${r.total} pkt obrażeń` : `${r.total} damage`) : r.unit === 'lowest' ? `${pl ? 'Najniższa' : 'Lowest'}: ${r.total}` : `${pl ? 'Suma' : 'Total'}: ${r.total}`;
     return { headline, detail: shown, tone: 'neutral' };
   }
 
@@ -1036,10 +1048,20 @@ export function describeRoll(r: RollResult, lang: Lang): RollText {
       }[iaComplication(c)];
       extras.push(pl ? `Forsowany test SI · kość komplikacji ${c}: ${what}` : `Pushed AI test · complication die ${c}: ${what}`);
     } else if (r.pushes > 0) {
-      // Polish: 1 obrażenie, 2-4 obrażenia (the most a roll can be pushed is twice)
-      const one = r.pushes === 1;
-      const what = r.strain === 'physical' ? (pl ? (one ? 'obrażenie fizyczne' : 'obrażenia fizyczne') : 'physical damage') : pl ? (one ? 'obrażenie psychiczne' : 'obrażenia psychiczne') : 'mental damage';
-      extras.push(pl ? `Forsowany rzut (${r.pushes}×): +${r.pushes} ${what}` : `Pushed roll (${r.pushes}×): +${r.pushes} ${what}`);
+      // Polish: 1 obrażenie, 2-4 obrażenia, 5+ obrażeń (12-14 too)
+      const k = r.pushes;
+      const form = k === 1 ? 0 : k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14) ? 1 : 2;
+      const plWhat = r.strain === 'physical' ? ['obrażenie fizyczne', 'obrażenia fizyczne', 'obrażeń fizycznych'][form] : ['obrażenie psychiczne', 'obrażenia psychiczne', 'obrażeń psychicznych'][form];
+      const what = pl ? plWhat : r.strain === 'physical' ? 'physical damage' : 'mental damage';
+      extras.push(pl ? `Forsowanie nr ${k}: razem +${k} ${what}` : `Push no. ${k}: +${k} ${what} in all`);
+    }
+    if (r.auto) extras.push(pl ? `Punkt Determinacji: +${r.auto} ${r.auto === 1 ? 'sukces' : 'sukcesy'}` : `Determination: +${r.auto} ${r.auto === 1 ? 'success' : 'successes'}`);
+    if (r.damage) {
+      const d = iaAttackDamage(n, r.damage);
+      if (d.damage > 0) {
+        const crits = pl ? `${d.hits} ${d.hits === 1 ? 'Trafienie Krytyczne' : d.hits === 0 ? 'Trafień Krytycznych' : 'Trafienia Krytyczne'}` : `${d.hits} Critical ${d.hits === 1 ? 'Hit' : 'Hits'}`;
+        extras.push(pl ? `Obrażenia: ${d.damage} (Bazowe ${r.damage}, ${crits})` : `Damage: ${d.damage} (Base ${r.damage}, ${crits})`);
+      } else extras.push(pl ? 'Pudło: bez obrażeń' : 'A miss: no damage');
     }
     if (n >= 2 && r.strain !== 'none') extras.push(pl ? 'Wyczyn' : 'Feat');
     return { headline, detail: extras.join(' · '), tone: n === 0 ? 'bad' : n >= 3 ? 'critical' : 'good' };

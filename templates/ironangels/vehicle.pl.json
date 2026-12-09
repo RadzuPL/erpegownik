@@ -3,7 +3,7 @@
   "section.vehicle": "Pojazd",
   "section.damage": "Uszkodzenia",
   "section.tech": "Dane techniczne",
-  "section.ai_state": "Stan SI i taranowanie",
+  "section.ai_state": "Stan SI, lot i taranowanie",
   "section.vweapons": "Konfiguracja uzbrojenia",
   "name": "Klasa/nazwa pojazdu",
   "kind": "Rodzaj",
@@ -116,5 +116,7 @@
   "creation.vweapon.red_redemption.traits": "Eksplozja 9/3/Bliski, Przebijająca (6), Płomień (6)",
   "creation.vweapon.thanatos": "Pocisk THANATOS",
   "suggest.vweapons.thanatos": "Pocisk THANATOS",
-  "creation.vweapon.thanatos.traits": "Eksplozja 12/4/Średni, Przebijająca (8)"
+  "creation.vweapon.thanatos.traits": "Eksplozja 12/4/Średni, Przebijająca (8)",
+  "altitude": "Strefa wysokości",
+  "altitude.desc": "Pojazd latający: strefy po około 25 m (s. 58). Przy katastrofie każdy na pokładzie dostaje k3 obrażeń fizycznych plus 1 za każdą strefę upadku."
 }

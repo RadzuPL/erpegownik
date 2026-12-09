@@ -18,8 +18,10 @@
       "name": "vw_name",
       "mod": "vw_mod",
       "count": "vw_count",
-      "points": "vw_points"
-    }
+      "points": "vw_points",
+      "damage": "vw_dmg"
+    },
+    "altitude": "altitude"
   },
   "creation": {
     "kind": "ironangels-vehicle",
@@ -455,6 +457,13 @@
           "id": "ai_loss",
           "min": 0,
           "max": 6,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "altitude",
+          "min": 0,
+          "max": 40,
           "base": 0
         },
         {

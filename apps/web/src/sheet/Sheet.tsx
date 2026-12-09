@@ -39,6 +39,7 @@ import {
   type TugField,
   type Val,
   type Values,
+  IA_CRITICAL_MAX,
 } from '@chronomancer/engine';
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { Area } from '../area';
@@ -797,10 +798,7 @@ function keplerCtl(template: Template, s: SheetApi): KeplerCtl {
   return { willpower: typeof now === 'number' ? now : null, spend: (n) => typeof now === 'number' && s.set('willpower', Math.max(0, now - n)) };
 }
 
-/**
- * What an Iron Angels sheet gives the roll bar: the template's `ironangels` block names the fields. A talent counts as written on the card when a
- * row of the talents table holds its name in the language of the sheet (case and spaces ignored), the name the wizard and the suggestions write.
- */
+/** What an Iron Angels sheet gives the roll bar: the template's `ironangels` block names the fields. */
 function iaCtl(template: Template, s: SheetApi): IaCtl {
   const cfg = template.ironangels!;
   const fields = template.sections.flatMap((sec) => sec.fields);
@@ -811,10 +809,6 @@ function iaCtl(template: Template, s: SheetApi): IaCtl {
   };
   const rows = (id: string): Array<Record<string, unknown>> => (Array.isArray(s.values[id]) ? (s.values[id] as Array<Record<string, unknown>>) : []);
   const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
-  const norm = (v: string) => v.toLowerCase().replace(/\s+/g, ' ').trim();
-  const talents = new Set(rows(cfg.talents.table).map((r) => norm(text(r[cfg.talents.column]))).filter((x) => x !== ''));
-  const hasTalent = (id: string) =>
-    [s.labels[`suggest.talents.${id}`], s.labels[`creation.talent.${id}`]].some((name) => typeof name === 'string' && talents.has(norm(name)));
   const damageMax = (id: string): number => {
     const f = fields.find((x) => x.id === id);
     if (f && f.type === 'dots') {
@@ -837,23 +831,34 @@ function iaCtl(template: Template, s: SheetApi): IaCtl {
       const v = id ? s.values[id] : undefined;
       return typeof v === 'string' && v !== '' ? v : undefined;
     },
-    doublePush: (attribute) => {
-      const id = cfg.doublePush[attribute];
-      return id !== undefined && hasTalent(id);
-    },
     armorPoints: num(cfg.armorPoints),
     weapons: rows(cfg.weapons.table).flatMap((r, i) => {
       const name = text(r[cfg.weapons.name]);
       const mod = r[cfg.weapons.mod];
-      return name ? [{ key: `${i}:${name}`, name, mod: typeof mod === 'number' ? mod : 0 }] : [];
+      const dmg = cfg.weapons.damage ? r[cfg.weapons.damage] : undefined;
+      return name ? [{ key: `${i}:${name}`, name, mod: typeof mod === 'number' ? mod : 0, ...(typeof dmg === 'number' && dmg > 0 ? { damage: dmg } : {}) }] : [];
     }),
+    determination: cfg.determination ? num(cfg.determination) : null,
+    spendDetermination: () => {
+      const id = cfg.determination;
+      const now = id ? num(id) : null;
+      if (id && now !== null && now > 0) s.set(id, now - 1);
+    },
     skillName: (id) => text(s.values[`${id}_name`]) || undefined,
     overloaded: physMax > 0 && physDmg >= physMax,
     brokenDown: mentMax > 0 && mentDmg >= mentMax,
+    critical: {
+      physical: cfg.critical && physMax > 0 && physDmg >= physMax ? (num(cfg.critical.physical) ?? 0) : null,
+      mental: cfg.critical && mentMax > 0 && mentDmg >= mentMax ? (num(cfg.critical.mental) ?? 0) : null,
+    },
     strain: (kind) => {
       const id = kind === 'physical' ? cfg.damage.physical : cfg.damage.mental;
       const now = num(id) ?? 0;
-      s.set(id, Math.min(kind === 'physical' ? physMax : mentMax, now + 1));
+      const max = kind === 'physical' ? physMax : mentMax;
+      // a damage past the Resilience is the next Critical Wound or Trauma (p. 45): the threshold goes up instead of a box
+      const crit = cfg.critical ? (kind === 'physical' ? cfg.critical.physical : cfg.critical.mental) : undefined;
+      if (now >= max && crit) s.set(crit, Math.min(IA_CRITICAL_MAX, (num(crit) ?? 0) + 1));
+      else s.set(id, Math.min(max, now + 1));
     },
   };
 }
@@ -879,13 +884,33 @@ function iavCtl(template: Template, s: SheetApi): IavCtl {
     weapons: rows.flatMap((r, i) => {
       const name = typeof r[cfg.weapons.name] === 'string' ? (r[cfg.weapons.name] as string).trim() : '';
       const mod = r[cfg.weapons.mod];
-      return name ? [{ key: `${i}:${name}`, name, mod: typeof mod === 'number' ? mod : 0 }] : [];
+      const dmg = cfg.weapons.damage ? r[cfg.weapons.damage] : undefined;
+      const count = cfg.weapons.count ? r[cfg.weapons.count] : undefined;
+      return name
+        ? [{ key: `${i}:${name}`, name, mod: typeof mod === 'number' ? mod : 0, ...(typeof dmg === 'number' && dmg > 0 ? { damage: dmg } : {}), ...(typeof count === 'number' ? { count } : {}) }]
+        : [];
     }),
     points: iavPointsUsed(cfg, s.values),
+    altitude: cfg.altitude ? (num(cfg.altitude) ?? 0) : null,
     loseLevel: () => {
       const f = fields.find((x) => x.id === cfg.aiLoss);
       const max = f && f.type === 'number' && f.max !== undefined ? f.max : 6;
       s.set(cfg.aiLoss, Math.min(max, loss + 1));
+    },
+    useOne: (key) => {
+      const col = cfg.weapons.count;
+      const i = Number(key.split(':')[0]);
+      const row = rows[i];
+      if (!col || !row || typeof row[col] !== 'number' || (row[col] as number) <= 0) return;
+      s.set(cfg.weapons.table, rows.map((r, j) => (j === i ? { ...r, [col]: (r[col] as number) - 1 } : r)) as never);
+    },
+    fieldRepair: () => {
+      const now = num(cfg.hullDamage) ?? 0;
+      if (now > 0) s.set(cfg.hullDamage, now - 1);
+    },
+    fullRepair: () => {
+      s.set(cfg.hullDamage, 0);
+      s.set(cfg.aiLoss, 0);
     },
   };
 }

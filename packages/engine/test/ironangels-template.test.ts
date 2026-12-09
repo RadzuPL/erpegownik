@@ -122,7 +122,8 @@ describe('the Iron Angels system and its character sheet', () => {
     const talk = iaPool(ia, { ...base, attribute: 'empathy', skill: 'charisma', modifier: 0 });
     assert.equal(talk.d6, 4 + 3 + 2, 'PR 2 adds two d6');
     assert.ok(talk.added.includes('recognition'));
-    assert.equal(iaPool(ia, { ...base, attribute: 'strength', doublePush: true }).maxPushes, 2);
+    assert.deepEqual(iaPool(ia, { ...base, attribute: 'dexterity', skill: 'marksmanship', holoCom: false }).power, [10], 'Marksmanship takes the Armour Die only with the HoloCom (p. 32)');
+    assert.deepEqual(iaPool(ia, { ...base, attribute: 'strength', skill: 'combat', holoCom: false }).power, [10, 10], 'Combat does not need it');
     assert.equal(iaPool(ia, { ...base, attribute: 'strength', modifier: -20 }).d6, 0, 'never below zero');
   });
 
@@ -168,7 +169,7 @@ describe('the Iron Angels system and its character sheet', () => {
     assert.equal(iaAttributeCap(template, 'sniper', 'strength'), 4);
     assert.deepEqual(iaSkillRange(template, valid(), 'marksmanship'), { min: 0, max: 4 });
     assert.deepEqual(iaSkillRange(template, valid(), 'medicine'), { min: 0, max: 2 });
-    assert.deepEqual(iaSkillRange(template, valid(), 'int_prof'), { min: 2, max: 2 });
+    assert.deepEqual(iaSkillRange(template, valid(), 'int_prof'), { min: 2, max: 4 }, 'at least 2 (p. 27); the book gives no top, 4 like the specialisation skills');
     assert.deepEqual(iaSkillRange(template, valid(), 'dex_prof'), { min: 0, max: 0 }, 'only the role\'s slot');
     assert.equal(iaSkills(template).length, 16);
     assert.ok(iaProblems(template, valid({ attributes: { strength: 5, dexterity: 3, intelligence: 3, empathy: 3 } })).includes('attribute_range'), 'Strength is not the Sniper\'s main');

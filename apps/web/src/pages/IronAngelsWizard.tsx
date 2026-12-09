@@ -532,7 +532,7 @@ export function IronAngelsWizard({ loaded, onCancel }: { loaded: LoadedTemplate;
 
       {step === 'skills' && (
         <div data-step="skills">
-          <p className="muted small">{t('ia.skills.hint', { n: c.skillPoints, spec: c.specSkillMax, other: c.otherSkillMax, prof: c.professionalMin })}</p>
+          <p className="muted small">{t('ia.skills.hint', { n: c.skillPoints, spec: c.specSkillMax, other: c.otherSkillMax, prof: c.professionalMin, profMax: c.professionalMax })}</p>
           <p className={`wiz-left${skillLeft === 0 ? ' ok' : ''}`} data-left={skillLeft} role="status">
             {skillLeft >= 0 ? t('wiz.left', { n: skillLeft }) : t('wiz.over', { n: -skillLeft })}
           </p>

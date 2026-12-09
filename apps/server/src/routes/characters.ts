@@ -465,7 +465,7 @@ export function registerCharacterRoutes(r: Router, app: App) {
   });
 
   /**
-   * Iron Angels: a push of a roll after it was made (handbook p. 37): the whole pool again, once (twice with a talent the roll was made with). The server
+   * Iron Angels: a push of a roll after it was made (handbook p. 37): the whole pool again, as many times as the player wants (each one numbered). The server
    * keeps the roll and works on it; the damage a push costs is the player's to tick, as on paper (the sheet offers it).
    */
   r.add('POST', '/api/characters/:id/roll/:rollId/ironangels', async (ctx) => {

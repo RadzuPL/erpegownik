@@ -240,7 +240,8 @@ export function validateTemplate(t: Template): string[] {
     const wf = flat.find((x) => x.id === v.weapons.table);
     const wc = wf?.type === 'table' ? wf.columns : undefined;
     if (!wc?.some((c) => c.id === v.weapons.name && c.type === 'text') || !wc.some((c) => c.id === v.weapons.mod && c.type === 'number')) errors.push('ironangelsVehicle.weapons: the name or the modifier is not a column of the table');
-    for (const col of [v.weapons.count, v.weapons.points]) if (col && !wc?.some((c) => c.id === col && c.type === 'number')) errors.push(`ironangelsVehicle.weapons: "${col}" is not a number column of the table`);
+    if (v.altitude && typeOf(v.altitude) !== 'number') errors.push(`ironangelsVehicle: "${v.altitude}" is not a number`);
+    for (const col of [v.weapons.damage, v.weapons.count, v.weapons.points]) if (col && !wc?.some((c) => c.id === col && c.type === 'number')) errors.push(`ironangelsVehicle.weapons: "${col}" is not a number column of the table`);
   }
   if ((t.roll === 'ironangels' && !t.ironangelsVehicle) || t.ironangels) {
     const ia = t.ironangels;
@@ -254,7 +255,10 @@ export function validateTemplate(t: Template): string[] {
         const f = flat.find((x) => x.id === id);
         if (f?.type !== 'text' || !f.options) errors.push(`ironangels.power.${a}: "${id}" is not a text field with options`);
       }
-      for (const a of [...ia.mental, ...Object.keys(ia.doublePush)]) if (!attrs.has(a)) errors.push(`ironangels: "${a}" is not an Attribute of the sheet`);
+      for (const a of [...ia.mental, ...Object.keys(ia.doublePush ?? {})]) if (!attrs.has(a)) errors.push(`ironangels: "${a}" is not an Attribute of the sheet`);
+      for (const k of ia.holoComSkills ?? []) if (!ia.armorSkills.includes(k)) errors.push(`ironangels.holoComSkills: "${k}" is not one of the armorSkills`);
+      if (ia.determination && typeOf(ia.determination) !== 'dots' && typeOf(ia.determination) !== 'number') errors.push(`ironangels.determination: "${ia.determination}" is not a number or dots field`);
+      for (const id of ia.critical ? [ia.critical.physical, ia.critical.mental] : []) if (typeOf(id) !== 'number') errors.push(`ironangels.critical: "${id}" is not a number field`);
       for (const k of [...ia.armorSkills, ...ia.cortexSkills, ...ia.recognitionSkills]) if (!skills.has(k)) errors.push(`ironangels: "${k}" is not a skill of the sheet`);
       for (const id of [ia.cortex, ia.damage.physical, ia.damage.mental]) if (typeOf(id) !== 'dots') errors.push(`ironangels: "${id}" is not a dots field`);
       for (const id of [ia.recognition, ia.armorPoints]) if (typeOf(id) !== 'number' && typeOf(id) !== 'computed') errors.push(`ironangels: "${id}" is not a number`);
@@ -265,6 +269,7 @@ export function validateTemplate(t: Template): string[] {
       if (!cols(ia.talents.table)?.some((c) => c.id === ia.talents.column && c.type === 'text')) errors.push('ironangels.talents: not a text column of a table');
       const wc = cols(ia.weapons.table);
       if (!wc?.some((c) => c.id === ia.weapons.name && c.type === 'text') || !wc.some((c) => c.id === ia.weapons.mod && c.type === 'number')) errors.push('ironangels.weapons: the name or the modifier is not a column of the table');
+      if (ia.weapons.damage && !wc?.some((c) => c.id === ia.weapons.damage && c.type === 'number')) errors.push('ironangels.weapons: the damage is not a number column of the table');
     }
   }
   if (t.creation?.kind === 'deltagreen') {

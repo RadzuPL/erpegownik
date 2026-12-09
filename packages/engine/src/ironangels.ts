@@ -9,10 +9,13 @@ import type { IronAngelsSheet } from './schema';
  * the Armour Die of the Auron-7 (a d10, a d12 with Overheat, pp. 32-33) on the skills marked with a helmet. Every die is read on one
  * table (p. 36): 1-5 nothing, 6-7 one success, 8-9 two, 10-11 three, 12 four; so a d6 gives a success on a 6 only.
  *
- * A failed or a short test can be pushed (p. 37): the whole pool is rolled again and the second roll stands; every push costs one
- * physical damage (a skill of Strength or Dexterity) or one mental damage (Intelligence or Empathy), whatever comes of it. A few
- * Talents allow a second push (pp. 22-23, 38); the sheet offers it and does not check that the character has such a Talent.
- * A Defence Roll of the armour (p. 44) is no test of a skill and is never pushed.
+ * A failed or a short test can be pushed (p. 37): the whole pool is rolled again and the new roll stands; every push costs one
+ * physical damage (a skill of Strength or Dexterity) or one mental damage (Intelligence or Empathy), whatever comes of it. The book
+ * gives a second push to a few Talents (pp. 22-23, 38); the sheet sets no limit and numbers the pushes, so that the table sees them
+ * (a group's decision: a typed Talent name is no proof). A Defence Roll of the armour (p. 44) is no test of a skill and is never pushed.
+ *
+ * Optional parts of a roll: automatic successes (a Determination Point, p. 28, one success that is not rolled) and the Base Damage of
+ * the weapon of an attack (p. 44: the first success deals it, every further one is a Critical Hit that deals it again, at most three).
  */
 
 export const IA_MAX_D6 = 30;
@@ -32,8 +35,12 @@ export interface IronAngelsRequest {
   /** The Power Dice that go with it (8, 10 or 12 sides). */
   power: IaPowerSides[];
   strain: IaStrain;
-  /** How many times the roll may be pushed: 1, or 2 with a Talent that allows it. */
+  /** Kept for old requests; a roll can be pushed any number of times. */
   maxPushes: number;
+  /** Successes that are not rolled (Determination Points, p. 28). */
+  auto?: number;
+  /** The Base Damage of the weapon of an attack (p. 44). */
+  damage?: number;
 }
 
 export interface IaDie {
@@ -53,6 +60,32 @@ export interface IronAngelsResult {
   maxPushes: number;
   /** The complication die of a pushed AI test (p. 56), rolled with the push; absent otherwise. */
   complication?: number;
+  /** Successes that were not rolled (in `successes` already). */
+  auto?: number;
+  /** The Base Damage of the weapon, when the roll is an attack. */
+  damage?: number;
+}
+
+/** At most this many Critical Hits in one attack (p. 44). */
+export const IA_MAX_CRITICAL_HITS = 3;
+
+/** The damage of an attack (p. 44): nothing without a success; the Base Damage, and once more for every Critical Hit (each success after the first, at most three). */
+export function iaAttackDamage(successes: number, base: number): { hits: number; damage: number } {
+  if (successes < 1 || base <= 0) return { hits: 0, damage: 0 };
+  const hits = Math.min(IA_MAX_CRITICAL_HITS, successes - 1);
+  return { hits, damage: base * (1 + hits) };
+}
+
+/**
+ * Critical Wounds and Psychological Traumas (pp. 45-46). Damage equal to the Resilience is the Critical Threshold 0 (Overload: a Physical Shock;
+ * Breakdown: Panic); every damage after it is the next Wound or Trauma, so the threshold is the number of damage past the Resilience, and 6 is
+ * the last row. The talent Farciarz (p. 38) lets the player roll 3k6 and take the lowest as the threshold instead.
+ */
+export const IA_CRITICAL_MAX = 6;
+/** The row of the table for a threshold: 0, 1 (the row 1-2), 3, 4, 5 or 6. */
+export function iaCriticalRow(threshold: number): 0 | 1 | 3 | 4 | 5 | 6 {
+  const t = Math.max(0, Math.min(IA_CRITICAL_MAX, Math.floor(threshold)));
+  return t === 2 ? 1 : (t as 0 | 1 | 3 | 4 | 5 | 6);
 }
 
 /** What one die is worth (p. 36). */
@@ -65,20 +98,31 @@ export function iaSuccesses(value: number): number {
 }
 
 /** The result of dice that lie already (the rolling and the reading are apart so that the reading can be tested). */
-export function readIronAngels(dice: IaDie[], strain: IaStrain, pushes: number, maxPushes: number): IronAngelsResult {
+export function readIronAngels(dice: IaDie[], strain: IaStrain, pushes: number, maxPushes: number, extra: { auto?: number; damage?: number } = {}): IronAngelsResult {
   const each = dice.map((d) => iaSuccesses(d.value));
-  return { kind: 'ironangels', dice, each, successes: each.reduce((a, b) => a + b, 0), strain, pushes, maxPushes };
+  const auto = Math.max(0, extra.auto ?? 0);
+  return {
+    kind: 'ironangels',
+    dice,
+    each,
+    successes: each.reduce((a, b) => a + b, 0) + auto,
+    strain,
+    pushes,
+    maxPushes,
+    ...(auto > 0 ? { auto } : {}),
+    ...(extra.damage !== undefined && extra.damage > 0 ? { damage: extra.damage } : {}),
+  };
 }
 
 const throwAll = (sides: number[], rng: Rng): IaDie[] => sides.map((s) => ({ sides: s, value: rng.int(1, s) }));
 
 export function rollIronAngels(req: IronAngelsRequest, rng: Rng): IronAngelsResult {
   const sides = [...Array.from({ length: req.d6 }, () => 6), ...req.power];
-  return readIronAngels(throwAll(sides, rng), req.strain, 0, req.strain === 'none' ? 0 : req.maxPushes);
+  return readIronAngels(throwAll(sides, rng), req.strain, 0, req.strain === 'none' ? 0 : req.maxPushes, { auto: req.auto, damage: req.damage });
 }
 
-/** A push may follow while the roll has pushes left; a roll with every die at its best (nothing to gain) is still the player's call. */
-export const canPushIronAngels = (r: IronAngelsResult): boolean => r.strain !== 'none' && r.pushes < r.maxPushes;
+/** Any roll but a Defence Roll can be pushed, again and again; each push is numbered and costs its damage. */
+export const canPushIronAngels = (r: IronAngelsResult): boolean => r.strain !== 'none';
 
 /** The whole pool again; the new roll stands (p. 37). Nothing when it is not allowed. */
 export function pushIronAngels(r: IronAngelsResult, rng: Rng): IronAngelsResult | undefined {
@@ -91,6 +135,8 @@ export function pushIronAngels(r: IronAngelsResult, rng: Rng): IronAngelsResult 
     r.strain,
     r.pushes + 1,
     r.maxPushes,
+    // the Determination Point was spent on the test, not on one throw of it; the weapon stays the same
+    { auto: r.auto, damage: r.damage },
   );
   // a vehicle's push costs no damage: one more d6 of another colour says whether its AI misbehaves (p. 56)
   return r.strain === 'ai' ? { ...next, complication: rng.int(1, 6) } : next;
@@ -110,16 +156,18 @@ export interface IaPoolInput {
   modifier: number;
   /** The value of the Power Die field of the Attribute (`k8`, `k10`), when it has one. */
   powerOption?: string;
-  /** The character wears the Auron-7 (with an active HoloCom). */
+  /** The character wears the Auron-7. */
   inArmor: boolean;
+  /** The helmet's HoloCom is active: only then do the skills of `holoComSkills` take the Armour Die (p. 32). Absent counts as on. */
+  holoCom?: boolean;
   /** Overheat is on: the Armour Die is a d12 for a minute (p. 33). */
   overheat: boolean;
   /** The Cortex upgrade is fitted (p. 34). */
   cortex: boolean;
   /** The Level of Recognition (PR). */
   pr: number;
-  /** A talent of the character allows a second push of this Attribute's skills. */
-  doublePush: boolean;
+  /** Kept for callers; pushes have no limit any more. */
+  doublePush?: boolean;
 }
 
 export interface IaPool {
@@ -149,7 +197,9 @@ export function iaPool(cfg: IronAngelsSheet, x: IaPoolInput): IaPool {
     added.push('power');
   }
   // the Armour Die only on the skills marked with a helmet, and on two more with the Cortex (pp. 33-34)
-  const armored = x.skill !== undefined && (cfg.armorSkills.includes(x.skill) || (x.cortex && cfg.cortexSkills.includes(x.skill)));
+  // Marksmanship and Perception only with the HoloCom of the helmet active (p. 32)
+  const needsHoloCom = x.skill !== undefined && (cfg.holoComSkills ?? []).includes(x.skill);
+  const armored = x.skill !== undefined && (cfg.armorSkills.includes(x.skill) || (x.cortex && cfg.cortexSkills.includes(x.skill))) && (!needsHoloCom || x.holoCom !== false);
   if (x.inArmor && armored) {
     power.push(x.overheat ? 12 : 10);
     added.push('armor');
@@ -162,7 +212,7 @@ export function iaPool(cfg: IronAngelsSheet, x: IaPoolInput): IaPool {
     d6,
     power,
     strain: cfg.mental.includes(x.attribute) ? 'mental' : 'physical',
-    maxPushes: x.doublePush ? 2 : 1,
+    maxPushes: 1,
     parts: { attribute: x.attributeValue, skill: x.skillValue, modifier: x.modifier + recognition },
     added,
   };

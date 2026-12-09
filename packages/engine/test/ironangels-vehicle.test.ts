@@ -127,7 +127,7 @@ describe('Iron Angels: a pushed AI test (p. 56)', () => {
     assert.deepEqual([1, 2, 3, 4, 5, 6].map(iaComplication), ['hallucination', 'critical', 'glitch', 'none', 'none', 'none']);
   });
 
-  it('is pushed once, the whole pool again, and rolls one more d6 for the complication', () => {
+  it('is pushed, the whole pool again, and rolls one more d6 for the complication', () => {
     const first = rollIronAngels({ d6: 3, power: [], strain: 'ai', maxPushes: 1 }, scripted([1, 2, 3]));
     assert.equal(first.successes, 0);
     assert.ok(canPushIronAngels(first));
@@ -135,7 +135,7 @@ describe('Iron Angels: a pushed AI test (p. 56)', () => {
     assert.equal(pushed.pushes, 1);
     assert.equal(pushed.complication, 2);
     assert.equal(pushed.strain, 'ai');
-    assert.ok(!canPushIronAngels(pushed));
+    assert.ok(canPushIronAngels(pushed), 'pushed again as often as wanted');
     const text = describeRoll({ ...pushed, label: 'Test SI' } as never, 'pl').detail;
     assert.match(text, /kość komplikacji 2: Błąd krytyczny/);
     assert.doesNotMatch(text, /obrażeni/, 'no damage for a vehicle');

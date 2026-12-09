@@ -90,7 +90,7 @@ describe('Iron Angels rolls', () => {
     assert.match(bot.sent[0]!.embed.description ?? '', /3 sukcesy/);
   });
 
-  it('a push rolls the whole pool once more, and then it is gone', async () => {
+  it('a push rolls the whole pool once more, and the roll stays to be pushed again, numbered', async () => {
     rng.set([1, 1, 1, 2]);
     const r = await roll(test());
     rng.set([6, 6, 1, 10]);
@@ -98,18 +98,13 @@ describe('Iron Angels rolls', () => {
     assert.equal(p.status, 200);
     assert.equal(p.json.result.successes, 5);
     assert.equal(p.json.result.pushes, 1);
-    assert.equal(p.json.rollId, undefined, 'one push only');
-    assert.equal((await push(r.json.rollId)).status, 404);
+    assert.equal(typeof p.json.rollId, 'string', 'no limit on pushes');
+    rng.set([1, 1, 1, 2]);
+    const q = await push(p.json.rollId);
+    assert.equal(q.json.result.pushes, 2);
   });
 
-  it('a talent allows a second push; a Defence Roll is not kept at all', async () => {
-    rng.set([1, 1, 1, 2]);
-    const r = await roll(test({ maxPushes: 2 }));
-    rng.set([1, 1, 1, 2]);
-    const p = await push(r.json.rollId);
-    assert.equal(typeof p.json.rollId, 'string');
-    rng.set([1, 1, 1, 2]);
-    assert.equal((await push(p.json.rollId)).json.result.pushes, 2);
+  it('a Defence Roll is not kept at all', async () => {
     rng.set([6, 6, 6, 6, 6, 6, 6, 10]);
     const d = await roll({ kind: 'ironangels', label: 'Rzut Obrony', d6: 7, power: [10], strain: 'none' });
     assert.equal(d.json.rollId, undefined);

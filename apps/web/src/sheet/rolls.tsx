@@ -1102,7 +1102,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                     }}
                   >
                     {t(result.strain === 'mental' ? 'roll.ia.pushMental' : 'roll.ia.pushPhysical')}
-                    {result.pushes > 0 ? ` (${t('roll.ia.again')})` : ''}
+                    {result.pushes > 0 ? ` (${t('roll.ia.again', { n: result.pushes + 1 })})` : ''}
                   </button>
                 )}
                 {result.kind === 'ironangels' && e.actions && iav && result.strain === 'ai' && canPushIronAngels(result) && (
@@ -1119,6 +1119,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                     }}
                   >
                     {t('roll.iav.push')}
+                    {result.pushes > 0 ? ` (${t('roll.ia.again', { n: result.pushes + 1 })})` : ''}
                   </button>
                 )}
                 {result.kind === 'kepler' && e.actions && kp && canBuyKepler(result) && (
