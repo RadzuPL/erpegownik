@@ -503,5 +503,8 @@
   "creation.gear.synthar": "Ładunek wybuchowy z Syntharu",
   "creation.gear.synthar.traits": "Eksplozja 10/3/Bliski, Przebijająca (6), detonacja zdalna",
   "suggest.gear.synthar": "Ładunek wybuchowy z Syntharu",
-  "creation.decimal": ","
+  "creation.decimal": ",",
+  "group.phys": "Fizyczna",
+  "group.ment": "Psychiczna",
+  "group.energy": "Energia"
 }

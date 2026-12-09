@@ -5822,3 +5822,30 @@ html.print-page body {
 .ia .ia-chips .chip {
   white-space: nowrap;
 }
+
+/* Iron Angels: Resilience, its bonus and its damage boxes are one group per kind, as wide as the section, and the boxes take a whole line of it
+   (up to 20 of them: in a cell of their own they wrapped into a ragged block); the same for the energy of the PowerCORE */
+.sheet-body[data-system='ironangels'] .sec-resilience .group,
+.sheet-body[data-system='ironangels'] .sec-armor .group[data-group='energy'] {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+.sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box) {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  gap: 1rem;
+}
+.sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box) .dots-label {
+  min-width: 11rem;
+}
+.sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box) .dots-wrap {
+  margin-left: 0;
+}
+/* on a phone the damage boxes go under their name, so that ten of them still fit in one line */
+@media (max-width: 600px) {
+  .sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+}

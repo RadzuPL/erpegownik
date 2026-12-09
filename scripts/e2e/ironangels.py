@@ -197,6 +197,20 @@ with sync_playwright() as pw:
     p.wait_for_timeout(1800)
     assert call(p, 'GET', f'/api/characters/{card}')['body']['character']['values']['phys_dmg'] == 2   # two pushes of a Strength skill
 
+    # ---- a sheet made without the wizard: no upgrade ticked still gives the Auron's own numbers
+    blank = call(p, 'POST', '/api/characters', {'templateId': 'ironangels-character'})['body']['character']['id']
+    p.goto(BASE + f'/c/{blank}'); p.wait_for_selector('[role=tab]')
+    p.locator('[role=tab]', has_text='Pancerz').first.click(); p.wait_for_selector('output[name=armor_max]')
+    expect(p.locator('output[name=armor_max]')).to_have_text('7')
+    expect(p.locator('output[name=gearport_max]')).to_have_text('10')
+    expect(p.locator('input[name=energy_max]')).to_have_attribute('placeholder', '3')
+    expect(p.locator('[data-dots=energy] .dot')).to_have_count(3)
+    p.screenshot(path=OUT + '/ia-blank-gear.png', full_page=True)
+    p.locator('[role=tab]', has_text='Odporność').first.click(); p.wait_for_selector('[data-dots=phys_dmg]')
+    p.screenshot(path=OUT + '/ia-blank-state.png', full_page=True)
+    assert call(p, 'DELETE', f'/api/characters/{blank}')['status'] in (200, 204)
+    p.goto(BASE + f'/c/{card}'); p.wait_for_selector('[role=tab]')
+
     # ---- a phone
     p.set_viewport_size({'width': 390, 'height': 900})
     for tab in ('Postać', 'Cechy', 'Odporność', 'Pancerz'):
