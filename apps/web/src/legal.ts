@@ -23,6 +23,10 @@ export interface LegalDoc {
 export interface Operator {
   name: string;
   email: string;
+  /** The proxy in front of the instance: `cloudflare`, `none`, or a name (PRIVACY_PROXY). */
+  proxy?: string;
+  /** The mail service: `google`, `none`, or a name (PRIVACY_MAIL). */
+  mail?: string;
 }
 export type LegalKind = 'privacy' | 'terms';
 
@@ -34,11 +38,34 @@ export const legalDate = (lang: Locale): string =>
 export function legalDoc(kind: LegalKind, lang: Locale, op: Operator): LegalDoc {
   const who = op.name || (lang === 'pl' ? 'administrator tej instancji' : 'the administrator of this instance');
   const mail = op.email || (lang === 'pl' ? '(adres nie został jeszcze podany)' : '(address not given yet)');
-  if (kind === 'privacy') return lang === 'pl' ? privacyPl(who, mail) : privacyEn(who, mail);
+  if (kind === 'privacy') return lang === 'pl' ? privacyPl(who, mail, processorsPl(op)) : privacyEn(who, mail, processorsEn(op));
   return lang === 'pl' ? termsPl(who, mail) : termsEn(who, mail);
 }
 
-function privacyPl(who: string, mail: string): LegalDoc {
+/** The proxy and the mail service named in section 4 (the defaults are the reference deployment's: Cloudflare and Google). */
+function processorsPl(op: Operator): string[] {
+  const out: string[] = [];
+  const proxy = op.proxy || 'cloudflare';
+  if (proxy === 'cloudflare') out.push('Cloudflare — serwis jest udostępniany w Internecie przez Cloudflare (tunel), który obsługuje ruch, w tym adresy IP odwiedzających; w Cloudflare jest też prowadzona domena serwisu.');
+  else if (proxy !== 'none') out.push(`${proxy} — serwis jest udostępniany w Internecie przez ${proxy}, który obsługuje ruch, w tym adresy IP odwiedzających.`);
+  const m = op.mail || 'google';
+  if (m === 'google') out.push('Google (poczta) — wiadomości o koncie wysyłamy przez serwer SMTP Google, z adresu w domenie serwisu; Google widzi adres odbiorcy i treść wiadomości.');
+  else if (m !== 'none') out.push(`${m} (poczta) — wiadomości o koncie wysyłamy przez serwer pocztowy ${m}, który widzi adres odbiorcy i treść wiadomości.`);
+  return out;
+}
+
+function processorsEn(op: Operator): string[] {
+  const out: string[] = [];
+  const proxy = op.proxy || 'cloudflare';
+  if (proxy === 'cloudflare') out.push('Cloudflare — the service is reachable on the Internet through Cloudflare (a tunnel), which handles the traffic, including the IP addresses of visitors; the domain of the service is also kept at Cloudflare.');
+  else if (proxy !== 'none') out.push(`${proxy} — the service is reachable on the Internet through ${proxy}, which handles the traffic, including the IP addresses of visitors.`);
+  const m = op.mail || 'google';
+  if (m === 'google') out.push('Google (mail) — we send messages about the account through the SMTP server of Google, from an address in the domain of the service; Google sees the address of the recipient and the text of the message.');
+  else if (m !== 'none') out.push(`${m} (mail) — we send messages about the account through the mail server of ${m}, which sees the address of the recipient and the text of the message.`);
+  return out;
+}
+
+function privacyPl(who: string, mail: string, processors: string[]): LegalDoc {
   return {
     title: 'Polityka prywatności',
     intro: 'Tu opisujemy, jakie dane zbiera Erpegownik, po co, komu je pokazuje, jak długo je trzyma i jakie masz prawa. Piszemy tak, jak to naprawdę działa.',
@@ -91,8 +118,7 @@ function privacyPl(who: string, mail: string): LegalDoc {
           'Nie sprzedajemy danych, nie ma u nas reklam ani profilowania, a decyzje nie zapadają automatycznie. Do działania serwisu korzystamy z usług innych podmiotów, które mogą przetwarzać dane w naszym imieniu lub jako odrębni administratorzy:',
           [
             'Hosting — serwis działa na serwerze prowadzonym przez Administratora.',
-            'Cloudflare — serwis jest udostępniany w Internecie przez Cloudflare (tunel), który obsługuje ruch, w tym adresy IP odwiedzających; w Cloudflare jest też prowadzona domena serwisu.',
-            'Google (poczta) — wiadomości o koncie wysyłamy przez serwer SMTP Google, z adresu w domenie serwisu; Google widzi adres odbiorcy i treść wiadomości.',
+            ...processors,
             'Google i Discord (logowanie) — tylko jeśli z nich korzystasz: do logowania, a w przypadku Discorda także do wysyłania rzutów. Zasady ich przetwarzania danych opisują ich własne polityki prywatności.',
           ],
           'Część tych podmiotów może przetwarzać dane poza Europejskim Obszarem Gospodarczym (np. w USA), na podstawie własnych zabezpieczeń przewidzianych w RODO, takich jak standardowe klauzule umowne lub decyzja o odpowiedniości (Data Privacy Framework).',
@@ -174,7 +200,7 @@ function privacyPl(who: string, mail: string): LegalDoc {
   };
 }
 
-function privacyEn(who: string, mail: string): LegalDoc {
+function privacyEn(who: string, mail: string, processors: string[]): LegalDoc {
   return {
     title: 'Privacy policy',
     intro: 'Here we describe what data Erpegownik collects, why, who can see it, how long we keep it and what your rights are. We write it the way it really works.',
@@ -227,8 +253,7 @@ function privacyEn(who: string, mail: string): LegalDoc {
           'We do not sell data, there are no ads or profiling, and no decisions are made automatically. To run the service we use other parties, who may process data on our behalf or as separate controllers:',
           [
             'Hosting — the service runs on a server run by the Administrator.',
-            'Cloudflare — the service is reachable on the Internet through Cloudflare (a tunnel), which handles the traffic, including the IP addresses of visitors; the domain of the service is also kept at Cloudflare.',
-            'Google (mail) — we send messages about the account through the SMTP server of Google, from an address in the domain of the service; Google sees the address of the recipient and the text of the message.',
+            ...processors,
             'Google and Discord (sign-in) — only if you use them: for signing in and, for Discord, for posting rolls. Their handling of data is described in their own privacy policies.',
           ],
           'Some of them may process data outside the European Economic Area (for example in the USA), on the safeguards the GDPR provides, such as standard contractual clauses or an adequacy decision (the Data Privacy Framework).',

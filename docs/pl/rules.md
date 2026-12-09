@@ -336,7 +336,7 @@ Kreator zapisuje tylko pola; sama karta się nie zmienia. Strony w jego tekstach
 
 ## Iron Angels: sprawdzone z podręcznikiem
 
-Iron Angels to niezależna gra fabularna. Źródłem jest polski podręcznik *Iron Angels: Gra Fabularna* (PDF, styczeń 2026, 77 stron; numery stron PDF są równe drukowanym). Wykorzystano też autorską kartę postaci i kartę pojazdu (lipiec 2026, z nich jest układ pól) oraz zestawienia archetypów, specjalizacji i ról (sierpień 2025 i bez daty). **Gdy podręcznik i zestawienie się różnią, wygrywa podręcznik** (zasada domowa). Polskie nazwy są z podręcznika, angielskie to standardowe terminy. Opisy w etykietach to krótkie streszczenia własnymi słowami.
+Iron Angels to wydana polska gra fabularna (z darmowym starterem). Źródłem jest polski podręcznik *Iron Angels: Gra Fabularna* (PDF, styczeń 2026, 77 stron; numery stron PDF są równe drukowanym). Wykorzystano też opublikowane karty postaci i pojazdu (lipiec 2026, z nich jest układ pól) oraz opublikowane zestawienia archetypów, specjalizacji i ról (sierpień 2025 i bez daty). **Gdy podręcznik i zestawienie się różnią, wygrywa podręcznik** (zasada domowa). Polskie nazwy są z podręcznika, angielskie to standardowe terminy. Opisy w etykietach to krótkie streszczenia własnymi słowami.
 
 | Zasada lub fakt | W Erpegowniku | Strona |
 |---|---|---|

@@ -460,7 +460,7 @@ export const keplerCreationSchema = z.object({
 });
 export type KeplerCreation = z.output<typeof keplerCreationSchema>;
 /**
- * The creation wizard of Iron Angels (an independent homebrew game; handbook of January 2026, "Ścieżka tworzenia Postaci", printed
+ * The creation wizard of Iron Angels (a published Polish RPG; handbook of January 2026, "Ścieżka tworzenia Postaci", printed
  * pp. 26-27, with the archetypes, specialisations and roles of pp. 19-25, the Auron-7 upgrades of p. 34 and the weapons of pp. 49-53). Only names,
  * numbers and page numbers are data here; the short texts in the labels are paraphrases. Labels: `creation.archetype.<id>`, `creation.flaw.<id>`,
  * `creation.spec.<id>`, `creation.talent.<id>`, `creation.role.<id>`, `creation.prof.<skill id>`, `creation.turning.<id>`, `creation.upgrade.<id>`,

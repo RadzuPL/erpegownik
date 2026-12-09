@@ -347,7 +347,7 @@ The wizard writes only the fields; nothing in the sheet changes. Pages in its te
 
 ## Iron Angels: checked against the handbook
 
-Iron Angels is an independent role-playing game. The source is the Polish handbook *Iron Angels: Gra Fabularna* (PDF, January 2026, 77 pages; the PDF page numbers equal the printed ones). Also used: the author's character sheet and vehicle sheet (July 2026, the source of the field layout) and handouts with the archetypes, specialisations and roles (August 2025 and undated). **When the handbook and a handout differ, the handbook wins** (a house rule). The Polish names are the book's; the English ones are standard terms. The descriptions in the labels are short paraphrases in the project's own words.
+Iron Angels is a published Polish role-playing game (with a free starter). The source is the Polish handbook *Iron Angels: Gra Fabularna* (PDF, January 2026, 77 pages; the PDF page numbers equal the printed ones). Also used: the published character sheet and vehicle sheet (July 2026, the source of the field layout) and the published tables of archetypes, specialisations and roles (August 2025 and undated). **When the handbook and a handout differ, the handbook wins** (a house rule). The Polish names are the book's; the English ones are standard terms. The descriptions in the labels are short paraphrases in the project's own words.
 
 | Rule or fact | In Erpegownik | Page |
 |---|---|---|

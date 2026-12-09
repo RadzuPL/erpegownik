@@ -54,9 +54,9 @@ Erpegownik jest nieoficjalnym narzędziem fanowskim i nie jest związany z wydaw
 - Repozytorium nie zawiera tekstów, grafik, logotypów ani skanów z podręczników. Szablony mają nazwy pól i cech, wartości bazowe, wzory i krótkie podpowiedzi napisane własnymi słowami, z numerem strony, żeby regułę dało się sprawdzić we własnym egzemplarzu.
 - Lista pól karty Zewu Cthulhu wzoruje się na społecznościowej *Karcie Badacza – współczesnej* autorstwa Krzysztofa „graywulfa” Stępnia; lista pól karty Maga na karcie z polskiego podręcznika *Mag: Wstąpienie*; karta Delta Green na Karcie Agenta z polskiego startera.
 - Fanowskie karty do Mrocznego Graala (uniwersalna, piracka, Harry Potter, Gwiezdne wojny, Pokémon, Ilvermorny) powstały na wzór kart udostępnionych przez społeczność graczy. Erpegownik bierze z nich tylko nazwy pól, nazwy Archetypów i układ, bez grafik, logo i herbów, i nie rości sobie praw do marek, które w nich występują.
-- Kepler i Iron Angels to systemy autorskie niezależnych twórców; prawa do nich należą do autorów.
+- Iron Angels to wydana gra; karty biorą z niej tylko nazwy, liczby i układ opublikowanych kart postaci i pojazdu. Kepler to system autorski niezależnego twórcy; prawa do niego należą do autora.
 - Lista systemów proponowana nowemu kontu zawiera wyłącznie nazwy wydanych gier.
 
 ## Licencja
 
-Kod: [GNU AGPL-3.0](../../LICENSE). Licencja obejmuje kod Erpegownika, nie prawa do obsługiwanych gier ani systemów autorskich. Czcionka Inter: [SIL Open Font License](../../apps/web/public/fonts/OFL.txt) (https://github.com/rsms/inter).
+Kod: [GNU AGPL-3.0](../../LICENSE). Licencja obejmuje kod Erpegownika, nie prawa do obsługiwanych gier. Czcionka Inter: [SIL Open Font License](../../apps/web/public/fonts/OFL.txt) (https://github.com/rsms/inter).
