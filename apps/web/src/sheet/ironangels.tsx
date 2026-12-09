@@ -222,6 +222,13 @@ export function IronAngelsBody({ r }: { r: IronAngelsRollResult }) {
               );
             })}
           </span>
+          {r.complication !== undefined && (
+            <span className="td-group">
+              <span className={`td-val complication${r.complication <= 3 ? ' bad' : ''}`} data-iav-complication={r.complication} title={t('roll.iav.complication')}>
+                {r.complication}
+              </span>
+            </span>
+          )}
         </div>
         <div className={`td-result tone-${text.tone}`}>
           <div className="td-total">{r.successes}</div>
@@ -231,5 +238,113 @@ export function IronAngelsBody({ r }: { r: IronAngelsRollResult }) {
       </div>
       <small className="roll-detail">{text.detail.split(' · ').filter((x) => !x.startsWith('[')).join(' · ')}</small>
     </div>
+  );
+}
+
+/**
+ * What an Iron Angels vehicle sheet gives the roll bar (built in `Sheet.tsx` from the template's `ironangelsVehicle` block): the dice of the AI in both
+ * modes after the lost levels, the armour, the Hull and its damage, the weapons, the Hull points they take, and the way to note a critical error.
+ */
+export interface IavCtl {
+  aiAuto: number;
+  aiAssist: number;
+  aiLoss: number;
+  armor: number | null;
+  hull: number | null;
+  damage: number;
+  weapons: Array<{ key: string; name: string; mod: number }>;
+  /** The Hull points the weapons table takes (p. 58). */
+  points: number;
+  /** One more AI level lost (a critical error, complication die 2, p. 56). */
+  loseLevel(): void;
+}
+
+/**
+ * The roll bar of an Iron Angels vehicle (pp. 55-59): a test of the AI in autonomous mode (its first digit, plus a weapon's modifier), which can be pushed
+ * with a complication die instead of damage, and the vehicle's defence (its armour as d6). A pilot in Assist or Manual mode rolls from their own sheet: the
+ * bar says what to add there.
+ */
+export function IronAngelsVehicleBar({ rolls, iav }: { rolls: RollCtl; iav: IavCtl }) {
+  const { t } = useI18n();
+  const [mod, setMod] = useState(0);
+  const [weaponKey, setWeaponKey] = useState('');
+  const weapon = iav.weapons.find((w) => w.key === weaponKey);
+  const d6 = Math.max(0, iav.aiAuto + mod + (weapon?.mod ?? 0));
+  const armour = Math.max(0, (iav.armor ?? 0) + mod);
+  const dk = (n: number) => `${n}${t('roll.diceLetter').toLowerCase()}6`;
+  const wrecked = iav.hull !== null && iav.hull > 0 && iav.damage >= iav.hull;
+  const over = iav.hull !== null && iav.points > iav.hull;
+
+  function reset() {
+    setMod(0);
+    setWeaponKey('');
+  }
+  function test() {
+    if (d6 === 0) return;
+    void rolls.roll({ kind: 'ironangels', label: `${t('roll.iav.test')}${weapon ? ` + ${weapon.name}` : ''}`, d6, power: [], strain: 'ai', maxPushes: 1 });
+    reset();
+  }
+  function defence() {
+    if (armour === 0) return;
+    void rolls.roll({ kind: 'ironangels', label: t('roll.iav.defence'), d6: armour, power: [], strain: 'none', maxPushes: 1 });
+    reset();
+  }
+
+  return (
+    <form
+      className="pool yz ia iav"
+      onSubmit={(e) => {
+        e.preventDefault();
+        test();
+      }}
+    >
+      <span className="yz-bonus">
+        <span id="iav-mod-label">{t('roll.ia.mod')}</span>
+        <span className="stepper" role="group" aria-labelledby="iav-mod-label">
+          <button type="button" className="btn sm" aria-label={t('roll.yz.less')} disabled={mod <= MOD_MIN} onClick={() => setMod(Math.max(MOD_MIN, mod - 1))}>
+            −
+          </button>
+          <output className="stepper-value" aria-live="polite" data-ia-mod>
+            {mod > 0 ? `+${mod}` : mod}
+          </output>
+          <button type="button" className="btn sm" aria-label={t('roll.yz.more')} disabled={mod >= MOD_MAX} onClick={() => setMod(Math.min(MOD_MAX, mod + 1))}>
+            +
+          </button>
+        </span>
+      </span>
+      {iav.weapons.length > 0 && (
+        <label>
+          <span>{t('roll.ia.weapon')}</span>
+          <select name="iav-weapon" value={weaponKey} onChange={(e) => setWeaponKey(e.target.value)}>
+            <option value="">—</option>
+            {iav.weapons.map((w) => (
+              <option key={w.key} value={w.key}>
+                {w.name} ({w.mod >= 0 ? `+${w.mod}` : w.mod})
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <small className="muted ia-pool" data-iav-points={`${iav.points}/${iav.hull ?? 0}`}>
+        {t('roll.iav.points', { used: iav.points, max: iav.hull ?? 0 })}
+        {iav.aiLoss > 0 ? ` · ${t('roll.iav.lost', { n: iav.aiLoss })}` : ''}
+      </small>
+      {(wrecked || over) && (
+        <small className="msg error" role="status" data-iav-warning>
+          {wrecked ? t('roll.iav.wrecked') : t('roll.iav.over', { used: iav.points, max: iav.hull ?? 0 })}
+        </small>
+      )}
+      <span className="btn-row inline">
+        <button type="submit" className="btn primary" name="iav-test" disabled={rolls.busy || d6 === 0} title={t('roll.iav.testTitle')}>
+          {t('roll.iav.test')} ({dk(d6)})
+        </button>
+        <button type="button" className="btn" name="iav-defence" disabled={rolls.busy || armour === 0} title={t('roll.iav.defenceTitle')} onClick={defence}>
+          {t('roll.iav.defence')} ({dk(armour)})
+        </button>
+      </span>
+      <p className="muted small" data-iav-assist>
+        {t('roll.iav.assist', { n: iav.aiAssist })}
+      </p>
+    </form>
   );
 }

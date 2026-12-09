@@ -49,10 +49,10 @@ const valid = (over: Partial<IaChoice> = {}): IaChoice => ({
 });
 
 describe('the Iron Angels system and its character sheet', () => {
-  it('is listed with one sheet, matches the schema and passes static validation', () => {
+  it('is listed with its two sheets, matches the schema and passes static validation', () => {
     const system = systemSchema.parse(read('system.json'));
     assert.equal(system.id, 'ironangels');
-    assert.deepEqual(system.variants.map((v) => v.id), ['character']);
+    assert.deepEqual(system.variants.map((v) => v.id), ['character', 'vehicle']);
     assert.deepEqual(validateTemplate(template), []);
   });
 

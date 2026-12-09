@@ -357,17 +357,29 @@ Iron Angels to gra fabularna znajomego maintainera. Źródłem jest polski podr�
 | Stopnie według PR: podporucznik, porucznik, kapitan, major, pułkownik, generał | `creation.rank.<1-6>`, wpisywane do `rank` | 29 |
 | Auron-7: 7 Punktów Pancerza, 3 Punkty Energii, 10 slotów GearPort; tyle Ulepszeń, ile PR: StormCharge, NanoCarbon (+1 Punkt Pancerza), PowerPack (+1 Energii, do trzech razy), CyberWizard, Cortex, Cargo (+3 GearPort) | `armor_max`, `energy_max`, `gearport_max` (wzory), `upg_*` | 26, 32-34 |
 | Broń i jej GearPort (granat zajmuje pół slotu; pistolet służbowy Shadow nosi się poza GearPort); uzbrojenie wybiera się dowolnie przed każdą misją | `creation.weapons`, `creation.gear` (dron OWL tylko dla Technika Bojowego); kreator pilnuje GearPort | 27, 48-53 |
+| **Pojazdy** (s. 54–59; karta pojazdów z lipca 2026 daje pola: klasa/nazwa, kratki uszkodzeń, SQUAD, załoga, Kadłub, pancerz, Poziom SI x/y, PowerCore, masa, długość, prędkość max., konfiguracja uzbrojenia z nazwą, obr. baz., mod., zasięgiem, cechami) | `templates/ironangels/vehicle.json` (szablon `ironangels-vehicle`, blok `ironangelsVehicle`); jeden pojazd na kartę, rodzaj (ironwing, transporter, inny) do wyboru; kolumny *Szt.* i *Pkt* (punkty Kadłuba) są moje, na papierze ich nie ma | 54–59 |
+| Poziom SI x/y: x to kości k6 testów wykonywanych przez pojazd samodzielnie (Autonomiczny), y to bonusowe kości pilota w Asyście; Manualny to sam pilot | `ai_auto`, `ai_assist`; przycisk *Test SI* rzuca x k6 plus modyfikator broni; pasek podpowiada pilotowi, co dodać na jego karcie | 55, 59 |
+| Pancerz: liczba k6 w teście obrony pojazdu (ostrzał, wybuch, kolizja) | przycisk *Obrona pojazdu*: pancerz jako k6, bez Kości Pancerza, bez forsowania | 55 |
+| Obrażenia równe Kadłubowi wyłączają pojazd z użytku | `hull_dmg` (kratki do Kadłuba, najwyżej 20); ostrzeżenie na pasku | 55 |
+| Taranowanie: Obrażenia Bazowe = połowa Kadłuba w górę | `ram_damage` | 55 |
+| Forsowanie testu SI (tylko tryb Autonomiczny) przerzuca pulę i nie zadaje obrażeń; rzuca się dodatkową k6: 1 halucynacje, 2 błąd krytyczny (trwała utrata poziomu SI, −1/−1, do naprawy), 3 glitch, 4–6 w porządku | `strain` `ai` w `ironangels.ts` (`complication`, `iaComplication`); przycisk forsowania w logu; wynik 2 dodaje jeden do `ai_loss` na karcie, a `ai_auto_now` / `ai_assist_now` to cyfry pomniejszone o niego | 56 |
+| Ostrzał z pojazdu: Autonomiczny testuje x plus modyfikator broni; Asysta testuje Celność operatora plus y plus modyfikator broni, **bez Kości Pancerza nawet przy aktywnym HoloComie**; Eksplozję pocisku liczy się raz | podpowiedź na pasku | 59 |
+| Konfiguracja uzbrojenia: dowolna broń, której łączny koszt nie przekracza punktów Kadłuba; VORTEX i ANATHEMA 3, DRAGON i HELLSTORM 2, każdy pocisk 1; pociski ograniczone do zamontowanych sztuk. Przykład: Goliat (Kadłub 15) z ANATHEMĄ, DRAGONEM, 4 NILFHEIM i 6 RED REDEMPTION | `creation.vehicleWeapons` (`cost`, `rocket`, `fits`), `iavPoints`, `iavProblems`; pasek sumuje kolumnę *Pkt* i ostrzega powyżej Kadłuba | 58 |
+| Tabela pojazdów (załoga, Kadłub, pancerz, SI, PowerCore, masa, długość, prędkość) i tabela uzbrojenia pojazdów (obrażenia, mod., zasięg, zgodne pojazdy, cechy) | `creation.models`, `creation.vehicleWeapons` | 58, 59 |
+| SQUAD zaczyna z jednym ironwingiem Reaper i jednym Scorpionem albo Goliatem | ★ w kreatorze | 54 |
 
 **Otwarte pytania** (zadane maintainerowi 2026-12-09, odłożone przez niego na później; każde to wartość w szablonie, więc zmiana nie wymaga kodu):
 
 1. **Umiejętność Profesjonalna przy tworzeniu.** S. 24 mówi, że startowo ma poziom 2, s. 27, że musi mieć *co najmniej* 2 z 13 punktów. Kreator daje dokładnie 2 (`professionalMin` = `professionalMax` = 2). Czy gracz może włożyć w nią więcej?
 2. **Role powyżej PR 2.** Podręcznik podaje trzy role dla rang 1-2 i mówi, że na jakim poziomie dostępna jest nowa rola, ustala się z MG (s. 25). Kreator pokazuje te trzy do PR 2, a własną rolę przy każdym PR. Czy role z podręcznika są dostępne powyżej PR 2?
 3. **Drugie forsowanie z talentu** pojawia się, gdy nazwa talentu jest w tabeli talentów; karta nie sprawdza nic więcej.
-4. **Kość Pancerza** idzie do każdej Umiejętności z ikoną hełmu, gdy *W Auronie* jest włączone. HoloCom (s. 34) nie jest osobno ujęty.
+4. **Kość Pancerza** idzie do każdej Umiejętności z ikoną hełmu, gdy *W Auronie* jest włączone. HoloCom (s. 34) nie jest osobno ujęty. (S. 59 mówi tylko, że przy strzelaniu z broni pojazdu w Asyście Kości Pancerza nie dodaje się nawet przy aktywnym HoloComie.)
+5. **Błąd krytyczny (s. 56)** mówi o „trwałej utracie jednego Poziomu SI (−1/−1)” i o „modyfikatorze −1 do kolejnych testów w trybie Autonomicznym i Asysty do naprawy”. Czytam to jako jeden skutek (utracony poziom to ten −1), więc `ai_loss` zabiera po jednej kości z obu cyfr i nic więcej; jeśli −1 dochodzi do utraconego poziomu, wystarczy modyfikator na pasku.
+6. **Kilka takich samych działek** na pojeździe (dwa VORTEX) s. 58 nie zabrania; kreator na to pozwala w limicie punktów Kadłuba.
 
 **Różnice zestawień i podręcznika** (użyta jest wersja z podręcznika): Skaza Mesjasza *Syndrom bohatera* (zestawienia: *Syndrom ocalałego*); Showtime! *raz na sesję* jest tylko w podręczniku; *Urodzony z giwerą* obejmuje w podręczniku broń energetyczną.
 
-**Jeszcze nie zrobione:** karta pojazdu (osobne wydanie, decyzja maintainera), obrażenia ataku (kolejne sukcesy jako dodatkowe obrażenia lub efekty, s. 44), Rany Krytyczne i Urazy Psychiczne, kontrakty sponsorskie, Punkty Determinacji (opcjonalne, s. 28), doświadczenie.
+**Jeszcze nie zrobione:** obrażenia ataku (kolejne sukcesy jako dodatkowe obrażenia lub efekty, s. 44), Rany Krytyczne i Urazy Psychiczne, kontrakty sponsorskie, Punkty Determinacji (opcjonalne, s. 28), doświadczenie; przy pojazdach: latanie (strefy wysokości, katastrofy, s. 58), ruch w strefach i inicjatywa pojazdu autonomicznego (3 Punkty Akcji, s. 55), naprawy (s. 56), odliczanie wystrzelonych pocisków.
 
 ## Jak sprawdzono kości
 

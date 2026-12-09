@@ -1,6 +1,7 @@
 import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
   CardEvaluator,
+  iavPointsUsed,
   fifthOf,
   formatValue,
   GHOST_ACTIONS,
@@ -49,7 +50,7 @@ import { goBack, navigate } from '../router';
 import { AvatarPicker, avatarUrl } from './avatar';
 import { NotesPanel } from './notes';
 import { nameOf, tip, TipLayer } from './tips';
-import type { IaCtl } from './ironangels';
+import type { IaCtl, IavCtl } from './ironangels';
 import { CardSettingsPanel, DevelopmentPanel, DiceButton, DiceCountButton, GraalButton, KeplerButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type KeplerCtl, type LogCampaign, type MageCtl, type ObscureCtl, type RollCtl, type YearZeroCtl } from './rolls';
 
 type Row = Record<string, unknown>;
@@ -584,6 +585,7 @@ function SheetTabs(props: {
   const kp = template.roll === 'kepler' ? keplerCtl(template, s) : undefined;
   const mg = template.roll === 'pool' ? mageCtl(template, s) : undefined;
   const ia = template.ironangels ? iaCtl(template, s) : undefined;
+  const iav = template.ironangelsVehicle ? iavCtl(template, s) : undefined;
   const label = (id: string) => (id === SETTINGS_TAB ? s.t('sheet.settings') : id === NOTES_TAB ? s.t('sheet.notes') : (s.labels[`tab.${id}`] ?? s.L(`section.${id}`)));
 
   return (
@@ -653,6 +655,7 @@ function SheetTabs(props: {
             kp={kp}
             mg={mg}
             ia={ia}
+            iav={iav}
           />
         )}
       </div>
@@ -839,6 +842,38 @@ function iaCtl(template: Template, s: SheetApi): IaCtl {
       const id = kind === 'physical' ? cfg.damage.physical : cfg.damage.mental;
       const now = num(id) ?? 0;
       s.set(id, Math.min(kind === 'physical' ? physMax : mentMax, now + 1));
+    },
+  };
+}
+
+/** What an Iron Angels vehicle sheet gives the roll bar: the template's `ironangelsVehicle` block names the fields. */
+function iavCtl(template: Template, s: SheetApi): IavCtl {
+  const cfg = template.ironangelsVehicle!;
+  const fields = template.sections.flatMap((sec) => sec.fields);
+  const num = (id: string): number | null => {
+    if (!fields.some((f) => f.id === id)) return null;
+    const v = s.ev.value(id);
+    return typeof v === 'number' ? v : null;
+  };
+  const rows = Array.isArray(s.values[cfg.weapons.table]) ? (s.values[cfg.weapons.table] as Array<Record<string, unknown>>) : [];
+  const loss = num(cfg.aiLoss) ?? 0;
+  return {
+    aiAuto: num(cfg.ai.auto) ?? 0,
+    aiAssist: num(cfg.ai.assist) ?? 0,
+    aiLoss: loss,
+    armor: num(cfg.armor),
+    hull: num(cfg.hull),
+    damage: num(cfg.hullDamage) ?? 0,
+    weapons: rows.flatMap((r, i) => {
+      const name = typeof r[cfg.weapons.name] === 'string' ? (r[cfg.weapons.name] as string).trim() : '';
+      const mod = r[cfg.weapons.mod];
+      return name ? [{ key: `${i}:${name}`, name, mod: typeof mod === 'number' ? mod : 0 }] : [];
+    }),
+    points: iavPointsUsed(cfg, s.values),
+    loseLevel: () => {
+      const f = fields.find((x) => x.id === cfg.aiLoss);
+      const max = f && f.type === 'number' && f.max !== undefined ? f.max : 6;
+      s.set(cfg.aiLoss, Math.min(max, loss + 1));
     },
   };
 }

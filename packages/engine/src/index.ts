@@ -12,6 +12,7 @@ export * from './deltagreen';
 export * from './graal';
 export * from './kepler';
 export * from './ironangels';
+export * from './iavehicle';
 export * from './obscure';
 export * from './yearzero';
 export * from './creation';
