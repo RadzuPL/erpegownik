@@ -36,6 +36,11 @@ export function Area({ where, rows, ...rest }: { where: string; rows: number } &
     const watch = new ResizeObserver(() => {
       const h = el.offsetHeight;
       if (h === 0 || Math.abs(h - last) < 4) return; // hidden, or not a real change (the first report is the start)
+      // only a height the person dragged is kept (the browser writes it on the element); a box stretched to the tallest one of its row is not
+      if (!el.style.height) {
+        last = h;
+        return;
+      }
       last = h;
       clearTimeout(timer);
       timer = setTimeout(() => {

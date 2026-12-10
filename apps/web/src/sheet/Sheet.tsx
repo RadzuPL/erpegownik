@@ -1112,6 +1112,10 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
               {g.fields.map((f) => (
                 <FieldView key={f.id} f={f} sectionSize={sec.fields.length} sectionId={sec.id} />
               ))}
+              {s.labels[`group.${g.group}.after`] && (
+                // a word printed after the boxes of the group (Delta Green: "adapted" after three boxes), lit when all of them are ticked
+                <span className={`group-after${g.fields.every((f) => f.type === 'checkbox' && s.values[f.id] === true) ? ' on' : ''}`}>{s.labels[`group.${g.group}.after`]}</span>
+              )}
             </div>
             {s.ev.template.xp && g.fields.some((f) => f.id === s.ev.template.xp!.spent) && <XpCalc />}
             </Fragment>
@@ -1224,9 +1228,11 @@ function FieldView({ f, sectionSize, sectionId }: { f: Field; sectionSize: numbe
           </div>
         );
       }
+      // a field named like its section needs no second heading (the label stays for a screen reader)
+      const echoText = s.L(f.id) === s.L(`section.${sectionId}`) && !f.mark;
       return (
         <div className="fld">
-          <span className="lab-row marked">
+          <span className={echoText ? 'sr-only' : 'lab-row marked'}>
             <label htmlFor={`f-${f.id}`}>{s.L(f.id)}</label>
             {f.mark && <MarkBox id={f.id} />}
           </span>
@@ -1245,8 +1251,8 @@ function FieldView({ f, sectionSize, sectionId }: { f: Field; sectionSize: numbe
       );
     }
     case 'textarea': {
-      // the only field of a section that is named like the section needs no second heading (the label stays for a screen reader)
-      const echo = sectionSize === 1 && s.L(f.id) === s.L(`section.${sectionId}`);
+      // a field named like its section needs no second heading (the label stays for a screen reader)
+      const echo = s.L(f.id) === s.L(`section.${sectionId}`);
       return (
         <div className={`fld area${f.wide ? ' wide' : ''}`}>
           <span className={echo && !f.mark ? 'sr-only' : 'lab-row marked'}>
@@ -1259,6 +1265,7 @@ function FieldView({ f, sectionSize, sectionId }: { f: Field; sectionSize: numbe
             name={f.id}
             rows={f.rows ?? 4}
             maxLength={20000}
+            placeholder={s.labels[`${f.id}.placeholder`]}
             value={str(s.values[f.id])}
             onChange={(e) => s.set(f.id, e.target.value)}
           />

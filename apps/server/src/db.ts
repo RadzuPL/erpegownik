@@ -656,6 +656,41 @@ export const MIGRATIONS: string[] = [
    WHERE template_id = 'mage-handbook' AND json_valid(data) AND json_type(data, '$.backgrounds') = 'array' AND EXISTS (SELECT 1 FROM json_each(character_links.data, '$.backgrounds') AS b WHERE lower(trim(json_extract(b.value, '$.bg_name'))) = 'awatar');
   UPDATE character_links SET template_version = 6 WHERE template_id = 'mage-handbook' AND json_valid(data);
   `,
+  // 31: the Delta Green sheet (template version 2) follows the paper form more closely. "Adapted" is no box of its own any more but the word
+  // after three ticked boxes, so a ticked "adapted" ticks the three boxes. The box "Why the Agent was recruited" was the hint printed under
+  // 17. Personal details and notes: its text goes at the end of 17 (a note of the sheet when both would not fit 20000 characters). The box
+  // "Player" went: its text becomes a note. Nothing is dropped. The snapshots of the public links get the same, without the notes (a snapshot
+  // has none: there the text is cut to fit).
+  `
+  INSERT INTO character_notes (id, character_id, title, body, created_at, updated_at)
+  SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))), 2) || '-a' || substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6))),
+         id, 'Gracz (z karty)', json_extract(data, '$.player'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    FROM characters
+   WHERE template_id = 'deltagreen-agent' AND json_valid(data) AND typeof(json_extract(data, '$.player')) = 'text' AND trim(json_extract(data, '$.player')) <> '';
+  INSERT INTO character_notes (id, character_id, title, body, created_at, updated_at)
+  SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))), 2) || '-a' || substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6))),
+         id, 'Dlaczego Agent został zwerbowany (z karty)', json_extract(data, '$.recruitment'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    FROM characters
+   WHERE template_id = 'deltagreen-agent' AND json_valid(data) AND typeof(json_extract(data, '$.recruitment')) = 'text' AND trim(json_extract(data, '$.recruitment')) <> '' AND NOT (length(coalesce(json_extract(data, '$.details'), '')) + 2 + length(json_extract(data, '$.recruitment')) <= 20000);
+  UPDATE characters SET data = json_set(data, '$.details', CASE WHEN trim(coalesce(json_extract(data, '$.details'), '')) = '' THEN json_extract(data, '$.recruitment') ELSE coalesce(json_extract(data, '$.details'), '') || char(10) || char(10) || json_extract(data, '$.recruitment') END)
+   WHERE template_id = 'deltagreen-agent' AND json_valid(data) AND typeof(json_extract(data, '$.recruitment')) = 'text' AND trim(json_extract(data, '$.recruitment')) <> '' AND length(coalesce(json_extract(data, '$.details'), '')) + 2 + length(json_extract(data, '$.recruitment')) <= 20000;
+  UPDATE characters SET data = json_set(data, '$.violence_1', json('true'), '$.violence_2', json('true'), '$.violence_3', json('true'))
+   WHERE template_id = 'deltagreen-agent' AND json_valid(data) AND json_type(data, '$.violence_adapted') = 'true';
+  UPDATE characters SET data = json_set(data, '$.helpless_1', json('true'), '$.helpless_2', json('true'), '$.helpless_3', json('true'))
+   WHERE template_id = 'deltagreen-agent' AND json_valid(data) AND json_type(data, '$.helpless_adapted') = 'true';
+  UPDATE characters
+     SET data = json_remove(data, '$.player', '$.recruitment', '$.violence_adapted', '$.helpless_adapted'), template_version = 2, rev = rev + 1
+   WHERE template_id = 'deltagreen-agent' AND json_valid(data);
+  UPDATE character_links SET data = json_set(data, '$.details', substr(CASE WHEN trim(coalesce(json_extract(data, '$.details'), '')) = '' THEN json_extract(data, '$.recruitment') ELSE coalesce(json_extract(data, '$.details'), '') || char(10) || char(10) || json_extract(data, '$.recruitment') END, 1, 20000))
+   WHERE template_id = 'deltagreen-agent' AND json_valid(data) AND typeof(json_extract(data, '$.recruitment')) = 'text' AND trim(json_extract(data, '$.recruitment')) <> '';
+  UPDATE character_links SET data = json_set(data, '$.violence_1', json('true'), '$.violence_2', json('true'), '$.violence_3', json('true'))
+   WHERE template_id = 'deltagreen-agent' AND json_valid(data) AND json_type(data, '$.violence_adapted') = 'true';
+  UPDATE character_links SET data = json_set(data, '$.helpless_1', json('true'), '$.helpless_2', json('true'), '$.helpless_3', json('true'))
+   WHERE template_id = 'deltagreen-agent' AND json_valid(data) AND json_type(data, '$.helpless_adapted') = 'true';
+  UPDATE character_links
+     SET data = json_remove(data, '$.player', '$.recruitment', '$.violence_adapted', '$.helpless_adapted'), template_version = 2
+   WHERE template_id = 'deltagreen-agent' AND json_valid(data);
+  `,
 ];
 
 export function openDb(file: string): DB {

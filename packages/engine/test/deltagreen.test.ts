@@ -248,7 +248,8 @@ describe('Delta Green: the creation wizard (starter pp. 16-19)', () => {
     assert.equal(violence.sk_occult, 40);
     assert.equal(violence.san, 65);
     assert.equal(violence.bp, 51);
-    assert.equal(violence.violence_adapted, true);
+    // adapted to violence: the three boxes are ticked ("adapted" is the word after them)
+    assert.deepEqual([violence.violence_1, violence.violence_2, violence.violence_3], [true, true, true]);
     const captive = agent({ trauma: 'captivity' });
     assert.deepEqual(deltaGreenSanity(template, captive), { san: 65, bp: 54 });
     assert.equal(deltaGreenValues(template, captive, extras).pow, 11);

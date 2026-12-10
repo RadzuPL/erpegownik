@@ -22,6 +22,7 @@ export function upgradeCard(templateId: string, fromVersion: number, input: Valu
   if (templateId === 'mage-handbook' && fromVersion < 4) v = mageTo4(v);
   if (templateId === 'mage-handbook' && fromVersion < 5) v = mageTo5(v, notes);
   if (templateId === 'mage-handbook' && fromVersion < 6) v = mageTo6(v);
+  if (templateId === 'deltagreen-agent' && fromVersion < 2) v = deltaGreenTo2(v, notes);
   return { values: v, notes };
 }
 
@@ -83,5 +84,30 @@ function mageTo6(v: Values): Values {
       ? { ...(r as Record<string, unknown>), bg_name: 'Avatar' }
       : r,
   );
+  return v;
+}
+
+const AREA_TEXT = 20_000;
+
+/**
+ * Delta Green, template version 2 (migration 31 does the same in SQL): "adapted" is the word after three ticked boxes, so a ticked "adapted"
+ * ticks the three; the box "Why the Agent was recruited" was the hint under 17. Personal details and notes, so its text goes at the end of 17
+ * (a note when both do not fit); the box "Player" went, its text becomes a note.
+ */
+function deltaGreenTo2(v: Values, notes: UpgradeNote[]): Values {
+  for (const kind of ['violence', 'helpless']) {
+    if (v[`${kind}_adapted`] === true) for (const n of [1, 2, 3]) v[`${kind}_${n}`] = true;
+    delete v[`${kind}_adapted`];
+  }
+  const player = v['player'];
+  if (filled(player)) notes.push({ title: 'Gracz (z karty)', body: player });
+  delete v['player'];
+  const why = v['recruitment'];
+  delete v['recruitment'];
+  if (filled(why)) {
+    const details = typeof v['details'] === 'string' ? v['details'] : '';
+    if (details.length + 2 + why.length > AREA_TEXT) notes.push({ title: 'Dlaczego Agent został zwerbowany (z karty)', body: why });
+    else v['details'] = details.trim() === '' ? why : `${details}\n\n${why}`;
+  }
   return v;
 }
