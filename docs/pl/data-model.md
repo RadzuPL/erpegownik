@@ -92,6 +92,12 @@ Kto czyta kartę, rozstrzyga `apps/server/src/access.ts` (`accessTo`): właścic
 
 - `campaign_shared_cards`: `campaign_id`, `kind` (`shared` szablonu), `character_id`, `set_at`; klucz główny `(campaign_id, kind)`, więc kampania ma jedną kartę każdego rodzaju. `ON DELETE CASCADE` od kampanii i od karty. Kod usuwa wiersz, gdy właściciel karty przestaje być MG kampanii albo ją opuszcza (`dropSharedOf`). Jest w eksporcie konta jako `partOf.sharedCards`. To nie klucz i nie sekret.
 
+## Tagi kart (migracja 32)
+
+- `card_tags`: `id`, `owner_id` (kaskada), `name` (jak wpisano, od 1 do 30 znaków), `name_key` (nazwa zamieniona przez serwer na małe litery razem z polskimi, których `COLLATE NOCASE` by nie zamienił; unikalna w obrębie właściciela), `created_at`. Tag należy do jednego konta i widzi go tylko ono.
+- `character_tags`: `character_id` (kaskada), `tag_id` (kaskada); klucz główny `(character_id, tag_id)`. Serwer przypina tylko tagi właściciela do jego własnych kart, a karta nigdy nie zmienia właściciela, więc jedno zawsze pasuje do drugiego.
+- W eksporcie konta jako `cardTags` (każdy tag z nazwami jego kart); nie ma ich w pliku karty. Filtry listy *Moje karty* to ustawienie przeglądarki (`erpegownik.cardFilters`), nie tabela.
+
 ## Usuwanie konta
 
 Konto użytkownika jest usuwane, a wszystko, co należy tylko do niego (kampanie i sesje bez innych kont, zajęte terminy, logowania), znika. Wiersze uczestnictwa w cudzych kampaniach i sesjach zostają jako anonimowe: `user_id` przechodzi w NULL, a `name` w „usunięty użytkownik". Kampania, której właścicielem był usuwany użytkownik, znika razem z kontem, **razem ze wszystkimi sesjami i ankietami**, choćby miała innych członków: sama nikomu nie przechodzi. Kto chce ją zachować, najpierw ją przekazuje (zobacz [założenia](concept.md#kampanie)).

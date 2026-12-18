@@ -20,6 +20,7 @@ import { registerSharedCardRoutes } from './routes/shared-cards';
 import { registerSessionCardRoutes } from './routes/session-cards';
 import { registerCharacterRoutes } from './routes/characters';
 import { registerCharacterShareRoutes } from './routes/character-share';
+import { registerCardTagRoutes } from './routes/card-tags';
 import { registerRollLogRoutes } from './routes/roll-log';
 import { registerDiceBotRoutes } from './routes/dicebot';
 import { registerDiscordRoutes } from './routes/discord';
@@ -101,6 +102,7 @@ export function createApp(deps: AppDeps): RunningApp {
   registerDiceBotRoutes(router, app);
   registerCharacterRoutes(router, app);
   registerCharacterShareRoutes(router, app);
+  registerCardTagRoutes(router, app);
   registerRollLogRoutes(router, app);
   registerDiaryRoutes(router, app);
   registerGroupRoutes(router, app);

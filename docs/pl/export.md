@@ -16,7 +16,7 @@ Eksportować może tylko właściciel karty (administrator i MG mogą kartę czy
 | W pliku | Poza plikiem |
 |---|---|
 | Nazwa karty i jej rodzaj (system, wersja karty) | Dokąd idą rzuty (serwer i kanał Discorda): to sprawa serwera, więc zaimportowana karta rzuca w przeglądarce, dopóki nie wybierzesz kanału w jej zakładce **Ustawienia** |
-| Wpisane wartości (tylko te: wartości pochodne liczą się od nowa) | Kto jest właścicielem, adres e-mail, id, kampanie |
+| Wpisane wartości (tylko te: wartości pochodne liczą się od nowa) | Kto jest właścicielem, adres e-mail, id, kampanie, tagi |
 | Reguły opcjonalne karty (wydawanie Szczęścia, ile kości premiowych i karnych, wybuchające dziesiątki) | Log rzutów (żyje w przeglądarce) |
 | Obrazek postaci | |
 | Notatki z sesji, tylko gdy zaznaczono **Dołącz notatki z sesji** (z datami) | |

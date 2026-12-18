@@ -691,6 +691,25 @@ export const MIGRATIONS: string[] = [
      SET data = json_remove(data, '$.player', '$.recruitment', '$.violence_adapted', '$.helpless_adapted'), template_version = 2
    WHERE template_id = 'deltagreen-agent' AND json_valid(data);
   `,
+  // 32: tags of character sheets. A tag belongs to one account (its owner names it and puts it on their own sheets); a sheet can carry
+  // many. `name_key` is the name lower-cased by the server (Polish letters included, which COLLATE NOCASE would not fold), so that
+  // "Aktywne" and "aktywne" are one tag. Deleting a tag or a sheet removes the links; deleting an account removes its tags.
+  `
+  CREATE TABLE card_tags (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    name_key TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE UNIQUE INDEX card_tags_name ON card_tags(owner_id, name_key);
+  CREATE TABLE character_tags (
+    character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    tag_id TEXT NOT NULL REFERENCES card_tags(id) ON DELETE CASCADE,
+    PRIMARY KEY (character_id, tag_id)
+  );
+  CREATE INDEX character_tags_tag ON character_tags(tag_id);
+  `,
 ];
 
 export function openDb(file: string): DB {

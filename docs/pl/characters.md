@@ -29,6 +29,16 @@ To, że administrator czyta każdą kartę, dotyczy **wyłącznie** kart: dzienn
 
 Nazwa gracza na liście to to, co wpisano w polu **Gracz** na karcie; gdy jest puste, nazwa wyświetlana konta.
 
+## Tagi i filtry listy *Moje karty*
+
+- **Tag jest tylko Twój.** Sam go nazywasz i przypinasz do swoich kart; nikt inny go nie widzi (ani MG, ani administrator na liście wszystkich kart). Ta sama nazwa na innym koncie to osobny tag tamtego konta. Jedna karta może mieć do 20 tagów, konto do 100, nazwa ma od 1 do 30 znaków. Nazwy różniące się tylko wielkością liter (*Aktywne*, *aktywne*) to jeden tag.
+- **Nadawanie tagów:** przycisk **Tagi** przy karcie otwiera jej tagi jako duże przyciski: dotknięcie dodaje tag albo go zdejmuje, a pole **Nowy tag** tworzy tag i od razu przypina go do karty. Wszystko zapisuje się od razu.
+- **Filtrowanie:** nad listą jest przycisk każdego tagu (z liczbą kart, które go mają). Kliknięcie pokazuje tylko karty z tym tagiem; kilka tagów naraz zawęża listę (karta musi mieć **każdy** wybrany tag). **Bez tagu** pokazuje karty, które nie mają żadnego, co pomaga uporządkować resztę. Obok: **System** i **Kampania** (kampanie, do których przypięto Twoje karty; **Bez kampanii** dla pozostałych) oraz szukanie po imieniu. **Wyczyść filtry** pokazuje znów wszystko; obok widać, ile kart jest na liście.
+- **Zapamiętywanie:** system, kampania i wybrane tagi zostają do następnej wizyty (w przeglądarce, jako ustawienie `erpegownik.cardFilters`, tylko jeśli zgoda na zapamiętywanie ustawień jest włączona). Szukany tekst nie jest zapamiętywany. Zapamiętany tag, który usunięto, sam wypada z filtra.
+- **Zarządzanie:** **Zarządzaj tagami** pokazuje listę Twoich tagów: wpisz nową nazwę, żeby zmienić nazwę tagu (karty go zachowują), **Usuń** (dwa kliknięcia) zdejmuje tag ze wszystkich kart; karty zostają.
+- Tagów nie ma w pliku karty i nie przechodzą z kopią wysłaną na inne konto. Są w eksporcie danych konta (`cardTags`: każdy tag z nazwami jego kart).
+- API: `GET /api/characters` zwraca `tags` (tagi konta), a przy każdej karcie `tags` (identyfikatory) i `campaigns`; `PUT /api/characters/:id/tags` (`{tags: [nazwy]}`: karta ma potem dokładnie te tagi, nowa nazwa tworzy tag); `GET`/`POST /api/card-tags`, `PATCH`/`DELETE /api/card-tags/:id`. Cudza karta albo cudzy tag odpowiada 404. Kod: `apps/server/src/routes/card-tags.ts`, `apps/web/src/card-tags.tsx`, `apps/web/src/pages/Characters.tsx`. Testy: `apps/server/test/card-tags.test.ts`, `scripts/e2e/tags.py`.
+
 ## Nazwa konta
 
 Każde konto ma **nazwę wyświetlaną** (twoja nazwa przy prawej krawędzi górnego paska → **Zmień nazwę**). To ją widzą inni w kampanii zamiast adresu e-mail i ona sama wpisuje się w pole **Gracz** na kartach: pole pokazuje ją, dopóki nic się w nim nie wpisze, a to, co wpisane, wygrywa (jak przy innych polach liczonych: zapisuje się tylko to, co wpisał użytkownik). Osoba bez nazwy wyświetlanej widnieje jako „(bez nazwy)”.

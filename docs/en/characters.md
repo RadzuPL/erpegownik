@@ -29,6 +29,16 @@ An administrator reading every sheet is **only** about sheets: the diary (sessio
 
 The name of the player in the list is what is typed in the **Player** field of the sheet; when that is empty, the display name of the account.
 
+## Tags and filters of *My sheets*
+
+- **A tag is yours alone.** You name it and put it on your own sheets; nobody else sees it (not a GM, not an administrator's list of sheets). The same name in another account is that account's own tag. One sheet can carry up to 20 tags, an account can have up to 100, and a name has 1 to 30 characters. Names that differ only in letter case (*Aktywne*, *aktywne*) are one tag.
+- **Giving tags:** the **Tags** button on a sheet's row opens its tags as large chips: a tap puts a tag on or takes it off, and the field **New tag** makes a tag and puts it on at once. Everything is saved right away.
+- **Filtering:** above the list, a chip for every tag (with the number of sheets that carry it). A click shows only the sheets with that tag; several tags at once narrow the list (a sheet must carry **every** chosen tag). **No tag** shows the sheets that have none, which helps to sort the rest. Next to the chips: **System** and **Campaign** (the campaigns your sheets are put into; **No campaign** for the others) and a search by name. **Clear filters** shows everything again; the line next to it says how many sheets are shown.
+- **Remembered:** the system, the campaign and the chosen tags stay until the next visit (in the browser, as the preference `erpegownik.cardFilters`, only if you allowed settings to be kept). The search is not remembered. A remembered tag that has been deleted is dropped by itself.
+- **Managing:** **Manage tags** lists your tags: type over a name to rename it (the sheets keep the tag), **Delete** (pressed twice) takes it off every sheet; the sheets stay.
+- Tags are not in the file of a sheet and do not travel with a copy sent to another account. They are in the export of the account's data (`cardTags`: each tag with the names of its sheets).
+- API: `GET /api/characters` carries `tags` (the account's tags) and, on each sheet, `tags` (ids) and `campaigns`; `PUT /api/characters/:id/tags` (`{tags: [names]}`, the sheet ends up with exactly these, a new name makes a tag); `GET`/`POST /api/card-tags`, `PATCH`/`DELETE /api/card-tags/:id`. Someone else's sheet or tag answers 404. Code: `apps/server/src/routes/card-tags.ts`, `apps/web/src/card-tags.tsx`, `apps/web/src/pages/Characters.tsx`. Tests: `apps/server/test/card-tags.test.ts`, `scripts/e2e/tags.py`.
+
 ## The name of an account
 
 Every account has a **display name** (your name at the right of the top bar → **Change name**). It is what the others see in a campaign instead of the e-mail address, and it fills the **Player** field of the sheets by itself: the field shows it until something is typed there, and what is typed wins (like the other calculated fields, only what the user typed is stored). A person without a display name shows as "(no name)".
