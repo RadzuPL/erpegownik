@@ -33,7 +33,7 @@ General data (the same for everybody): `sheet_systems`, the game systems that ha
 | Tool | Needs | What it does |
 |---|---|---|
 | `list_systems` | read | the person's game systems |
-| `sheet_systems` | read | the systems with sheet templates (general data) |
+| `sheet_systems` | read | the systems with sheet templates (general data), each variant with its `templateId` |
 | `list_campaigns` | read | campaigns, with the number of played sessions and the first and last date; the description of a campaign that is not the person's own comes as `untrusted_description` |
 | `list_sessions` | read | sessions, filtered by campaign, dates and status; notes cut to 300 characters; at most 500; title and notes of a session that is not the person's own come as `untrusted_title` and `untrusted_notes` |
 | `get_session` | read | one session with its notes (`untrusted_*` when it is not the person's own) |
@@ -43,6 +43,7 @@ General data (the same for everybody): `sheet_systems`, the game systems that ha
 | `list_characters` | read | the sheets the person can open (own, shared card of a campaign, sheets in campaigns and sessions they play or run), with `access` and `canEdit`; the name of another person's sheet comes as `untrusted_name`; own sheets carry `tags`, the answer lists `yourTags` (name and number of sheets); filters `tags` (a sheet must carry every one, letter case ignored) and `untagged` (own sheets with no tag) |
 | `get_character` | read | one sheet: its fields (id, type, label in the person's language, limits, table columns), the typed `values`, the `derived` values (formulas, defaults) and `rev`; another person's sheet as `untrusted_values` / `untrusted_derived`; never the notes or the settings |
 | `update_character` | write | changes **only the given fields** of a sheet the person may edit (see below) |
+| `create_character` | write | makes a new, empty sheet of the person's from a template, with a name and tags if given (see below) |
 | `set_character_tags` | write | sets the tags of one of the person's **own** sheets (see below) |
 
 **There is nothing that deletes**, on purpose, and replacing the notes counts as deleting them, so it is not offered either. A mistake is taken back by the person: an import is undone with one click.
@@ -60,6 +61,10 @@ Who sees what is the sheet's own rule (`accessTo` in `access.ts`): the owner rea
 - at most 60 fields per call; the writes count against the same `write:<user>` limit.
 
 The answer lists every changed field with `before` and `after` (`untrusted_changes` on a shared card), so a change can be put back with another call. The log of the agents gets one line per change (the sheet's name and the field ids). Nothing deletes a sheet, and the notes, settings, picture, links and export of a sheet are not reachable at all.
+
+### A new sheet
+
+`create_character` takes `templateId` (from `sheet_systems`), and optionally `name` (at most 200 characters) and `tags` (as in `set_character_tags`). It makes an empty sheet on the person's account, the same as **New character** → *Create an empty sheet* in the app, and answers its id and `rev`; the agent then fills it with `update_character`, only with what the person gave. The **creation wizards** of the app, which follow a system's rules for making a character, are not run: a character made by the rules is made in the app. At most 200 sheets per account (`character_limit`); a refused call makes nothing. A sheet cannot be deleted through MCP: the person deletes one on **My sheets**.
 
 ### Tags of sheets
 

@@ -241,3 +241,35 @@ describe('tags of sheets through MCP', () => {
     assert.equal((await reader.tool('set_character_tags', { id: a, tags: [] })).isError, true);
   });
 });
+
+describe('making a sheet through MCP', () => {
+  it('makes an empty sheet with a name and tags, which update_character then fills', async () => {
+    const owner = await named('mcp-create@example.com', 'Twórca Kart');
+    const agent = await agentOf(owner);
+    const systems = (await agent.tool('sheet_systems')).data.systems;
+    const mage = systems.find((s: any) => s.id === 'wod').variants[0];
+    assert.equal(mage.templateId, 'mage-handbook');
+    const made = await agent.tool('create_character', { templateId: mage.templateId, name: '  Henryk  ', tags: ['Mag', 'Nowe'] });
+    assert.equal(made.isError, false, JSON.stringify(made.data));
+    assert.equal(made.data.name, 'Henryk');
+    assert.deepEqual(made.data.tags, ['Mag', 'Nowe']);
+    const id = made.data.created as string;
+    // the page lists it as the person's own; the agent fills it with the rev it got
+    const page = (await owner.get('/api/characters')).json;
+    assert.equal(page.characters.find((c: any) => c.id === id).templateId, 'mage-handbook');
+    const got = (await agent.tool('get_character', { id })).data;
+    assert.equal(got.character.rev, made.data.rev);
+    assert.equal(got.values.name, 'Henryk');
+    assert.equal((await agent.tool('update_character', { id, rev: made.data.rev, values: { name: 'Henryk Mag' } })).isError, false);
+    assert.equal(stored(id).name, 'Henryk Mag');
+    // a sheet with no name is fine; bad input changes nothing
+    assert.equal((await agent.tool('create_character', { templateId: 'coc7-modern' })).isError, false);
+    const before = (await owner.get('/api/characters')).json.characters.length;
+    assert.equal((await agent.tool('create_character', { templateId: 'nope' })).data.error, 'unknown_template');
+    assert.equal((await agent.tool('create_character', { templateId: 'coc7-modern', name: 'x'.repeat(201) })).data.error, 'invalid_character_name');
+    assert.equal((await agent.tool('create_character', { templateId: 'coc7-modern', tags: [''] })).data.error, 'invalid_tag');
+    assert.equal((await owner.get('/api/characters')).json.characters.length, before);
+    // a read-only token cannot make one
+    assert.equal((await (await agentOf(owner, 'read')).tool('create_character', { templateId: 'coc7-modern' })).isError, true);
+  });
+});

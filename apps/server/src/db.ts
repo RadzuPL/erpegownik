@@ -765,6 +765,8 @@ export const run = (db: DB, sql: string, ...p: Param[]): { changes: number } => 
 };
 
 export function tx<T>(db: DB, fn: () => T): T {
+  // already inside a transaction: the inner work joins it, and the outer call commits or rolls back all of it
+  if (db.isTransaction) return fn();
   db.exec('BEGIN IMMEDIATE');
   try {
     const r = fn();

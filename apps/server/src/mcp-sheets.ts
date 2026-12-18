@@ -1,9 +1,12 @@
 import { CardEvaluator, ghostKeys, nameKey, sanitizeValues, tempKey, usedKey, characterName, type Field, type Locale, type Template } from '@chronomancer/engine';
 import { accessTo, mayEditCard, mayReadCard, VISIBLE_SESSION, visibleParams, type Access } from './access';
-import { all, nowIso, one, run } from './db';
+import { randomUUID } from 'node:crypto';
+import { all, nowIso, one, run, tx } from './db';
 import { HttpError } from './http';
 import { logAgentEvent } from './routes/agents';
 import { MAX_TAGS_PER_CARD, readTagNames, setCardTags, tagKey } from './routes/card-tags';
+import { MAX_CHARACTERS_PER_USER } from './routes/characters';
+import { readText } from './validate';
 import { readId } from './validate';
 import type { App } from './context';
 import type { Tool, ToolCtx } from './mcp';
@@ -385,6 +388,62 @@ export const SHEET_TOOLS: Tool[] = [
         // on a shared card the earlier values were typed by other members: marked like everything else they wrote
         ...(own ? { changes } : { untrusted_changes: changes }),
         note: 'The person sees the change when the sheet is opened or reloaded. To put a field back, call update_character with its "before" value.',
+      };
+    },
+  },
+  {
+    name: 'create_character',
+    title: 'Make a new, empty character sheet for the person',
+    description: `Makes a new sheet on the person's account from one of the templates (the "templateId" of a variant in sheet_systems), empty but for the name of the character and, if given, its tags. Fill it afterwards with update_character, using the rev this answers, and only with what the person gave: never invent values. The creation wizards of the app, which apply a system's rules for making a character, are not run here: when the person wants a character made by the rules, tell them the wizard is on "My sheets" → "New character". At most ${MAX_CHARACTERS_PER_USER} sheets per account. A sheet cannot be deleted through this connection; the person deletes one on "My sheets".`,
+    scope: 'write',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        templateId: { type: 'string', description: 'The templateId of a variant from sheet_systems.' },
+        name: { type: 'string', description: 'The name of the character (at most 200 characters). Optional.' },
+        tags: { type: 'array', items: { type: 'string' }, description: 'Tags to put on the new sheet (see set_character_tags). Optional.' },
+      },
+      required: ['templateId'],
+    },
+    run: (c, a) => {
+      const { app, user } = c;
+      const templateId = a['templateId'];
+      const loaded = typeof templateId === 'string' ? app.catalog.templates.get(templateId) : undefined;
+      if (!loaded) return fail('unknown_template');
+      const name = readText(a['name'], 200, 'invalid_character_name');
+      const tags = a['tags'] === undefined ? null : a['tags'];
+      if (tags !== null) readTagNames(tags);
+      const count = one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM characters WHERE owner_id = ?', user.id)?.n ?? 0;
+      if (count >= MAX_CHARACTERS_PER_USER) return fail('character_limit');
+      const { values, errors } = sanitizeValues(loaded.template, name ? { name } : {});
+      if (errors.length > 0) return fail('invalid_values', { details: errors });
+      c.write();
+      const id = randomUUID();
+      const now = nowIso();
+      tx(app.db, () => {
+        run(
+          app.db,
+          'INSERT INTO characters (id, owner_id, template_id, template_version, name, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          id,
+          user.id,
+          loaded.template.id,
+          loaded.template.version,
+          characterName(values),
+          JSON.stringify(values),
+          now,
+          now,
+        );
+        if (tags !== null) setCardTags(app.db, user.id, id, tags);
+      });
+      const rev = one<{ rev: number }>(app.db, 'SELECT rev FROM characters WHERE id = ?', id)?.rev ?? 0;
+      logAgentEvent(app, c.auth, 'create_character', `new sheet "${(characterName(values) || '(no name)').slice(0, 60)}" (${loaded.template.id})`);
+      return {
+        created: id,
+        rev,
+        name: characterName(values),
+        system: systemName(app, loaded.template.id, user.locale),
+        tags: tagNamesByCard(app, user.id).get(id) ?? [],
+        note: 'Call get_character to see the fields, then update_character with this rev to fill in what the person gave.',
       };
     },
   },
