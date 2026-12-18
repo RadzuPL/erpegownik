@@ -196,3 +196,80 @@ describe('character sheets through MCP', () => {
     assert.ok(JSON.stringify(log).includes('update_character'));
   });
 });
+
+describe('tags of sheets through MCP', () => {
+  it('lists, filters and sets the person\'s own tags; others see none and cannot set them', async () => {
+    const ola = await named('mcp-tags-ola@example.com', 'Ola Tagowa');
+    const kuba = await named('mcp-tags-kuba@example.com', 'Kuba Tagowy');
+    const a = await make(ola, 'coc7-modern', { name: 'Harvey' });
+    const b = await make(ola, 'coc7-modern', { name: 'Zofia' });
+    const k = await make(kuba, 'coc7-modern', { name: 'Kubowa' });
+    assert.equal((await ola.put(`/api/characters/${a}/tags`, { tags: ['Aktywne', 'Wrocław'] })).status, 200);
+    const agent = await agentOf(ola);
+
+    const all = (await agent.tool('list_characters')).data;
+    assert.deepEqual(all.characters.find((c: any) => c.id === a).tags, ['Aktywne', 'Wrocław']);
+    assert.deepEqual(all.characters.find((c: any) => c.id === b).tags, []);
+    assert.deepEqual(all.yourTags, [{ name: 'Aktywne', sheets: 1 }, { name: 'Wrocław', sheets: 1 }]);
+    // AND, letter case ignored; untagged; both at once is refused
+    assert.deepEqual((await agent.tool('list_characters', { tags: ['aktywne', 'WROCŁAW'] })).data.characters.map((c: any) => c.id), [a]);
+    assert.deepEqual((await agent.tool('list_characters', { untagged: true })).data.characters.map((c: any) => c.id), [b]);
+    assert.equal((await agent.tool('list_characters', { untagged: true, tags: ['x'] })).isError, true);
+    assert.deepEqual((await agent.tool('get_character', { id: a })).data.character.tags, ['Aktywne', 'Wrocław']);
+
+    // setting: the full list, a new name makes a tag, the answer has before and after, the page sees it
+    const set = await agent.tool('set_character_tags', { id: b, tags: ['aktywne', 'NPC'] });
+    assert.equal(set.isError, false, JSON.stringify(set.data));
+    assert.deepEqual(set.data.before, []);
+    assert.deepEqual(set.data.after, ['Aktywne', 'NPC']);
+    const page = (await ola.get('/api/characters')).json;
+    assert.equal(page.tags.length, 3);
+    assert.equal(page.characters.find((c: any) => c.id === b).tags.length, 2);
+    // back again
+    assert.deepEqual((await agent.tool('set_character_tags', { id: b, tags: set.data.before })).data.after, []);
+
+    // someone else's sheet: not found, nothing changes; bad names and too many are refused
+    const other = await agent.tool('set_character_tags', { id: k, tags: ['Moje'] });
+    assert.equal(other.isError, true);
+    assert.equal(other.data.error, 'not_found');
+    assert.equal((await agent.tool('set_character_tags', { id: a, tags: [''] })).data.error, 'invalid_tag');
+    assert.equal((await agent.tool('set_character_tags', { id: a, tags: Array.from({ length: 21 }, (_, i) => `t${i}`) })).data.error, 'tag_limit');
+    assert.deepEqual((await agent.tool('get_character', { id: a })).data.character.tags, ['Aktywne', 'Wrocław']);
+
+    // a read-only token cannot set tags
+    const reader = await agentOf(ola, 'read');
+    assert.equal((await reader.tool('set_character_tags', { id: a, tags: [] })).isError, true);
+  });
+});
+
+describe('making a sheet through MCP', () => {
+  it('makes an empty sheet with a name and tags, which update_character then fills', async () => {
+    const owner = await named('mcp-create@example.com', 'Twórca Kart');
+    const agent = await agentOf(owner);
+    const systems = (await agent.tool('sheet_systems')).data.systems;
+    const mage = systems.find((s: any) => s.id === 'wod').variants[0];
+    assert.equal(mage.templateId, 'mage-handbook');
+    const made = await agent.tool('create_character', { templateId: mage.templateId, name: '  Henryk  ', tags: ['Mag', 'Nowe'] });
+    assert.equal(made.isError, false, JSON.stringify(made.data));
+    assert.equal(made.data.name, 'Henryk');
+    assert.deepEqual(made.data.tags, ['Mag', 'Nowe']);
+    const id = made.data.created as string;
+    // the page lists it as the person's own; the agent fills it with the rev it got
+    const page = (await owner.get('/api/characters')).json;
+    assert.equal(page.characters.find((c: any) => c.id === id).templateId, 'mage-handbook');
+    const got = (await agent.tool('get_character', { id })).data;
+    assert.equal(got.character.rev, made.data.rev);
+    assert.equal(got.values.name, 'Henryk');
+    assert.equal((await agent.tool('update_character', { id, rev: made.data.rev, values: { name: 'Henryk Mag' } })).isError, false);
+    assert.equal(stored(id).name, 'Henryk Mag');
+    // a sheet with no name is fine; bad input changes nothing
+    assert.equal((await agent.tool('create_character', { templateId: 'coc7-modern' })).isError, false);
+    const before = (await owner.get('/api/characters')).json.characters.length;
+    assert.equal((await agent.tool('create_character', { templateId: 'nope' })).data.error, 'unknown_template');
+    assert.equal((await agent.tool('create_character', { templateId: 'coc7-modern', name: 'x'.repeat(201) })).data.error, 'invalid_character_name');
+    assert.equal((await agent.tool('create_character', { templateId: 'coc7-modern', tags: [''] })).data.error, 'invalid_tag');
+    assert.equal((await owner.get('/api/characters')).json.characters.length, before);
+    // a read-only token cannot make one
+    assert.equal((await (await agentOf(owner, 'read')).tool('create_character', { templateId: 'coc7-modern' })).isError, true);
+  });
+});
