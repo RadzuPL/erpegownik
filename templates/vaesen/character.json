@@ -32,6 +32,18 @@
       "exhausted": "cond_mind_broken"
     }
   ],
+  "advancement": {
+    "pool": "xp",
+    "questions": [
+      "adv_hq_scene",
+      "adv_new_vaesen",
+      "adv_magic_place",
+      "adv_spell",
+      "adv_occult_items",
+      "adv_contacts",
+      "adv_heroic"
+    ]
+  },
   "sections": [
     {
       "id": "identity",
@@ -359,16 +371,50 @@
     },
     {
       "id": "progress",
-      "layout": "grid",
+      "layout": "stack",
       "tab": "abilities",
       "beside": true,
       "fields": [
         {
           "type": "number",
           "id": "xp",
-          "group": "xp",
           "min": 0,
           "max": 999
+        },
+        {
+          "type": "checkbox",
+          "id": "adv_hq_scene",
+          "group": "adv"
+        },
+        {
+          "type": "checkbox",
+          "id": "adv_new_vaesen",
+          "group": "adv"
+        },
+        {
+          "type": "checkbox",
+          "id": "adv_magic_place",
+          "group": "adv"
+        },
+        {
+          "type": "checkbox",
+          "id": "adv_spell",
+          "group": "adv"
+        },
+        {
+          "type": "checkbox",
+          "id": "adv_occult_items",
+          "group": "adv"
+        },
+        {
+          "type": "checkbox",
+          "id": "adv_contacts",
+          "group": "adv"
+        },
+        {
+          "type": "checkbox",
+          "id": "adv_heroic",
+          "group": "adv"
         }
       ]
     },
@@ -486,6 +532,18 @@
           "type": "textarea",
           "id": "keepsake",
           "rows": 3
+        }
+      ]
+    },
+    {
+      "id": "backstory",
+      "layout": "stack",
+      "tab": "backstory",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "backstory",
+          "rows": 20
         }
       ]
     }

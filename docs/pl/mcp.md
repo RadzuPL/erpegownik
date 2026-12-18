@@ -45,6 +45,7 @@ Dane ogólne (takie same dla wszystkich): `sheet_systems`, czyli systemy gier ma
 | `update_character` | zapis | zmienia **tylko podane pola** karty, którą osoba może edytować (niżej) |
 | `create_character` | zapis | zakłada nową, pustą kartę osoby z szablonu, z imieniem i tagami, jeśli je podano (niżej) |
 | `set_character_tags` | zapis | ustawia tagi jednej z **własnych** kart osoby (niżej) |
+| `accept_advancement` | zapis | dopisuje punkty doświadczenia za pytania po grze (Vaesen) i czyści zaznaczenia, jak przycisk *Zaakceptuj* na karcie (niżej) |
 
 **Niczego nie ma do kasowania**, celowo, a zastąpienie notatek też jest skasowaniem, więc go nie ma. Pomyłkę cofa osoba: import jednym kliknięciem.
 
@@ -71,6 +72,12 @@ Odpowiedź wymienia każde zmienione pole z `before` i `after` (`untrusted_chang
 Tagi to nazwy, które osoba nadaje swoim kartom, żeby je pogrupować na liście *Moje karty* (zobacz [karty postaci](characters.md#tagi-i-filtry-listy-moje-karty)); nikt inny ich nie widzi, więc agent widzi i ustawia tylko tagi tej osoby. `get_character` własnej karty też ma `tags`.
 
 `set_character_tags` przyjmuje `id` (własna karta; każda inna to `not_found`) i `tags`, **pełną listę** nazw, które karta ma mieć: nazwa, dla której osoba nie ma jeszcze tagu, tworzy go, pominięty tag schodzi z tej karty (sam tag zostaje, dla innych kart i paska filtrów), wielkość liter nie ma znaczenia, `[]` zdejmuje wszystkie. Najwyżej 20 tagów na karcie i 100 w sumie (`tag_limit`), od 1 do 30 znaków (`invalid_tag`); odrzucone wywołanie niczego nie zmienia. Odpowiedź ma `before` i `after`, więc stare tagi wraca się jednym wywołaniem. Zmiana nazwy i usuwanie tagu zostają w aplikacji (**Zarządzaj tagami**): agent nie ma niczego, co kasuje. Każde wywołanie to jedna linia dziennika agentów i liczy się do tego samego limitu `write:<user>`.
+
+### Pytania po grze (Vaesen)
+
+Karta, której szablon ma pytania po grze (Vaesen: siedem pytań po każdej Tajemnicy, punkt doświadczenia za każde „tak”), ma w odpowiedzi `get_character` pole `advancement`: `pool` (pole z punktami, `xp`) i `questions` (id, etykieta i to, czy pytanie jest zaznaczone na karcie). Jest tylko na karcie, którą osoba może zmieniać.
+
+`accept_advancement` przyjmuje `id`, `rev` (z `get_character`) i opcjonalnie `answers`, listę id pytań, na które odpowiedziano „tak”; bez niej liczą się pytania zaznaczone na karcie. Dopisuje do puli jeden punkt na odpowiedź i czyści wszystkie zaznaczenia, tak samo jak *Zaakceptuj* na karcie. Odmowy: `no_advancement` (karta bez pytań), `unknown_question`, `nothing_answered`, `pool_full` (przekroczyłoby limit pola), `card_changed`. Odpowiedź ma `pool` z `before` i `after`; pomyłkę cofa `update_character` z wartością `before`. Odpowiedzi daje osoba albo drużyna, nigdy agent sam z siebie.
 
 ### `import_sessions`
 

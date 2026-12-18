@@ -94,6 +94,26 @@ with sync_playwright() as pw:
     expect(last).to_contain_text('Zasobność')
     pl.screenshot(path=OUT + '/vaesen-resources-roll.png', full_page=True)
 
+    # ---- the questions after a Mystery: two ticked, Cancel clears them, two again and Accept adds two points (3 + 2) and clears them
+    pl.goto(BASE + f'/c/{ch}#abilities'); pl.reload(); pl.wait_for_selector('[data-advancement]')
+    assert call(pl, 'GET', f'/api/characters/{ch}')['body']['character']['values'].get('xp') is None
+    pl.fill('input[name=xp]', '3')
+    pl.locator('input[name=adv_hq_scene]').click(); pl.locator('input[name=adv_contacts]').click()
+    expect(pl.locator('[data-adv-points]')).to_have_attribute('data-adv-points', '2')
+    pl.screenshot(path=OUT + '/vaesen-advancement.png', full_page=True)
+    pl.click('button[name=adv-cancel]'); expect(pl.locator('[data-adv-points]')).to_have_attribute('data-adv-points', '0')
+    expect(pl.locator('input[name=xp]')).to_have_value('3')
+    pl.locator('input[name=adv_new_vaesen]').click(); pl.locator('input[name=adv_heroic]').click()
+    pl.click('button[name=adv-accept]'); expect(pl.locator('input[name=xp]')).to_have_value('5')
+    expect(pl.locator('button[name=adv-accept]')).to_be_disabled()
+    pl.wait_for_timeout(1800)
+    v = call(pl, 'GET', f'/api/characters/{ch}')['body']['character']['values']
+    assert v.get('xp') == 5 and not any(k.startswith('adv_') for k in v), v
+    # the backstory has a tab of its own
+    pl.locator('.sec-nav button', has_text='Historia').click(); pl.fill('textarea[name=backstory]', 'Urodzona w Uppsali.')
+    pl.wait_for_timeout(1800)
+    assert call(pl, 'GET', f'/api/characters/{ch}')['body']['character']['values'].get('backstory') == 'Urodzona w Uppsali.'
+
     # ---- the cards of the campaign: the player pins the sheet, the game master opens it from the session and Back returns to the session
     assert call(pl, 'PUT', f'/api/campaigns/{cid}/character', {'characterId': ch})['status'] == 200
     sid = call(mg, 'POST', '/api/sessions', {'date': '2031-05-01', 'time': '18:00', 'status': 'planned', 'title': 'Sesja Vaesen E2E', 'campaignId': cid})['body']['session']['id']

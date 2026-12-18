@@ -1,4 +1,4 @@
-import { CardEvaluator, ghostKeys, nameKey, sanitizeValues, tempKey, usedKey, characterName, type Field, type Locale, type Template } from '@chronomancer/engine';
+import { advancementAward, CardEvaluator, ghostKeys, nameKey, sanitizeValues, tempKey, usedKey, characterName, type Field, type Locale, type Template } from '@chronomancer/engine';
 import { accessTo, mayEditCard, mayReadCard, VISIBLE_SESSION, visibleParams, type Access } from './access';
 import { randomUUID } from 'node:crypto';
 import { all, nowIso, one, run, tx } from './db';
@@ -291,6 +291,15 @@ export const SHEET_TOOLS: Tool[] = [
           ...(own ? { tags: tagNamesByCard(app, user.id).get(card.id) ?? [] } : {}),
         },
         fields: sections.flatMap((s) => s.fields.filter((f) => !(f.type === 'text' && f.mirror)).map((f) => describeField(f, labels[`section.${s.id}`] ?? s.id, labels))),
+        ...(loaded.template.advancement && mayEditCard(access)
+          ? {
+              advancement: {
+                pool: loaded.template.advancement.pool,
+                questions: loaded.template.advancement.questions.map((q) => ({ id: q, label: labels[q] ?? q, ticked: stored[q] === true })),
+                note: 'One point per question answered yes: accept_advancement adds them to the pool and clears the boxes.',
+              },
+            }
+          : {}),
         ...(own ? { values, derived } : { untrusted_values: values, untrusted_derived: derived }),
       };
     },
@@ -388,6 +397,67 @@ export const SHEET_TOOLS: Tool[] = [
         // on a shared card the earlier values were typed by other members: marked like everything else they wrote
         ...(own ? { changes } : { untrusted_changes: changes }),
         note: 'The person sees the change when the sheet is opened or reloaded. To put a field back, call update_character with its "before" value.',
+      };
+    },
+  },
+  {
+    name: 'accept_advancement',
+    title: 'Add the experience of the questions after a game (Vaesen)',
+    description:
+      'On a sheet whose template has questions after a game (get_character lists them under "advancement": Vaesen asks seven after every Mystery, one experience point for each "yes"), adds one point per question answered yes to the experience pool and clears the question boxes: the same as the sheet\'s "Accept" button. "answers" are the ids of the questions answered yes; leave it out to take the boxes ticked on the sheet. Ask the person (or the group) for the answers; never decide them yourself. "rev" is the one get_character gave (card_changed when the sheet was saved since). The answer has the pool before and after, so a mistake is put back with update_character.',
+    scope: 'write',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        rev: { type: 'integer', minimum: 0, description: 'The rev from get_character.' },
+        answers: { type: 'array', items: { type: 'string' }, description: 'The ids of the questions answered yes. Optional: without it, the boxes ticked on the sheet.' },
+      },
+      required: ['id', 'rev'],
+    },
+    run: (c, a) => {
+      const { app, user } = c;
+      const id = readId(a['id'], 'invalid_id') ?? fail('invalid_id');
+      const rev = a['rev'];
+      if (typeof rev !== 'number' || !Number.isSafeInteger(rev) || rev < 0) return fail('invalid_revision');
+      const answers = a['answers'];
+      if (answers !== undefined && (!Array.isArray(answers) || answers.length > 20 || answers.some((x) => typeof x !== 'string'))) return fail('invalid_arguments');
+      const found = accessTo(app, user, id);
+      if (!found || !mayEditCard(found.access)) return fail('not_found');
+      const { card, access } = found;
+      const loaded = app.catalog.templates.get(card.template_id);
+      if (!loaded) return fail('template_missing');
+      const before = JSON.parse(card.data) as Json;
+      const award = advancementAward(loaded.template, before, answers as string[] | undefined);
+      if ('error' in award) return fail(award.error);
+      const merged: Json = { ...before };
+      for (const [k, v] of Object.entries(award.patch)) {
+        if (v === undefined) delete merged[k];
+        else merged[k] = v;
+      }
+      const { values, errors } = sanitizeValues(loaded.template, merged);
+      if (errors.length > 0) return fail('invalid_values', { details: errors });
+      c.write();
+      const { changes: n } = run(
+        app.db,
+        'UPDATE characters SET data = ?, template_version = ?, updated_at = ?, rev = rev + 1 WHERE id = ? AND rev = ?',
+        JSON.stringify(values),
+        loaded.template.version,
+        nowIso(),
+        card.id,
+        rev,
+      );
+      if (n === 0) return fail('card_changed');
+      const next = one<{ rev: number }>(app.db, 'SELECT rev FROM characters WHERE id = ?', card.id)?.rev ?? rev + 1;
+      const pool = loaded.template.advancement!.pool;
+      logAgentEvent(app, c.auth, 'accept_advancement', `sheet "${card.name.slice(0, 60)}"${access === 'editor' ? ' (shared card of a campaign)' : ''}: +${award.points} ${pool} (${award.before} → ${award.after})`);
+      return {
+        updated: card.id,
+        rev: next,
+        points: award.points,
+        answered: award.answered,
+        pool: { field: pool, before: award.before, after: award.after },
+        note: `To take it back, call update_character with ${pool} = ${award.before}.`,
       };
     },
   },

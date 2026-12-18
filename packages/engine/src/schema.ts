@@ -775,6 +775,12 @@ export const templateSchema = z.object({
         .min(1),
     })
     .optional(),
+  /**
+   * Experience by questions at the end of a game (Vaesen): `questions` are checkbox fields, one per question, ticked while the players answer; the
+   * sheet's *Accept* adds one point per ticked box to the number field `pool` and clears the boxes, *Cancel* only clears them. The same is the MCP
+   * tool `accept_advancement`. See `advancement.ts`.
+   */
+  advancement: z.object({ pool: ident, questions: z.array(ident).min(1).max(20) }).optional(),
   presets: z
     .array(z.object({ id: ident, attribute: ident, ability: ident.optional(), difficulty: z.number().int().min(2).max(10).default(6), difficultyFrom: ident.optional() }))
     .optional(),

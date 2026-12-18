@@ -22,6 +22,8 @@ import {
   withDamageBonus,
   xpPrice,
   xpTraits,
+  advancementAward,
+  advancementClear,
   type AfterlifeField,
   type CardSettings,
   type DotsField,
@@ -1118,6 +1120,7 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
               )}
             </div>
             {s.ev.template.xp && g.fields.some((f) => f.id === s.ev.template.xp!.spent) && <XpCalc />}
+            {s.ev.template.advancement && g.fields.some((f) => s.ev.template.advancement!.questions.includes(f.id)) && <AdvancementBar />}
             </Fragment>
           ) : (
             <FieldView key={g.fields[0]!.id} f={g.fields[0]!} sectionSize={sec.fields.length} sectionId={sec.id} />
@@ -1141,6 +1144,35 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * The questions after a game (the `advancement` block of the template, Vaesen): the players tick the questions answered yes, *Accept* adds a point
+ * for each to the pool and clears the boxes, *Cancel* only clears them. Both are one change of the sheet (saved like any other).
+ */
+function AdvancementBar() {
+  const s = useSheet();
+  const adv = s.ev.template.advancement!;
+  const ticked = adv.questions.filter((q) => s.values[q] === true).length;
+  const award = advancementAward(s.ev.template, s.values);
+  const full = 'error' in award && award.error === 'pool_full';
+  const apply = (patch: Record<string, unknown>) => Object.entries(patch).forEach(([k, v]) => s.set(k, v));
+  if (s.readOnly) return null;
+  return (
+    <div className="adv-bar" data-advancement>
+      <span className="adv-count" data-adv-points={ticked}>
+        {full ? s.t('sheet.adv.full') : s.t('sheet.adv.points', { n: ticked })}
+      </span>
+      <span className="btn-row inline">
+        <button type="button" className="btn sm" name="adv-cancel" disabled={ticked === 0} onClick={() => apply(advancementClear(s.ev.template))}>
+          {s.t('sheet.adv.cancel')}
+        </button>
+        <button type="button" className="btn sm primary" name="adv-accept" disabled={'error' in award} onClick={() => !('error' in award) && apply(award.patch)}>
+          {s.t('sheet.adv.accept')}
+        </button>
+      </span>
+    </div>
   );
 }
 

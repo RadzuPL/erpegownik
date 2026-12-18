@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
-import { CardEvaluator, sanitizeValues, systemSchema, templateSchema, validateTemplate, type Labels } from '../src';
+import { advancementAward, advancementClear, CardEvaluator, sanitizeValues, systemSchema, templateSchema, validateTemplate, type Labels } from '../src';
 
 const dir = join(fileURLToPath(new URL('.', import.meta.url)), '../../../templates/vaesen');
 const read = (f: string) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
@@ -90,6 +90,31 @@ describe('Vaesen character sheet template', () => {
     assert.ok(xp && xp.type === 'number' && xp.min === 0);
     const damage = (fields.find((f) => f.id === 'weapons') as { columns: Array<{ id: string; type: string }> }).columns.find((c) => c.id === 'damage');
     assert.equal(damage?.type, 'text');
+  });
+
+  it('has the seven questions after a Mystery, a point for each yes going into the experience', () => {
+    assert.equal(template.advancement?.pool, 'xp');
+    assert.equal(template.advancement?.questions.length, 7);
+    const award = advancementAward(template, { xp: 3, adv_hq_scene: true, adv_contacts: true, name: 'K' });
+    assert.ok(!('error' in award));
+    assert.equal(award.points, 2);
+    assert.equal(award.after, 5);
+    assert.deepEqual(award.answered, ['adv_hq_scene', 'adv_contacts']);
+    assert.equal(award.patch['xp'], 5);
+    assert.ok('adv_hq_scene' in award.patch && award.patch['adv_hq_scene'] === undefined);
+    // answers given in place of the boxes; a question that is not one; nothing answered; past the limit of the field
+    const given = advancementAward(template, {}, ['adv_heroic']);
+    assert.ok(!('error' in given) && given.before === 0 && given.after === 1);
+    assert.deepEqual(advancementAward(template, {}, ['name']), { error: 'unknown_question' });
+    assert.deepEqual(advancementAward(template, { xp: 1 }), { error: 'nothing_answered' });
+    assert.deepEqual(advancementAward(template, { xp: 999, adv_heroic: true }), { error: 'pool_full' });
+    assert.deepEqual(Object.keys(advancementClear(template)).length, 7);
+  });
+
+  it('has a tab of its own for the backstory', () => {
+    const sec = template.sections.find((x) => x.id === 'backstory');
+    assert.equal(sec?.tab, 'backstory');
+    assert.equal(sec?.fields[0]?.type, 'textarea');
   });
 
   it('shows fellow players the identity and the talents only (public sections)', () => {
