@@ -16,7 +16,7 @@ Only the owner of a sheet can export it (an administrator and a GM can read a sh
 | In the file | Not in the file |
 |---|---|
 | The name of the sheet and its type (system, sheet version) | Where the rolls go (the Discord server and channel): they belong to the server, so the imported sheet rolls in the browser until you choose a channel on its **Settings** tab |
-| The values that were typed (only those: derived values are worked out again) | Who owns it, the e-mail address, the id, campaigns |
+| The values that were typed (only those: derived values are worked out again) | Who owns it, the e-mail address, the id, campaigns, tags |
 | The optional rules of the sheet (spending Luck, how many bonus and penalty dice, exploding tens) | The roll log (it lives in the browser) |
 | The picture of the character | |
 | Session notes, only when **Include session notes** was ticked (with their dates) | |

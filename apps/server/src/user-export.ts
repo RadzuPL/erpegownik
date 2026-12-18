@@ -249,6 +249,15 @@ export function buildUserExport(app: App, user: UserRow) {
         ).map((n) => ({ title: n.title, body: n.body, createdAt: n.created_at, updatedAt: n.updated_at })),
       });
     }),
+    // the tags of one's own sheets, each with the names of the sheets that carry it
+    cardTags: q<{ id: string; name: string }>('SELECT id, name FROM card_tags WHERE owner_id = ? ORDER BY name_key, id', user.id).map((t) => ({
+      name: t.name,
+      cards: all<{ name: string }>(
+        app.db,
+        'SELECT ch.name FROM character_tags ct JOIN characters ch ON ch.id = ct.character_id WHERE ct.tag_id = ? ORDER BY ch.name COLLATE NOCASE, ch.id',
+        t.id,
+      ).map((c) => c.name),
+    })),
     busyTimes: q<{ date: string; from_time: string | null; to_time: string | null }>(
       'SELECT date, from_time, to_time FROM busy_slots WHERE user_id = ? ORDER BY date, COALESCE(from_time, \'\'), id',
       user.id,

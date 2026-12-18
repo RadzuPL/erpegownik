@@ -26,6 +26,7 @@ Jeden kontener Dockera (Node 22, TypeScript, React, SQLite), interfejs po polsku
 - Karta w kampanii: MG czyta karty graczy, gracze widzą imiona i obrazki postaci, rzuty trafiają do dziennika rzutów kampanii.
 - Wspólne karty drużyny (np. Siedziba w Vaesen), które edytują wszyscy członkowie kampanii.
 - Eksport i import karty do pliku, druk i PDF, wysłanie kopii na inne konto, linki do podglądu karty tylko do odczytu.
+- Własne tagi kart (jedna karta może mieć ich kilka) i szybkie filtry listy: tagi jednym kliknięciem, system, kampania; filtry są zapamiętywane.
 
 **Pozostałe**
 
@@ -110,6 +111,7 @@ One Docker container (Node 22, TypeScript, React, SQLite), a Polish and English 
 - Sheets in a campaign: the GM reads the players' sheets, players see the characters' names and pictures, rolls go to the campaign's roll log.
 - Shared group cards (such as the Headquarters in Vaesen) that every member of the campaign can edit.
 - Export and import of a sheet to a file, print and PDF, sending a copy to another account, read-only view links.
+- Your own tags on sheets (one sheet can carry several) and quick filters of the list: tags in one click, system, campaign; the filters are remembered.
 
 **Other**
 

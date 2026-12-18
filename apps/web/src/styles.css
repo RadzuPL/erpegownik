@@ -6095,3 +6095,156 @@ html.print-page body {
   color: var(--text);
   font-weight: 600;
 }
+
+/* ---------- tags and filters of *My sheets* (card-tags.tsx, pages/Characters.tsx) ---------- */
+.card-filter-box {
+  margin-bottom: 1rem;
+}
+.card-filters {
+  margin-bottom: 0.6rem;
+}
+.tag-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.tag-bar-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.tag-chip:hover {
+  border-color: var(--accent);
+}
+.tag-chip,
+.tag-bar-end .btn,
+.card-actions .btn {
+  -webkit-tap-highlight-color: transparent;
+}
+.tag-chip.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.tag-chip.dashed {
+  border-style: dashed;
+  color: var(--muted);
+}
+.tag-chip.dashed.on {
+  color: var(--accent-text);
+}
+.tag-chip:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.tag-n {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.btn.on {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+/* the tags of one sheet: big targets, they are tapped on a phone */
+.tag-editor {
+  flex-basis: 100%;
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.2rem 1rem 0.9rem;
+}
+.tag-chips.big .tag-chip {
+  min-height: 2.75rem;
+  padding: 0.3rem 1rem;
+  font-size: 0.95rem;
+}
+.tag-new {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 24rem;
+}
+.tag-new input {
+  flex: 1;
+  min-width: 0;
+}
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+.tag-label {
+  padding: 0 0.55rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.tag-manager {
+  margin-top: 0.8rem;
+}
+.tag-manager h2 {
+  margin: 0 0 0.7rem;
+  font-size: 1.05rem;
+}
+.tag-manager ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+  max-width: 30rem;
+}
+.tag-manager li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tag-manager li input {
+  flex: 1;
+  min-width: 0;
+}
+.tag-count {
+  min-width: 2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 560px) {
+  /* four buttons of a sheet's row (Tags, Export, Share, Delete) stay on one line of a phone */
+  .card-actions .btn {
+    padding-inline: 0.55rem;
+  }
+  .card-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .card-filters .form-field:first-child {
+    grid-column: 1 / -1;
+  }
+}

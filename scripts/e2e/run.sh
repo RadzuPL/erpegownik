@@ -45,6 +45,7 @@ python3 scripts/e2e/share.py   # new accounts only
 python3 scripts/e2e/rolllog.py   # new accounts only
 python3 scripts/e2e/luck.py   # new account only
 python3 scripts/e2e/mage.py   # new account only
+python3 scripts/e2e/tags.py   # new account only
 python3 scripts/e2e/ironangels.py   # new account only
 python3 scripts/e2e/ironangels_vehicle.py   # new account only
 python3 scripts/e2e/session-cards.py   # last of the suites that share the instance: it makes the administrator a friend of a new account, which the send-a-copy picker of cards.py would list

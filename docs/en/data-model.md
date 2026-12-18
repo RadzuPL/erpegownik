@@ -92,6 +92,12 @@ Who reads a sheet is decided in `apps/server/src/access.ts` (`accessTo`): the ow
 
 - `campaign_shared_cards`: `campaign_id`, `kind` (the `shared` of a template), `character_id`, `set_at`; primary key `(campaign_id, kind)`, so a campaign has one card of each kind. `ON DELETE CASCADE` from the campaign and from the sheet. Code removes a row when the owner of the sheet stops being a GM of the campaign or leaves it (`dropSharedOf`). It is in the export of the account as `partOf.sharedCards`. Not a key and not a secret.
 
+## Tags of sheets (migration 32)
+
+- `card_tags`: `id`, `owner_id` (cascade), `name` (as typed, 1 to 30 characters), `name_key` (the name lower-cased by the server with the Polish letters, which `COLLATE NOCASE` would not fold; unique per owner), `created_at`. A tag belongs to one account and is seen by it alone.
+- `character_tags`: `character_id` (cascade), `tag_id` (cascade); primary key `(character_id, tag_id)`. The server puts only the owner's tags on the owner's own sheets, and a sheet never changes owner, so the two always match.
+- In the export of the account as `cardTags` (each tag with the names of its sheets); not in the file of a sheet. The filters of *My sheets* are a browser preference (`erpegownik.cardFilters`), not a table.
+
 ## Account deletion
 
 The user's account is deleted, and everything that belongs only to them (campaigns and sessions with no other accounts, busy slots, logins) goes. Participation rows in other people's campaigns and sessions stay as anonymous: `user_id` becomes NULL and `name` becomes "deleted user". A campaign owned by the deleted user goes with the account, **with all its sessions and polls**, whoever else is a member of it: it does not pass to anybody on its own. An owner who wants it to stay hands it over first (see the [concept](concept.md#campaigns)).

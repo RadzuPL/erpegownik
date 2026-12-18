@@ -37,6 +37,7 @@ import { requireUser } from '../session';
 import { areFriends } from './friends';
 import { accessIn, diceBotFor, linkedDiscordId, viaDiceBot } from './dicebot';
 import { recordRoll, validTarget } from './roll-log';
+import { campaignsByCard, tagsByCard, tagsOf } from './card-tags';
 
 export const MAX_CHARACTERS_PER_USER = 200;
 
@@ -107,7 +108,13 @@ export function registerCharacterRoutes(r: Router, app: App) {
       `SELECT id, owner_id, template_id, template_version, name, created_at, updated_at, received_from, ${AVATAR_AT} FROM characters WHERE owner_id = ? ORDER BY updated_at DESC`,
       user.id,
     );
-    ctx.json(200, { characters: rows.map(summary) });
+    // The person's own tags and, on each sheet, the ids of its tags and the campaigns it is put into: the list filters by them.
+    const tags = tagsByCard(app.db, user.id);
+    const campaigns = campaignsByCard(app.db, user.id);
+    ctx.json(200, {
+      characters: rows.map((c) => ({ ...summary(c), tags: tags.get(c.id) ?? [], campaigns: campaigns.get(c.id) ?? [] })),
+      tags: tagsOf(app.db, user.id),
+    });
   });
 
   r.add('POST', '/api/characters', (ctx) => {

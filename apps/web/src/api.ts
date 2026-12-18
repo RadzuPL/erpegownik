@@ -467,6 +467,16 @@ export interface CharacterSummary {
   avatarVersion: string | null;
   /** Who sent the card as a copy; '' for a card made here. */
   receivedFrom: string;
+  /** The ids of the owner's tags on the card (only the list of one's own cards carries them). */
+  tags?: string[];
+  /** The campaigns the card is put into (only the list of one's own cards carries them). */
+  campaigns?: Array<{ id: string; name: string }>;
+}
+
+/** A tag of the person's own cards (`card_tags`): only its owner sees it. */
+export interface CardTag {
+  id: string;
+  name: string;
 }
 
 export interface LoadedTemplate {
