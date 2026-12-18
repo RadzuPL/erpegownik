@@ -196,3 +196,48 @@ describe('character sheets through MCP', () => {
     assert.ok(JSON.stringify(log).includes('update_character'));
   });
 });
+
+describe('tags of sheets through MCP', () => {
+  it('lists, filters and sets the person\'s own tags; others see none and cannot set them', async () => {
+    const ola = await named('mcp-tags-ola@example.com', 'Ola Tagowa');
+    const kuba = await named('mcp-tags-kuba@example.com', 'Kuba Tagowy');
+    const a = await make(ola, 'coc7-modern', { name: 'Harvey' });
+    const b = await make(ola, 'coc7-modern', { name: 'Zofia' });
+    const k = await make(kuba, 'coc7-modern', { name: 'Kubowa' });
+    assert.equal((await ola.put(`/api/characters/${a}/tags`, { tags: ['Aktywne', 'Wrocław'] })).status, 200);
+    const agent = await agentOf(ola);
+
+    const all = (await agent.tool('list_characters')).data;
+    assert.deepEqual(all.characters.find((c: any) => c.id === a).tags, ['Aktywne', 'Wrocław']);
+    assert.deepEqual(all.characters.find((c: any) => c.id === b).tags, []);
+    assert.deepEqual(all.yourTags, [{ name: 'Aktywne', sheets: 1 }, { name: 'Wrocław', sheets: 1 }]);
+    // AND, letter case ignored; untagged; both at once is refused
+    assert.deepEqual((await agent.tool('list_characters', { tags: ['aktywne', 'WROCŁAW'] })).data.characters.map((c: any) => c.id), [a]);
+    assert.deepEqual((await agent.tool('list_characters', { untagged: true })).data.characters.map((c: any) => c.id), [b]);
+    assert.equal((await agent.tool('list_characters', { untagged: true, tags: ['x'] })).isError, true);
+    assert.deepEqual((await agent.tool('get_character', { id: a })).data.character.tags, ['Aktywne', 'Wrocław']);
+
+    // setting: the full list, a new name makes a tag, the answer has before and after, the page sees it
+    const set = await agent.tool('set_character_tags', { id: b, tags: ['aktywne', 'NPC'] });
+    assert.equal(set.isError, false, JSON.stringify(set.data));
+    assert.deepEqual(set.data.before, []);
+    assert.deepEqual(set.data.after, ['Aktywne', 'NPC']);
+    const page = (await ola.get('/api/characters')).json;
+    assert.equal(page.tags.length, 3);
+    assert.equal(page.characters.find((c: any) => c.id === b).tags.length, 2);
+    // back again
+    assert.deepEqual((await agent.tool('set_character_tags', { id: b, tags: set.data.before })).data.after, []);
+
+    // someone else's sheet: not found, nothing changes; bad names and too many are refused
+    const other = await agent.tool('set_character_tags', { id: k, tags: ['Moje'] });
+    assert.equal(other.isError, true);
+    assert.equal(other.data.error, 'not_found');
+    assert.equal((await agent.tool('set_character_tags', { id: a, tags: [''] })).data.error, 'invalid_tag');
+    assert.equal((await agent.tool('set_character_tags', { id: a, tags: Array.from({ length: 21 }, (_, i) => `t${i}`) })).data.error, 'tag_limit');
+    assert.deepEqual((await agent.tool('get_character', { id: a })).data.character.tags, ['Aktywne', 'Wrocław']);
+
+    // a read-only token cannot set tags
+    const reader = await agentOf(ola, 'read');
+    assert.equal((await reader.tool('set_character_tags', { id: a, tags: [] })).isError, true);
+  });
+});

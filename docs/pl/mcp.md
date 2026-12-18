@@ -40,9 +40,10 @@ Dane ogólne (takie same dla wszystkich): `sheet_systems`, czyli systemy gier ma
 | `create_campaign` | zapis | zakłada kampanię (kampania o tej samej nazwie jest zwracana, nie dublowana); system po nazwie lub id, dopisany do listy osoby, gdy nowy |
 | `import_sessions` | zapis | do 200 dawnych sesji naraz (niżej) |
 | `update_session` | zapis | tytuł, godzina i długość własnej sesji oraz **dopisanie** do notatek (`append_notes`); notatek nie da się zastąpić, daty ani statusu zmienić |
-| `list_characters` | odczyt | karty, które osoba może otworzyć (własne, wspólna karta kampanii, karty w kampaniach i sesjach, w których gra albo prowadzi), z `access` i `canEdit`; nazwa cudzej karty przychodzi jako `untrusted_name` |
+| `list_characters` | odczyt | karty, które osoba może otworzyć (własne, wspólna karta kampanii, karty w kampaniach i sesjach, w których gra albo prowadzi), z `access` i `canEdit`; nazwa cudzej karty przychodzi jako `untrusted_name`; własne karty mają `tags`, a odpowiedź wymienia `yourTags` (nazwa i liczba kart); filtry `tags` (karta musi mieć każdy, wielkość liter bez znaczenia) i `untagged` (własne karty bez tagu) |
 | `get_character` | odczyt | jedna karta: pola (id, typ, etykieta w języku osoby, granice, kolumny tabel), wpisane `values`, wyliczone `derived` (formuły, wartości domyślne) i `rev`; cudza karta jako `untrusted_values` / `untrusted_derived`; nigdy notatki ani ustawienia |
 | `update_character` | zapis | zmienia **tylko podane pola** karty, którą osoba może edytować (niżej) |
+| `set_character_tags` | zapis | ustawia tagi jednej z **własnych** kart osoby (niżej) |
 
 **Niczego nie ma do kasowania**, celowo, a zastąpienie notatek też jest skasowaniem, więc go nie ma. Pomyłkę cofa osoba: import jednym kliknięciem.
 
@@ -59,6 +60,12 @@ Kto co widzi, decyduje reguła samych kart (`accessTo` w `access.ts`): właścic
 - najwyżej 60 pól w jednym wywołaniu; zapisy liczą się do tego samego limitu `write:<user>`.
 
 Odpowiedź wymienia każde zmienione pole z `before` i `after` (`untrusted_changes` na wspólnej karcie), więc zmianę da się cofnąć kolejnym wywołaniem. Dziennik agentów dostaje jedną linię na zmianę (nazwa karty i id pól). Nic nie usuwa karty, a notatki, ustawienia, obrazek, linki i eksport karty są w ogóle poza zasięgiem.
+
+### Tagi kart
+
+Tagi to nazwy, które osoba nadaje swoim kartom, żeby je pogrupować na liście *Moje karty* (zobacz [karty postaci](characters.md#tagi-i-filtry-listy-moje-karty)); nikt inny ich nie widzi, więc agent widzi i ustawia tylko tagi tej osoby. `get_character` własnej karty też ma `tags`.
+
+`set_character_tags` przyjmuje `id` (własna karta; każda inna to `not_found`) i `tags`, **pełną listę** nazw, które karta ma mieć: nazwa, dla której osoba nie ma jeszcze tagu, tworzy go, pominięty tag schodzi z tej karty (sam tag zostaje, dla innych kart i paska filtrów), wielkość liter nie ma znaczenia, `[]` zdejmuje wszystkie. Najwyżej 20 tagów na karcie i 100 w sumie (`tag_limit`), od 1 do 30 znaków (`invalid_tag`); odrzucone wywołanie niczego nie zmienia. Odpowiedź ma `before` i `after`, więc stare tagi wraca się jednym wywołaniem. Zmiana nazwy i usuwanie tagu zostają w aplikacji (**Zarządzaj tagami**): agent nie ma niczego, co kasuje. Każde wywołanie to jedna linia dziennika agentów i liczy się do tego samego limitu `write:<user>`.
 
 ### `import_sessions`
 

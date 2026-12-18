@@ -40,9 +40,10 @@ General data (the same for everybody): `sheet_systems`, the game systems that ha
 | `create_campaign` | write | makes a campaign (a campaign of the same name is returned, not doubled); the game system by name or id, added to the person's list when new |
 | `import_sessions` | write | up to 200 past sessions at once (see below) |
 | `update_session` | write | title, time and length of one's own session, and **adds** to its notes (`append_notes`); the notes are never replaced, the date and status never changed |
-| `list_characters` | read | the sheets the person can open (own, shared card of a campaign, sheets in campaigns and sessions they play or run), with `access` and `canEdit`; the name of another person's sheet comes as `untrusted_name` |
+| `list_characters` | read | the sheets the person can open (own, shared card of a campaign, sheets in campaigns and sessions they play or run), with `access` and `canEdit`; the name of another person's sheet comes as `untrusted_name`; own sheets carry `tags`, the answer lists `yourTags` (name and number of sheets); filters `tags` (a sheet must carry every one, letter case ignored) and `untagged` (own sheets with no tag) |
 | `get_character` | read | one sheet: its fields (id, type, label in the person's language, limits, table columns), the typed `values`, the `derived` values (formulas, defaults) and `rev`; another person's sheet as `untrusted_values` / `untrusted_derived`; never the notes or the settings |
 | `update_character` | write | changes **only the given fields** of a sheet the person may edit (see below) |
+| `set_character_tags` | write | sets the tags of one of the person's **own** sheets (see below) |
 
 **There is nothing that deletes**, on purpose, and replacing the notes counts as deleting them, so it is not offered either. A mistake is taken back by the person: an import is undone with one click.
 
@@ -59,6 +60,12 @@ Who sees what is the sheet's own rule (`accessTo` in `access.ts`): the owner rea
 - at most 60 fields per call; the writes count against the same `write:<user>` limit.
 
 The answer lists every changed field with `before` and `after` (`untrusted_changes` on a shared card), so a change can be put back with another call. The log of the agents gets one line per change (the sheet's name and the field ids). Nothing deletes a sheet, and the notes, settings, picture, links and export of a sheet are not reachable at all.
+
+### Tags of sheets
+
+Tags are the names a person gives their own sheets to group them on *My sheets* (see [characters](characters.md#tags-and-filters-of-my-sheets)); nobody else sees them, so an agent sees and sets only the person's own. `get_character` of an own sheet has `tags` too.
+
+`set_character_tags` takes `id` (an own sheet; any other answers `not_found`) and `tags`, the **full list** of names the sheet should carry: a name the person has no tag for yet makes one, a tag left out goes off this sheet (the tag itself stays, for other sheets and the filter bar), letter case does not matter, `[]` takes every tag off. At most 20 tags on a sheet and 100 in all (`tag_limit`), 1 to 30 characters each (`invalid_tag`); a refused call changes nothing. The answer has `before` and `after`, so the old tags are put back with one more call. Renaming and deleting a tag stay in the app (**Manage tags**): an agent has nothing that deletes. Each call is one line of the agents' log and counts against the same `write:<user>` limit.
 
 ### `import_sessions`
 
