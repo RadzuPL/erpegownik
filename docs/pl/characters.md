@@ -87,7 +87,7 @@ Niektóre gry mają kartę całej grupy: Siedziba w Vaesen, kiedyś statek inneg
 
 ## Karta Vaesen
 
-Karta postaci i Siedziba Vaesen wyglądają jak papierowe karty z podręcznika (na siedzibie dane i Historia stoją obok siebie, jak na papierze): ciepły papier, brązowy tusz, zaokrąglone ramki i nazwy sekcji rozstrzelonymi wersalikami (w jasnym i ciemnym motywie). Karta postaci ma cztery zakładki: *Postać*, *Cechy i stany* (Cechy z umiejętnościami w dwóch kolumnach, obok Stany fizyczne i psychiczne, Zasobność i Rozwój), *Rynsztunek* i *Historia* (dowolnie długi tekst o przeszłości postaci oraz Pamiątka). Umiejętności z wartością 0 są wyszarzone, a drobne napisy karty są większe niż w reszcie aplikacji.
+Karta postaci i Siedziba Vaesen wyglądają jak papierowe karty z podręcznika (na siedzibie dane i Historia stoją obok siebie, jak na papierze): ciepły papier, brązowy tusz, zaokrąglone ramki i nazwy sekcji rozstrzelonymi wersalikami (w jasnym i ciemnym motywie). Karta postaci ma cztery zakładki: *Postać*, *Cechy i stany* (Cechy z umiejętnościami w dwóch kolumnach, obok Stany fizyczne i psychiczne, Zasobność i Rozwój), *Rynsztunek* i *Historia* (dowolnie długi tekst o przeszłości postaci oraz Pamiątka). Umiejętność z wartością 0 ma zwykłą nazwę (nadal można na nią rzucać, samą Cechą), a blade jest tylko jej puste pole, a drobne napisy karty są większe niż w reszcie aplikacji.
 
 **Talenty, Przewagi, Dary i Skazy** to listy z przyciskiem **Dodaj**. Talent ma nazwę i opis; talentów może być dowolnie wiele. Przewaga ma treść, umiejętność, którą wspiera, i pole *Wykorzystana*; wykorzystana jest wyszarzona i przekreślona. Dary i Skazy to dwie osobne listy: nazwa, rodzaj (fizyczny albo psychiczny), umiejętność, modyfikator, pole *Trwały* i opis.
 

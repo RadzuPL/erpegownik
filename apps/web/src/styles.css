@@ -5707,7 +5707,7 @@ html.print-page body {
   font-weight: 700;
   text-align: center;
 }
-.sheet-body[data-system='vaesen'] .sec-abilities .fld.pool-ability[data-zero] .lab-text,
+/* a skill at 0 can still be rolled (the Attribute alone): its name stays as it is, only the empty box is faint */
 .sheet-body[data-system='vaesen'] .sec-abilities .fld.pool-ability[data-zero] input {
   opacity: 0.45;
 }
