@@ -20,7 +20,7 @@ Jeden kontener Dockera (Node 22, TypeScript, React, SQLite), interfejs po polsku
 
 **Karty postaci**
 
-- Karty liczą wartości pochodne same, mają podpowiedzi, autozapis (który nie nadpisze nowszej zmiany z innego okna), obrazek postaci i notatki z sesji.
+- Karty liczą wartości pochodne same, mają podpowiedzi, autozapis (który nie nadpisze nowszej zmiany z innego okna), obrazek postaci (z pliku, wklejony ze schowka, np. wycinek ekranu, albo upuszczony, potem kadrowany) i notatki z sesji.
 - Rzuty kośćmi z karty, dziennik rzutów i opcjonalne wysyłanie rzutów na kanał Discorda przez bota.
 - Kreatory postaci prowadzące krok po kroku przez tworzenie bohatera (w części systemów).
 - Karta w kampanii: MG czyta karty graczy, gracze widzą imiona i obrazki postaci, rzuty trafiają do dziennika rzutów kampanii.
@@ -32,7 +32,7 @@ Jeden kontener Dockera (Node 22, TypeScript, React, SQLite), interfejs po polsku
 
 - Kości z ekipą: pokoje do wspólnego rzucania pod linkiem, bez zakładania konta.
 - Konta z e-mailem i hasłem, logowanie przez Google i Discorda, znajomi, eksport wszystkich swoich danych do JSON, usuwanie konta.
-- Podłączenie własnego agenta AI przez [MCP](docs/pl/mcp.md): dopisywanie rozegranych sesji z podglądem i cofnięciem, czytanie i zmiana wartości kart.
+- Podłączenie własnego agenta AI przez [MCP](docs/pl/mcp.md): dopisywanie rozegranych sesji z podglądem i cofnięciem, czytanie i zmiana wartości kart, zakładanie kompletnych kart razem z tagami i portretem.
 - Polityka prywatności, regulamin i pytanie o cookies z prawdziwym wyborem; żadnej analityki ani skryptów zewnętrznych.
 - Panel administratora: użytkownicy, wszystkie karty (tylko do odczytu), nowości na stronie głównej, stan serwera i sprawdzanie nowszej wersji.
 
@@ -105,7 +105,7 @@ One Docker container (Node 22, TypeScript, React, SQLite), a Polish and English 
 
 **Character sheets**
 
-- Sheets work out derived values on their own, with tooltips, autosave (which never overwrites a newer change from another window), a character picture and session notes.
+- Sheets work out derived values on their own, with tooltips, autosave (which never overwrites a newer change from another window), a character picture (from a file, pasted from the clipboard such as a screen snip, or dropped, then cropped) and session notes.
 - Dice rolls from the sheet, a roll log, and optional posting of rolls to a Discord channel by a bot.
 - Creation wizards that walk you through making a character (for some systems).
 - Sheets in a campaign: the GM reads the players' sheets, players see the characters' names and pictures, rolls go to the campaign's roll log.
@@ -117,7 +117,7 @@ One Docker container (Node 22, TypeScript, React, SQLite), a Polish and English 
 
 - Team dice: rooms for rolling dice together behind a link, no account needed.
 - Accounts with e-mail and password, sign-in with Google and Discord, friends, export of all your data as JSON, account deletion.
-- Connect your own AI agent over [MCP](docs/en/mcp.md): add sessions you already played with a preview and an undo, read sheets and change their values.
+- Connect your own AI agent over [MCP](docs/en/mcp.md): add sessions you already played with a preview and an undo, read sheets and change their values, make complete sheets with tags and a portrait.
 - A privacy policy, terms and a cookie question with a real choice; no analytics and no third-party scripts.
 - An administrator panel: users, all sheets (read only), news on the start page, server status and a check for a newer release.
 

@@ -312,3 +312,49 @@ describe('points after a Mystery through MCP (Vaesen)', () => {
     assert.equal(stored(id).xp, 4);
   });
 });
+
+describe('the picture of a sheet through MCP', () => {
+  // the smallest real files: a 1x1 PNG, the start of a JPEG and a WebP header (the server checks the first bytes, never decodes)
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]).toString('base64');
+
+  it('sets one on an own sheet, keeps an existing one unless asked to replace it, and refuses what is not a picture', async () => {
+    const owner = await named('mcp-avatar@example.com', 'Portrecista');
+    const other = await named('mcp-avatar-x@example.com', 'Ktoś');
+    const agent = await agentOf(owner);
+    const made = (await agent.tool('create_character', { templateId: 'coc7-modern', name: 'Portret' })).data;
+    const id = made.created as string;
+    assert.equal((await agent.tool('get_character', { id })).data.character.hasPicture, false);
+    const revBefore = one<{ r: number }>(app.running.app.db, 'SELECT avatar_rev AS r FROM characters WHERE id = ?', id)!.r;
+
+    const set = await agent.tool('set_character_avatar', { id, image: `data:image/png;base64,${png}` });
+    assert.equal(set.isError, false, JSON.stringify(set.data));
+    assert.deepEqual(set.data.picture, { type: 'image/png', bytes: 70, replaced: false });
+    assert.equal((await agent.tool('get_character', { id })).data.character.hasPicture, true);
+    // the page sees it, and its counter moved, so an open sheet notices the change
+    const page = await owner.req('GET', `/api/characters/${id}/avatar`);
+    assert.equal(page.status, 200);
+    assert.equal(one<{ r: number }>(app.running.app.db, 'SELECT avatar_rev AS r FROM characters WHERE id = ?', id)!.r, revBefore + 1);
+
+    const kept = await agent.tool('set_character_avatar', { id, image: jpeg });
+    assert.equal(kept.data.error, 'avatar_exists');
+    assert.equal(one<{ mime: string }>(app.running.app.db, 'SELECT mime FROM character_avatars WHERE character_id = ?', id)!.mime, 'image/png');
+    const replaced = await agent.tool('set_character_avatar', { id, image: jpeg, replace: true });
+    assert.equal(replaced.isError, false, JSON.stringify(replaced.data));
+    assert.equal(replaced.data.picture.replaced, true);
+    assert.equal(one<{ mime: string }>(app.running.app.db, 'SELECT mime FROM character_avatars WHERE character_id = ?', id)!.mime, 'image/jpeg');
+
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>').toString('base64');
+    assert.equal((await agent.tool('set_character_avatar', { id, image: svg, replace: true })).data.error, 'avatar_type');
+    assert.equal((await agent.tool('set_character_avatar', { id, image: 'https://example.com/a.png', replace: true })).data.error, 'invalid_avatar');
+    const huge = Buffer.concat([Buffer.from(png, 'base64'), Buffer.alloc(310_000)]).toString('base64');
+    assert.equal((await agent.tool('set_character_avatar', { id, image: huge, replace: true })).data.error, 'avatar_too_large');
+    assert.equal((await agent.tool('set_character_avatar', { id, image: png, replace: 'yes' })).data.error, 'invalid_arguments');
+
+    // someone else's sheet is not found, and a token that only reads cannot set one
+    const foreign = (await other.post('/api/characters', { templateId: 'coc7-modern' })).json.character.id as string;
+    assert.equal((await agent.tool('set_character_avatar', { id: foreign, image: png })).data.error, 'not_found');
+    assert.equal(one(app.running.app.db, 'SELECT 1 AS n FROM character_avatars WHERE character_id = ?', foreign), undefined);
+    assert.equal((await (await agentOf(owner, 'read')).tool('set_character_avatar', { id, image: png, replace: true })).isError, true);
+  });
+});

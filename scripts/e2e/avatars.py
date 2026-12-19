@@ -69,8 +69,11 @@ with sync_playwright() as pw:
 
     # ---- a file that is not a picture is refused before anything is sent
     open('/tmp/avatar-not.png', 'wb').write(b'this is not a picture')
+    # (it opens the dialog, which says so and goes back to the choice of a picture, so that another one can be tried)
     a.set_input_files('input[name=account-avatar]', '/tmp/avatar-not.png')
-    a.wait_for_selector('#avatar .msg.error'); expect(a.locator('.crop-dialog')).to_have_count(0)
+    expect(a.locator('.crop-dialog .msg.error')).to_contain_text('Nie umiem wczytać'); expect(a.locator('.crop-dialog canvas')).to_have_count(0)
+    a.click('button[name=picture-cancel]'); expect(a.locator('.crop-dialog')).to_have_count(0)
+    assert call(a, 'GET', '/api/auth/me')['body']['user']['avatarVersion'] is None
 
     # ---- the crop: the middle square first (half red, half blue), then zoomed in and dragged to the left edge (all red)
     a.set_input_files('input[name=account-avatar]', '/tmp/avatar-halves.png')
@@ -129,6 +132,64 @@ with sync_playwright() as pw:
     a.click('button[name=crop-use]'); a.wait_for_selector('.avatar-btn img')
     assert call(a, 'GET', f'/api/characters/{card}')['body']['character']['avatarVersion']
 
+    # ---- the picture can also be pasted (a screen snip, Ctrl+V), pasted with the button (a phone), or dropped on the dialog or the button
+    Image.new('RGB', (200, 200), (30, 30, 200)).save('/tmp/avatar-blue.png')
+    blue_bytes = list(open('/tmp/avatar-blue.png', 'rb').read())
+
+    def version():
+        return call(a, 'GET', f'/api/characters/{card}')['body']['character']['avatarVersion']
+
+    def transfer(kind, target='window'):
+        # a DataTransfer with one PNG file in a synthetic paste or drop event: what the browser makes of a snip or a dragged file
+        a.evaluate('''([bytes, kind, target]) => {
+            const dt = new DataTransfer();
+            dt.items.add(new File([new Uint8Array(bytes)], 'snip.png', { type: 'image/png' }));
+            const el = target === 'window' ? window : document.querySelector(target);
+            if (kind === 'paste') el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+            else {
+              el.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+              el.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+            }
+        }''', [blue_bytes, kind, target])
+
+    a.evaluate('window.scrollTo(0, 0)')
+    a.click('.avatar-btn'); a.wait_for_selector('.picture-drop')
+    expect(a.locator('button[name=picture-choose]')).to_be_visible()
+    assert 'Ctrl+V' in a.inner_text('.picture-drop'), a.inner_text('.picture-drop')
+    a.screenshot(path=OUT + '/95a-picture-source.png')
+    # Ctrl+V with only text on the clipboard: said so, and the dialog stays open
+    a.evaluate('''() => { const dt = new DataTransfer(); dt.setData('text/plain', 'tekst');
+        window.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }''')
+    expect(a.locator('.crop-dialog .msg.error')).to_contain_text('nie ma obrazka')
+    before = version()
+    transfer('paste'); a.wait_for_selector('.crop-dialog canvas')
+    a.screenshot(path=OUT + '/95b-picture-pasted.png')
+    a.click('button[name=crop-use]'); expect(a.locator('.crop-dialog')).to_have_count(0)
+    for _ in range(50):
+        if version() != before: break
+        a.wait_for_timeout(100)
+    assert version() != before
+    raw = a.evaluate(f'''async()=>{{const r=await fetch('/api/characters/{card}/avatar');return Array.from(new Uint8Array(await r.arrayBuffer()))}}''')
+    px = Image.open(io.BytesIO(bytes(raw))).convert('RGB').getpixel((128, 128))
+    assert px[2] > 150 and px[0] < 90, ('the pasted blue picture should be kept', px)
+    # a file dropped on the open dialog
+    a.click('.avatar-btn'); a.wait_for_selector('.picture-drop')
+    transfer('drop', '.picture-drop'); a.wait_for_selector('.crop-dialog canvas')
+    a.click('button[name=crop-cancel]'); expect(a.locator('.crop-dialog')).to_have_count(0)
+    # a file dropped straight on the picture of the sheet opens the crop
+    transfer('drop', '.avatar-btn'); a.wait_for_selector('.crop-dialog canvas')
+    a.keyboard.press('Escape'); expect(a.locator('.crop-dialog')).to_have_count(0)
+    # the Paste button reads the clipboard (a phone has no Ctrl+V); a browser asks first, here the context is given the permission
+    a_ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin=BASE)
+    a.evaluate('''async (bytes) => { await navigator.clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(bytes)], { type: 'image/png' }) })]); }''', blue_bytes)
+    a.click('.avatar-btn'); a.wait_for_selector('button[name=picture-paste]')
+    a.click('button[name=picture-paste]'); a.wait_for_selector('.crop-dialog canvas')
+    a.click('button[name=crop-cancel]')
+    a.evaluate('''async () => { await navigator.clipboard.writeText('tylko tekst'); }''')
+    a.click('.avatar-btn'); a.click('button[name=picture-paste]')
+    expect(a.locator('.crop-dialog .msg.error')).to_contain_text('nie ma obrazka')
+    a.click('button[name=picture-cancel]'); expect(a.locator('.crop-dialog')).to_have_count(0)
+
     # ---- on a phone the dialog fits and the controls can be reached
     p_ctx = browser.new_context(viewport={'width': 375, 'height': 700}, locale='pl-PL', storage_state=a_ctx.storage_state())
     ph = p_ctx.new_page(); watch(ph)
@@ -139,6 +200,10 @@ with sync_playwright() as pw:
     expect(ph.locator('button[name=crop-use]')).to_be_visible()
     ph.click('button[name=crop-cancel]')
     ph.screenshot(path=OUT + '/97-avatar-account-phone.png', full_page=True)
+    ph.click('button[name=avatar-upload]'); ph.wait_for_selector('.picture-drop')
+    dlg = ph.locator('.crop-dialog').bounding_box(); assert dlg['x'] >= 0 and dlg['x'] + dlg['width'] <= 375, dlg
+    ph.screenshot(path=OUT + '/97a-picture-source-phone.png')
+    ph.click('button[name=picture-cancel]')
 
     # ---- removing it: back to the initials everywhere
     a.goto(BASE + '/account'); a.wait_for_selector('#avatar img.avatar')
@@ -150,6 +215,9 @@ with sync_playwright() as pw:
     # ---- the light theme
     a.evaluate("localStorage.setItem('erpegownik.theme','light')"); a.reload(); a.wait_for_selector('#avatar')
     a.screenshot(path=OUT + '/98-avatar-account-light.png', full_page=True)
+    a.click('button[name=avatar-upload]'); a.wait_for_selector('.picture-drop')
+    a.screenshot(path=OUT + '/98a-picture-source-light.png')
+    a.click('button[name=picture-cancel]')
 
     print('page errors:', errors); assert not errors, errors
     browser.close()

@@ -45,6 +45,7 @@ Dane ogólne (takie same dla wszystkich): `sheet_systems`, czyli systemy gier ma
 | `update_character` | zapis | zmienia **tylko podane pola** karty, którą osoba może edytować (niżej) |
 | `create_character` | zapis | zakłada nową, pustą kartę osoby z szablonu, z imieniem i tagami, jeśli je podano (niżej) |
 | `set_character_tags` | zapis | ustawia tagi jednej z **własnych** kart osoby (niżej) |
+| `set_character_avatar` | zapis | wstawia obrazek (portret) na jedną z **własnych** kart osoby; istniejący podmienia tylko z `replace: true` (niżej) |
 | `accept_advancement` | zapis | dopisuje punkty za pytania po grze (Vaesen: postać i siedziba), jak *Zaakceptuj* w oknie pytań na karcie (niżej) |
 
 **Niczego nie ma do kasowania**, celowo, a zastąpienie notatek też jest skasowaniem, więc go nie ma. Pomyłkę cofa osoba: import jednym kliknięciem.
@@ -61,11 +62,17 @@ Kto co widzi, decyduje reguła samych kart (`accessTo` w `access.ts`): właścic
 - `rev` jest sprawdzany w tym samym `UPDATE` co na stronie (`card_changed`, gdy kartę zapisano w międzyczasie; przeglądarka ze starym numerem dostaje swoje zwykłe 409 i wybór, czy wczytać);
 - najwyżej 60 pól w jednym wywołaniu; zapisy liczą się do tego samego limitu `write:<user>`.
 
-Odpowiedź wymienia każde zmienione pole z `before` i `after` (`untrusted_changes` na wspólnej karcie), więc zmianę da się cofnąć kolejnym wywołaniem. Dziennik agentów dostaje jedną linię na zmianę (nazwa karty i id pól). Nic nie usuwa karty, a notatki, ustawienia, obrazek, linki i eksport karty są w ogóle poza zasięgiem.
+Odpowiedź wymienia każde zmienione pole z `before` i `after` (`untrusted_changes` na wspólnej karcie), więc zmianę da się cofnąć kolejnym wywołaniem. Dziennik agentów dostaje jedną linię na zmianę (nazwa karty i id pól). Nic nie usuwa karty, a notatki, ustawienia, linki i eksport karty są w ogóle poza zasięgiem; obrazek można tylko wstawić (niżej), nigdy odczytać ani usunąć.
 
 ### Nowa karta
 
 `create_character` przyjmuje `templateId` (z `sheet_systems`), a do tego opcjonalnie `name` (najwyżej 200 znaków) i `tags` (jak w `set_character_tags`). Zakłada pustą kartę na koncie osoby, tak samo jak **Nowa postać** → *Utwórz pustą kartę* w aplikacji, i zwraca jej id oraz `rev`; agent wypełnia ją potem przez `update_character`, tylko tym, co podała osoba. **Kreatory postaci** z aplikacji, które prowadzą przez zasady tworzenia postaci danego systemu, nie są tu uruchamiane: postać według zasad tworzy się w aplikacji. Najwyżej 200 kart na konto (`character_limit`); odrzucone wywołanie niczego nie tworzy. Karty nie da się usunąć przez MCP: osoba usuwa ją na liście **Moje karty**.
+
+### Obrazek karty
+
+`set_character_avatar` przyjmuje `id` (własna karta; każda inna to `not_found`), `image` i opcjonalnie `replace`. `image` to sam plik w zwykłym base64 (dozwolony przedrostek `data:image/...;base64,`): **PNG, JPEG albo WebP, najwyżej 300 KB**, sprawdzany po pierwszych bajtach tak jak obrazek wgrany na stronie (`avatar_type` dla czegokolwiek innego, także SVG i GIF; `avatar_too_large`; `invalid_avatar` dla tego, co nie jest base64, także adresu). Serwer niczego nie zmniejsza, nie przerabia i nie pobiera: agent wysyła gotowy obrazek, najlepiej kwadrat ok. 256 px (aplikacja pokazuje 256 px; inny kształt jest przycinany do koła od środka, nigdy rozciągany). Karta, która ma już obrazek, zachowuje go (`avatar_exists`), chyba że wywołanie ma `replace: true`, a starego obrazka nie da się przywrócić przez MCP, więc agent najpierw pyta osobę. Usuwanie obrazka zostaje w aplikacji. Zmiana przesuwa licznik obrazka karty, więc karta otwarta w przeglądarce zauważa ją jak zmianę z innego okna. `get_character` mówi, czy karta ma obrazek (`hasPicture`); samego obrazka agent nie odczytuje. Każde wywołanie to jedna linia dziennika agentów, najwyżej 20 obrazków na minutę, i liczy się do tego samego limitu `write:<user>`.
+
+Przez `create_character`, `update_character`, `set_character_tags` i `set_character_avatar` agent składa kompletną kartę: imię, wartości, tagi i portret.
 
 ### Tagi kart
 

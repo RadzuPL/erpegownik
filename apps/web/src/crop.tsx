@@ -245,3 +245,216 @@ export function CropDialog(props: {
     document.body,
   );
 }
+
+/** The picture on the clipboard of a `paste` event or a drop, as a file; null when there is none. */
+export function imageFromTransfer(data: DataTransfer | null): File | null {
+  if (!data) return null;
+  for (const f of Array.from(data.files)) if (f.type.startsWith('image/')) return f;
+  for (const item of Array.from(data.items ?? [])) {
+    if (item.kind !== 'file' || !item.type.startsWith('image/')) continue;
+    const f = item.getAsFile();
+    if (f) return f;
+  }
+  return null;
+}
+
+/** Whether the browser lets a button read a picture from the clipboard (a phone has no Ctrl+V). */
+export const canReadClipboard = (): boolean => typeof navigator !== 'undefined' && typeof navigator.clipboard?.read === 'function' && window.isSecureContext;
+
+/** Reads the first picture on the clipboard: 'none' when there is none, 'denied' when the browser or the person refused. */
+export async function readClipboardImage(): Promise<File | 'none' | 'denied'> {
+  let items: ClipboardItems;
+  try {
+    items = await navigator.clipboard.read();
+  } catch (e) {
+    return e instanceof DOMException && e.name === 'NotAllowedError' ? 'denied' : 'none';
+  }
+  for (const item of items) {
+    const type = item.types.find((x) => x.startsWith('image/') && x !== 'image/svg+xml');
+    if (!type) continue;
+    try {
+      const blob = await item.getType(type);
+      return new File([blob], `clipboard.${type.slice(6).replace(/[^a-z0-9]/g, '') || 'png'}`, { type });
+    } catch {
+      return 'denied';
+    }
+  }
+  return 'none';
+}
+
+/** A phone or a tablet: no keyboard shortcut to offer, the Paste button is the way. */
+const touchOnly = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+
+const pasteKey = (): string => (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘V' : 'Ctrl+V');
+
+/**
+ * Choosing a picture and cropping it, in one dialog: a file from the disk, a picture pasted from the clipboard (Ctrl+V anywhere while
+ * the dialog is open, or the Paste button, which is what a phone has), or a file dropped on the dialog. A picture pasted or dropped
+ * while the crop is open replaces the one being cropped. `initial` opens straight on the crop (a file chosen or dropped outside).
+ */
+export function PictureDialog(props: {
+  title: string;
+  initial?: File | null;
+  onDone(base64: string): void | Promise<void>;
+  onCancel(): void;
+}) {
+  const { t } = useI18n();
+  const { onCancel } = props;
+  const [file, setFile] = useState<File | null>(props.initial ?? null);
+  const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [reading, setReading] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const zone = useRef<HTMLDivElement>(null);
+  const sendingRef = useRef(false);
+
+  function take(f: File | null | undefined) {
+    if (input.current) input.current.value = '';
+    if (!f || sendingRef.current) return;
+    const bad = checkImageFile(f);
+    if (bad) return setError(t(bad === 'tooBig' ? 'avatar.tooBig' : 'avatar.notImage'));
+    setError(null);
+    setFile(f);
+  }
+
+  // Ctrl+V anywhere and a file dropped anywhere while the dialog is open; the page under it gets neither
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const f = imageFromTransfer(e.clipboardData);
+      e.preventDefault();
+      if (f) take(f);
+      else setError(t('picture.noImage'));
+    };
+    const onOver = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      setDragging(true);
+    };
+    const onLeave = (e: DragEvent) => {
+      if (!e.relatedTarget) setDragging(false);
+    };
+    const onDrop = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      e.preventDefault();
+      setDragging(false);
+      const f = imageFromTransfer(e.dataTransfer);
+      if (f) take(f);
+      else setError(t('avatar.notImage'));
+    };
+    window.addEventListener('paste', onPaste);
+    window.addEventListener('dragover', onOver);
+    window.addEventListener('dragleave', onLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('paste', onPaste);
+      window.removeEventListener('dragover', onOver);
+      window.removeEventListener('dragleave', onLeave);
+      window.removeEventListener('drop', onDrop);
+    };
+    // take() and t only read state through setters and refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (file) return;
+    zone.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [file, onCancel]);
+
+  async function fromClipboard() {
+    setReading(true);
+    try {
+      const r = await readClipboardImage();
+      if (r === 'none') setError(t('picture.noImage'));
+      else if (r === 'denied') setError(t('picture.clipboardDenied'));
+      else take(r);
+    } finally {
+      setReading(false);
+    }
+  }
+
+  async function done(data: string) {
+    sendingRef.current = true;
+    setSending(true);
+    try {
+      await props.onDone(data);
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  }
+
+  const picker = <input ref={input} type="file" name="picture-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => take(e.target.files?.[0])} />;
+
+  if (file) {
+    return (
+      <>
+        <CropDialog
+          key={`${file.name}:${file.size}:${file.lastModified}`}
+          file={file}
+          title={props.title}
+          onDone={done}
+          onCancel={onCancel}
+          onUnreadable={() => {
+            setFile(null);
+            setError(t('avatar.notImage'));
+          }}
+        />
+        {sending ? null : picker}
+      </>
+    );
+  }
+
+  return createPortal(
+    <div className="crop-backdrop">
+      <div className="crop-dialog" role="dialog" aria-modal="true" aria-labelledby="picture-title">
+        <h2 id="picture-title">{props.title}</h2>
+        <div
+          ref={zone}
+          className={`picture-drop${dragging ? ' over' : ''}`}
+          tabIndex={0}
+          role="button"
+          aria-label={t('picture.choose')}
+          onClick={() => input.current?.click()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              input.current?.click();
+            }
+          }}
+        >
+          <span className="picture-drop-icon" aria-hidden="true">
+            +
+          </span>
+          <span>{touchOnly() ? t('picture.dropTouch') : t('picture.drop', { key: pasteKey() })}</span>
+        </div>
+        {error && (
+          <p className="msg error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="btn-row inline">
+          <button type="button" className="btn primary" name="picture-choose" onClick={() => input.current?.click()}>
+            {t('picture.choose')}
+          </button>
+          {canReadClipboard() && (
+            <button type="button" className="btn" name="picture-paste" disabled={reading} onClick={() => void fromClipboard()}>
+              {t('picture.paste')}
+            </button>
+          )}
+          <button type="button" className="btn" name="picture-cancel" onClick={onCancel}>
+            {t('common.cancel')}
+          </button>
+        </div>
+        {picker}
+      </div>
+    </div>,
+    document.body,
+  );
+}
