@@ -5061,6 +5061,39 @@ html.print-page body {
   width: 100%;
   accent-color: var(--accent);
 }
+/* choosing the picture: a file, a paste, or a drop (PictureDialog) */
+.picture-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 11rem;
+  padding: 1rem;
+  text-align: center;
+  color: var(--muted);
+  border: 2px dashed var(--line-strong);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.picture-drop:hover,
+.picture-drop:focus-visible,
+.picture-drop.over {
+  border-color: var(--accent);
+  color: var(--text);
+  outline: none;
+}
+.picture-drop.over {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.picture-drop-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+.avatar-btn.over {
+  border-color: var(--accent);
+  border-style: dashed;
+}
 
 /* the log of rolls of a session or a campaign (roll-log.tsx): the rows are the sheet's own `.roll`, in a list of their own */
 .roll-log-list {

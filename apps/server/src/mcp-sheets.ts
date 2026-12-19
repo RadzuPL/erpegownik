@@ -6,16 +6,18 @@ import { HttpError } from './http';
 import { logAgentEvent } from './routes/agents';
 import { MAX_TAGS_PER_CARD, readTagNames, setCardTags, tagKey } from './routes/card-tags';
 import { MAX_CHARACTERS_PER_USER } from './routes/characters';
+import { avatarFileName, decodeBase64, MAX_AVATAR_BYTES, sniffImage } from './avatar';
 import { readText } from './validate';
 import { readId } from './validate';
-import type { App } from './context';
+import { limit, MIN, type App } from './context';
 import type { Tool, ToolCtx } from './mcp';
 
 /**
  * Character sheets for an agent (MCP): list, read, and change the values. The rules are the pages' own: `accessTo` decides who sees
  * what, `mayEditCard` who changes the values (the owner, and the members of a campaign the card is the shared card of), the values go
  * through `sanitizeValues` like a save of the sheet, and the `rev` counter of the sheet guards against overwriting a newer save. What an
- * agent never gets: the notes of a sheet, its settings (where the rolls go), its picture, links and anything that deletes. A change of
+ * agent never gets: the notes of a sheet, its settings (where the rolls go), the bytes of its picture (it may set one on the person's own
+ * sheet, `set_character_avatar`), links and anything that deletes. A change of
  * the values is answered with what each field was before, so that the person (or the agent) can put it back.
  */
 
@@ -287,6 +289,7 @@ export const SHEET_TOOLS: Tool[] = [
           canEdit: mayEditCard(access),
           rev: card.rev,
           updatedAt: card.updated_at,
+          hasPicture: Boolean(card.avatar_at),
           campaigns: campaignsOf(app, card.id),
           ...(own ? { tags: tagNamesByCard(app, user.id).get(card.id) ?? [] } : {}),
         },
@@ -538,6 +541,55 @@ export const SHEET_TOOLS: Tool[] = [
       const after = tagNamesByCard(app, user.id).get(card.id) ?? [];
       logAgentEvent(app, c.auth, 'set_character_tags', `sheet "${card.name.slice(0, 60)}": tags ${after.length ? after.join(', ').slice(0, 120) : '(none)'}`);
       return { updated: card.id, before, after, note: 'To put the tags back, call set_character_tags with "before".' };
+    },
+  },
+  {
+    name: 'set_character_avatar',
+    title: 'Set the picture of one of the person\'s own sheets',
+    description: `Puts a picture (a portrait) on one of the person's own sheets: the round picture next to the name, shown in campaigns and on Discord rolls. "image" is the file itself as standard base64 (a "data:image/...;base64," prefix is allowed): PNG, JPEG or WebP, at most ${Math.round(MAX_AVATAR_BYTES / 1000)} KB of bytes. Send a square of about 256 px (the app shows 256 px and cuts the picture to a circle from the middle; a different shape is cropped, never stretched). The server does not resize, convert or fetch anything: no addresses, no SVG, no GIF. A sheet that already has a picture (hasPicture in get_character) keeps it unless "replace" is true, and the old picture cannot be brought back through this connection, so ask the person before replacing one. A picture is removed by the person on the sheet, never here.`,
+    scope: 'write',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'The id of one of the person\'s own sheets, from list_characters or create_character.' },
+        image: { type: 'string', description: 'The picture as base64 (PNG, JPEG or WebP, at most 300 KB of bytes; a square of about 256 px is best).' },
+        replace: { type: 'boolean', description: 'true to replace a picture the sheet already has. Default false.' },
+      },
+      required: ['id', 'image'],
+    },
+    run: (c, a) => {
+      const { app, user } = c;
+      const id = readId(a['id'], 'invalid_id') ?? fail('invalid_id');
+      if (a['replace'] !== undefined && typeof a['replace'] !== 'boolean') return fail('invalid_arguments');
+      const card = one<{ id: string; name: string }>(app.db, 'SELECT id, name FROM characters WHERE id = ? AND owner_id = ?', id, user.id);
+      if (!card) return fail('not_found');
+      const raw = typeof a['image'] === 'string' ? a['image'].replace(/^data:image\/[a-z0-9.+-]+;base64,/i, '').replace(/\s+/g, '') : a['image'];
+      const bytes = decodeBase64(raw) ?? fail('invalid_avatar');
+      if (bytes.length > MAX_AVATAR_BYTES) return fail('avatar_too_large');
+      const mime = sniffImage(bytes) ?? fail('avatar_type');
+      const had = one<{ n: number }>(app.db, 'SELECT 1 AS n FROM character_avatars WHERE character_id = ?', card.id) !== undefined;
+      if (had && a['replace'] !== true) return fail('avatar_exists');
+      limit(app, `avatar:${user.id}`, 20, MIN);
+      c.write();
+      const at = nowIso();
+      tx(app.db, () => {
+        // the counter the pages use to notice a picture changed elsewhere (see PUT /api/characters/:id/avatar)
+        run(app.db, 'UPDATE characters SET avatar_rev = avatar_rev + 1 WHERE id = ?', card.id);
+        run(
+          app.db,
+          'INSERT INTO character_avatars (character_id, mime, data, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(character_id) DO UPDATE SET mime = excluded.mime, data = excluded.data, updated_at = excluded.updated_at',
+          card.id,
+          mime,
+          bytes,
+          at,
+        );
+      });
+      logAgentEvent(app, c.auth, 'set_character_avatar', `sheet "${card.name.slice(0, 60)}": ${had ? 'picture replaced' : 'picture set'} (${avatarFileName(mime).slice(7)}, ${Math.ceil(bytes.length / 1000)} KB)`);
+      return {
+        updated: card.id,
+        picture: { type: mime, bytes: bytes.length, replaced: had },
+        note: had ? 'The previous picture was replaced and cannot be brought back here.' : 'The person can change or remove the picture on the sheet.',
+      };
     },
   },
 ];

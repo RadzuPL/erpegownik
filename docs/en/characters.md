@@ -39,6 +39,16 @@ The name of the player in the list is what is typed in the **Player** field of t
 - Tags are not in the file of a sheet and do not travel with a copy sent to another account. They are in the export of the account's data (`cardTags`: each tag with the names of its sheets).
 - API: `GET /api/characters` carries `tags` (the account's tags) and, on each sheet, `tags` (ids) and `campaigns`; `PUT /api/characters/:id/tags` (`{tags: [names]}`, the sheet ends up with exactly these, a new name makes a tag); `GET`/`POST /api/card-tags`, `PATCH`/`DELETE /api/card-tags/:id`. Someone else's sheet or tag answers 404. An AI agent reads, filters and sets them through MCP (`list_characters`, `get_character`, `set_character_tags`; see [mcp](mcp.md#tags-of-sheets)). Code: `apps/server/src/routes/card-tags.ts`, `apps/web/src/card-tags.tsx`, `apps/web/src/pages/Characters.tsx`. Tests: `apps/server/test/card-tags.test.ts`, `scripts/e2e/tags.py`.
 
+## The picture of a character
+
+The round field next to the name at the top of a sheet holds its picture (only the owner changes it). Pressing it opens a window with three ways in:
+
+- **Paste** a picture: take a screen snip (on Windows *Win+Shift+S*, on a Mac *Cmd+Ctrl+Shift+4*) or copy a picture in the browser, and press **Ctrl+V** (**⌘V** on a Mac) while the window is open. On a phone, copy the picture or take a screenshot and press **Paste**; the browser may ask whether the page may read the clipboard.
+- **Drop** a file on the window, or straight on the round field.
+- **Choose a file** from the disk (PNG, JPEG, WebP or GIF, at most 20 MB).
+
+The picture then opens in the crop: drag it, zoom with the slider or the wheel, and **Use this crop** keeps what is inside the circle as a 256-pixel square. Pasting or dropping another picture while the crop is open replaces the one being cropped. The picture of an account (**Account settings** → **Picture of the account**) is chosen in the same window. An AI agent can also put a picture on a sheet (`set_character_avatar`, see [AI agents](mcp.md#character-sheets)).
+
 ## The name of an account
 
 Every account has a **display name** (your name at the right of the top bar → **Change name**). It is what the others see in a campaign instead of the e-mail address, and it fills the **Player** field of the sheets by itself: the field shows it until something is typed there, and what is typed wins (like the other calculated fields, only what the user typed is stored). A person without a display name shows as "(no name)".

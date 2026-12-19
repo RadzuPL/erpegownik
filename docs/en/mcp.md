@@ -46,6 +46,7 @@ General data (the same for everybody): `sheet_systems`, the game systems that ha
 | `create_character` | write | makes a new, empty sheet of the person's from a template, with a name and tags if given (see below) |
 | `accept_advancement` | write | adds the points for the questions after a game (Vaesen: character and Headquarters), like *Accept* in the sheet's window of questions (below) |
 | `set_character_tags` | write | sets the tags of one of the person's **own** sheets (see below) |
+| `set_character_avatar` | write | puts a picture (a portrait) on one of the person's **own** sheets; an existing one only with `replace: true` (see below) |
 
 **There is nothing that deletes**, on purpose, and replacing the notes counts as deleting them, so it is not offered either. A mistake is taken back by the person: an import is undone with one click.
 
@@ -61,11 +62,17 @@ Who sees what is the sheet's own rule (`accessTo` in `access.ts`): the owner rea
 - the `rev` is checked in the same `UPDATE` as the page's (`card_changed` when the sheet was saved since; the browser that still has the old number gets its usual 409 and the choice to reload);
 - at most 60 fields per call; the writes count against the same `write:<user>` limit.
 
-The answer lists every changed field with `before` and `after` (`untrusted_changes` on a shared card), so a change can be put back with another call. The log of the agents gets one line per change (the sheet's name and the field ids). Nothing deletes a sheet, and the notes, settings, picture, links and export of a sheet are not reachable at all.
+The answer lists every changed field with `before` and `after` (`untrusted_changes` on a shared card), so a change can be put back with another call. The log of the agents gets one line per change (the sheet's name and the field ids). Nothing deletes a sheet, and the notes, settings, links and export of a sheet are not reachable at all; the picture can only be set (below), never read or removed. `get_character` says whether a sheet has one (`hasPicture`).
 
 ### A new sheet
 
 `create_character` takes `templateId` (from `sheet_systems`), and optionally `name` (at most 200 characters) and `tags` (as in `set_character_tags`). It makes an empty sheet on the person's account, the same as **New character** → *Create an empty sheet* in the app, and answers its id and `rev`; the agent then fills it with `update_character`, only with what the person gave. The **creation wizards** of the app, which follow a system's rules for making a character, are not run: a character made by the rules is made in the app. At most 200 sheets per account (`character_limit`); a refused call makes nothing. A sheet cannot be deleted through MCP: the person deletes one on **My sheets**.
+
+### The picture of a sheet
+
+`set_character_avatar` takes `id` (an own sheet; any other answers `not_found`), `image` and optionally `replace`. `image` is the file itself in standard base64 (a `data:image/...;base64,` prefix is allowed): a **PNG, JPEG or WebP of at most 300 KB**, checked by its first bytes like a picture uploaded on the page (`avatar_type` for anything else, SVG and GIF included; `avatar_too_large`; `invalid_avatar` for what is not base64, an address too). The server does not resize, convert or fetch anything: the agent sends a picture that is ready, best a square of about 256 px (the app shows 256 px; another shape is cut to a circle from the middle, never stretched). A sheet that already has a picture keeps it (`avatar_exists`) unless the call has `replace: true`, and the old picture cannot be brought back through MCP, so an agent asks the person first. Removing a picture stays in the app. The change moves the sheet's picture counter, so a sheet open in a browser notices it like a change from another window. Each call is one line of the agents' log, at most 20 pictures a minute, and counts against the same `write:<user>` limit.
+
+With `create_character`, `update_character`, `set_character_tags` and `set_character_avatar` an agent makes a complete sheet: name, values, tags and portrait.
 
 ### Tags of sheets
 

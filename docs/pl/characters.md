@@ -39,6 +39,16 @@ Nazwa gracza na liście to to, co wpisano w polu **Gracz** na karcie; gdy jest p
 - Tagów nie ma w pliku karty i nie przechodzą z kopią wysłaną na inne konto. Są w eksporcie danych konta (`cardTags`: każdy tag z nazwami jego kart).
 - API: `GET /api/characters` zwraca `tags` (tagi konta), a przy każdej karcie `tags` (identyfikatory) i `campaigns`; `PUT /api/characters/:id/tags` (`{tags: [nazwy]}`: karta ma potem dokładnie te tagi, nowa nazwa tworzy tag); `GET`/`POST /api/card-tags`, `PATCH`/`DELETE /api/card-tags/:id`. Cudza karta albo cudzy tag odpowiada 404. Agent AI czyta, filtruje i ustawia je przez MCP (`list_characters`, `get_character`, `set_character_tags`; zobacz [MCP](mcp.md#tagi-kart)). Kod: `apps/server/src/routes/card-tags.ts`, `apps/web/src/card-tags.tsx`, `apps/web/src/pages/Characters.tsx`. Testy: `apps/server/test/card-tags.test.ts`, `scripts/e2e/tags.py`.
 
+## Obrazek postaci
+
+Okrągłe pole obok imienia u góry karty to jej obrazek (zmienia go tylko właściciel). Kliknięcie otwiera okno z trzema drogami:
+
+- **Wklej** obrazek: zrób wycinek ekranu (w Windows *Win+Shift+S*, na Macu *Cmd+Ctrl+Shift+4*) albo skopiuj obrazek w przeglądarce i naciśnij **Ctrl+V** (**⌘V** na Macu), gdy okno jest otwarte. Na telefonie skopiuj obrazek albo zrób zrzut ekranu i stuknij **Wklej**; przeglądarka może zapytać, czy strona może odczytać schowek.
+- **Upuść** plik na okno albo od razu na okrągłe pole.
+- **Wybierz plik** z dysku (PNG, JPEG, WebP lub GIF, najwyżej 20 MB).
+
+Obrazek otwiera się potem w kadrowaniu: przeciągnij go, powiększ suwakiem albo kółkiem myszy, a **Użyj tego kadru** zachowuje to, co jest w kółku, jako kwadrat 256 pikseli. Wklejenie albo upuszczenie innego obrazka przy otwartym kadrowaniu podmienia kadrowany obrazek. Obrazek konta (**Ustawienia konta** → **Obrazek konta**) wybiera się w tym samym oknie. Obrazek na kartę może też wstawić agent AI (`set_character_avatar`, zob. [Agenci AI](mcp.md#karty-postaci)).
+
 ## Nazwa konta
 
 Każde konto ma **nazwę wyświetlaną** (twoja nazwa przy prawej krawędzi górnego paska → **Zmień nazwę**). To ją widzą inni w kampanii zamiast adresu e-mail i ona sama wpisuje się w pole **Gracz** na kartach: pole pokazuje ją, dopóki nic się w nim nie wpisze, a to, co wpisane, wygrywa (jak przy innych polach liczonych: zapisuje się tylko to, co wpisał użytkownik). Osoba bez nazwy wyświetlanej widnieje jako „(bez nazwy)”.

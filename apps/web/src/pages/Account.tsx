@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type DiscordStatus, type User } from '../api';
 import { useAuth } from '../auth';
-import { checkImageFile, CropDialog } from '../crop';
+import { checkImageFile, PictureDialog } from '../crop';
 import { Avatar, accountAvatarUrl } from '../people';
 import { DangerButton, Hint } from '../ui';
 import { useI18n } from '../i18n';
@@ -87,7 +87,7 @@ function AvatarSection() {
   const returnedError = q.get('avatar_error');
   const [error, setError] = useState<string | null>(returnedError ? err(returnedError) : null);
   const [notice, setNotice] = useState<string | null>(q.get('avatar') === 'ok' ? t('account.avatarSaved') : null);
-  const [cropping, setCropping] = useState<File | null>(null);
+  const [open, setOpen] = useState<{ file: File | null } | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   // the result of a round trip is read once; the address is cleaned so that a reload does not repeat it
@@ -107,7 +107,7 @@ function AvatarSection() {
     setNotice(null);
     const bad = checkImageFile(file);
     if (bad) return setError(t(bad === 'tooBig' ? 'avatar.tooBig' : 'avatar.notImage'));
-    setCropping(file);
+    setOpen({ file });
   }
 
   async function upload(data: string) {
@@ -118,7 +118,7 @@ function AvatarSection() {
     } catch (e) {
       setError(err(e instanceof ApiError ? e.code : 'default'));
     } finally {
-      setCropping(null);
+      setOpen(null);
     }
   }
 
@@ -139,7 +139,11 @@ function AvatarSection() {
       <div className="account-avatar-row">
         <Avatar name={shown} src={src} size="lg" />
         <div className="btn-row inline">
-          <button type="button" className="btn sm" name="avatar-upload" onClick={() => input.current?.click()}>
+          <button type="button" className="btn sm" name="avatar-upload" onClick={() => {
+            setError(null);
+            setNotice(null);
+            setOpen({ file: null });
+          }}>
             {src ? t('account.avatarChange') : t('account.avatarUpload')}
           </button>
           {config.googleEnabled && (
@@ -156,18 +160,7 @@ function AvatarSection() {
         </div>
       </div>
       <input ref={input} type="file" name="account-avatar" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => choose(e.target.files?.[0])} />
-      {cropping && (
-        <CropDialog
-          file={cropping}
-          title={t('crop.title.account')}
-          onDone={upload}
-          onCancel={() => setCropping(null)}
-          onUnreadable={() => {
-            setCropping(null);
-            setError(t('avatar.notImage'));
-          }}
-        />
-      )}
+      {open && <PictureDialog initial={open.file} title={t('crop.title.account')} onDone={upload} onCancel={() => setOpen(null)} />}
       {error && <p className="msg error" role="alert">{error}</p>}
       {notice && !error && <p className="msg ok" role="status">{notice}</p>}
     </section>
