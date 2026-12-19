@@ -5424,8 +5424,9 @@ html.print-page body {
   gap: 0.6rem;
 }
 
+/* wide enough for two digits beside the up/down arrows that Chromium on Windows keeps room for even when hidden */
 .group.pool-group .fld.num .num-line input {
-  width: 2.7rem;
+  width: 3.7rem;
   min-width: 0;
   text-align: center;
 }
