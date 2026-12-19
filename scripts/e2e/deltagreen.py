@@ -209,7 +209,7 @@ with sync_playwright() as pw:
     assert box['height'] < 40, box
     p.locator('.sec-nav [role=tab]', has_text='Uwagi').click()
     sec = p.locator('section', has=p.locator('h2', has_text='Dodatkowe szkolenia')).first
-    sec.locator('button', has_text='Dodaj wiersz').click(); sec.locator('button', has_text='Dodaj wiersz').click()
+    sec.get_by_role('button', name='Dodaj', exact=True).click(); sec.get_by_role('button', name='Dodaj', exact=True).click()
     sec.locator('input').first.fill('Nurkowanie')
     tbl = sec.locator('table').first.bounding_box(); wrap = sec.bounding_box()
     assert tbl['width'] > wrap['width'] * 0.8, (tbl, wrap)

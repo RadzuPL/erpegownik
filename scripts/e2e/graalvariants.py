@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     tabs=p.locator('[role=tab]').all_inner_texts(); assert 'Pokémony' in tabs, tabs
     p.fill('input[name=trainer]','1'); p.fill('input[name=age]','10')
     p.click('[role=tab]:has-text("Pokémony")')
-    for n in range(8): p.click('button:has-text("Dodaj wiersz")')
+    for n in range(8): p.click('button:text-is("Dodaj")')
     assert p.locator('.t-pokemon_team tbody tr').count()==8, 'no limit of six'
     row0=p.locator('.t-pokemon_team tbody tr').nth(0)
     row0.locator('input').nth(0).fill('Pikachu'); row0.locator('input').nth(1).fill('Elektryczny'); row0.locator('textarea').fill('Dostał od Asha')

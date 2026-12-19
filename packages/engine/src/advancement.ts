@@ -33,3 +33,64 @@ export function advancementAward(template: Template, values: Record<string, unkn
   if (after > max) return { error: 'pool_full' };
   return { points: answered.length, before, after, answered, patch: { [adv.pool]: after } };
 }
+
+/** What spending the pool buys (`advancement.spend`): one step of a skill, or a talent (a new row of the talents table). */
+export type AdvancementPurchase = { skill: string } | { talent: { name: string; description?: string } };
+
+export interface AdvancementSpend {
+  cost: number;
+  /** The pool before and after. */
+  before: number;
+  after: number;
+  /** A skill that went up: its id and its value before and after. */
+  skill?: { id: string; before: number; after: number };
+  /** A talent that was bought: the new row (with its id). */
+  talent?: Record<string, unknown>;
+  /** The values to write. */
+  patch: Record<string, unknown>;
+}
+
+export type AdvancementSpendError = 'no_spend' | 'not_enough' | 'unknown_skill' | 'skill_max' | 'no_talents' | 'talent_name' | 'too_many_rows';
+
+/** Longest name and description of a bought talent, and the most rows of a table (as everywhere else on a sheet). */
+const NAME_MAX = 500;
+const TEXT_MAX = 5000;
+const ROWS_MAX = 100;
+
+/**
+ * Spend `cost` points of the pool (Vaesen p. 25: 5 experience points raise a skill by one, never past 5, or buy a talent; any number of talents).
+ * `newId` makes the id of a new row (the browser and the server each have their own).
+ */
+export function spendAdvancement(
+  template: Template,
+  values: Record<string, unknown>,
+  buy: AdvancementPurchase,
+  newId: () => string,
+): AdvancementSpend | { error: AdvancementSpendError } {
+  const spend = template.advancement?.spend;
+  if (!spend) return { error: 'no_spend' };
+  const pool = template.advancement!.pool;
+  const was = values[pool];
+  const before = typeof was === 'number' && Number.isFinite(was) ? was : 0;
+  if (before < spend.cost) return { error: 'not_enough' };
+  const after = before - spend.cost;
+  const fields = template.sections.flatMap((s) => s.fields);
+  if ('skill' in buy) {
+    if (!spend.skills.includes(buy.skill)) return { error: 'unknown_skill' };
+    const f = fields.find((x) => x.id === buy.skill);
+    const max = f && f.type === 'number' && f.max !== undefined ? f.max : Infinity;
+    const v = values[buy.skill];
+    const from = typeof v === 'number' && Number.isFinite(v) ? v : 0;
+    if (from + 1 > max) return { error: 'skill_max' };
+    return { cost: spend.cost, before, after, skill: { id: buy.skill, before: from, after: from + 1 }, patch: { [pool]: after, [buy.skill]: from + 1 } };
+  }
+  const tl = spend.talents;
+  if (!tl) return { error: 'no_talents' };
+  const name = buy.talent.name.trim();
+  if (!name || name.length > NAME_MAX) return { error: 'talent_name' };
+  const description = (buy.talent.description ?? '').trim().slice(0, TEXT_MAX);
+  const rows = Array.isArray(values[tl.table]) ? (values[tl.table] as Record<string, unknown>[]) : [];
+  if (rows.length >= ROWS_MAX) return { error: 'too_many_rows' };
+  const row: Record<string, unknown> = { _id: newId(), [tl.name]: name, ...(description ? { [tl.description]: description } : {}) };
+  return { cost: spend.cost, before, after, talent: row, patch: { [pool]: after, [tl.table]: [...rows, row] } };
+}

@@ -84,6 +84,8 @@ Tagi to nazwy, które osoba nadaje swoim kartom, żeby je pogrupować na liście
 
 Karta, której szablon ma pytania po grze, ma w odpowiedzi `get_character` pole `advancement`: `pool` (pole z punktami), `page` (strona podręcznika) i `questions` (id i etykieta każdego pytania). W Vaesen karta postaci ma osiem pytań po sesji (1 PD za „tak”, pole `xp`, s. 25), a karta siedziby siedem pytań po Tajemnicy (1 punkt rozwoju za „tak”, pole `points`, s. 87). Pole jest tylko na karcie, którą osoba może zmieniać.
 
+**Połączenie służy do uzupełniania karty, nie do grania za gracza.** Rzuty, testy, wydawanie Punktów doświadczenia i rzut na regenerację po Tajemnicy gracz robi sam w aplikacji; nie ma do nich narzędzi. Listy karty Vaesen (Talenty `talents`, Przewagi `advantages`, Dary `gifts`, Skazy `flaws`, Rynsztunek `gear`, Broń `weapons`) to tabele: `update_character` zapisuje je w całości, jako listę wierszy z kolumnami, które podaje `get_character`. `accept_advancement` powstało przed tą zasadą i zostaje.
+
 `accept_advancement` przyjmuje `id`, `rev` (z `get_character`) i `answers`, listę id pytań, na które odpowiedziano „tak”. Dopisuje do puli jeden punkt na odpowiedź, tak samo jak *Zaakceptuj* w oknie pytań na karcie; samych odpowiedzi nic nie zapisuje. Odmowy: `no_advancement` (karta bez pytań), `unknown_question`, `nothing_answered`, `pool_full` (przekroczyłoby limit pola), `card_changed`. Odpowiedź ma `pool` z `before` i `after`; pomyłkę cofa `update_character` z wartością `before`. Odpowiedzi daje osoba albo drużyna, nigdy agent sam z siebie.
 
 ### `import_sessions`

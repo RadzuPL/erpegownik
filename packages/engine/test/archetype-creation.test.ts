@@ -128,11 +128,12 @@ describe('Vaesen creation wizard (Vaesen. Mityczne istoty pp. 17-35)', () => {
 
   it('writes only what was chosen into the new sheet', () => {
     const choice = legal('hunter', 'mature');
-    const v = archetypeValues(template, choice, { name: ' Aino ', archetypeLabel: 'Myśliwa', ageLabel: 'Dojrzała', talent: 'Tropicielka', text: { motivation: 'Zemsta', hacked: 'no' } });
+    const v = archetypeValues(template, choice, { name: ' Aino ', archetypeLabel: 'Myśliwa', ageLabel: 'Dojrzała', talent: 'Tropicielka', talentDesc: '+2 do Czujności', text: { motivation: 'Zemsta', hacked: 'no' } });
     assert.equal(v['name'], 'Aino');
     assert.equal(v['archetype'], 'Myśliwa');
     assert.equal(v['age_group'], 'Dojrzała');
-    assert.equal(v['talents'], 'Tropicielka');
+    // the sheet keeps its talents in a table (template version 3): one row, with the description
+    assert.deepEqual(v['talents'], [{ talent_name: 'Tropicielka', talent_desc: '+2 do Czujności' }]);
     assert.equal(v['motivation'], 'Zemsta');
     assert.equal(v['hacked'], undefined);
     assert.equal(v['resources'], choice.resources);

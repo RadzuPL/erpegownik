@@ -53,7 +53,7 @@ interface PrintNote {
 
 const L = (c: PrintCtx, key: string): string => c.labels[key] ?? key;
 /** A value as it is written on paper: nothing at all (a blank to write in) when there is none. */
-const shown = (c: PrintCtx, v: Val, format?: 'number' | 'dice'): string => (v === null ? '' : formatValue(v, c.lang, format));
+const shown = (c: PrintCtx, v: Val, format?: 'number' | 'dice' | 'name'): string => (v === null ? '' : formatValue(v, c.lang, format));
 
 /** Consecutive fields that share a `group` are one block. */
 function groupFields(fields: Field[]): Array<{ group?: string; fields: Field[] }> {
@@ -349,7 +349,7 @@ function PField({ f, c, sectionSize }: { f: Field; c: PrintCtx; sectionSize: num
         <div className="p-fld p-num">
           <span className="p-lab">{L(c, f.id)}</span>
           <span className="p-line">
-            <span className="p-box p-calc">{shown(c, v, f.format)}</span>
+            <span className="p-box p-calc">{f.format === 'name' && typeof v === 'number' ? L(c, `${f.id}.${v}`) : shown(c, v, f.format)}</span>
             {f.thresholds && <Thresholds v={v} c={c} />}
           </span>
         </div>

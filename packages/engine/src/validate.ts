@@ -141,6 +141,34 @@ export function validateTemplate(t: Template): string[] {
     const a = t.advancement;
     if (!flat.some((f) => f.id === a.pool && f.type === 'number')) errors.push(`advancement: pool "${a.pool}" is not a number field`);
     if (new Set(a.questions).size !== a.questions.length) errors.push('advancement: a question is listed twice');
+    if (a.spend) {
+      for (const id of a.spend.skills) if (!flat.some((f) => f.id === id && f.type === 'number')) errors.push(`advancement.spend: skill "${id}" is not a number field`);
+      const tl = a.spend.talents;
+      if (tl) {
+        const table = flat.find((f) => f.id === tl.table);
+        if (table?.type !== 'table') errors.push(`advancement.spend: "${tl.table}" is not a table`);
+        else for (const c of [tl.name, tl.description]) if (!table.columns.some((x) => x.id === c)) errors.push(`advancement.spend: table "${tl.table}" has no column "${c}"`);
+      }
+    }
+  }
+  if (t.regeneration) {
+    const kinds = (t.conditions ?? []).map((k) => k.id);
+    if (kinds.length === 0) errors.push('regeneration needs conditions (its kinds and their attributes)');
+    for (const part of ['gifts', 'flaws'] as const) {
+      const r = t.regeneration[part];
+      const table = flat.find((f) => f.id === r.table);
+      if (table?.type !== 'table') {
+        errors.push(`regeneration.${part}: "${r.table}" is not a table`);
+        continue;
+      }
+      if (!table.rowIds) errors.push(`regeneration.${part}: table "${r.table}" needs rowIds`);
+      const col = (id: string) => table.columns.find((c) => c.id === id);
+      if (!col(r.name)) errors.push(`regeneration.${part}: no column "${r.name}"`);
+      if (col(r.permanent)?.type !== 'checkbox') errors.push(`regeneration.${part}: "${r.permanent}" is not a checkbox column`);
+      const kind = col(r.kind);
+      if (kind?.type !== 'choice') errors.push(`regeneration.${part}: "${r.kind}" is not a choice column`);
+      else for (const o of kind.options) if (!kinds.includes(o)) errors.push(`regeneration.${part}: kind "${o}" is not a kind of conditions`);
+    }
   }
   for (const p of t.presets ?? []) {
     if (t.roll !== 'pool') errors.push(`preset "${p.id}" needs roll "pool"`);

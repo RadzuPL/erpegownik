@@ -87,7 +87,21 @@ Niektóre gry mają kartę całej grupy: Siedziba w Vaesen, kiedyś statek inneg
 
 ## Karta Vaesen
 
-Karta postaci i Siedziba Vaesen wyglądają jak papierowe karty z podręcznika (na siedzibie dane i Historia stoją obok siebie, jak na papierze): ciepły papier, brązowy tusz, zaokrąglone ramki i nazwy sekcji rozstrzelonymi wersalikami (w jasnym i ciemnym motywie). Karta postaci ma cztery zakładki: *Postać*, *Cechy i stany* (Cechy z umiejętnościami w dwóch kolumnach, obok Stany fizyczne i psychiczne, Zasobność i Rozwój), *Rynsztunek* i *Historia* (dowolnie długi tekst o przeszłości postaci).
+Karta postaci i Siedziba Vaesen wyglądają jak papierowe karty z podręcznika (na siedzibie dane i Historia stoją obok siebie, jak na papierze): ciepły papier, brązowy tusz, zaokrąglone ramki i nazwy sekcji rozstrzelonymi wersalikami (w jasnym i ciemnym motywie). Karta postaci ma cztery zakładki: *Postać*, *Cechy i stany* (Cechy z umiejętnościami w dwóch kolumnach, obok Stany fizyczne i psychiczne, Zasobność i Rozwój), *Rynsztunek* i *Historia* (dowolnie długi tekst o przeszłości postaci oraz Pamiątka). Umiejętności z wartością 0 są wyszarzone, a drobne napisy karty są większe niż w reszcie aplikacji.
+
+**Talenty, Przewagi, Dary i Skazy** to listy z przyciskiem **Dodaj**. Talent ma nazwę i opis; talentów może być dowolnie wiele. Przewaga ma treść, umiejętność, którą wspiera, i pole *Wykorzystana*; wykorzystana jest wyszarzona i przekreślona. Dary i Skazy to dwie osobne listy: nazwa, rodzaj (fizyczny albo psychiczny), umiejętność, modyfikator, pole *Trwały* i opis.
+
+**Pasek rzutów** podpowiada to, co karta wie o rzucie:
+- *Przewaga*: lista niewykorzystanych Przewag wybranej umiejętności (albo bez umiejętności), +2 kości; po rzucie Przewaga zostaje zaznaczona jako wykorzystana.
+- Dar lub Skaza wybranej umiejętności: przełącznik z jej modyfikatorem (Skazę włączasz, gdy MG ją uruchomi).
+- *Akcja w walce*: atak bronią z tabeli *Broń* (jej umiejętność i modyfikator), unik (Gibkość), parowanie bronią (Walka wręcz) albo bez broni (Siła). Kostka przy umiejętności broni wybiera jej atak na pasku. W dzienniku rzut ma nazwę akcji, np. „Atak: Rewolwer” albo „Unik”.
+- *Targowanie*: kostka przy modyfikatorze Zasobności ustawia Empatię, Manipulację i modyfikator standardu życia; w dzienniku rzut jest opisany jako test przeciwstawny. Stronę BN-a rzuca MG.
+
+**Zasobność** pokazuje Wartość, nazwę standardu życia, modyfikator i Kapitał (tabela z s. 73 jest w dymku). **Rynsztunek** ma kolumny Przedmiot, Modyfikator i Efekt; Dostępności nie ma, bo sprawdza się ją w podręczniku przy zakupie. **Broń** ma kolumnę Umiejętność, a przycisk **Akcje w walce…** pod tabelą otwiera ściągawkę akcji wolnych i szybkich. **Osłona** jest osobną sekcją obok Pancerza.
+
+**Wydawanie Punktów doświadczenia.** Gdy postać ma co najmniej 5 PD, pod polem pojawiają się przyciski **+ Umiejętność** i **+ Talent**. Pierwszy pyta, którą umiejętność podnieść o jeden (najwyżej do 5), drugi o nazwę i opis talentu (można wkleić tekst z podręcznika). *Zaakceptuj* odejmuje 5 PD, zapisuje zmianę na karcie i dopisuje wpis do dziennika rzutów na ekranie.
+
+**Rzut na regenerację.** Pod Skazami jest przycisk **Rzut na regenerację…**. Okno pokazuje osobno rodzaj fizyczny (Krzepa + Koordynacja) i psychiczny (Logika + Empatia), jeśli postać ma w nim Dar albo Skazę, które nie są trwałe; można dodać kości (np. z ulepszeń siedziby). Rzut trafia do dziennika rzutów (i do dziennika kampanii) jak każdy inny i nie da się go forsować. Potem gracz zaznacza, najwyżej tyle, ile było sukcesów, które Skazy usunąć i które Dary utrwalić. *Zaakceptuj* usuwa wybrane Skazy, pozostałe oznacza jako trwałe, wybrane Dary oznacza jako trwałe, a pozostałe usuwa. Wynik trafia jako wpis do dziennika na ekranie.
 
 **Pytania po Tajemnicy.** Obok Punktów doświadczenia postaci i obok Punktów rozwoju siedziby jest przycisk **Pytania po Tajemnicy…**. Otwiera okno nad kartą z pytaniami z podręcznika (osiem dla postaci, siedem dla siedziby). Zaznacz te, na które odpowiedź brzmi „tak”, i naciśnij **Zaakceptuj**: każde „tak” to jeden punkt dopisany do pola, a okno się zamyka. **Anuluj** albo Esc zamyka okno bez zmian. Odpowiedzi nie są zapisywane, przy następnej Tajemnicy okno jest puste. Wspólną siedzibę może tak rozwijać każdy członek kampanii. Agent AI robi to samo narzędziem `accept_advancement` (patrz [mcp.md](mcp.md#pytania-po-grze-vaesen)).
 

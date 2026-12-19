@@ -222,6 +222,101 @@ with sync_playwright() as pw:
     pl.screenshot(path=OUT + '/vaesen-gear.png', full_page=True)
 
 
+    # ---- bartering is one click on the modifier: Empathy + Manipulation + the modifier, as the player's side of an opposed test (p. 73)
+    pl.goto(BASE + f'/c/{ch}#abilities'); pl.reload(); pl.wait_for_selector('form.yz')
+    expect(pl.locator('[data-tip=living_standard]')).to_contain_text('Dobrobyt')     # Resources 5 (p. 73)
+    pl.click('button[name=living_mod-opposed]')
+    expect(pl.locator('select[name=yz-skill]')).to_have_value('manipulation')
+    expect(pl.locator('button[name=yz-trade]')).to_have_attribute('aria-pressed', 'true')
+    expect(pl.locator('form.yz button[type=submit]')).to_contain_text('(4)')
+    dice(pl, 6, 1, 1, 1)
+    before = pl.locator('.rolllog li.roll').count()
+    pl.click('form.yz button[type=submit]'); expect(pl.locator('.rolllog li.roll')).to_have_count(before + 1)
+    expect(pl.locator('.rolllog li.roll').nth(0)).to_contain_text('test przeciwstawny')
+
+    # ---- round 5: Advantages, Gifts and Flaws, weapons with a skill, spending experience, the regeneration roll
+    full = {'name': 'Elsa Test', 'physique': 3, 'precision': 2, 'logic': 3, 'empathy': 2, 'learning': 1, 'medicine': 1, 'ranged_combat': 2, 'xp': 7,
+            'advantages': [{'adv_name': 'Znam bibliotekarza', 'adv_skill': 'learning'}, {'adv_name': 'Anioł mnie pobłogosławił', 'adv_skill': 'insight'}],
+            'gifts': [{'_id': 'g1', 'gift_name': 'Uzdrowiciel', 'gift_kind': 'physical', 'gift_skill': 'medicine', 'gift_mod': 3}],
+            'flaws': [{'_id': 'f1', 'flaw_name': 'Kuternoga', 'flaw_kind': 'physical', 'flaw_skill': 'agility', 'flaw_mod': -1},
+                      {'_id': 'f2', 'flaw_name': 'Gangrena', 'flaw_kind': 'physical'}],
+            'weapons': [{'weapon': 'Rewolwer', 'weapon_skill': 'ranged_combat', 'damage': '2', 'range': '0-1', 'weapon_mod': 1}]}
+    assert call(pl, 'PUT', f'/api/characters/{ch}', {'values': full})['status'] == 200
+    pl.goto(BASE + f'/c/{ch}#character'); pl.reload(); pl.wait_for_selector('form.yz')
+    # an Advantage is offered for its own skill only, adds two dice, and is ticked used by the roll (pp. 42-43)
+    pl.select_option('select[name=yz-attribute]', 'logic'); pl.select_option('select[name=yz-skill]', 'learning')
+    opts = pl.locator('select[name=yz-advantage] option').all_inner_texts()
+    assert opts == ['—', 'Znam bibliotekarza (+2)'], opts
+    pl.select_option('select[name=yz-advantage]', '0'); expect(pl.locator('form.yz button[type=submit]')).to_contain_text('(6)')   # 3 + 1 + 2
+    before = pl.locator('.rolllog li.roll').count()
+    pl.click('form.yz button[type=submit]'); expect(pl.locator('.rolllog li.roll')).to_have_count(before + 1)
+    expect(pl.locator('.rolllog li.roll').nth(0)).to_contain_text('Przewaga: Znam bibliotekarza')
+    expect(pl.locator('input[name=advantages_0_adv_used]')).to_be_checked(timeout=8000)
+    expect(pl.locator('select[name=yz-advantage]')).to_have_count(0)                    # nothing left for Learning
+    # a Gift of the chosen skill is a chip with its dice (pp. 66-67)
+    pl.select_option('select[name=yz-attribute]', 'precision'); pl.select_option('select[name=yz-skill]', 'medicine')
+    expect(pl.locator('form.yz button[type=submit]')).to_contain_text('(3)')
+    pl.click('button[name=yz-gifts-0]'); expect(pl.locator('form.yz button[type=submit]')).to_contain_text('(6)')
+    pl.click('button[name=yz-gifts-0]')
+    pl.screenshot(path=OUT + '/vaesen-round5-character.png', full_page=True)
+
+    # the regeneration roll on Physique + Precision (the card is in a campaign: the server rolls, so the test follows the successes it got):
+    # a success removes Gangrene, a second keeps the Gift; what is not picked: the Flaws stay for good, the Gift is lost (p. 88)
+    pl.click('button[name=regen-open]'); expect(pl.locator('[data-dialog=regen]')).to_be_visible()
+    expect(pl.locator('[data-dialog=regen] [data-regen]')).to_have_count(1)                # nothing mental to settle
+    expect(pl.locator('[data-dialog=regen]')).to_contain_text('Kości: 5')
+    expect(pl.locator('button[name=regen-accept]')).to_be_disabled()
+    before = pl.locator('.rolllog li.roll').count()
+    pl.click('button[name=regen-roll-physical]'); expect(pl.locator('.regen-got')).to_be_visible(timeout=8000)
+    expect(pl.locator('.rolllog li.roll').nth(0)).to_contain_text('Regeneracja fizyczna')
+    n = int(pl.locator('.regen-got').get_attribute('data-successes'))
+    if n >= 1: pl.check('input[name=regen-flaw-f2]')
+    if n >= 2: pl.check('input[name=regen-gift-g1]')
+    if n <= 2: expect(pl.locator('input[name=regen-flaw-f1]')).to_be_disabled()      # no success left for it
+    pl.screenshot(path=OUT + '/vaesen-regeneration.png', full_page=True)
+    pl.click('button[name=regen-accept]'); expect(pl.locator('[data-dialog=regen]')).to_have_count(0)
+    expect(pl.locator('.rolllog li.roll')).to_have_count(before + 2)                     # the roll and what it settled
+    expect(pl.locator('.rolllog li.note').nth(0)).to_contain_text('Rzut na regenerację')
+    pl.wait_for_timeout(1800)
+    v = call(pl, 'GET', f'/api/characters/{ch}')['body']['character']['values']
+    flaws = [(r['flaw_name'], r.get('flaw_permanent')) for r in v['flaws']]
+    assert flaws == ([('Kuternoga', 1)] if n >= 1 else [('Kuternoga', 1), ('Gangrena', 1)]), (n, flaws)
+    assert [(r['gift_name'], r.get('gift_permanent')) for r in v.get('gifts', [])] == ([('Uzdrowiciel', 1)] if n >= 2 else []), (n, v.get('gifts'))
+
+    # a weapon's die picks its attack into the bar: its skill and its modifier; the combat actions open in a window (pp. 58-61)
+    pl.goto(BASE + f'/c/{ch}#gear'); pl.reload(); pl.wait_for_selector('form.yz')
+    pl.click('button[name=weapons_0_attack]')
+    expect(pl.locator('select[name=yz-action]')).to_have_value('attack:0')
+    expect(pl.locator('select[name=yz-skill]')).to_have_value('ranged_combat')
+    expect(pl.locator('form.yz button[type=submit]')).to_contain_text('(5)')            # Precision 2 + Ranged 2 + revolver 1
+    dice(pl, 6, 1, 1, 1, 1)
+    before = pl.locator('.rolllog li.roll').count()
+    pl.click('form.yz button[type=submit]'); expect(pl.locator('.rolllog li.roll')).to_have_count(before + 1)
+    expect(pl.locator('.rolllog li.roll').nth(0)).to_contain_text('Atak: Rewolwer')
+    pl.select_option('select[name=yz-action]', 'dodge'); expect(pl.locator('select[name=yz-skill]')).to_have_value('agility')
+    pl.click('button[name=combat-open]'); expect(pl.locator('[data-dialog=combat]')).to_be_visible()
+    expect(pl.locator('[data-combat=slow] tbody tr')).to_have_count(11); expect(pl.locator('[data-combat=fast] tbody tr')).to_have_count(15)
+    pl.screenshot(path=OUT + '/vaesen-combat.png', full_page=True)
+    pl.keyboard.press('Escape'); expect(pl.locator('[data-dialog=combat]')).to_have_count(0)
+
+    # spending experience: 5 points raise a skill, 5 points buy a talent with a pasted description (p. 25); the log says so
+    pl.goto(BASE + f'/c/{ch}#abilities'); pl.reload(); pl.wait_for_selector('button[name=spend-skill]')
+    pl.click('button[name=spend-skill]'); pl.select_option('select[name=spend-which]', 'medicine')
+    pl.screenshot(path=OUT + '/vaesen-spend-skill.png', full_page=True)
+    pl.click('button[name=spend-accept]')
+    expect(pl.locator('input[name=xp]')).to_have_value('2'); expect(pl.locator('input[name=medicine]')).to_have_value('2')
+    expect(pl.locator('.rolllog li.note').nth(0)).to_contain_text('Rozwój: Medycyna')
+    expect(pl.locator('button[name=spend-skill]')).to_have_count(0)                     # 2 points are not enough
+    pl.fill('input[name=xp]', '5'); pl.click('button[name=spend-talent]')
+    expect(pl.locator('button[name=spend-accept]')).to_be_disabled()                    # a talent needs a name
+    pl.fill('input[name=spend-name]', 'Medium'); pl.fill('textarea[name=spend-desc]', 'Opis z podręcznika')
+    pl.screenshot(path=OUT + '/vaesen-spend-talent.png', full_page=True)
+    pl.click('button[name=spend-accept]'); expect(pl.locator('input[name=xp]')).to_have_value('0')
+    pl.wait_for_timeout(1800)
+    v = call(pl, 'GET', f'/api/characters/{ch}')['body']['character']['values']
+    assert v['medicine'] == 2 and v['xp'] == 0, v
+    assert v['talents'][-1]['talent_name'] == 'Medium' and v['talents'][-1]['talent_desc'] == 'Opis z podręcznika', v['talents']
+
     # ---- the creation wizard: a priest, young, 15 points for the Attributes, 10 for the skills and the Resources
     w = p2
     w.goto(BASE + '/cards/new'); w.wait_for_selector('select[name=system]')
@@ -265,7 +360,8 @@ with sync_playwright() as pw:
     got = call(w, 'GET', f'/api/characters/{made}')['body']['character']['values']
     assert got['empathy'] == 5 and got['physique'] == 4 and got['precision'] == 4 and got['logic'] == 2, got
     assert got['insight'] == 3 and got['vigilance'] == 2 and got['learning'] == 2 and got['investigation'] == 2 and got['resources'] == 5, got
-    assert got['archetype'] == 'Ksiądz' and got['age_group'].startswith('Młoda') and got['talents'] == 'Spowiednik', got
+    assert got['archetype'] == 'Ksiądz' and got['age_group'].startswith('Młoda'), got
+    assert got['talents'][0]['talent_name'] == 'Spowiednik' and got['talents'][0]['talent_desc'], got['talents']   # a row of the table, with its description
     assert got['name'] == 'Anders "Wielebny" Ek' and got['motivation'] == 'Chcę ocalić parafię', got
     w.screenshot(path=OUT + '/vaesen-wizard-result.png', full_page=True)
     w.set_viewport_size({'width': 390, 'height': 800}); w.goto(BASE + '/cards/new'); w.wait_for_selector('select[name=system]')

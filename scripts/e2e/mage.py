@@ -149,7 +149,7 @@ with sync_playwright() as pw:
     p.select_option('select[name=xp-trait]', 'sph_mind')
     expect(p.locator('[data-xp-price]')).to_have_attribute('data-xp-price', '10')
     # the Backgrounds offer the handbook's names
-    p.locator('.t-backgrounds').locator('xpath=ancestor::div[contains(@class,"tbl")]').locator('button', has_text='Dodaj wiersz').click()
+    p.locator('.t-backgrounds').locator('xpath=ancestor::div[contains(@class,"tbl")]').get_by_role('button', name='Dodaj', exact=True).click()
     expect(p.locator('datalist#dl-backgrounds-bg_name option')).to_have_count(14)
     p.screenshot(path=OUT + '/126-mage-traits-tab.png', full_page=True)
     p.locator('.sec-nav [role=tab]', has_text='Możliwości magiczne').click()

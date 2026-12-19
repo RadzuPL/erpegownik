@@ -136,6 +136,9 @@ export interface PoolPick {
   n: number;
   attribute?: string;
   ability?: string;
+  /** Year Zero: the bartering chip on (an opposed Manipulation test, Vaesen p. 73), and a combat action of the bar (`attack:<row>`, `dodge`, `parry_armed`, `parry_unarmed`). */
+  trade?: boolean;
+  action?: string;
 }
 
 /** A campaign a card may send its rolls to (see GET /api/characters/:id/log-campaigns). */
@@ -928,6 +931,8 @@ export interface YearZeroCtl {
   boast: { kind: 'pride' | 'shame'; used: boolean; mark(): void } | null;
   /** Scars not yet used (the Flood): the rows and the way to mark one used. */
   scars: { options: Array<{ index: number; text: string }>; mark(index: number): void } | null;
+  /** Writes one cell of a row of a table of the sheet (Vaesen: an Advantage used by a roll). */
+  setCell(table: string, index: number, col: string, value: unknown): void;
 }
 
 /** The kind of Conditions that count for a roll of `attribute`; none when the Attribute is not known and there is more than one kind. */
@@ -1393,13 +1398,21 @@ function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'templa
   const [bonus, setBonus] = useState(0);
   const [item, setItem] = useState(false);
   const [trade, setTrade] = useState(false);
+  const [action, setAction] = useState('');
+  const [advantage, setAdvantage] = useState('');
+  const [marks, setMarks] = useState<string[]>([]);
   const form = useRef<HTMLFormElement>(null);
 
   // A click on a name on the sheet picks it here: a skill brings its Attribute, an Attribute alone is rolled bare
   useEffect(() => {
     const p = rolls.pick;
     if (!p) return;
-    if (p.ability && skills.some((f) => f.id === p.ability)) {
+    if (p.action !== undefined) pickAction(p.action);
+    else setAction('');
+    if (p.trade) setTrade(true);
+    if (p.action !== undefined) {
+      // the action set the skill
+    } else if (p.ability && skills.some((f) => f.id === p.ability)) {
       setSkill(p.ability);
       const own = skills.find((f) => f.id === p.ability)?.defaultAttribute;
       if (own) setAttr(own);
@@ -1437,24 +1450,90 @@ function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'templa
   }, [ev, labels]);
   const [gearKey, setGearKey] = useState('');
   const gear = gearOptions.find((g) => g.key === gearKey);
+
+  // Vaesen: the rows of the sheet's tables, read by their column ids (`advantages`, `gifts`, `flaws`, `weapons` with `weapon_skill`)
+  const tableRows = (id: string): Array<Record<string, unknown>> => (Array.isArray(ev.values[id]) ? (ev.values[id] as Array<Record<string, unknown>>) : []);
+  const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+  const hasTable = (id: string) => ev.field(id)?.type === 'table';
+  // pp. 60-61: attack with a weapon on its skill, dodge on Agility, parry on Close combat armed or Force unarmed (reactions)
+  const combat = useMemo(() => {
+    const t0 = ev.field('weapons');
+    if (!t0 || t0.type !== 'table' || !t0.columns.some((c) => c.id === 'weapon_skill')) return [];
+    const out: Array<{ key: string; label: string; skill: string; weapon?: number }> = [];
+    tableRows('weapons').forEach((r, i) => {
+      const sk = text(r['weapon_skill']);
+      if (sk) out.push({ key: `attack:${i}`, label: t('roll.yz.attack', { name: text(r['weapon']) || labels['weapons.weapon'] || '?' }), skill: sk, weapon: i });
+    });
+    out.push({ key: 'dodge', label: t('roll.yz.dodge'), skill: 'agility' });
+    out.push({ key: 'parry_armed', label: t('roll.yz.parryArmed'), skill: 'close_combat' });
+    out.push({ key: 'parry_unarmed', label: t('roll.yz.parryUnarmed'), skill: 'force' });
+    return out.filter((a) => skills.some((f) => f.id === a.skill));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ev, labels, skills, t]);
+  const act = combat.find((a) => a.key === action);
+  function pickAction(key: string) {
+    const a = combat.find((x) => x.key === key);
+    setAction(a ? key : '');
+    if (!a) return;
+    setSkill(a.skill);
+    const own = skills.find((f) => f.id === a.skill)?.defaultAttribute;
+    if (own) setAttr(own);
+    if (a.weapon !== undefined) {
+      const g = gearOptions.find((x) => x.key === `weapons:${a.weapon}`);
+      setGearKey(g ? g.key : '');
+    }
+  }
+  // pp. 42-43: an Advantage not used yet, for the skill it supports (or one with no skill written), +2 dice
+  const advantages = hasTable('advantages')
+    ? tableRows('advantages').flatMap((r, index) => (text(r['adv_name']) && r['adv_used'] !== 1 && (!text(r['adv_skill']) || text(r['adv_skill']) === skill) ? [{ key: String(index), index, name: text(r['adv_name']) }] : []))
+    : null;
+  const adv = advantages?.find((a) => a.key === advantage);
+  // pp. 66-67: a Gift or a Flaw of the chosen skill adds or takes its dice (a Flaw when the Game Master says it applies)
+  const giftsFlaws = skill
+    ? (['gifts', 'flaws'] as const).flatMap((table) => {
+        const pre = table === 'gifts' ? 'gift' : 'flaw';
+        return tableRows(table).flatMap((r, i) => {
+          const mod = Number(r[`${pre}_mod`]);
+          return text(r[`${pre}_skill`]) === skill && Number.isInteger(mod) && mod !== 0 ? [{ key: `${table}:${i}`, table, name: text(r[`${pre}_name`]) || labels[`${table}.${pre}_name`] || table, mod }] : [];
+        });
+      })
+    : [];
+  const marked = giftsFlaws.filter((g) => marks.includes(g.key));
+  const marksMod = marked.reduce((n, g) => n + g.mod, 0);
   const armour = skill === 'agility' ? Math.min(5, Math.abs(Number(ev.values['armor_penalty']) || 0)) : 0;
   // the modifier of the standard of living counts when bartering, an opposed Manipulation test (Vaesen p. 73); the sheet that has it shows it in `living_mod`
   const livingValue = ev.field('living_mod') ? ev.value('living_mod') : null;
   const living = typeof livingValue === 'number' ? livingValue : null;
   const tradeOn = trade && skill === 'manipulation' && living !== null;
   const tradeMod = tradeOn ? living : 0;
-  const extra = bonus + (item ? 2 : 0) + (gear?.mod ?? 0) + tradeMod;
+  const extra = bonus + (item || adv ? 2 : 0) + (gear?.mod ?? 0) + tradeMod + marksMod;
   const size = Math.max(1, rating(attr) + rating(skill) + extra - penalty - armour); // at least one die, whatever the Conditions (Flood p. 78)
+  const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 
   function submit() {
     if (!attr || broken) return;
     const base = skill ? `${L(skill)} (${L(attr)})` : L(attr);
-    const label = `${base}${gear ? ` + ${gear.name}` : ''}${armour > 0 ? ` · ${t('roll.yz.armour', { n: String(armour) })}` : ''}${tradeOn ? ` · ${t('roll.yz.trade', { n: `${tradeMod > 0 ? '+' : ''}${tradeMod}` })}` : ''}`;
-    void rolls.roll({ kind: 'yearzero', label, dice: size, attribute: attr, parts: { attribute: rating(attr), skill: rating(skill), bonus: Math.max(0, Math.min(extra, 30)), penalty } });
+    const parts = [
+      act ? `${act.label}: ${base}` : base,
+      ...(gear ? [`+ ${gear.name}`] : []),
+    ].join(' ');
+    const notes = [
+      ...(adv ? [t('roll.yz.advantageUsed', { name: adv.name })] : []),
+      ...marked.map((g) => `${g.name} ${signed(g.mod)}`),
+      ...(armour > 0 ? [t('roll.yz.armour', { n: String(armour) })] : []),
+      ...(tradeOn ? [t('roll.yz.trade', { n: `${tradeMod > 0 ? '+' : ''}${tradeMod}` }), t('roll.yz.opposed')] : []),
+    ];
+    const label = [parts, ...notes].join(' · ').slice(0, 200);
+    void rolls.roll({ kind: 'yearzero', label, dice: size, attribute: attr, parts: { attribute: rating(attr), skill: rating(skill), bonus: Math.max(0, Math.min(extra, 30)), penalty } }).then((r) => {
+      if (r && adv) yz.setCell('advantages', adv.index, 'adv_used', 1);
+    });
     setBonus(0);
     setItem(false);
     setGearKey('');
     setTrade(false);
+    setAction('');
+    setAdvantage('');
+    setMarks([]);
   }
 
   return (
@@ -1466,6 +1545,19 @@ function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'templa
         submit();
       }}
     >
+      {combat.length > 0 && (
+        <label>
+          <span>{t('roll.yz.action')}</span>
+          <select name="yz-action" value={action} onChange={(e) => pickAction(e.target.value)}>
+            <option value="">—</option>
+            {combat.map((a) => (
+              <option key={a.key} value={a.key}>
+                {a.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label>
         <span>{t('roll.attribute')}</span>
         <select name="yz-attribute" value={attr} onChange={(e) => setAttr(e.target.value)}>
@@ -1500,10 +1592,37 @@ function YearZeroBar({ template, ev, labels, rolls, yz }: Pick<BarProps, 'templa
             +
           </button>
         </span>
-        <button type="button" className={`chip toggle${item ? ' on' : ''}`} name="yz-item" aria-pressed={item} onClick={() => setItem(!item)}>
-          {labels['yz.item'] ?? t('roll.yz.item')}
-        </button>
+        {advantages === null && (
+          <button type="button" className={`chip toggle${item ? ' on' : ''}`} name="yz-item" aria-pressed={item} onClick={() => setItem(!item)}>
+            {labels['yz.item'] ?? t('roll.yz.item')}
+          </button>
+        )}
       </span>
+      {advantages !== null && advantages.length > 0 && (
+        <label>
+          <span>{t('roll.yz.advantage')}</span>
+          <select name="yz-advantage" value={adv ? advantage : ''} onChange={(e) => setAdvantage(e.target.value)}>
+            <option value="">—</option>
+            {advantages.map((a) => (
+              <option key={a.key} value={a.key}>
+                {a.name} (+2)
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {giftsFlaws.map((g) => (
+        <button
+          key={g.key}
+          type="button"
+          className={`chip toggle${marks.includes(g.key) ? ' on' : ''}`}
+          name={`yz-${g.key.replace(':', '-')}`}
+          aria-pressed={marks.includes(g.key)}
+          onClick={() => setMarks(marks.includes(g.key) ? marks.filter((k) => k !== g.key) : [...marks, g.key])}
+        >
+          {g.name} ({signed(g.mod)})
+        </button>
+      ))}
       {skill === 'manipulation' && living !== null && (
         <button type="button" className={`chip toggle${trade ? ' on' : ''}`} name="yz-trade" aria-pressed={trade} onClick={() => setTrade(!trade)}>
           {t('roll.yz.tradeChip', { n: `${living > 0 ? '+' : ''}${living}` })}

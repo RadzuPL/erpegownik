@@ -84,6 +84,8 @@ Tags are the names a person gives their own sheets to group them on *My sheets* 
 
 A sheet whose template has questions after a game has `advancement` in the answer of `get_character`: `pool` (the field with the points), `page` (the page of the book) and `questions` (the id and label of each question). In Vaesen the character sheet has eight questions after a session (1 XP per "yes", the field `xp`, p. 25) and the Headquarters seven questions after a Mystery (1 development point per "yes", the field `points`, p. 87). Only on a sheet the person may change.
 
+**The connection is for filling a sheet in, not for playing for the player.** Rolls, tests, spending Experience points and the regeneration roll after a Mystery are done by the player in the app; there are no tools for them. The lists of the Vaesen sheet (Talents `talents`, Advantages `advantages`, Gifts `gifts`, Flaws `flaws`, Gear `gear`, Weapons `weapons`) are tables: `update_character` writes one whole, as a list of rows with the columns `get_character` gives. `accept_advancement` predates this rule and stays.
+
 `accept_advancement` takes `id`, `rev` (from `get_character`) and `answers`, the ids of the questions answered yes. It adds one point per answer to the pool, the same as *Accept* in the sheet's window of questions; the answers themselves are not stored. Refusals: `no_advancement` (a sheet with no questions), `unknown_question`, `nothing_answered`, `pool_full` (it would pass the limit of the field), `card_changed`. The answer has `pool` with `before` and `after`; a mistake is undone with `update_character` and the `before` value. The answers come from the person or the group, never from the agent itself.
 
 ### `import_sessions`
