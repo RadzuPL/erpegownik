@@ -288,4 +288,68 @@ describe('migrations', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+  it('moves the Vaesen character sheet to template version 3 (migration 33), the same way as upgradeCard', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chronomancer-mig33-'));
+    try {
+      const file = join(dir, 'old.sqlite');
+      const old = new DatabaseSync(file);
+      old.exec('PRAGMA foreign_keys = ON');
+      for (const m of MIGRATIONS.slice(0, 32)) old.exec(m);
+      old.exec('PRAGMA user_version = 32');
+      const now = new Date().toISOString();
+      old.exec(`INSERT INTO users (id, email, password_hash, role, status, created_at) VALUES ('u1', 'a@x.pl', 'h', 'user', 'active', '${now}')`);
+      const card = (id: string, template: string, data: object) =>
+        old.prepare('INSERT INTO characters (id, owner_id, template_id, template_version, data, created_at, updated_at) VALUES (?, ?, ?, 2, ?, ?, ?)').run(id, 'u1', template, JSON.stringify(data), now, now);
+      const many = Array.from({ length: 101 }, (_, i) => `Przewaga ${i + 1}`).join('\n');
+      const cards: Record<string, object> = {
+        // a line is a row; Gifts and Flaws become a note; Availability goes
+        v1: {
+          name: 'Otto',
+          talents: 'Błogosławieństwo\r\n\n  Spowiednik  ',
+          advantages: 'Anioł mnie pobłogosławił',
+          gifts_flaws: 'Dar: Uzdrowiciel, Medycyna +3',
+          gear: [{ gear_item: 'Wino', gear_mod: 1, gear_avail: 2 }],
+          weapons: [{ weapon: 'Rewolwer', damage: '2', weapon_avail: 3 }],
+        },
+        // more than 100 lines, and a line longer than a cell: the whole text is a note too
+        v2: { name: 'Długi', advantages: many, talents: 'x'.repeat(501) },
+        // empty boxes become empty tables, missing ones stay missing
+        v3: { name: 'Pusta', talents: ' ', gifts_flaws: '' },
+      };
+      for (const [id, d] of Object.entries(cards)) card(id, 'vaesen-character', d);
+      card('c1', 'coc7-modern', { name: 'Harvey', talents: 'zostaje' });
+      old.prepare("INSERT INTO character_links (token, character_id, kind, template_id, template_version, data, taken_at, created_at) VALUES ('t1', 'v1', 'snapshot', 'vaesen-character', 2, ?, ?, ?)").run(JSON.stringify(cards['v1']), now, now);
+      old.close();
+
+      const db = openDb(file);
+      const data = (id: string) => JSON.parse((db.prepare('SELECT data FROM characters WHERE id = ?').get(id) as { data: string }).data);
+      const notes = (id: string) => db.prepare('SELECT title, body FROM character_notes WHERE character_id = ? ORDER BY title').all(id).map((r) => ({ ...(r as object) }));
+      for (const [id, d] of Object.entries(cards)) {
+        const up = upgradeCard('vaesen-character', 2, d as Record<string, unknown>);
+        assert.deepEqual(data(id), up.values, `${id}: the same as upgradeCard`);
+        assert.deepEqual(notes(id), [...up.notes].sort((x, y) => x.title.localeCompare(y.title)), `${id}: the same notes as upgradeCard`);
+      }
+      const v1 = {
+        name: 'Otto',
+        talents: [{ talent_name: 'Błogosławieństwo' }, { talent_name: 'Spowiednik' }],
+        advantages: [{ adv_name: 'Anioł mnie pobłogosławił' }],
+        gear: [{ gear_item: 'Wino', gear_mod: 1 }],
+        weapons: [{ weapon: 'Rewolwer', damage: '2' }],
+      };
+      assert.deepEqual(data('v1'), v1);
+      assert.deepEqual(notes('v1'), [{ title: 'Dary i Skazy (z karty)', body: 'Dar: Uzdrowiciel, Medycyna +3' }]);
+      assert.equal(data('v2').advantages.length, 100);
+      assert.equal(data('v2').talents[0].talent_name.length, 500);
+      assert.deepEqual(notes('v2').map((n) => (n as { title: string }).title), ['Przewagi (z karty)', 'Talenty (z karty)']);
+      assert.deepEqual(data('v3'), { name: 'Pusta', talents: [] });
+      assert.deepEqual(data('c1'), { name: 'Harvey', talents: 'zostaje' });
+      assert.deepEqual({ ...(db.prepare("SELECT template_version, rev FROM characters WHERE id = 'v1'").get() as object) }, { template_version: 3, rev: 1 });
+      const snap = db.prepare("SELECT template_version, data FROM character_links WHERE token = 't1'").get() as { template_version: number; data: string };
+      assert.equal(snap.template_version, 3);
+      assert.deepEqual(JSON.parse(snap.data), v1);
+      db.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

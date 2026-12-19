@@ -2146,9 +2146,39 @@ textarea {
   min-width: 0;
 }
 
-/* the button under a table: in line with the left edge of the first cell (its padding is 0.3rem) and a little below the last row */
-.tbl > .btn {
+/* the buttons under a table: in line with the left edge of the first cell (its padding is 0.3rem) and a little below the last row */
+.tbl > .btn,
+.tbl > .btn-row {
   margin: 0.6rem 0 0 0.3rem;
+}
+/* a tick box in a table row: the size of a box, in the middle of its cell, in line with the inputs of the row */
+.grid-table td input[type='checkbox'] {
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  margin: 0.4rem auto 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+/* a table with a button of its own under it (Vaesen: the regeneration roll under the Flaws, the combat actions under the weapons) */
+.tbl-with {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 0.7rem;
+  min-width: 0;
+}
+.tbl-with > .tbl {
+  flex: 1 1 100%;
+}
+.tbl-with > p {
+  margin: 0.6rem 0 0;
+}
+.tbl-with > .tbl:has(> .btn-row) + p {
+  /* beside the Add button of the table */
+  margin-top: calc(-2.1rem - 1px);
+  margin-left: auto;
 }
 
 .fld {
@@ -3689,7 +3719,8 @@ td.has-roll { white-space: nowrap; }
 
 td.has-roll .rollbtn { margin-right: 0.3rem; vertical-align: middle; }
 
-td.has-roll input { width: calc(100% - 2rem); }
+td.has-roll input,
+td.has-roll select { width: calc(100% - 2rem); }
 
 .tip-bubble {
   position: fixed;
@@ -5619,13 +5650,101 @@ html.print-page body {
   }
 }
 
-/* The questions after a game (the `advancement` block): the button beside the pool, and the window over the page */
+/* Vaesen: larger type than the app's small labels (the sheet is read at the table), the untrained skills (0) greyed out, every section title at
+   the same distance from the frame, a used Advantage greyed out */
+.sheet-body[data-system='vaesen'] .sec {
+  padding: 1rem;
+}
+.sheet-body[data-system='vaesen'] .sec > h2 {
+  /* a block of its own width, not inline-block: no line box above it, so the strip sits as far from the top of the frame as from its side */
+  display: block;
+  width: fit-content;
+  margin: 0 0 0.85rem;
+}
+/* sections side by side are as tall as each other (Armor and Cover) */
+.sheet-body[data-system='vaesen'] .sec-row > .sec,
+.sheet-body[data-system='vaesen'] .sec-row > .sec-col {
+  align-self: stretch;
+}
+.sheet-body[data-system='vaesen'] .sec-row > .sec-col > .sec:last-child {
+  flex: 1;
+}
+/* Resources on two lines: Value and the standard of living; the modifier, then the Capital halved into what there is and what is spent */
+.sheet-body[data-system='vaesen'] .sec-resources .layout-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.sheet-body[data-system='vaesen'] .sec-resources .group {
+  display: contents;
+}
+.sheet-body[data-system='vaesen'] .sec-resources [data-tip='living_standard'] {
+  grid-column: span 3;
+}
+.sheet-body[data-system='vaesen'] .sec-resources [data-tip='living_mod'] {
+  grid-column: span 2;
+}
+/* the skill of a weapon: the die and the list share the cell */
+.grid-table td.has-roll select {
+  min-width: 0;
+  max-width: calc(100% - 2rem);
+}
+.sheet-body[data-system='vaesen'] .fld > span,
+.sheet-body[data-system='vaesen'] .fld label,
+.sheet-body[data-system='vaesen'] .lab-row,
+.sheet-body[data-system='vaesen'] .fld.num .lab-text,
+.sheet-body[data-system='vaesen'] .grid-table th {
+  font-size: 0.92rem;
+}
+.sheet-body[data-system='vaesen'] input,
+.sheet-body[data-system='vaesen'] select,
+.sheet-body[data-system='vaesen'] textarea,
+.sheet-body[data-system='vaesen'] .chk,
+.sheet-body[data-system='vaesen'] .calc output {
+  font-size: 1.05rem;
+}
+.sheet-body[data-system='vaesen'] .sec-abilities input {
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: center;
+}
+.sheet-body[data-system='vaesen'] .sec-abilities .fld.pool-ability[data-zero] .lab-text,
+.sheet-body[data-system='vaesen'] .sec-abilities .fld.pool-ability[data-zero] input {
+  opacity: 0.45;
+}
+.sheet-body[data-system='vaesen'] .sec-abilities .fld.pool-ability[data-zero] input:focus {
+  opacity: 1;
+}
+.sheet-body[data-system='vaesen'] .grid-table td input[type='checkbox'] {
+  accent-color: var(--vs-ink);
+}
+.sheet-body[data-system='vaesen'] .t-advantages tr:has(input[type='checkbox']:checked) td:not(.rm) > :not(input[type='checkbox']) {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+/* on a phone the wide tables of Vaesen keep readable cells and scroll sideways instead */
+@media (max-width: 640px) {
+  .sheet-body[data-system='vaesen'] .grid-table.t-gifts,
+  .sheet-body[data-system='vaesen'] .grid-table.t-flaws,
+  .sheet-body[data-system='vaesen'] .grid-table.t-weapons {
+    min-width: 36rem;
+  }
+  .sheet-body[data-system='vaesen'] .grid-table.t-advantages,
+  .sheet-body[data-system='vaesen'] .grid-table.t-gear {
+    min-width: 28rem;
+  }
+}
+
+/* The questions after a game (the `advancement` block): the button beside the pool, and the window over the page; spending the pool on a row below */
 .adv-pool {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.6rem;
   min-width: 0;
+}
+.adv-pool > .adv-spend {
+  flex: 1 1 100%;
 }
 .adv-pool > .fld {
   flex: 1;
@@ -5695,6 +5814,55 @@ html.print-page body {
 .adv-count {
   color: var(--muted);
   font-size: 0.9rem;
+}
+.adv-dialog .fld {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.adv-dialog textarea,
+.adv-dialog input[type='text'],
+.adv-dialog select {
+  width: 100%;
+}
+.regen-kind {
+  margin: 0;
+  padding: 0.5rem 0.8rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.regen-kind legend {
+  padding: 0 0.3rem;
+  font-weight: 700;
+}
+.regen-roll {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+}
+.regen-list {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.regen-list .chk {
+  min-height: 2rem;
+}
+.combat-tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.8rem;
+  align-items: start;
+}
+.combat-table {
+  width: 100%;
+}
+.combat-table td {
+  border-top: 1px dotted var(--line);
+}
+.adv-dialog[data-dialog='combat'] {
+  width: min(44rem, 100%);
 }
 /* Vaesen: the window on the same paper, its title on the strip of the sheet */
 .adv-backdrop[data-system='vaesen'] .adv-dialog {

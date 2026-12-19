@@ -2,7 +2,7 @@
   "id": "vaesen-character",
   "system": "vaesen",
   "variant": "character",
-  "version": 2,
+  "version": 3,
   "roll": "yearzero",
   "conditions": [
     {
@@ -44,7 +44,44 @@
       "expanded_hq",
       "remarkable"
     ],
-    "page": 25
+    "page": 25,
+    "spend": {
+      "cost": 5,
+      "skills": [
+        "agility",
+        "force",
+        "close_combat",
+        "medicine",
+        "stealth",
+        "ranged_combat",
+        "vigilance",
+        "investigation",
+        "learning",
+        "inspiration",
+        "manipulation",
+        "insight"
+      ],
+      "talents": {
+        "table": "talents",
+        "name": "talent_name",
+        "description": "talent_desc"
+      }
+    }
+  },
+  "regeneration": {
+    "page": 88,
+    "gifts": {
+      "table": "gifts",
+      "name": "gift_name",
+      "kind": "gift_kind",
+      "permanent": "gift_permanent"
+    },
+    "flaws": {
+      "table": "flaws",
+      "name": "flaw_name",
+      "kind": "flaw_kind",
+      "permanent": "flaw_permanent"
+    }
   },
   "sections": [
     {
@@ -112,25 +149,22 @@
       "tab": "character",
       "fields": [
         {
-          "type": "textarea",
+          "type": "table",
           "id": "talents",
-          "rows": 5
+          "rowIds": true,
+          "columns": [
+            {
+              "type": "text",
+              "id": "talent_name"
+            },
+            {
+              "type": "textarea",
+              "id": "talent_desc"
+            }
+          ]
         }
       ],
       "public": true
-    },
-    {
-      "id": "gifts",
-      "layout": "stack",
-      "tab": "character",
-      "beside": true,
-      "fields": [
-        {
-          "type": "textarea",
-          "id": "gifts_flaws",
-          "rows": 5
-        }
-      ]
     },
     {
       "id": "advantages",
@@ -138,9 +172,167 @@
       "tab": "character",
       "fields": [
         {
-          "type": "textarea",
+          "type": "table",
           "id": "advantages",
-          "rows": 4
+          "columns": [
+            {
+              "type": "text",
+              "id": "adv_name",
+              "width": 58
+            },
+            {
+              "type": "select",
+              "id": "adv_skill",
+              "options": [
+                "agility",
+                "force",
+                "close_combat",
+                "medicine",
+                "stealth",
+                "ranged_combat",
+                "vigilance",
+                "investigation",
+                "learning",
+                "inspiration",
+                "manipulation",
+                "insight"
+              ],
+              "width": 28
+            },
+            {
+              "type": "checkbox",
+              "id": "adv_used",
+              "width": 14
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gifts",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "table",
+          "id": "gifts",
+          "rowIds": true,
+          "columns": [
+            {
+              "type": "text",
+              "id": "gift_name",
+              "width": 30
+            },
+            {
+              "type": "choice",
+              "id": "gift_kind",
+              "options": [
+                "physical",
+                "mental"
+              ],
+              "width": 17
+            },
+            {
+              "type": "select",
+              "id": "gift_skill",
+              "options": [
+                "agility",
+                "force",
+                "close_combat",
+                "medicine",
+                "stealth",
+                "ranged_combat",
+                "vigilance",
+                "investigation",
+                "learning",
+                "inspiration",
+                "manipulation",
+                "insight"
+              ],
+              "width": 23
+            },
+            {
+              "type": "number",
+              "id": "gift_mod",
+              "min": -5,
+              "max": 5,
+              "align": "left",
+              "width": 14
+            },
+            {
+              "type": "checkbox",
+              "id": "gift_permanent",
+              "width": 16
+            },
+            {
+              "type": "textarea",
+              "id": "gift_desc"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flaws",
+      "layout": "stack",
+      "tab": "character",
+      "fields": [
+        {
+          "type": "table",
+          "id": "flaws",
+          "rowIds": true,
+          "columns": [
+            {
+              "type": "text",
+              "id": "flaw_name",
+              "width": 30
+            },
+            {
+              "type": "choice",
+              "id": "flaw_kind",
+              "options": [
+                "physical",
+                "mental"
+              ],
+              "width": 17
+            },
+            {
+              "type": "select",
+              "id": "flaw_skill",
+              "options": [
+                "agility",
+                "force",
+                "close_combat",
+                "medicine",
+                "stealth",
+                "ranged_combat",
+                "vigilance",
+                "investigation",
+                "learning",
+                "inspiration",
+                "manipulation",
+                "insight"
+              ],
+              "width": 23
+            },
+            {
+              "type": "number",
+              "id": "flaw_mod",
+              "min": -5,
+              "max": 5,
+              "align": "left",
+              "width": 14
+            },
+            {
+              "type": "checkbox",
+              "id": "flaw_permanent",
+              "width": 16
+            },
+            {
+              "type": "textarea",
+              "id": "flaw_desc"
+            }
+          ]
         }
       ]
     },
@@ -355,8 +547,18 @@
         },
         {
           "type": "computed",
+          "id": "living_standard",
+          "formula": "resources",
+          "format": "name"
+        },
+        {
+          "type": "computed",
           "id": "living_mod",
-          "formula": "if(resources<=1,-1,if(resources<=3,0,if(resources<=5,1,if(resources<=6,2,if(resources<=7,3,5)))))"
+          "formula": "if(resources<=1,-1,if(resources<=3,0,if(resources<=5,1,if(resources<=6,2,if(resources<=7,3,5)))))",
+          "opposed": {
+            "attribute": "empathy",
+            "skill": "manipulation"
+          }
         },
         {
           "type": "computed",
@@ -397,21 +599,18 @@
             {
               "type": "text",
               "id": "gear_item",
-              "width": 60
+              "width": 40
             },
             {
               "type": "number",
               "id": "gear_mod",
               "align": "left",
-              "width": 20
+              "width": 14
             },
             {
-              "type": "number",
-              "id": "gear_avail",
-              "align": "left",
-              "min": 1,
-              "max": 5,
-              "width": 20
+              "type": "text",
+              "id": "gear_effect",
+              "width": 46
             }
           ]
         }
@@ -438,7 +637,15 @@
           "id": "armor_penalty",
           "min": -5,
           "max": 0
-        },
+        }
+      ]
+    },
+    {
+      "id": "cover",
+      "layout": "grid",
+      "tab": "gear",
+      "beside": true,
+      "fields": [
         {
           "type": "number",
           "id": "cover",
@@ -460,12 +667,22 @@
             {
               "type": "text",
               "id": "weapon",
-              "width": 32
+              "width": 28
+            },
+            {
+              "type": "select",
+              "id": "weapon_skill",
+              "options": [
+                "close_combat",
+                "ranged_combat",
+                "force"
+              ],
+              "width": 24
             },
             {
               "type": "text",
               "id": "damage",
-              "width": 18
+              "width": 14
             },
             {
               "type": "text",
@@ -477,28 +694,8 @@
               "id": "weapon_mod",
               "align": "left",
               "width": 16
-            },
-            {
-              "type": "number",
-              "id": "weapon_avail",
-              "align": "left",
-              "min": 1,
-              "max": 5,
-              "width": 16
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "keepsake",
-      "layout": "stack",
-      "tab": "gear",
-      "fields": [
-        {
-          "type": "textarea",
-          "id": "keepsake",
-          "rows": 3
         }
       ]
     },
@@ -511,6 +708,18 @@
           "type": "textarea",
           "id": "backstory",
           "rows": 20
+        }
+      ]
+    },
+    {
+      "id": "keepsake",
+      "layout": "stack",
+      "tab": "backstory",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "keepsake",
+          "rows": 3
         }
       ]
     }

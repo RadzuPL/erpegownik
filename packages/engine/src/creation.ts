@@ -162,6 +162,8 @@ export interface ArchetypeExtras {
   archetypeLabel: string;
   ageLabel: string;
   talent?: string;
+  /** The talent's description, written beside its name when the sheet keeps talents in a table. */
+  talentDesc?: string;
   /** The short texts of the last step, by field id. */
   text?: Record<string, string>;
 }
@@ -179,7 +181,15 @@ export function archetypeValues(t: Template, choice: ArchetypeChoice, extras: Ar
   put(c.fields.name, extras.name);
   put(c.fields.archetype, extras.archetypeLabel);
   put(c.fields.age, extras.ageLabel);
-  put(c.fields.talent, extras.talent);
+  // the talent goes into a table when the sheet keeps its talents as one (Vaesen, template version 3): a row with the name and the description
+  const talentField = t.sections.flatMap((sec) => sec.fields).find((f) => f.id === c.fields.talent);
+  if (talentField?.type === 'table') {
+    const nameCol = talentField.columns.find((col) => col.type === 'text');
+    const descCol = talentField.columns.find((col) => col.type === 'textarea');
+    const name = (extras.talent ?? '').trim();
+    const desc = (extras.talentDesc ?? '').trim();
+    if (name && nameCol) v[c.fields.talent] = [{ [nameCol.id]: name, ...(desc && descCol ? { [descCol.id]: desc } : {}) }];
+  } else put(c.fields.talent, extras.talent);
   v[c.fields.resources] = choice.resources;
   for (const id of layout.attributes) v[id] = choice.attributes[id] ?? c.attributeMin;
   for (const s of layout.skills) if ((choice.skills[s.id] ?? 0) > 0) v[s.id] = choice.skills[s.id];

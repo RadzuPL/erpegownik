@@ -183,11 +183,17 @@ const computedField = z.object({
   id: ident,
   group,
   formula,
-  format: z.enum(['number', 'dice']).optional(),
+  /** `name`: the whole number is shown as the label `<id>.<n>` (Vaesen's standard of living from Resources). */
+  format: z.enum(['number', 'dice', 'name']).optional(),
   thresholds: z.boolean().optional(),
   /** A button next to the value rolls a percentile test against it (like on `number`). */
   roll: z.boolean().optional(),
   test: testKind,
+  /**
+   * Year Zero: a button beside the value rolls `attribute` + `skill` + this value as the player's side of an opposed test (Vaesen p. 73: bartering is
+   * Manipulation with the modifier of the standard of living; the other side is rolled by the game master). Label `<id>.opposed`.
+   */
+  opposed: z.object({ attribute: ident, skill: ident }).optional(),
 });
 
 /** A few dice of one size, written `2d6` (a supply of a character's equipment is rolled with them). */
@@ -780,7 +786,37 @@ export const templateSchema = z.object({
    * number field `pool` opens a window with the questions (labels `adv.<id>`, title `adv.title`, hint `adv.hint`, the book's page in `page`); the
    * answers are not stored, *Accept* adds one point per "yes" to `pool`. The same is the MCP tool `accept_advancement`. See `advancement.ts`.
    */
-  advancement: z.object({ pool: ident, questions: z.array(ident).min(1).max(20), page: z.number().int().positive().optional() }).optional(),
+  advancement: z
+    .object({
+      pool: ident,
+      questions: z.array(ident).min(1).max(20),
+      page: z.number().int().positive().optional(),
+      /**
+       * Spending the pool (Vaesen p. 25): `cost` points raise one of `skills` by one (never past the field's `max`) or buy a talent, a new row of
+       * the table `talents.table` with its name and description. Not an MCP tool: MCP fills a sheet in, the player plays. See `advancement.ts`.
+       */
+      spend: z
+        .object({
+          cost: z.number().int().positive(),
+          skills: z.array(ident).min(1),
+          talents: z.object({ table: ident, name: ident, description: ident }).optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+  /**
+   * The regeneration roll after a Mystery (Vaesen p. 88): for each kind of the template's `conditions` that has a Gift or a Flaw not yet permanent,
+   * roll the dice of the kind's attributes; each success removes a Flaw or makes a Gift permanent (the player picks); the Flaws left become
+   * permanent and the Gifts left are lost. `gifts` and `flaws` name the tables and their columns (`kind` holds the id of a kind of `conditions`,
+   * `permanent` is a tick column). Not an MCP tool (see `advancement.spend`). See `regeneration.ts`.
+   */
+  regeneration: z
+    .object({
+      page: z.number().int().positive().optional(),
+      gifts: z.object({ table: ident, name: ident, kind: ident, permanent: ident }),
+      flaws: z.object({ table: ident, name: ident, kind: ident, permanent: ident }),
+    })
+    .optional(),
   presets: z
     .array(z.object({ id: ident, attribute: ident, ability: ident.optional(), difficulty: z.number().int().min(2).max(10).default(6), difficultyFrom: ident.optional() }))
     .optional(),

@@ -42,6 +42,8 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
   const [attributes, setAttributes] = useState<Record<string, number>>(fresh);
   const [skills, setSkills] = useState<Record<string, number>>({});
   const [resources, setResources] = useState(0);
+  // the field's own label may lean on its section's title (Vaesen: "Value" under Resources); `<id>.alone` is its name standing alone
+  const resName = L(`${c.fields.resources}.alone`) !== `${c.fields.resources}.alone` ? L(`${c.fields.resources}.alone`) : L(c.fields.resources);
   const [talent, setTalent] = useState('');
   const [name, setName] = useState('');
   const [text, setText] = useState<Record<string, string>>({});
@@ -85,7 +87,7 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
     try {
       const r = await api<{ character: { id: string } }>('POST', '/api/characters', { templateId: template.id });
       id = r.character.id;
-      const values = archetypeValues(template, choice, { name, archetypeLabel: L(`creation.archetype.${archetype}`), ageLabel: L(`creation.age.${age}`), talent: L(`creation.talent.${talent}`), text });
+      const values = archetypeValues(template, choice, { name, archetypeLabel: L(`creation.archetype.${archetype}`), ageLabel: L(`creation.age.${age}`), talent: L(`creation.talent.${talent}`), talentDesc: L(`creation.talent.${talent}.desc`) !== `creation.talent.${talent}.desc` ? L(`creation.talent.${talent}.desc`) : undefined, text });
       await api('PUT', `/api/characters/${id}`, { values });
       navigate(`/c/${id}`, true);
     } catch (e) {
@@ -108,7 +110,7 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
   if (at >= 3) {
     const given = layout.skills.filter((s) => (skills[s.id] ?? 0) > 0);
     summary.push({ label: t('wiz.sum.skills'), value: given.length > 0 ? listed(given.map((s) => [L(s.id), skills[s.id]!])) : t('wiz.sum.none') });
-    summary.push({ label: L(c.fields.resources), value: String(resources) });
+    summary.push({ label: resName, value: String(resources) });
   }
 
   return (
@@ -205,12 +207,12 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
           ))}
           <div className="wiz-group">
             <h3>
-              {L(c.fields.resources)} {tip(c.fields.resources)}
+              {resName} {tip(c.fields.resources)}
             </h3>
             <ul className="wiz-rows">
               <li data-resources>
                 <span className="wiz-name">{t('wiz.arch.res', { min: picked.resources.min, max: picked.resources.max })}</span>
-                <Counter name={L(c.fields.resources)} value={resources} min={picked.resources.min} max={picked.resources.max} canRaise={skillLeft > 0} onChange={setResources} />
+                <Counter name={resName} value={resources} min={picked.resources.min} max={picked.resources.max} canRaise={skillLeft > 0} onChange={setResources} />
               </li>
             </ul>
           </div>

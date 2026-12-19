@@ -23,6 +23,9 @@ import {
   xpPrice,
   xpTraits,
   advancementAward,
+  regenerationKinds,
+  settleRegeneration,
+  spendAdvancement,
   type AfterlifeField,
   type CardSettings,
   type DotsField,
@@ -43,6 +46,7 @@ import {
   IA_CRITICAL_MAX,
 } from '@chronomancer/engine';
 import { createPortal } from 'react-dom';
+import type { ReactNode } from 'react';
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { Area } from '../area';
 import { Hint } from '../ui';
@@ -704,6 +708,11 @@ function yearZeroCtl(template: Template, s: SheetApi): YearZeroCtl {
           mark: (index) => s.set('scars', rows.map((r, i) => (i === index ? { ...r, used: 1 } : r))),
         }
       : null,
+    setCell: (table, index, col, value) => {
+      const list = Array.isArray(s.values[table]) ? (s.values[table] as Array<Record<string, unknown>>) : [];
+      if (index < 0 || index >= list.length) return;
+      s.set(table, list.map((r, i) => (i === index ? { ...r, [col]: value } : r)));
+    },
   };
 }
 
@@ -1126,6 +1135,19 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
             <div key={g.fields[0]!.id} className="adv-pool">
               <FieldView f={g.fields[0]!} sectionSize={sec.fields.length} sectionId={sec.id} />
               <AdvancementButton />
+              <SpendButtons />
+            </div>
+          ) : s.ev.template.regeneration?.flaws.table === g.fields[0]!.id ? (
+            // the regeneration roll after a Mystery goes under the Flaws (it settles them and the Gifts)
+            <div key={g.fields[0]!.id} className="tbl-with">
+              <FieldView f={g.fields[0]!} sectionSize={sec.fields.length} sectionId={sec.id} />
+              <RegenerationButton />
+            </div>
+          ) : g.fields[0]!.id === 'weapons' && s.labels['combat.title'] ? (
+            // Vaesen pp. 58-61: what is a slow and what a fast action in combat, beside the weapons
+            <div key={g.fields[0]!.id} className="tbl-with">
+              <FieldView f={g.fields[0]!} sectionSize={sec.fields.length} sectionId={sec.id} />
+              <CombatButton />
             </div>
           ) : (
             <FieldView key={g.fields[0]!.id} f={g.fields[0]!} sectionSize={sec.fields.length} sectionId={sec.id} />
@@ -1227,6 +1249,303 @@ function AdvancementDialog({ close }: { close: () => void }) {
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** A dialog over the page with the system's look (drawn at the end of <body>): Escape and a click beside it close it, focus comes back after. */
+function Dialog({ title, close, children, name }: { title: string; close: () => void; children: ReactNode; name: string }) {
+  const s = useSheet();
+  const box = useRef<HTMLDivElement | null>(null);
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    box.current?.querySelector<HTMLElement>('input, select, textarea, button')?.focus();
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && closeRef.current();
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      back?.focus();
+    };
+  }, []);
+  return createPortal(
+    <div className="adv-backdrop" data-system={s.ev.template.system} onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div className="adv-dialog" role="dialog" aria-modal="true" aria-labelledby={`${name}-title`} data-dialog={name} ref={box}>
+        <h2 id={`${name}-title`}>{title}</h2>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** Vaesen p. 25: with enough points, buttons beside the pool spend them on a skill (+1) or a talent (a new row), each in a small window. */
+function SpendButtons() {
+  const s = useSheet();
+  const spend = s.ev.template.advancement?.spend;
+  const [open, setOpen] = useState<'' | 'skill' | 'talent'>('');
+  if (!spend || s.readOnly) return null;
+  const pool = s.values[s.ev.template.advancement!.pool];
+  if (typeof pool !== 'number' || pool < spend.cost) return null;
+  return (
+    <>
+      <span className="btn-row inline adv-spend">
+        <button type="button" className="btn sm" name="spend-skill" onClick={() => setOpen('skill')}>
+          + {s.t('sheet.spend.skill')}
+        </button>
+        {spend.talents && (
+          <button type="button" className="btn sm" name="spend-talent" onClick={() => setOpen('talent')}>
+            + {s.t('sheet.spend.talent')}
+          </button>
+        )}
+      </span>
+      {open && <SpendDialog kind={open} close={() => setOpen('')} />}
+    </>
+  );
+}
+
+function SpendDialog({ kind, close }: { kind: 'skill' | 'talent'; close: () => void }) {
+  const s = useSheet();
+  const adv = s.ev.template.advancement!;
+  const spend = adv.spend!;
+  const num = (id: string) => (typeof s.values[id] === 'number' ? (s.values[id] as number) : 0);
+  const fields = s.ev.template.sections.flatMap((x) => x.fields);
+  const maxOf = (id: string) => {
+    const f = fields.find((x) => x.id === id);
+    return f && f.type === 'number' && f.max !== undefined ? f.max : Infinity;
+  };
+  const open = spend.skills.filter((id) => num(id) < maxOf(id));
+  const [skill, setSkill] = useState(open[0] ?? '');
+  const [name, setName] = useState('');
+  const [desc, setDesc] = useState('');
+  const result = spendAdvancement(s.ev.template, s.values, kind === 'skill' ? { skill } : { talent: { name, description: desc } }, newRowId);
+  const accept = () => {
+    if ('error' in result) return;
+    Object.entries(result.patch).forEach(([k, v]) => s.set(k, v));
+    const cost = s.t('sheet.spend.cost', { n: result.cost, pool: s.L(adv.pool) });
+    if (result.skill) s.rolls?.note(s.t('sheet.spend.noteSkill', { name: s.L(result.skill.id) }), [`${result.skill.before} → ${result.skill.after}`, cost]);
+    else if (result.talent) s.rolls?.note(s.t('sheet.spend.noteTalent', { name: name.trim() }), [cost]);
+    close();
+  };
+  return (
+    <Dialog name="spend" title={kind === 'skill' ? s.t('sheet.spend.skillTitle') : s.t('sheet.spend.talentTitle')} close={close}>
+      {kind === 'skill' ? (
+        <label className="fld">
+          <span>{s.t('sheet.spend.which')}</span>
+          <select name="spend-which" value={skill} onChange={(e) => setSkill(e.target.value)}>
+            {open.map((id) => (
+              <option key={id} value={id}>
+                {s.L(id)} ({num(id)} → {num(id) + 1})
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <>
+          <label className="fld">
+            <span>{s.L(`${spend.talents!.table}.${spend.talents!.name}`)}</span>
+            <input type="text" name="spend-name" maxLength={500} value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="fld">
+            <span>{s.L(`${spend.talents!.table}.${spend.talents!.description}`)}</span>
+            <textarea name="spend-desc" rows={6} maxLength={5000} placeholder={s.t('sheet.spend.descHint')} value={desc} onChange={(e) => setDesc(e.target.value)} />
+          </label>
+        </>
+      )}
+      <div className="adv-foot">
+        <span className="adv-count">{s.t('sheet.spend.cost', { n: spend.cost, pool: s.L(adv.pool) })}</span>
+        <span className="btn-row inline">
+          <button type="button" className="btn sm" name="spend-cancel" onClick={close}>
+            {s.t('sheet.adv.cancel')}
+          </button>
+          <button type="button" className="btn sm primary" name="spend-accept" disabled={'error' in result} onClick={accept}>
+            {s.t('sheet.adv.accept')}
+          </button>
+        </span>
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * Vaesen p. 88: the regeneration roll after a Mystery. For each kind with a Gift or a Flaw not yet permanent: the dice of the kind's attributes
+ * (and extra dice, which Headquarters upgrades give) are rolled like any roll of the sheet (the log, the campaign); then the player picks, up to the
+ * successes, which Flaws go away and which Gifts stay; *Accept* writes it (the rest: Flaws for good, Gifts gone) and puts what happened in the log.
+ */
+function RegenerationButton() {
+  const s = useSheet();
+  const [open, setOpen] = useState(false);
+  if (s.readOnly || !s.rolls) return null;
+  const kinds = regenerationKinds(s.ev.template, s.values);
+  return (
+    <p className="regen-open">
+      <button type="button" className="btn sm" name="regen-open" disabled={kinds.length === 0} title={kinds.length === 0 ? s.t('sheet.regen.none') : undefined} onClick={() => setOpen(true)}>
+        {s.t('sheet.regen.open')}
+      </button>
+      {open && <RegenerationDialog close={() => setOpen(false)} />}
+    </p>
+  );
+}
+
+function RegenerationDialog({ close }: { close: () => void }) {
+  const s = useSheet();
+  // the kinds as they were when the window opened: the picks belong to them, whatever the table does meanwhile
+  const [kinds] = useState(() => regenerationKinds(s.ev.template, s.values));
+  const [extra, setExtra] = useState<Record<string, number>>({});
+  const [got, setGot] = useState<Record<string, number>>({});
+  const [keep, setKeep] = useState<string[]>([]);
+  const [heal, setHeal] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const kindLabel = (id: string) => s.t(id === 'physical' ? 'sheet.regen.physical' : id === 'mental' ? 'sheet.regen.mental' : 'sheet.regen.other', { name: id });
+  const roll = async (k: (typeof kinds)[number]) => {
+    if (!s.rolls) return;
+    setBusy(true);
+    const dice = Math.max(1, Math.min(30, k.dice + (extra[k.id] ?? 0)));
+    const r = await s.rolls.roll({ kind: 'yearzero', label: `${kindLabel(k.id)} (${k.attributes.map((a) => s.L(a)).join(' + ')})`, dice, plain: true });
+    setBusy(false);
+    if (r && r.kind === 'yearzero') setGot((g) => ({ ...g, [k.id]: r.successes }));
+  };
+  const picked = (k: (typeof kinds)[number]) => k.gifts.filter((x) => keep.includes(x.id)).length + k.flaws.filter((x) => heal.includes(x.id)).length;
+  const ready = kinds.every((k) => got[k.id] !== undefined);
+  const outcome = ready ? settleRegeneration(s.ev.template, s.values, got, keep, heal) : null;
+  const accept = () => {
+    if (!outcome || 'error' in outcome) return;
+    Object.entries(outcome.patch).forEach(([k, v]) => s.set(k, v));
+    const lines = [
+      ...(outcome.giftsKept.length ? [s.t('sheet.regen.giftsKept', { list: outcome.giftsKept.join(', ') })] : []),
+      ...(outcome.giftsLost.length ? [s.t('sheet.regen.giftsLost', { list: outcome.giftsLost.join(', ') })] : []),
+      ...(outcome.flawsHealed.length ? [s.t('sheet.regen.flawsHealed', { list: outcome.flawsHealed.join(', ') })] : []),
+      ...(outcome.flawsKept.length ? [s.t('sheet.regen.flawsKept', { list: outcome.flawsKept.join(', ') })] : []),
+    ];
+    s.rolls?.note(s.t('sheet.regen.title'), lines);
+    close();
+  };
+  const unnamed = s.t('sheet.regen.unnamed');
+  const tick = (list: string[], set: (v: string[]) => void, id: string, k: (typeof kinds)[number]) => {
+    if (list.includes(id)) set(list.filter((x) => x !== id));
+    else if (picked(k) < (got[k.id] ?? 0)) set([...list, id]);
+  };
+  return (
+    <Dialog name="regen" title={s.t('sheet.regen.title')} close={close}>
+      {s.labels['regen.hint'] && <p className="adv-hint">{s.labels['regen.hint']}</p>}
+      {kinds.map((k) => {
+        const n = got[k.id];
+        const full = n !== undefined && picked(k) >= n;
+        return (
+          <fieldset key={k.id} className="regen-kind" data-regen={k.id}>
+            <legend>{kindLabel(k.id)}</legend>
+            <div className="regen-roll">
+              <span>{s.t('sheet.regen.dice', { n: k.dice + (extra[k.id] ?? 0) })}</span>
+              {n === undefined ? (
+                <>
+                  <span className="stepper" role="group" aria-label={s.t('sheet.regen.extra')}>
+                    <button type="button" className="btn sm" aria-label={s.t('roll.yz.less')} disabled={(extra[k.id] ?? 0) <= 0} onClick={() => setExtra({ ...extra, [k.id]: Math.max(0, (extra[k.id] ?? 0) - 1) })}>
+                      −
+                    </button>
+                    <output className="stepper-value">+{extra[k.id] ?? 0}</output>
+                    <button type="button" className="btn sm" aria-label={s.t('roll.yz.more')} disabled={(extra[k.id] ?? 0) >= 10} onClick={() => setExtra({ ...extra, [k.id]: Math.min(10, (extra[k.id] ?? 0) + 1) })}>
+                      +
+                    </button>
+                  </span>
+                  <button type="button" className="btn sm primary" name={`regen-roll-${k.id}`} disabled={busy || s.rolls?.busy} onClick={() => void roll(k)}>
+                    🎲 {s.t('roll.roll')}
+                  </button>
+                </>
+              ) : (
+                <b className="regen-got" data-successes={n}>
+                  {s.t('sheet.regen.got', { n, left: n - picked(k) })}
+                </b>
+              )}
+            </div>
+            <ul className="regen-list">
+              {k.flaws.map((x) => (
+                <li key={x.id}>
+                  <label className="chk">
+                    <input type="checkbox" name={`regen-flaw-${x.id}`} disabled={n === undefined || (full && !heal.includes(x.id))} checked={heal.includes(x.id)} onChange={() => tick(heal, setHeal, x.id, k)} />
+                    <span>{s.t('sheet.regen.heal', { name: x.name || unnamed })}</span>
+                  </label>
+                </li>
+              ))}
+              {k.gifts.map((x) => (
+                <li key={x.id}>
+                  <label className="chk">
+                    <input type="checkbox" name={`regen-gift-${x.id}`} disabled={n === undefined || (full && !keep.includes(x.id))} checked={keep.includes(x.id)} onChange={() => tick(keep, setKeep, x.id, k)} />
+                    <span>{s.t('sheet.regen.keep', { name: x.name || unnamed })}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+        );
+      })}
+      <div className="adv-foot">
+        <span className="adv-count">{ready ? '' : s.t('sheet.regen.rollFirst')}</span>
+        <span className="btn-row inline">
+          <button type="button" className="btn sm" name="regen-cancel" onClick={close}>
+            {s.t('sheet.adv.cancel')}
+          </button>
+          <button type="button" className="btn sm primary" name="regen-accept" disabled={!outcome || 'error' in outcome} onClick={accept}>
+            {s.t('sheet.adv.accept')}
+          </button>
+        </span>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Vaesen p. 60: the typical slow and fast actions in combat and their skills (names only), in a window opened beside the weapons. */
+const COMBAT_SLOW: Array<[string, string]> = [
+  ['melee', 'close_combat'], ['firearm', 'ranged_combat'], ['unarmed', 'force'], ['grapple', 'force'], ['flee', 'agility'], ['persuade', 'manipulation'],
+  ['lure', 'agility'], ['ritual', ''], ['assess', 'vigilance'], ['wounds', 'medicine'], ['climb', 'agility'],
+];
+const COMBAT_FAST: Array<[string, string]> = [
+  ['draw', ''], ['pick_up', ''], ['dodge', 'agility'], ['parry', 'close_combat/force'], ['break_free', 'force'], ['seize', 'force'], ['chase', 'agility'],
+  ['resist_magic', 'varies'], ['shout', ''], ['turn', ''], ['door', ''], ['candle', ''], ['move', ''], ['move_zone', ''], ['cover', ''],
+];
+
+function CombatButton() {
+  const s = useSheet();
+  const [open, setOpen] = useState(false);
+  const skillName = (v: string) => (v === '' ? '—' : v === 'varies' ? s.L('combat.varies') : v.split('/').map((x) => s.L(x)).join(' / '));
+  const table = (rows: Array<[string, string]>, kind: 'slow' | 'fast') => (
+    <table className="grid-table combat-table" data-combat={kind}>
+      <thead>
+        <tr>
+          <th>{s.L(`combat.${kind}`)}</th>
+          <th>{s.L('combat.skill')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([a, sk]) => (
+          <tr key={a}>
+            <td>{s.L(`combat.${a}`)}</td>
+            <td>{skillName(sk)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+  return (
+    <p className="combat-open">
+      <button type="button" className="btn sm" name="combat-open" onClick={() => setOpen(true)}>
+        {s.L('combat.title')}…
+      </button>
+      {open && (
+        <Dialog name="combat" title={s.L('combat.title')} close={() => setOpen(false)}>
+          {s.labels['combat.hint'] && <p className="adv-hint">{s.labels['combat.hint']}</p>}
+          <div className="combat-tables">
+            {table(COMBAT_SLOW, 'slow')}
+            {table(COMBAT_FAST, 'fast')}
+          </div>
+          <div className="adv-foot">
+            <span />
+            <button type="button" className="btn sm" name="combat-close" onClick={() => setOpen(false)}>
+              {s.t('common.close')}
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </p>
   );
 }
 
@@ -1377,8 +1696,9 @@ function FieldView({ f, sectionSize, sectionId }: { f: Field; sectionSize: numbe
           <span className="lab-row">
             <span>{s.L(f.id)}</span>
             {f.roll && s.rolls && <RollButton label={s.L(f.id)} target={s.ev.value(f.id)} rolls={s.rolls} test={f.test} />}
+            {f.opposed && s.rolls && <OpposedButton f={f} />}
           </span>
-          <output name={f.id}>{formatValue(s.ev.value(f.id), s.lang, f.format)}</output>
+          <output name={f.id}>{f.format === 'name' && typeof s.ev.value(f.id) === 'number' ? s.L(`${f.id}.${s.ev.value(f.id) as number}`) : formatValue(s.ev.value(f.id), s.lang, f.format)}</output>
           {f.thresholds && <Thresholds v={s.ev.value(f.id)} />}
         </div>
       );
@@ -1393,6 +1713,18 @@ function FieldView({ f, sectionSize, sectionId }: { f: Field; sectionSize: numbe
     case 'table':
       return <TableFld f={f} showLabel={sectionSize > 1} />;
   }
+}
+
+/** Year Zero: picks the player's side of an opposed test into the roll bar (attribute + skill + this value, the bartering chip on). */
+function OpposedButton({ f }: { f: Field & { type: 'computed' } }) {
+  const s = useSheet();
+  if (!f.opposed || !s.rolls) return null;
+  const title = s.L(`${f.id}.opposed`);
+  return (
+    <button type="button" className="rollbtn" name={`${f.id}-opposed`} title={title} aria-label={title} onClick={() => s.rolls?.pickPool({ attribute: f.opposed!.attribute, ability: f.opposed!.skill, trade: true })}>
+      🎲
+    </button>
+  );
 }
 
 /** The tick box at the right end of the label of a text field with `mark` ("used in this Mystery"); stored under `<id>_used`. */
@@ -1488,7 +1820,8 @@ function NumberFld({ f }: { f: NumberField & { type: 'number' } }) {
   const s = useSheet();
   const raw = s.values[f.id];
   return (
-    <div className={`fld num${f.thresholds ? ' chr' : ''}${f.pool ? ` pool-${f.pool}` : ''}`} {...tip(f.id)}>
+    // `data-zero`: nothing or 0, so that a sheet can grey the untrained skills out (Vaesen)
+    <div className={`fld num${f.thresholds ? ' chr' : ''}${f.pool ? ` pool-${f.pool}` : ''}`} data-zero={raw === undefined || raw === 0 ? '' : undefined} {...tip(f.id)}>
       <span className="lab-row">
         {f.pool && s.rolls ? (
           <button
@@ -1505,7 +1838,7 @@ function NumberFld({ f }: { f: NumberField & { type: 'number' } }) {
         {f.roll && s.rolls && s.rollKind === 'graal' && (
           <GraalButton label={graalLabel(s, f)} archetype={s.ev.value(f.id)} windSix={!!s.ev.field('wind') && Number(s.ev.value('wind')) >= 6} noWind={!s.ev.field('wind')} rolls={s.rolls} />
         )}
-        {f.roll && s.rolls && s.rollKind === 'yearzero' && <DiceCountButton label={s.name(f.id)} dice={s.ev.value(f.id)} rolls={s.rolls} />}
+        {f.roll && s.rolls && s.rollKind === 'yearzero' && <DiceCountButton label={s.labels[`${f.id}.alone`] ?? s.name(f.id)} dice={s.ev.value(f.id)} rolls={s.rolls} />}
         {f.roll && s.rolls && s.rollKind !== 'graal' && s.rollKind !== 'yearzero' && <RollButton label={s.name(f.id)} target={f.times ? timesOf(s.ev.value(f.id), f.times) : s.ev.value(f.id)} rolls={s.rolls} test={f.test} />}
       </span>
       <span className="num-line">
@@ -2110,7 +2443,7 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
                 <Fragment key={i}>
                 <tr>
                   {cols.map((c) => (
-                    <td key={c.id} className={`${isTextColumn(c) ? '' : 'num'}${(rr && (c.id === rr.attack || c.id === rr.damage)) || (sk && c.id === sk.value) ? ' has-roll' : ''}`}>
+                    <td key={c.id} className={`${isTextColumn(c) ? '' : 'num'}${(rr && (c.id === rr.attack || c.id === rr.damage)) || (sk && c.id === sk.value) || (c.id === 'weapon_skill' && s.rolls && str(row[c.id])) ? ' has-roll' : ''}`}>
                       {sk && c.id === sk.value && s.rolls && (
                         <RollButton
                           label={skillName(row)}
@@ -2120,6 +2453,18 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
                         />
                       )}
                       {rr && (c.id === rr.attack || c.id === rr.damage) && weaponButtons(c.id, weaponName, cells, row, damageText)}
+                      {c.id === 'weapon_skill' && s.rolls && str(row[c.id]) && (
+                        <button
+                          type="button"
+                          className="rollbtn"
+                          name={`${f.id}_${i}_attack`}
+                          title={s.t('roll.yz.attack', { name: str(row[f.columns[0]!.id]).trim() || '?' })}
+                          aria-label={s.t('roll.yz.attack', { name: str(row[f.columns[0]!.id]).trim() || '?' })}
+                          onClick={() => s.rolls?.pickPool({ action: `attack:${i}` })}
+                        >
+                          🎲
+                        </button>
+                      )}
                       {c.type === 'computed' ? (
                         <span className="calc-cell">{formatValue(cells[c.id] ?? null, s.lang)}</span>
                       ) : c.type === 'choice' ? (
@@ -2246,7 +2591,7 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
       </div>
       <div className="btn-row inline">
         <button type="button" className="btn sm" onClick={() => s.set(f.id, [...rows, f.rowIds ? { _id: newRowId() } : {}])}>
-          + {s.t('sheet.addRow')}
+          {s.t('sheet.addRow')}
         </button>
         {f.columns.map((c) =>
           c.type === 'supply' && c.reset ? (

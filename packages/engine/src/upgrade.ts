@@ -23,6 +23,7 @@ export function upgradeCard(templateId: string, fromVersion: number, input: Valu
   if (templateId === 'mage-handbook' && fromVersion < 5) v = mageTo5(v, notes);
   if (templateId === 'mage-handbook' && fromVersion < 6) v = mageTo6(v);
   if (templateId === 'deltagreen-agent' && fromVersion < 2) v = deltaGreenTo2(v, notes);
+  if (templateId === 'vaesen-character' && fromVersion < 3) v = vaesenTo3(v, notes);
   return { values: v, notes };
 }
 
@@ -108,6 +109,43 @@ function deltaGreenTo2(v: Values, notes: UpgradeNote[]): Values {
     const details = typeof v['details'] === 'string' ? v['details'] : '';
     if (details.length + 2 + why.length > AREA_TEXT) notes.push({ title: 'Dlaczego Agent został zwerbowany (z karty)', body: why });
     else v['details'] = details.trim() === '' ? why : `${details}\n\n${why}`;
+  }
+  return v;
+}
+
+/** The longest name in a row of the Vaesen tables (a text cell). */
+const CELL_TEXT = 500;
+
+/**
+ * Vaesen character, template version 3 (migration 33 does the same in SQL): Talents and Advantages were one box of text each and are tables
+ * now, one row per line of the old text (`talent_name`, `adv_name`). Gifts and Flaws became two tables with a kind, a skill, a modifier and a
+ * permanent tick, which the old box did not say: its text becomes a note. A text with more than 100 lines, or a line longer than a cell, is also
+ * kept whole as a note. The Availability of gear and weapons went (it is read from the handbook when the thing is bought).
+ */
+function vaesenTo3(v: Values, notes: UpgradeNote[]): Values {
+  for (const [field, col, title] of [
+    ['talents', 'talent_name', 'Talenty (z karty)'],
+    ['advantages', 'adv_name', 'Przewagi (z karty)'],
+  ] as const) {
+    const text = v[field];
+    if (Array.isArray(text)) continue;
+    if (typeof text !== 'string') {
+      delete v[field];
+      continue;
+    }
+    const lines = text.split('\n').map((l) => l.replace(/\r/g, '').trim()).filter((l) => l !== '');
+    if (filled(text) && (lines.length > TABLE_ROWS || lines.some((l) => l.length > CELL_TEXT))) notes.push({ title, body: text });
+    v[field] = lines.slice(0, TABLE_ROWS).map((l) => ({ [col]: l.slice(0, CELL_TEXT) })) as Values[string];
+  }
+  const gf = v['gifts_flaws'];
+  if (filled(gf)) notes.push({ title: 'Dary i Skazy (z karty)', body: gf });
+  delete v['gifts_flaws'];
+  for (const [table, col] of [
+    ['gear', 'gear_avail'],
+    ['weapons', 'weapon_avail'],
+  ] as const) {
+    const rows = v[table];
+    if (Array.isArray(rows)) v[table] = (rows as Array<Record<string, unknown>>).map((r) => Object.fromEntries(Object.entries(r ?? {}).filter(([k]) => k !== col))) as Values[string];
   }
   return v;
 }

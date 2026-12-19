@@ -709,6 +709,78 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (character_id, tag_id)
   );
   CREATE INDEX character_tags_tag ON character_tags(tag_id);
+  `,  // 33: the Vaesen character sheet (template version 3). Talents and Advantages were one box of text each and are tables now: every line of
+  // the old text that is not empty becomes a row (its name, `talent_name` / `adv_name`). Gifts and Flaws became two tables with a kind, a
+  // skill, a modifier and a permanent tick, which the old box did not say, so its text becomes a note of the sheet. A text of more than 100
+  // lines, or with a line longer than a cell (500 characters), is also kept whole as a note (the rows take the first 100 lines, cut to 500).
+  // The Availability column of gear and weapons went. Nothing else is dropped. `upgradeCard` in the engine does the same to a card file.
+  // The snapshots of the public links get the same, without the notes (a snapshot has none).
+  `
+  CREATE TEMP TABLE vaesen3_lines AS
+  WITH RECURSIVE split(src, owner, field, rest, n, line) AS (
+    SELECT 'c', c.id, f.value, replace(json_extract(c.data, '$.' || f.value), char(13), '') || char(10), 0, NULL
+      FROM characters AS c, json_each('["talents","advantages"]') AS f
+     WHERE c.template_id = 'vaesen-character' AND json_valid(c.data) AND typeof(json_extract(c.data, '$.' || f.value)) = 'text'
+    UNION ALL
+    SELECT 'l', l.token, f.value, replace(json_extract(l.data, '$.' || f.value), char(13), '') || char(10), 0, NULL
+      FROM character_links AS l, json_each('["talents","advantages"]') AS f
+     WHERE l.template_id = 'vaesen-character' AND json_valid(l.data) AND typeof(json_extract(l.data, '$.' || f.value)) = 'text'
+    UNION ALL
+    SELECT src, owner, field, substr(rest, instr(rest, char(10)) + 1), n + 1, substr(rest, 1, instr(rest, char(10)) - 1)
+      FROM split WHERE rest <> ''
+  )
+  SELECT src, owner, field, trim(line) AS line, row_number() OVER (PARTITION BY src, owner, field ORDER BY n) AS k
+    FROM split WHERE line IS NOT NULL AND trim(line) <> '';
+  INSERT INTO character_notes (id, character_id, title, body, created_at, updated_at)
+  SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))), 2) || '-a' || substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6))),
+         id, 'Dary i Skazy (z karty)', json_extract(data, '$.gifts_flaws'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    FROM characters
+   WHERE template_id = 'vaesen-character' AND json_valid(data) AND typeof(json_extract(data, '$.gifts_flaws')) = 'text' AND trim(json_extract(data, '$.gifts_flaws')) <> '';
+  INSERT INTO character_notes (id, character_id, title, body, created_at, updated_at)
+  SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))), 2) || '-a' || substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6))),
+         id, 'Talenty (z karty)', json_extract(data, '$.talents'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    FROM characters
+   WHERE template_id = 'vaesen-character' AND json_valid(data) AND typeof(json_extract(data, '$.talents')) = 'text' AND trim(json_extract(data, '$.talents')) <> ''
+     AND ((SELECT count(*) FROM vaesen3_lines WHERE src = 'c' AND owner = characters.id AND field = 'talents') > 100
+          OR EXISTS (SELECT 1 FROM vaesen3_lines WHERE src = 'c' AND owner = characters.id AND field = 'talents' AND length(line) > 500));
+  INSERT INTO character_notes (id, character_id, title, body, created_at, updated_at)
+  SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))), 2) || '-a' || substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6))),
+         id, 'Przewagi (z karty)', json_extract(data, '$.advantages'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    FROM characters
+   WHERE template_id = 'vaesen-character' AND json_valid(data) AND typeof(json_extract(data, '$.advantages')) = 'text' AND trim(json_extract(data, '$.advantages')) <> ''
+     AND ((SELECT count(*) FROM vaesen3_lines WHERE src = 'c' AND owner = characters.id AND field = 'advantages') > 100
+          OR EXISTS (SELECT 1 FROM vaesen3_lines WHERE src = 'c' AND owner = characters.id AND field = 'advantages' AND length(line) > 500));
+  UPDATE characters
+     SET data = json_remove(json_set(data,
+                  '$.talents', CASE WHEN typeof(json_extract(data, '$.talents')) = 'text'
+                     THEN json((SELECT json_group_array(json_object('talent_name', substr(x.line, 1, 500))) FROM (SELECT line FROM vaesen3_lines WHERE src = 'c' AND owner = characters.id AND field = 'talents' AND k <= 100 ORDER BY k) AS x))
+                     ELSE json(json_extract(data, '$.talents')) END,
+                  '$.advantages', CASE WHEN typeof(json_extract(data, '$.advantages')) = 'text'
+                     THEN json((SELECT json_group_array(json_object('adv_name', substr(x.line, 1, 500))) FROM (SELECT line FROM vaesen3_lines WHERE src = 'c' AND owner = characters.id AND field = 'advantages' AND k <= 100 ORDER BY k) AS x))
+                     ELSE json(json_extract(data, '$.advantages')) END,
+                  '$.gear', CASE WHEN json_type(data, '$.gear') = 'array' THEN json((SELECT json_group_array(CASE WHEN json_type(r.value) = 'object' THEN json_remove(r.value, '$.gear_avail') ELSE json(r.value) END) FROM (SELECT value FROM json_each(characters.data, '$.gear') ORDER BY key) AS r)) ELSE json(json_extract(data, '$.gear')) END,
+                  '$.weapons', CASE WHEN json_type(data, '$.weapons') = 'array' THEN json((SELECT json_group_array(CASE WHEN json_type(r.value) = 'object' THEN json_remove(r.value, '$.weapon_avail') ELSE json(r.value) END) FROM (SELECT value FROM json_each(characters.data, '$.weapons') ORDER BY key) AS r)) ELSE json(json_extract(data, '$.weapons')) END), '$.gifts_flaws'), template_version = 3, rev = rev + 1
+   WHERE template_id = 'vaesen-character' AND json_valid(data);
+  UPDATE characters SET data = json_remove(data, '$.talents') WHERE template_id = 'vaesen-character' AND json_valid(data) AND json_type(data, '$.talents') = 'null';
+  UPDATE characters SET data = json_remove(data, '$.advantages') WHERE template_id = 'vaesen-character' AND json_valid(data) AND json_type(data, '$.advantages') = 'null';
+  UPDATE characters SET data = json_remove(data, '$.gear') WHERE template_id = 'vaesen-character' AND json_valid(data) AND json_type(data, '$.gear') = 'null';
+  UPDATE characters SET data = json_remove(data, '$.weapons') WHERE template_id = 'vaesen-character' AND json_valid(data) AND json_type(data, '$.weapons') = 'null';
+  UPDATE character_links
+     SET data = json_remove(json_set(data,
+                  '$.talents', CASE WHEN typeof(json_extract(data, '$.talents')) = 'text'
+                     THEN json((SELECT json_group_array(json_object('talent_name', substr(x.line, 1, 500))) FROM (SELECT line FROM vaesen3_lines WHERE src = 'l' AND owner = character_links.token AND field = 'talents' AND k <= 100 ORDER BY k) AS x))
+                     ELSE json(json_extract(data, '$.talents')) END,
+                  '$.advantages', CASE WHEN typeof(json_extract(data, '$.advantages')) = 'text'
+                     THEN json((SELECT json_group_array(json_object('adv_name', substr(x.line, 1, 500))) FROM (SELECT line FROM vaesen3_lines WHERE src = 'l' AND owner = character_links.token AND field = 'advantages' AND k <= 100 ORDER BY k) AS x))
+                     ELSE json(json_extract(data, '$.advantages')) END,
+                  '$.gear', CASE WHEN json_type(data, '$.gear') = 'array' THEN json((SELECT json_group_array(CASE WHEN json_type(r.value) = 'object' THEN json_remove(r.value, '$.gear_avail') ELSE json(r.value) END) FROM (SELECT value FROM json_each(character_links.data, '$.gear') ORDER BY key) AS r)) ELSE json(json_extract(data, '$.gear')) END,
+                  '$.weapons', CASE WHEN json_type(data, '$.weapons') = 'array' THEN json((SELECT json_group_array(CASE WHEN json_type(r.value) = 'object' THEN json_remove(r.value, '$.weapon_avail') ELSE json(r.value) END) FROM (SELECT value FROM json_each(character_links.data, '$.weapons') ORDER BY key) AS r)) ELSE json(json_extract(data, '$.weapons')) END), '$.gifts_flaws'), template_version = 3
+   WHERE template_id = 'vaesen-character' AND json_valid(data);
+  UPDATE character_links SET data = json_remove(data, '$.talents') WHERE template_id = 'vaesen-character' AND json_valid(data) AND json_type(data, '$.talents') = 'null';
+  UPDATE character_links SET data = json_remove(data, '$.advantages') WHERE template_id = 'vaesen-character' AND json_valid(data) AND json_type(data, '$.advantages') = 'null';
+  UPDATE character_links SET data = json_remove(data, '$.gear') WHERE template_id = 'vaesen-character' AND json_valid(data) AND json_type(data, '$.gear') = 'null';
+  UPDATE character_links SET data = json_remove(data, '$.weapons') WHERE template_id = 'vaesen-character' AND json_valid(data) AND json_type(data, '$.weapons') = 'null';
+  DROP TABLE vaesen3_lines;
   `,
 ];
 
