@@ -45,7 +45,7 @@ Dane ogólne (takie same dla wszystkich): `sheet_systems`, czyli systemy gier ma
 | `update_character` | zapis | zmienia **tylko podane pola** karty, którą osoba może edytować (niżej) |
 | `create_character` | zapis | zakłada nową, pustą kartę osoby z szablonu, z imieniem i tagami, jeśli je podano (niżej) |
 | `set_character_tags` | zapis | ustawia tagi jednej z **własnych** kart osoby (niżej) |
-| `accept_advancement` | zapis | dopisuje punkty doświadczenia za pytania po grze (Vaesen) i czyści zaznaczenia, jak przycisk *Zaakceptuj* na karcie (niżej) |
+| `accept_advancement` | zapis | dopisuje punkty za pytania po grze (Vaesen: postać i siedziba), jak *Zaakceptuj* w oknie pytań na karcie (niżej) |
 
 **Niczego nie ma do kasowania**, celowo, a zastąpienie notatek też jest skasowaniem, więc go nie ma. Pomyłkę cofa osoba: import jednym kliknięciem.
 
@@ -75,9 +75,9 @@ Tagi to nazwy, które osoba nadaje swoim kartom, żeby je pogrupować na liście
 
 ### Pytania po grze (Vaesen)
 
-Karta, której szablon ma pytania po grze (Vaesen: siedem pytań po każdej Tajemnicy, punkt doświadczenia za każde „tak”), ma w odpowiedzi `get_character` pole `advancement`: `pool` (pole z punktami, `xp`) i `questions` (id, etykieta i to, czy pytanie jest zaznaczone na karcie). Jest tylko na karcie, którą osoba może zmieniać.
+Karta, której szablon ma pytania po grze, ma w odpowiedzi `get_character` pole `advancement`: `pool` (pole z punktami), `page` (strona podręcznika) i `questions` (id i etykieta każdego pytania). W Vaesen karta postaci ma osiem pytań po sesji (1 PD za „tak”, pole `xp`, s. 25), a karta siedziby siedem pytań po Tajemnicy (1 punkt rozwoju za „tak”, pole `points`, s. 87). Pole jest tylko na karcie, którą osoba może zmieniać.
 
-`accept_advancement` przyjmuje `id`, `rev` (z `get_character`) i opcjonalnie `answers`, listę id pytań, na które odpowiedziano „tak”; bez niej liczą się pytania zaznaczone na karcie. Dopisuje do puli jeden punkt na odpowiedź i czyści wszystkie zaznaczenia, tak samo jak *Zaakceptuj* na karcie. Odmowy: `no_advancement` (karta bez pytań), `unknown_question`, `nothing_answered`, `pool_full` (przekroczyłoby limit pola), `card_changed`. Odpowiedź ma `pool` z `before` i `after`; pomyłkę cofa `update_character` z wartością `before`. Odpowiedzi daje osoba albo drużyna, nigdy agent sam z siebie.
+`accept_advancement` przyjmuje `id`, `rev` (z `get_character`) i `answers`, listę id pytań, na które odpowiedziano „tak”. Dopisuje do puli jeden punkt na odpowiedź, tak samo jak *Zaakceptuj* w oknie pytań na karcie; samych odpowiedzi nic nie zapisuje. Odmowy: `no_advancement` (karta bez pytań), `unknown_question`, `nothing_answered`, `pool_full` (przekroczyłoby limit pola), `card_changed`. Odpowiedź ma `pool` z `before` i `after`; pomyłkę cofa `update_character` z wartością `before`. Odpowiedzi daje osoba albo drużyna, nigdy agent sam z siebie.
 
 ### `import_sessions`
 

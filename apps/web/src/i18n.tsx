@@ -1111,8 +1111,9 @@ const pl = {
   'sheet.xp.buy': 'Kup za {xp} PD',
   'sheet.xp.buyNone': 'Kup',
   'sheet.xp.short': 'Brakuje {n} PD.',
-  'sheet.adv.points': 'Na „tak”: {n} (tyle PD do dodania)',
-  'sheet.adv.full': 'Ponad limit pola PD',
+  'sheet.adv.points': 'Na „tak”: {n} → +{n} do pola {pool}',
+  'sheet.adv.open': 'Pytania po Tajemnicy…',
+  'sheet.adv.full': 'Ponad limit pola',
   'sheet.adv.accept': 'Zaakceptuj',
   'sheet.adv.cancel': 'Anuluj',
   'sheet.tugFull': 'Linia jest pełna: te dwie wartości się spotkały i żadna nie może już rosnąć.',
@@ -2783,8 +2784,9 @@ const en: Dict = {
   'sheet.xp.buy': 'Buy for {xp} XP',
   'sheet.xp.buyNone': 'Buy',
   'sheet.xp.short': '{n} XP short.',
-  'sheet.adv.points': 'Answered yes: {n} (XP to add)',
-  'sheet.adv.full': 'Over the limit of the XP field',
+  'sheet.adv.points': 'Answered yes: {n} → +{n} to {pool}',
+  'sheet.adv.open': 'Questions after the Mystery…',
+  'sheet.adv.full': 'Over the limit of the field',
   'sheet.adv.accept': 'Accept',
   'sheet.adv.cancel': 'Cancel',
   'sheet.tugFull': 'The line is full: the two values have met and neither can grow any more.',
@@ -3390,7 +3392,7 @@ export function I18nProvider(props: { children: ReactNode; onChange?: (l: Locale
       setLang,
       t: (key, vars) => {
         let s = dict[key] ?? key;
-        if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+        if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
         return s;
       },
       err: (code) => dict[`err.${code}` as TKey] ?? dict['err.default'],

@@ -77,9 +77,9 @@ Some games have a card that belongs to the whole group: the Headquarters of Vaes
 
 ## The Vaesen sheet
 
-The Vaesen character sheet and Headquarters look like the paper sheet of the book: warm paper, brown ink, rounded frames and section names in spaced capitals (in the light and the dark theme). The character sheet has four tabs: *Character*, *Attributes and Conditions* (the Attributes with their skills in two columns, beside them the physical and mental Conditions, Resources and Progress), *Gear* and *Backstory* (a free text of any length about the character's past).
+The Vaesen character sheet and Headquarters look like the paper sheets of the book (on the Headquarters the details and the History stand side by side, as on paper): warm paper, brown ink, rounded frames and section names in spaced capitals (in the light and the dark theme). The character sheet has four tabs: *Character*, *Attributes and Conditions* (the Attributes with their skills in two columns, beside them the physical and mental Conditions, Resources and Progress), *Gear* and *Backstory* (a free text of any length about the character's past).
 
-**Progress after a Mystery.** Under the Experience points are the seven questions the group answers together when a Mystery is over. Tick the ones answered yes and press **Accept**: every ticked question is one experience point added to the pool, and the ticks go, ready for the next Mystery. **Cancel** clears the ticks without adding points. An AI agent does the same with the tool `accept_advancement` (see [mcp.md](mcp.md#questions-after-a-game-vaesen)).
+**Questions after the Mystery.** Beside a character's Experience points and beside the Headquarters' Development points is a button **Questions after the Mystery…**. It opens a window over the sheet with the questions of the book (eight for a character, seven for the Headquarters). Tick the ones answered yes and press **Accept**: every "yes" is one point added to the field, and the window closes. **Cancel** or Escape closes it with nothing changed. The answers are not stored; the window is empty again at the next Mystery. Every member of the campaign can develop the shared Headquarters this way. An AI agent does the same with the tool `accept_advancement` (see [mcp.md](mcp.md#questions-after-a-game-vaesen)).
 
 ## Free dice
 

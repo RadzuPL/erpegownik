@@ -44,7 +44,7 @@ General data (the same for everybody): `sheet_systems`, the game systems that ha
 | `get_character` | read | one sheet: its fields (id, type, label in the person's language, limits, table columns), the typed `values`, the `derived` values (formulas, defaults) and `rev`; another person's sheet as `untrusted_values` / `untrusted_derived`; never the notes or the settings |
 | `update_character` | write | changes **only the given fields** of a sheet the person may edit (see below) |
 | `create_character` | write | makes a new, empty sheet of the person's from a template, with a name and tags if given (see below) |
-| `accept_advancement` | write | adds the experience for the questions after a game (Vaesen) and clears the ticks, like the sheet's *Accept* button (below) |
+| `accept_advancement` | write | adds the points for the questions after a game (Vaesen: character and Headquarters), like *Accept* in the sheet's window of questions (below) |
 | `set_character_tags` | write | sets the tags of one of the person's **own** sheets (see below) |
 
 **There is nothing that deletes**, on purpose, and replacing the notes counts as deleting them, so it is not offered either. A mistake is taken back by the person: an import is undone with one click.
@@ -75,9 +75,9 @@ Tags are the names a person gives their own sheets to group them on *My sheets* 
 
 ### Questions after a game (Vaesen)
 
-A sheet whose template has questions after a game (Vaesen: seven questions after every Mystery, one experience point for every "yes") has `advancement` in the answer of `get_character`: `pool` (the field with the points, `xp`) and `questions` (id, label and whether the question is ticked on the sheet). Only on a sheet the person may change.
+A sheet whose template has questions after a game has `advancement` in the answer of `get_character`: `pool` (the field with the points), `page` (the page of the book) and `questions` (the id and label of each question). In Vaesen the character sheet has eight questions after a session (1 XP per "yes", the field `xp`, p. 25) and the Headquarters seven questions after a Mystery (1 development point per "yes", the field `points`, p. 87). Only on a sheet the person may change.
 
-`accept_advancement` takes `id`, `rev` (from `get_character`) and, optionally, `answers`, the ids of the questions answered yes; without it the questions ticked on the sheet count. It adds one point per answer to the pool and clears every tick, the same as *Accept* on the sheet. Refusals: `no_advancement` (a sheet with no questions), `unknown_question`, `nothing_answered`, `pool_full` (it would pass the limit of the field), `card_changed`. The answer has `pool` with `before` and `after`; a mistake is undone with `update_character` and the `before` value. The answers come from the person or the group, never from the agent itself.
+`accept_advancement` takes `id`, `rev` (from `get_character`) and `answers`, the ids of the questions answered yes. It adds one point per answer to the pool, the same as *Accept* in the sheet's window of questions; the answers themselves are not stored. Refusals: `no_advancement` (a sheet with no questions), `unknown_question`, `nothing_answered`, `pool_full` (it would pass the limit of the field), `card_changed`. The answer has `pool` with `before` and `after`; a mistake is undone with `update_character` and the `before` value. The answers come from the person or the group, never from the agent itself.
 
 ### `import_sessions`
 

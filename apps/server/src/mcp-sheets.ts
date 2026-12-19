@@ -295,8 +295,9 @@ export const SHEET_TOOLS: Tool[] = [
           ? {
               advancement: {
                 pool: loaded.template.advancement.pool,
-                questions: loaded.template.advancement.questions.map((q) => ({ id: q, label: labels[q] ?? q, ticked: stored[q] === true })),
-                note: 'One point per question answered yes: accept_advancement adds them to the pool and clears the boxes.',
+                ...(loaded.template.advancement.page ? { page: loaded.template.advancement.page } : {}),
+                questions: loaded.template.advancement.questions.map((q) => ({ id: q, label: labels[`adv.${q}`] ?? q })),
+                note: 'One point per question answered yes: ask the person, then accept_advancement adds them to the pool.',
               },
             }
           : {}),
@@ -402,18 +403,18 @@ export const SHEET_TOOLS: Tool[] = [
   },
   {
     name: 'accept_advancement',
-    title: 'Add the experience of the questions after a game (Vaesen)',
+    title: 'Add the points of the questions after a game (Vaesen)',
     description:
-      'On a sheet whose template has questions after a game (get_character lists them under "advancement": Vaesen asks seven after every Mystery, one experience point for each "yes"), adds one point per question answered yes to the experience pool and clears the question boxes: the same as the sheet\'s "Accept" button. "answers" are the ids of the questions answered yes; leave it out to take the boxes ticked on the sheet. Ask the person (or the group) for the answers; never decide them yourself. "rev" is the one get_character gave (card_changed when the sheet was saved since). The answer has the pool before and after, so a mistake is put back with update_character.',
+      'On a sheet whose template has questions after a game (get_character lists them under "advancement": a Vaesen character has eight, worth one experience point each, and the Vaesen Headquarters seven, worth one development point each), adds one point per question answered yes to the pool: the same as "Accept" in the sheet\'s window of questions. "answers" are the ids of the questions answered yes; the answers themselves are not stored. Ask the person (or the group) for the answers; never decide them yourself. "rev" is the one get_character gave (card_changed when the sheet was saved since). The answer has the pool before and after, so a mistake is put back with update_character.',
     scope: 'write',
     inputSchema: {
       type: 'object',
       properties: {
         id: { type: 'string' },
         rev: { type: 'integer', minimum: 0, description: 'The rev from get_character.' },
-        answers: { type: 'array', items: { type: 'string' }, description: 'The ids of the questions answered yes. Optional: without it, the boxes ticked on the sheet.' },
+        answers: { type: 'array', items: { type: 'string' }, description: 'The ids of the questions answered yes.' },
       },
-      required: ['id', 'rev'],
+      required: ['id', 'rev', 'answers'],
     },
     run: (c, a) => {
       const { app, user } = c;
@@ -421,21 +422,16 @@ export const SHEET_TOOLS: Tool[] = [
       const rev = a['rev'];
       if (typeof rev !== 'number' || !Number.isSafeInteger(rev) || rev < 0) return fail('invalid_revision');
       const answers = a['answers'];
-      if (answers !== undefined && (!Array.isArray(answers) || answers.length > 20 || answers.some((x) => typeof x !== 'string'))) return fail('invalid_arguments');
+      if (!Array.isArray(answers) || answers.length > 20 || answers.some((x) => typeof x !== 'string')) return fail('invalid_arguments');
       const found = accessTo(app, user, id);
       if (!found || !mayEditCard(found.access)) return fail('not_found');
       const { card, access } = found;
       const loaded = app.catalog.templates.get(card.template_id);
       if (!loaded) return fail('template_missing');
       const before = JSON.parse(card.data) as Json;
-      const award = advancementAward(loaded.template, before, answers as string[] | undefined);
+      const award = advancementAward(loaded.template, before, answers as string[]);
       if ('error' in award) return fail(award.error);
-      const merged: Json = { ...before };
-      for (const [k, v] of Object.entries(award.patch)) {
-        if (v === undefined) delete merged[k];
-        else merged[k] = v;
-      }
-      const { values, errors } = sanitizeValues(loaded.template, merged);
+      const { values, errors } = sanitizeValues(loaded.template, { ...before, ...award.patch });
       if (errors.length > 0) return fail('invalid_values', { details: errors });
       c.write();
       const { changes: n } = run(

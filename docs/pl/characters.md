@@ -77,9 +77,9 @@ Niektóre gry mają kartę całej grupy: Siedziba w Vaesen, kiedyś statek inneg
 
 ## Karta Vaesen
 
-Karta postaci i Siedziba Vaesen wyglądają jak papierowa karta z podręcznika: ciepły papier, brązowy tusz, zaokrąglone ramki i nazwy sekcji rozstrzelonymi wersalikami (w jasnym i ciemnym motywie). Karta postaci ma cztery zakładki: *Postać*, *Cechy i stany* (Cechy z umiejętnościami w dwóch kolumnach, obok Stany fizyczne i psychiczne, Zasobność i Rozwój), *Rynsztunek* i *Historia* (dowolnie długi tekst o przeszłości postaci).
+Karta postaci i Siedziba Vaesen wyglądają jak papierowe karty z podręcznika (na siedzibie dane i Historia stoją obok siebie, jak na papierze): ciepły papier, brązowy tusz, zaokrąglone ramki i nazwy sekcji rozstrzelonymi wersalikami (w jasnym i ciemnym motywie). Karta postaci ma cztery zakładki: *Postać*, *Cechy i stany* (Cechy z umiejętnościami w dwóch kolumnach, obok Stany fizyczne i psychiczne, Zasobność i Rozwój), *Rynsztunek* i *Historia* (dowolnie długi tekst o przeszłości postaci).
 
-**Rozwój po Tajemnicy.** Pod Punktami doświadczenia jest siedem pytań, na które drużyna odpowiada razem po zakończonej Tajemnicy. Zaznacz te, na które odpowiedź brzmi „tak”, i naciśnij **Zaakceptuj**: każde zaznaczone pytanie to jeden punkt doświadczenia dopisany do puli, a zaznaczenia znikają, gotowe na następną Tajemnicę. **Anuluj** czyści zaznaczenia bez dopisywania punktów. Agent AI robi to samo narzędziem `accept_advancement` (patrz [mcp.md](mcp.md#pytania-po-grze-vaesen)).
+**Pytania po Tajemnicy.** Obok Punktów doświadczenia postaci i obok Punktów rozwoju siedziby jest przycisk **Pytania po Tajemnicy…**. Otwiera okno nad kartą z pytaniami z podręcznika (osiem dla postaci, siedem dla siedziby). Zaznacz te, na które odpowiedź brzmi „tak”, i naciśnij **Zaakceptuj**: każde „tak” to jeden punkt dopisany do pola, a okno się zamyka. **Anuluj** albo Esc zamyka okno bez zmian. Odpowiedzi nie są zapisywane, przy następnej Tajemnicy okno jest puste. Wspólną siedzibę może tak rozwijać każdy członek kampanii. Agent AI robi to samo narzędziem `accept_advancement` (patrz [mcp.md](mcp.md#pytania-po-grze-vaesen)).
 
 ## Wolne kości
 

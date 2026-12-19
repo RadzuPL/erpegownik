@@ -140,7 +140,6 @@ export function validateTemplate(t: Template): string[] {
   if (t.advancement) {
     const a = t.advancement;
     if (!flat.some((f) => f.id === a.pool && f.type === 'number')) errors.push(`advancement: pool "${a.pool}" is not a number field`);
-    for (const q of a.questions) if (!flat.some((f) => f.id === q && f.type === 'checkbox')) errors.push(`advancement: question "${q}" is not a checkbox field`);
     if (new Set(a.questions).size !== a.questions.length) errors.push('advancement: a question is listed twice');
   }
   for (const p of t.presets ?? []) {

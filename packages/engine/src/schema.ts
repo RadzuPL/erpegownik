@@ -776,11 +776,11 @@ export const templateSchema = z.object({
     })
     .optional(),
   /**
-   * Experience by questions at the end of a game (Vaesen): `questions` are checkbox fields, one per question, ticked while the players answer; the
-   * sheet's *Accept* adds one point per ticked box to the number field `pool` and clears the boxes, *Cancel* only clears them. The same is the MCP
-   * tool `accept_advancement`. See `advancement.ts`.
+   * Points by questions at the end of a game (Vaesen: experience of a character, development points of the Headquarters). A button beside the
+   * number field `pool` opens a window with the questions (labels `adv.<id>`, title `adv.title`, hint `adv.hint`, the book's page in `page`); the
+   * answers are not stored, *Accept* adds one point per "yes" to `pool`. The same is the MCP tool `accept_advancement`. See `advancement.ts`.
    */
-  advancement: z.object({ pool: ident, questions: z.array(ident).min(1).max(20) }).optional(),
+  advancement: z.object({ pool: ident, questions: z.array(ident).min(1).max(20), page: z.number().int().positive().optional() }).optional(),
   presets: z
     .array(z.object({ id: ident, attribute: ident, ability: ident.optional(), difficulty: z.number().int().min(2).max(10).default(6), difficultyFrom: ident.optional() }))
     .optional(),

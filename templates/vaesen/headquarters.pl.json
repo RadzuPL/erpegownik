@@ -29,5 +29,14 @@
   "section.staff": "Personel",
   "staff.staff_name": "Nazwa",
   "staff.staff_function": "Funkcja",
-  "staff.staff_asset": "Zasób"
+  "staff.staff_asset": "Zasób",
+  "adv.title": "Punkty rozwoju: pytania",
+  "adv.hint": "Po zakończonej Tajemnicy odpowiadacie wspólnie. Każda odpowiedź „tak” to 1 punkt rozwoju siedziby (s. 87).",
+  "adv.hq_scene": "Rozegraliśmy co najmniej jedną scenę w siedzibie",
+  "adv.new_vaesen": "Spotkaliśmy vaesen nowego rodzaju",
+  "adv.magic_place": "Odwiedziliśmy magiczne miejsce",
+  "adv.spell": "Działały na nas czary",
+  "adv.occult_items": "Przywieźliśmy do siedziby księgi okultystyczne lub inne ważne przedmioty",
+  "adv.contacts": "Nawiązaliśmy ważne kontakty",
+  "adv.heroic": "Tajemnica była wyjątkowo trudna i heroiczna"
 }

@@ -35,14 +35,16 @@
   "advancement": {
     "pool": "xp",
     "questions": [
-      "adv_hq_scene",
-      "adv_new_vaesen",
-      "adv_magic_place",
-      "adv_spell",
-      "adv_occult_items",
-      "adv_contacts",
-      "adv_heroic"
-    ]
+      "took_part",
+      "confronted",
+      "identified",
+      "secret",
+      "protected",
+      "learned",
+      "expanded_hq",
+      "remarkable"
+    ],
+    "page": 25
   },
   "sections": [
     {
@@ -371,7 +373,7 @@
     },
     {
       "id": "progress",
-      "layout": "stack",
+      "layout": "grid",
       "tab": "abilities",
       "beside": true,
       "fields": [
@@ -380,41 +382,6 @@
           "id": "xp",
           "min": 0,
           "max": 999
-        },
-        {
-          "type": "checkbox",
-          "id": "adv_hq_scene",
-          "group": "adv"
-        },
-        {
-          "type": "checkbox",
-          "id": "adv_new_vaesen",
-          "group": "adv"
-        },
-        {
-          "type": "checkbox",
-          "id": "adv_magic_place",
-          "group": "adv"
-        },
-        {
-          "type": "checkbox",
-          "id": "adv_spell",
-          "group": "adv"
-        },
-        {
-          "type": "checkbox",
-          "id": "adv_occult_items",
-          "group": "adv"
-        },
-        {
-          "type": "checkbox",
-          "id": "adv_contacts",
-          "group": "adv"
-        },
-        {
-          "type": "checkbox",
-          "id": "adv_heroic",
-          "group": "adv"
         }
       ]
     },

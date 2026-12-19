@@ -94,21 +94,25 @@ with sync_playwright() as pw:
     expect(last).to_contain_text('Zasobność')
     pl.screenshot(path=OUT + '/vaesen-resources-roll.png', full_page=True)
 
-    # ---- the questions after a Mystery: two ticked, Cancel clears them, two again and Accept adds two points (3 + 2) and clears them
-    pl.goto(BASE + f'/c/{ch}#abilities'); pl.reload(); pl.wait_for_selector('[data-advancement]')
-    assert call(pl, 'GET', f'/api/characters/{ch}')['body']['character']['values'].get('xp') is None
+    # ---- the questions after a Mystery open in a window over the page: Cancel changes nothing, two yes and Accept add two points (3 + 2)
+    pl.goto(BASE + f'/c/{ch}#abilities'); pl.reload(); pl.wait_for_selector('button[name=adv-open]')
     pl.fill('input[name=xp]', '3')
-    pl.locator('input[name=adv_hq_scene]').click(); pl.locator('input[name=adv_contacts]').click()
+    pl.click('button[name=adv-open]'); expect(pl.locator('[data-advancement]')).to_be_visible()
+    expect(pl.locator('[data-advancement] input[type=checkbox]')).to_have_count(8)
+    pl.locator('input[name=adv-took_part]').click(); pl.locator('input[name=adv-learned]').click()
     expect(pl.locator('[data-adv-points]')).to_have_attribute('data-adv-points', '2')
-    pl.screenshot(path=OUT + '/vaesen-advancement.png', full_page=True)
-    pl.click('button[name=adv-cancel]'); expect(pl.locator('[data-adv-points]')).to_have_attribute('data-adv-points', '0')
+    pl.screenshot(path=OUT + '/vaesen-advancement.png')
+    pl.click('button[name=adv-cancel]'); expect(pl.locator('[data-advancement]')).to_have_count(0)
     expect(pl.locator('input[name=xp]')).to_have_value('3')
-    pl.locator('input[name=adv_new_vaesen]').click(); pl.locator('input[name=adv_heroic]').click()
-    pl.click('button[name=adv-accept]'); expect(pl.locator('input[name=xp]')).to_have_value('5')
-    expect(pl.locator('button[name=adv-accept]')).to_be_disabled()
+    pl.click('button[name=adv-open]'); expect(pl.locator('[data-adv-points]')).to_have_attribute('data-adv-points', '0')
+    pl.keyboard.press('Escape'); expect(pl.locator('[data-advancement]')).to_have_count(0)
+    pl.click('button[name=adv-open]')
+    pl.locator('input[name=adv-confronted]').click(); pl.locator('input[name=adv-remarkable]').click()
+    pl.click('button[name=adv-accept]'); expect(pl.locator('[data-advancement]')).to_have_count(0)
+    expect(pl.locator('input[name=xp]')).to_have_value('5')
     pl.wait_for_timeout(1800)
     v = call(pl, 'GET', f'/api/characters/{ch}')['body']['character']['values']
-    assert v.get('xp') == 5 and not any(k.startswith('adv_') for k in v), v
+    assert v.get('xp') == 5 and not any(k.startswith('adv') for k in v), v
     # the backstory has a tab of its own
     pl.locator('.sec-nav button', has_text='Historia').click(); pl.fill('textarea[name=backstory]', 'Urodzona w Uppsali.')
     pl.wait_for_timeout(1800)
@@ -159,6 +163,13 @@ with sync_playwright() as pw:
     expect(pl.locator('.save.saved')).to_be_visible(timeout=8000)
     assert call(mg, 'GET', f'/api/characters/{copy[0]["id"]}')['body']['character']['values']['name'] == 'Dwór pod Lasem (gotowy)'
     pl.screenshot(path=OUT + '/vaesen-shared-edit.png', full_page=True)
+    # a member answers the questions of the headquarters: development points (p. 87)
+    pl.click('button[name=adv-open]'); expect(pl.locator('[data-advancement] input[type=checkbox]')).to_have_count(7)
+    pl.locator('input[name=adv-hq_scene]').click(); pl.locator('input[name=adv-contacts]').click()
+    pl.screenshot(path=OUT + '/vaesen-hq-advancement.png')
+    pl.click('button[name=adv-accept]'); expect(pl.locator('input[name=points]')).to_have_value('2')
+    expect(pl.locator('.save.saved')).to_be_visible(timeout=8000)
+    assert call(mg, 'GET', f'/api/characters/{copy[0]["id"]}')['body']['character']['values']['points'] == 2
     # a phone
     pl.set_viewport_size({'width': 390, 'height': 800}); pl.screenshot(path=OUT + '/vaesen-shared-phone.png', full_page=True)
 
