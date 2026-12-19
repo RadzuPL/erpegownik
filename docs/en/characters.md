@@ -75,6 +75,12 @@ Some games have a card that belongs to the whole group: the Headquarters of Vaes
 - **The owner of a shared card is told on its sheet** (a note above the sheet: in which campaigns the others change its values), because the sheet is no longer only theirs.
 - A one-shot session has no campaign, so it has no shared card (not built: it would need a table of its own).
 
+## The Vaesen sheet
+
+The Vaesen character sheet and Headquarters look like the paper sheets of the book (on the Headquarters the details and the History stand side by side, as on paper): warm paper, brown ink, rounded frames and section names in spaced capitals (in the light and the dark theme). The character sheet has four tabs: *Character*, *Attributes and Conditions* (the Attributes with their skills in two columns, beside them the physical and mental Conditions, Resources and Progress), *Gear* and *Backstory* (a free text of any length about the character's past).
+
+**Questions after the Mystery.** Beside a character's Experience points and beside the Headquarters' Development points is a button **Questions after the Mystery…**. It opens a window over the sheet with the questions of the book (eight for a character, seven for the Headquarters). Tick the ones answered yes and press **Accept**: every "yes" is one point added to the field, and the window closes. **Cancel** or Escape closes it with nothing changed. The answers are not stored; the window is empty again at the next Mystery. Every member of the campaign can develop the shared Headquarters this way. An AI agent does the same with the tool `accept_advancement` (see [mcp.md](mcp.md#questions-after-a-game-vaesen)).
+
 ## Free dice
 
 The *Free dice* box and the damage of a weapon read an expression of dice (`D` or `K`), whole numbers, `+`, `-`, `*` (or `×`) and brackets, for example `1K6+2` or `(2K6+6)*5`; `2K6/2` halves the sum, rounded down. Multiplication binds tighter than plus and minus. The dice are drawn once each, left to right (`packages/engine/src/dice.ts`: `parseTree`, `rollTree`), and the log shows the whole thing with what each die showed: `(2K6 [1, 4] + 6) × 5`, then `Total: 55`. Limits (safety, not rules): 100 dice in 20 terms, a die of at most 1000 sides, a number of at most 9999, brackets nested at most 10 deep, and a result of at most a billion (`too_big`). A plain `1K6+2` is rolled and stored exactly as before; only an expression with brackets or multiplication has a `layout` in its result. Division is not supported (the `/2` after dice is the half marker).

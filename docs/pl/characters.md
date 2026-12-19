@@ -75,6 +75,12 @@ Niektóre gry mają kartę całej grupy: Siedziba w Vaesen, kiedyś statek inneg
 - **Właściciel wspólnej karty dowiaduje się o tym na jej arkuszu** (informacja nad kartą: w jakich kampaniach inni zmieniają jej wartości), bo karta nie należy już wyłącznie do niego.
 - Sesja jednorazowa nie ma kampanii, więc nie ma wspólnej karty (niezrobione: potrzebowałaby osobnej tabeli).
 
+## Karta Vaesen
+
+Karta postaci i Siedziba Vaesen wyglądają jak papierowe karty z podręcznika (na siedzibie dane i Historia stoją obok siebie, jak na papierze): ciepły papier, brązowy tusz, zaokrąglone ramki i nazwy sekcji rozstrzelonymi wersalikami (w jasnym i ciemnym motywie). Karta postaci ma cztery zakładki: *Postać*, *Cechy i stany* (Cechy z umiejętnościami w dwóch kolumnach, obok Stany fizyczne i psychiczne, Zasobność i Rozwój), *Rynsztunek* i *Historia* (dowolnie długi tekst o przeszłości postaci).
+
+**Pytania po Tajemnicy.** Obok Punktów doświadczenia postaci i obok Punktów rozwoju siedziby jest przycisk **Pytania po Tajemnicy…**. Otwiera okno nad kartą z pytaniami z podręcznika (osiem dla postaci, siedem dla siedziby). Zaznacz te, na które odpowiedź brzmi „tak”, i naciśnij **Zaakceptuj**: każde „tak” to jeden punkt dopisany do pola, a okno się zamyka. **Anuluj** albo Esc zamyka okno bez zmian. Odpowiedzi nie są zapisywane, przy następnej Tajemnicy okno jest puste. Wspólną siedzibę może tak rozwijać każdy członek kampanii. Agent AI robi to samo narzędziem `accept_advancement` (patrz [mcp.md](mcp.md#pytania-po-grze-vaesen)).
+
 ## Wolne kości
 
 Pole *Wolne kości* i obrażenia broni czytają zapis z kości (`D` albo `K`), liczb całkowitych, `+`, `-`, `*` (lub `×`) i nawiasów, na przykład `1K6+2` albo `(2K6+6)*5`; `2K6/2` dzieli sumę na pół w dół. Mnożenie wiąże mocniej niż dodawanie i odejmowanie. Kości są losowane po jednej, od lewej do prawej (`packages/engine/src/dice.ts`: `parseTree`, `rollTree`), a dziennik pokazuje całość z wynikiem każdej kości: `(2K6 [1, 4] + 6) × 5`, potem `Suma: 55`. Limity (zabezpieczenia, nie zasady): 100 kości w 20 składnikach, kość najwyżej o 1000 ścianach, liczba najwyżej 9999, nawiasy zagnieżdżone najwyżej na 10 poziomów i wynik najwyżej miliard (`too_big`). Zwykłe `1K6+2` jest rzucane i zapisywane dokładnie jak dotąd; tylko zapis z nawiasami lub mnożeniem ma w wyniku `layout`. Dzielenia nie ma (`/2` po kościach to znacznik połowy).

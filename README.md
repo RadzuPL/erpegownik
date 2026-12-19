@@ -45,7 +45,7 @@ Jeden kontener Dockera (Node 22, TypeScript, React, SQLite), interfejs po polsku
 | Mag: Wstąpienie (Świat Mroku) | Mag | – | pula kości, magia, Siła Woli, inicjatywa |
 | Mroczny Graal | karta podstawowa i sześć kart fanowskich | – | test z kośćmi Graala |
 | Tajemnice Pętli, Tajemnice Powodzi | Dzieciak, Nastolatka | ✓ | pula Year Zero, forsowanie, Szczęście, Duma |
-| Vaesen | Postać i Siedziba (wspólna karta) | ✓ | pula Year Zero, Stany fizyczne i psychiczne |
+| Vaesen | Postać i Siedziba (wspólna karta), wygląd jak papierowa karta | ✓ | pula Year Zero, Stany fizyczne i psychiczne, pytania po Tajemnicy (PD postaci, punkty rozwoju siedziby) |
 | OBSCURE | Postać i rewers karty po śmierci | ✓ | Test Wysiłku |
 | Kepler (system autorski) | Postać | ✓ | pula k10 |
 | Iron Angels | Postać i pojazd | ✓ | pula k6 z Kośćmi Potęgi i Pancerza |
@@ -130,7 +130,7 @@ One Docker container (Node 22, TypeScript, React, SQLite), a Polish and English 
 | Mage: The Ascension (World of Darkness) | Mage | – | dice pool, magic, Willpower, initiative |
 | Mroczny Graal | base sheet and six fan sheets | – | test with Graal dice |
 | Tales from the Loop, Things from the Flood | Kid, Teen | ✓ | Year Zero pool, push, Luck, Pride |
-| Vaesen | Character and Headquarters (shared card) | ✓ | Year Zero pool, physical and mental Conditions |
+| Vaesen | Character and Headquarters (shared card), styled like the paper sheet | ✓ | Year Zero pool, physical and mental Conditions, questions after a Mystery (character XP, Headquarters development points) |
 | OBSCURE | Character and the back of the card after death | ✓ | Effort Test |
 | Kepler (independent system) | Character | ✓ | d10 pool |
 | Iron Angels | Character and vehicle | ✓ | d6 pool with Power and Armour Dice |

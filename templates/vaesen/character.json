@@ -32,6 +32,20 @@
       "exhausted": "cond_mind_broken"
     }
   ],
+  "advancement": {
+    "pool": "xp",
+    "questions": [
+      "took_part",
+      "confronted",
+      "identified",
+      "secret",
+      "protected",
+      "learned",
+      "expanded_hq",
+      "remarkable"
+    ],
+    "page": 25
+  },
   "sections": [
     {
       "id": "identity",
@@ -366,7 +380,6 @@
         {
           "type": "number",
           "id": "xp",
-          "group": "xp",
           "min": 0,
           "max": 999
         }
@@ -486,6 +499,18 @@
           "type": "textarea",
           "id": "keepsake",
           "rows": 3
+        }
+      ]
+    },
+    {
+      "id": "backstory",
+      "layout": "stack",
+      "tab": "backstory",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "backstory",
+          "rows": 20
         }
       ]
     }

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
-import { CardEvaluator, sanitizeValues, systemSchema, templateSchema, validateTemplate, type Labels } from '../src';
+import { advancementAward, CardEvaluator, sanitizeValues, systemSchema, templateSchema, validateTemplate, type Labels } from '../src';
 
 const dir = join(fileURLToPath(new URL('.', import.meta.url)), '../../../templates/vaesen');
 const read = (f: string) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
@@ -92,6 +92,29 @@ describe('Vaesen character sheet template', () => {
     assert.equal(damage?.type, 'text');
   });
 
+  it('asks eight questions after a Mystery, a point of experience for each yes (p. 25)', () => {
+    assert.deepEqual(template.advancement, { pool: 'xp', page: 25, questions: ['took_part', 'confronted', 'identified', 'secret', 'protected', 'learned', 'expanded_hq', 'remarkable'] });
+    const award = advancementAward(template, { xp: 3, name: 'K' }, ['took_part', 'learned']);
+    assert.ok(!('error' in award));
+    assert.equal(award.points, 2);
+    assert.equal(award.after, 5);
+    assert.deepEqual(award.patch, { xp: 5 });
+    assert.deepEqual(advancementAward(template, {}, ['name']), { error: 'unknown_question' });
+    assert.deepEqual(advancementAward(template, { xp: 1 }, []), { error: 'nothing_answered' });
+    assert.deepEqual(advancementAward(template, { xp: 999 }, ['remarkable']), { error: 'pool_full' });
+    for (const lang of ['pl', 'en']) {
+      const labels = read(`character.${lang}.json`) as Labels;
+      for (const q of template.advancement!.questions) assert.ok(labels[`adv.${q}`], `${lang}: adv.${q}`);
+      assert.ok(labels['adv.title'] && labels['adv.hint'], lang);
+    }
+  });
+
+  it('has a tab of its own for the backstory', () => {
+    const sec = template.sections.find((x) => x.id === 'backstory');
+    assert.equal(sec?.tab, 'backstory');
+    assert.equal(sec?.fields[0]?.type, 'textarea');
+  });
+
   it('shows fellow players the identity and the talents only (public sections)', () => {
     assert.deepEqual(template.sections.filter((sec) => sec.public).map((sec) => sec.id), ['identity', 'talents']);
   });
@@ -141,6 +164,15 @@ describe('Vaesen headquarters sheet template', () => {
       assert.equal(f.columns.length, 3);
       assert.deepEqual(f.columns.map((c) => c.id.replace(/^[a-z]+_/, '')), ['name', 'function', 'asset']);
     }
+  });
+
+  it('asks seven questions after a Mystery, a development point for each yes (p. 87)', () => {
+    assert.equal(template.advancement?.pool, 'points');
+    assert.equal(template.advancement?.page, 87);
+    assert.equal(template.advancement?.questions.length, 7);
+    const award = advancementAward(template, { points: 2 }, ['hq_scene', 'contacts', 'heroic']);
+    assert.ok(!('error' in award) && award.after === 5);
+    for (const loc of ['pl', 'en']) for (const q of template.advancement!.questions) assert.ok(labels[loc]![`adv.${q}`], `${loc}: adv.${q}`);
   });
 
   it('keeps what was typed in the tables', () => {

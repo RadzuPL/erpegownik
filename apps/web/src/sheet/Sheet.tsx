@@ -22,6 +22,7 @@ import {
   withDamageBonus,
   xpPrice,
   xpTraits,
+  advancementAward,
   type AfterlifeField,
   type CardSettings,
   type DotsField,
@@ -41,6 +42,7 @@ import {
   type Values,
   IA_CRITICAL_MAX,
 } from '@chronomancer/engine';
+import { createPortal } from 'react-dom';
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { Area } from '../area';
 import { Hint } from '../ui';
@@ -1119,6 +1121,12 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
             </div>
             {s.ev.template.xp && g.fields.some((f) => f.id === s.ev.template.xp!.spent) && <XpCalc />}
             </Fragment>
+          ) : s.ev.template.advancement?.pool === g.fields[0]!.id ? (
+            // the pool of the questions after a game: the button that opens them goes right after it
+            <div key={g.fields[0]!.id} className="adv-pool">
+              <FieldView f={g.fields[0]!} sectionSize={sec.fields.length} sectionId={sec.id} />
+              <AdvancementButton />
+            </div>
           ) : (
             <FieldView key={g.fields[0]!.id} f={g.fields[0]!} sectionSize={sec.fields.length} sectionId={sec.id} />
           ),
@@ -1141,6 +1149,84 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * The questions after a game (the `advancement` block of the template, Vaesen): a button beside the pool opens a window over the page with the
+ * questions; the answers live only in the window, *Accept* adds a point for each "yes" to the pool (one change of the sheet, saved like any other)
+ * and closes it, *Cancel* and Escape close it with nothing changed. Drawn at the end of <body>, like the crop dialog, with the system's look.
+ */
+function AdvancementButton() {
+  const s = useSheet();
+  const [open, setOpen] = useState(false);
+  if (s.readOnly) return null;
+  return (
+    <>
+      <button type="button" className="btn sm adv-open" name="adv-open" onClick={() => setOpen(true)}>
+        {s.t('sheet.adv.open')}
+      </button>
+      {open && <AdvancementDialog close={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function AdvancementDialog({ close }: { close: () => void }) {
+  const s = useSheet();
+  const adv = s.ev.template.advancement!;
+  const [yes, setYes] = useState<string[]>([]);
+  const first = useRef<HTMLInputElement | null>(null);
+  const award = advancementAward(s.ev.template, s.values, yes);
+  const full = 'error' in award && award.error === 'pool_full';
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    first.current?.focus();
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && closeRef.current();
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      back?.focus();
+    };
+  }, []);
+  const accept = () => {
+    if ('error' in award) return;
+    Object.entries(award.patch).forEach(([k, v]) => s.set(k, v));
+    close();
+  };
+  const toggle = (q: string) => setYes((now) => (now.includes(q) ? now.filter((x) => x !== q) : [...now, q]));
+  return createPortal(
+    <div className="adv-backdrop" data-system={s.ev.template.system} onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div className="adv-dialog" role="dialog" aria-modal="true" aria-labelledby="adv-title" data-advancement>
+        <h2 id="adv-title">{s.L('adv.title')}</h2>
+        {s.labels['adv.hint'] && <p className="adv-hint">{s.labels['adv.hint']}</p>}
+        <ol className="adv-list">
+          {adv.questions.map((q, i) => (
+            <li key={q}>
+              <label className="chk">
+                <input ref={i === 0 ? first : undefined} type="checkbox" name={`adv-${q}`} checked={yes.includes(q)} onChange={() => toggle(q)} />
+                <span>{s.L(`adv.${q}`)}</span>
+              </label>
+            </li>
+          ))}
+        </ol>
+        <div className="adv-foot">
+          <span className="adv-count" data-adv-points={yes.length}>
+            {full ? s.t('sheet.adv.full') : s.t('sheet.adv.points', { n: yes.length, pool: s.L(adv.pool) })}
+          </span>
+          <span className="btn-row inline">
+            <button type="button" className="btn sm" name="adv-cancel" onClick={close}>
+              {s.t('sheet.adv.cancel')}
+            </button>
+            <button type="button" className="btn sm primary" name="adv-accept" disabled={'error' in award} onClick={accept}>
+              {s.t('sheet.adv.accept')}
+            </button>
+          </span>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 

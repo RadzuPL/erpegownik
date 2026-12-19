@@ -20,3 +20,4 @@ export * from './settings';
 export * from './cardfile';
 export * from './upgrade';
 export * from './xp';
+export * from './advancement';

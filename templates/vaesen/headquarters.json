@@ -4,10 +4,23 @@
   "variant": "headquarters",
   "version": 1,
   "shared": "headquarters",
+  "advancement": {
+    "pool": "points",
+    "questions": [
+      "hq_scene",
+      "new_vaesen",
+      "magic_place",
+      "spell",
+      "occult_items",
+      "contacts",
+      "heroic"
+    ],
+    "page": 87
+  },
   "sections": [
     {
       "id": "identity",
-      "layout": "grid",
+      "layout": "stack",
       "tab": "headquarters",
       "fields": [
         {
@@ -25,7 +38,8 @@
         {
           "type": "number",
           "id": "points",
-          "min": 0
+          "min": 0,
+          "max": 999
         }
       ]
     },
@@ -39,7 +53,8 @@
           "id": "history",
           "rows": 8
         }
-      ]
+      ],
+      "beside": true
     },
     {
       "id": "facilities",

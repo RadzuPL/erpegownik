@@ -44,6 +44,7 @@ General data (the same for everybody): `sheet_systems`, the game systems that ha
 | `get_character` | read | one sheet: its fields (id, type, label in the person's language, limits, table columns), the typed `values`, the `derived` values (formulas, defaults) and `rev`; another person's sheet as `untrusted_values` / `untrusted_derived`; never the notes or the settings |
 | `update_character` | write | changes **only the given fields** of a sheet the person may edit (see below) |
 | `create_character` | write | makes a new, empty sheet of the person's from a template, with a name and tags if given (see below) |
+| `accept_advancement` | write | adds the points for the questions after a game (Vaesen: character and Headquarters), like *Accept* in the sheet's window of questions (below) |
 | `set_character_tags` | write | sets the tags of one of the person's **own** sheets (see below) |
 
 **There is nothing that deletes**, on purpose, and replacing the notes counts as deleting them, so it is not offered either. A mistake is taken back by the person: an import is undone with one click.
@@ -71,6 +72,12 @@ The answer lists every changed field with `before` and `after` (`untrusted_chang
 Tags are the names a person gives their own sheets to group them on *My sheets* (see [characters](characters.md#tags-and-filters-of-my-sheets)); nobody else sees them, so an agent sees and sets only the person's own. `get_character` of an own sheet has `tags` too.
 
 `set_character_tags` takes `id` (an own sheet; any other answers `not_found`) and `tags`, the **full list** of names the sheet should carry: a name the person has no tag for yet makes one, a tag left out goes off this sheet (the tag itself stays, for other sheets and the filter bar), letter case does not matter, `[]` takes every tag off. At most 20 tags on a sheet and 100 in all (`tag_limit`), 1 to 30 characters each (`invalid_tag`); a refused call changes nothing. The answer has `before` and `after`, so the old tags are put back with one more call. Renaming and deleting a tag stay in the app (**Manage tags**): an agent has nothing that deletes. Each call is one line of the agents' log and counts against the same `write:<user>` limit.
+
+### Questions after a game (Vaesen)
+
+A sheet whose template has questions after a game has `advancement` in the answer of `get_character`: `pool` (the field with the points), `page` (the page of the book) and `questions` (the id and label of each question). In Vaesen the character sheet has eight questions after a session (1 XP per "yes", the field `xp`, p. 25) and the Headquarters seven questions after a Mystery (1 development point per "yes", the field `points`, p. 87). Only on a sheet the person may change.
+
+`accept_advancement` takes `id`, `rev` (from `get_character`) and `answers`, the ids of the questions answered yes. It adds one point per answer to the pool, the same as *Accept* in the sheet's window of questions; the answers themselves are not stored. Refusals: `no_advancement` (a sheet with no questions), `unknown_question`, `nothing_answered`, `pool_full` (it would pass the limit of the field), `card_changed`. The answer has `pool` with `before` and `after`; a mistake is undone with `update_character` and the `before` value. The answers come from the person or the group, never from the agent itself.
 
 ### `import_sessions`
 

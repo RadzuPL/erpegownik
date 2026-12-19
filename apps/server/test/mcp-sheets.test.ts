@@ -273,3 +273,42 @@ describe('making a sheet through MCP', () => {
     assert.equal((await (await agentOf(owner, 'read')).tool('create_character', { templateId: 'coc7-modern' })).isError, true);
   });
 });
+
+describe('points after a Mystery through MCP (Vaesen)', () => {
+  it('lists the questions, adds a point per yes; refuses a stale rev, unknown questions, a sheet with no questions and a read-only token', async () => {
+    const owner = await named('mcp-adv@example.com', 'Badaczka Vaesen');
+    const agent = await agentOf(owner);
+    const id = await make(owner, 'vaesen-character', { name: 'Elsa', xp: 2 });
+    const read = (await agent.tool('get_character', { id })).data;
+    assert.equal(read.advancement.pool, 'xp');
+    assert.equal(read.advancement.page, 25);
+    assert.equal(read.advancement.questions.length, 8);
+    assert.equal(read.advancement.questions[0].id, 'took_part');
+    assert.match(read.advancement.questions[0].label, /sesji/);
+
+    assert.equal((await agent.tool('accept_advancement', { id, rev: read.character.rev + 5, answers: ['took_part'] })).data.error, 'card_changed');
+    assert.equal((await agent.tool('accept_advancement', { id, rev: read.character.rev })).data.error, 'invalid_arguments');
+    assert.equal((await agent.tool('accept_advancement', { id, rev: read.character.rev, answers: [] })).data.error, 'nothing_answered');
+    assert.equal((await agent.tool('accept_advancement', { id, rev: read.character.rev, answers: ['name'] })).data.error, 'unknown_question');
+    const done = await agent.tool('accept_advancement', { id, rev: read.character.rev, answers: ['took_part', 'learned'] });
+    assert.equal(done.isError, false, JSON.stringify(done.data));
+    assert.equal(done.data.points, 2);
+    assert.deepEqual(done.data.pool, { field: 'xp', before: 2, after: 4 });
+    assert.equal(stored(id).xp, 4);
+
+    // the Headquarters: its own seven questions, development points
+    const hq = await make(owner, 'vaesen-headquarters', { name: 'Dwór', points: 1 });
+    const hqRead = (await agent.tool('get_character', { id: hq })).data;
+    assert.equal(hqRead.advancement.pool, 'points');
+    assert.equal(hqRead.advancement.questions.length, 7);
+    const hqDone = await agent.tool('accept_advancement', { id: hq, rev: hqRead.character.rev, answers: ['hq_scene', 'heroic'] });
+    assert.deepEqual(hqDone.data.pool, { field: 'points', before: 1, after: 3 });
+
+    const coc = await make(owner, 'coc7-modern', { name: 'Harvey' });
+    assert.equal((await agent.tool('get_character', { id: coc })).data.advancement, undefined);
+    assert.equal((await agent.tool('accept_advancement', { id: coc, rev: 1, answers: ['took_part'] })).data.error, 'no_advancement');
+    const reader = await agentOf(owner, 'read');
+    assert.equal((await reader.tool('accept_advancement', { id, rev: done.data.rev, answers: ['took_part'] })).isError, true);
+    assert.equal(stored(id).xp, 4);
+  });
+});

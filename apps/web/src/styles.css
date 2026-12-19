@@ -5436,6 +5436,271 @@ html.print-page body {
   grid-column: span 2;
 }
 
+/* Vaesen: the sheet and the Headquarters look like the printed character sheet: warm paper, brown ink, rounded double frames, section names in
+   spaced capitals on a taupe strip, round boxes for the Conditions. Dark is the same paper by lamplight. Only the sheet body changes. Fonts are
+   the reader's own serif faces (no font is shipped for it). */
+.sheet-body[data-system='vaesen'],
+.adv-backdrop[data-system='vaesen'] {
+  --vs-paper: #1f1814;
+  --vs-paper-2: #29201b;
+  --vs-field: #15100d;
+  --vs-ink: #eadccd;
+  --vs-ink-soft: #b9a493;
+  --vs-band: #5b4237;
+  --vs-band-ink: #f3e7da;
+  --vs-frame: #8d6f60;
+  --vs-font: 'Baskerville Old Face', 'Libre Baskerville', Baskerville, 'Mrs Eaves', Georgia, var(--serif);
+  --panel: var(--vs-paper);
+  --panel-2: var(--vs-paper-2);
+  --line: color-mix(in srgb, var(--vs-frame) 55%, var(--vs-paper));
+  --line-strong: var(--vs-frame);
+  --text: var(--vs-ink);
+  --muted: var(--vs-ink-soft);
+  --accent: #b98a62;
+  --accent-text: #d9ae86;
+  --accent-ink: #1f1814;
+  --accent-soft: color-mix(in srgb, #b98a62 18%, transparent);
+}
+:root[data-theme='light'] .sheet-body[data-system='vaesen'],
+:root[data-theme='light'] .adv-backdrop[data-system='vaesen'] {
+  --vs-paper: #f6f3ee;
+  --vs-paper-2: #ede6de;
+  --vs-field: #fffdfa;
+  --vs-ink: #482c1f;
+  --vs-ink-soft: #7a5d4f;
+  --vs-band: #c3aea4;
+  --vs-band-ink: #3a2318;
+  --vs-frame: #8a6a5b;
+  --accent: #6e4630;
+  --accent-text: #6e4630;
+  --accent-ink: #ffffff;
+  --accent-soft: color-mix(in srgb, #6e4630 12%, transparent);
+}
+.sheet-body[data-system='vaesen'] .sheet-panel {
+  font-family: var(--vs-font);
+}
+.sheet-body[data-system='vaesen'] .sec {
+  background: var(--vs-paper);
+  border: 1.5px solid var(--vs-frame);
+  border-radius: 14px;
+  /* the inner line of the printed double frame */
+  box-shadow: inset 0 0 0 3px var(--vs-paper), inset 0 0 0 4px color-mix(in srgb, var(--vs-frame) 45%, transparent);
+}
+.sheet-body[data-system='vaesen'] .sec > h2 {
+  display: inline-block;
+  min-width: 9rem;
+  margin: -0.2rem 0 0.85rem -0.3rem;
+  padding: 0.3rem 1rem 0.25rem;
+  background: var(--vs-band);
+  border: 1px solid var(--vs-frame);
+  border-radius: 7px;
+  color: var(--vs-band-ink);
+  font-family: var(--vs-font);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.sheet-body[data-system='vaesen'] .group {
+  background: var(--vs-paper-2);
+  border-color: var(--line);
+  border-radius: 10px;
+}
+.sheet-body[data-system='vaesen'] .group-title {
+  font-family: var(--vs-font);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--vs-ink);
+}
+.sheet-body[data-system='vaesen'] input,
+.sheet-body[data-system='vaesen'] textarea,
+.sheet-body[data-system='vaesen'] select {
+  font-family: var(--vs-font);
+  background: var(--vs-field);
+  border-color: var(--line);
+  border-radius: 8px;
+  color: var(--vs-ink);
+}
+.sheet-body[data-system='vaesen'] textarea {
+  /* lined paper, as the boxes of the printed sheet */
+  background-image: repeating-linear-gradient(transparent 0 calc(1.55em - 1px), color-mix(in srgb, var(--vs-frame) 22%, transparent) calc(1.55em - 1px) 1.55em);
+  background-attachment: local;
+  background-origin: content-box;
+  line-height: 1.55em;
+}
+.sheet-body[data-system='vaesen'] .fld > span,
+.sheet-body[data-system='vaesen'] .fld label,
+.sheet-body[data-system='vaesen'] .chk,
+.sheet-body[data-system='vaesen'] th {
+  font-family: var(--vs-font);
+  color: var(--vs-ink);
+}
+/* boxes stay plain checkboxes in the colour of the ink: a round mark reads as a choice of one (see docs/agent/web-ui.md) */
+.sheet-body[data-system='vaesen'] .chk input,
+.adv-backdrop[data-system='vaesen'] .chk input {
+  accent-color: var(--vs-ink);
+}
+.sheet-body[data-system='vaesen'] .rollbar,
+.sheet-body[data-system='vaesen'] .rolls {
+  border-radius: 14px;
+}
+
+/* Attributes and Conditions: the Attributes with their skills in two columns, and beside them a column with the Conditions (physical and mental
+   next to each other), Resources and Progress; one column on a narrow screen */
+.sheet-body[data-system='vaesen'] .sec-row:has(> .sec-abilities) {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+.sheet-body[data-system='vaesen'] .sec-abilities .layout-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sheet-body[data-system='vaesen'] .sec-conditions .layout-grid,
+.sheet-body[data-system='vaesen'] .sec-resources .layout-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.sheet-body[data-system='vaesen'] .sec-conditions .group {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0.55rem 0.7rem 0.6rem;
+}
+.sheet-body[data-system='vaesen'] .sec-conditions .chk {
+  min-height: 2rem;
+}
+.sheet-body[data-system='vaesen'] .sec-conditions .chk:last-child {
+  border-top: 1px dashed var(--line);
+  margin-top: 0.2rem;
+}
+.sheet-body[data-system='vaesen'] .sec-resources .group {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+@media (max-width: 900px) {
+  .sheet-body[data-system='vaesen'] .sec-row:has(> .sec-abilities) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .sheet-body[data-system='vaesen'] .sec-abilities .layout-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The questions after a game (the `advancement` block): the button beside the pool, and the window over the page */
+.adv-pool {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.adv-pool > .fld {
+  flex: 1;
+  min-width: 0;
+}
+.adv-pool > .adv-open {
+  flex: none;
+  min-height: 2.3rem;
+}
+.adv-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(3px);
+}
+.adv-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  width: min(34rem, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.2rem 1.3rem;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px color-mix(in srgb, #000 40%, transparent);
+}
+.adv-dialog h2,
+.adv-dialog p {
+  margin: 0;
+}
+.adv-hint {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.adv-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adv-list li + li {
+  border-top: 1px dotted var(--line);
+}
+.adv-list .chk {
+  min-height: 0;
+  padding: 0.45rem 0;
+  align-items: flex-start;
+  line-height: 1.35;
+}
+.adv-list .chk input {
+  margin-top: 0.1rem;
+}
+.adv-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.8rem;
+}
+.adv-count {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+/* Vaesen: the window on the same paper, its title on the strip of the sheet */
+.adv-backdrop[data-system='vaesen'] .adv-dialog {
+  font-family: var(--vs-font);
+  background: var(--vs-paper);
+  border: 1.5px solid var(--vs-frame);
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 3px var(--vs-paper), inset 0 0 0 4px color-mix(in srgb, var(--vs-frame) 45%, transparent), 0 12px 40px color-mix(in srgb, #000 40%, transparent);
+}
+.adv-backdrop[data-system='vaesen'] .adv-dialog h2 {
+  align-self: flex-start;
+  padding: 0.3rem 1rem 0.25rem;
+  background: var(--vs-band);
+  border: 1px solid var(--vs-frame);
+  border-radius: 7px;
+  color: var(--vs-band-ink);
+  font-family: var(--vs-font);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.adv-backdrop[data-system='vaesen'] .btn {
+  font-family: var(--vs-font);
+}
+
+/* Vaesen Headquarters: name, building, place and the development points on the left, the history beside them, as on the paper sheet */
+.sheet-body[data-system='vaesen'] .sec-row:has(> .sec-identity):has(.sec-history) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.sheet-body[data-system='vaesen'] .sec-history textarea {
+  min-height: 15rem;
+}
+@media (max-width: 900px) {
+  .sheet-body[data-system='vaesen'] .sec-row:has(> .sec-identity):has(.sec-history) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* OBSCURE: the roll bar, the log, the death switch and the back of the card */
 .obscurebar {
   display: grid;

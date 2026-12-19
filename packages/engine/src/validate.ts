@@ -137,6 +137,11 @@ export function validateTemplate(t: Template): string[] {
       }
     }
   }
+  if (t.advancement) {
+    const a = t.advancement;
+    if (!flat.some((f) => f.id === a.pool && f.type === 'number')) errors.push(`advancement: pool "${a.pool}" is not a number field`);
+    if (new Set(a.questions).size !== a.questions.length) errors.push('advancement: a question is listed twice');
+  }
   for (const p of t.presets ?? []) {
     if (t.roll !== 'pool') errors.push(`preset "${p.id}" needs roll "pool"`);
     const is = (id: string | undefined, kind: string) => pools.some((f) => f.id === id && (f.type === 'dots' || f.type === 'number') && f.pool === kind);

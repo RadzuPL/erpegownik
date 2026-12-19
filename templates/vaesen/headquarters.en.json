@@ -29,5 +29,14 @@
   "section.staff": "Staff",
   "staff.staff_name": "Name",
   "staff.staff_function": "Function",
-  "staff.staff_asset": "Asset"
+  "staff.staff_asset": "Asset",
+  "adv.title": "Development points: questions",
+  "adv.hint": "When a Mystery is over, answer together. Every “yes” is 1 development point of the headquarters (p. 87).",
+  "adv.hq_scene": "We played at least one scene at the headquarters",
+  "adv.new_vaesen": "We met a new kind of vaesen",
+  "adv.magic_place": "We visited a magical place",
+  "adv.spell": "We were the target of magic",
+  "adv.occult_items": "We brought occult books or other important items back to the headquarters",
+  "adv.contacts": "We made important contacts",
+  "adv.heroic": "The Mystery was unusually hard and heroic"
 }
