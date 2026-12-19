@@ -169,7 +169,7 @@
   "capital": "Capital",
   "capital.desc": "Points you spend during a Mystery to buy gear without a test (when no opposed roll is needed). Spent points stay spent until the next Mystery; they can also be added to successes (p. 73).",
   "capital.how": "From the table of modifiers from Resources (p. 73), by the value of Resources.",
-  "capital_spent": "Capital spent",
+  "capital_spent": "Spent",
   "capital_spent.desc": "How many Capital points you have spent in this Mystery. You count them yourself; they do not come back before the next Mystery (p. 73).",
   "cover": "Cover points",
   "cover.desc": "Behind a wall, a door or furniture you roll as many dice as the cover has points; every success lowers the damage by 1. It does not protect against an enemy in your zone, except from explosions (p. 74). Examples: furniture 3, wooden door 4, hill 5, building wall 6.",

@@ -5653,10 +5653,39 @@ html.print-page body {
 /* Vaesen: larger type than the app's small labels (the sheet is read at the table), the untrained skills (0) greyed out, every section title at
    the same distance from the frame, a used Advantage greyed out */
 .sheet-body[data-system='vaesen'] .sec {
-  padding: 0.9rem 1rem 1rem;
+  padding: 1rem;
 }
 .sheet-body[data-system='vaesen'] .sec > h2 {
+  /* a block of its own width, not inline-block: no line box above it, so the strip sits as far from the top of the frame as from its side */
+  display: block;
+  width: fit-content;
   margin: 0 0 0.85rem;
+}
+/* sections side by side are as tall as each other (Armor and Cover) */
+.sheet-body[data-system='vaesen'] .sec-row > .sec,
+.sheet-body[data-system='vaesen'] .sec-row > .sec-col {
+  align-self: stretch;
+}
+.sheet-body[data-system='vaesen'] .sec-row > .sec-col > .sec:last-child {
+  flex: 1;
+}
+/* Resources on two lines: Value and the standard of living; the modifier, then the Capital halved into what there is and what is spent */
+.sheet-body[data-system='vaesen'] .sec-resources .layout-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.sheet-body[data-system='vaesen'] .sec-resources .group {
+  display: contents;
+}
+.sheet-body[data-system='vaesen'] .sec-resources [data-tip='living_standard'] {
+  grid-column: span 3;
+}
+.sheet-body[data-system='vaesen'] .sec-resources [data-tip='living_mod'] {
+  grid-column: span 2;
+}
+/* the skill of a weapon: the die and the list share the cell */
+.grid-table td.has-roll select {
+  min-width: 0;
+  max-width: calc(100% - 2rem);
 }
 .sheet-body[data-system='vaesen'] .fld > span,
 .sheet-body[data-system='vaesen'] .fld label,

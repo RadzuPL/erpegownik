@@ -169,7 +169,7 @@
   "capital": "Kapitał",
   "capital.desc": "Punkty, za które w trakcie Tajemnicy kupujesz rynsztunek bez testu (gdy nie trzeba rzutu przeciwstawnego). Wydane są wydane do następnej Tajemnicy; można je też dodać do sukcesów (s. 73).",
   "capital.how": "Z tabeli Modyfikatory z Zasobności (s. 73), według wartości Zasobności.",
-  "capital_spent": "Wydany Kapitał",
+  "capital_spent": "Wydany",
   "capital_spent.desc": "Ile punktów Kapitału wydałaś już w tej Tajemnicy. Liczysz je sama; do następnej Tajemnicy się nie odnawiają (s. 73).",
   "cover": "Punkty osłony",
   "cover.desc": "Za murem, drzwiami albo meblem rzucasz tyloma kośćmi, ile punktów osłony; każdy sukces zmniejsza obrażenia o 1. Nie chroni przed wrogiem w twojej strefie, poza wybuchami (s. 74). Przykłady: meble 3, drewniane drzwi 4, wzgórze 5, ściana budynku 6.",
