@@ -122,4 +122,9 @@ A new knob is a decision for the maintainer, written here.
 4. The sheet frame and the rolls panel, then each system with its flavour (Vaesen first).
 5. Phone round.
 
-Done so far: nothing in the stylesheet yet (this file only).
+Done so far:
+
+- **Batch 1**: tokens in both themes, Crimson Pro shipped (`crimson-pro-600.woff`, `crimson-pro-700.woff`, Latin and Latin Extended-A, merged and cut from the Fontsource files with fontTools), every `rem` font size mapped onto the `--fs-*` scale, radius 3px, one tab style (`.subnav`, `.sec-nav`, `.subtabs`), inputs and buttons 38px, `.btn.danger` outlined, `.btn-row .btn` no longer stretches (`.grow-btns` asks for it). A second, older input rule further down the stylesheet painted inputs with `--bg`; it was removed.
+- **Batch 2**: one page width (`.page` is `--page-w`, a `.page.narrow` keeps its children to 46rem at the same left edge), the top bar's content on the page's edges, components `Band`, `Meta`, `DateTile`, `SessionLine` in `ui.tsx` with `.bpanel`, `.band`, `.expand-row`, `.meta`, `.date-tile`, `.sline`; the start page in two columns (`pages/Home.tsx`); `NewsBox` is a band panel with its link in the band; on a phone the top bar is two rows (box of the logo and the controls, then the menu as one row that scrolls sideways; its drop-down lists hang from the bar so the scrolling row does not clip them).
+
+How the start page fills its right column: the first five rows of *Played recently* are in the flow; the rest go into `.rlist-more`, which has `contain: size` (it adds nothing to the height of the grid row) and `flex: 1`, and `useRowsThatFit` in `Home.tsx` counts how many whole rows fit into it. So the left column decides the height, the right one never ends higher, and a gap at its bottom is always smaller than one row.

@@ -37,10 +37,20 @@ export function monthGrid(key: string): string[] {
   return Array.from({ length: 42 }, (_, i) => isoDate(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)));
 }
 
-const locale = (lang: Locale): string => (lang === 'pl' ? 'pl-PL' : 'en-GB');
+export const locale = (lang: Locale): string => (lang === 'pl' ? 'pl-PL' : 'en-GB');
 
 export const fmtDate = (s: string, lang: Locale): string =>
   parseIso(s).toLocaleDateString(locale(lang), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+/** The parts of a date tile: the short month and the day of the month. */
+export const tileParts = (s: string, lang: Locale): { month: string; day: string; weekday: string } => {
+  const d = parseIso(s);
+  return {
+    month: d.toLocaleDateString(locale(lang), { month: 'short' }).replace('.', ''),
+    day: String(d.getDate()),
+    weekday: d.toLocaleDateString(locale(lang), { weekday: 'short' }),
+  };
+};
 
 export const fmtDay = (s: string, lang: Locale): string =>
   parseIso(s).toLocaleDateString(locale(lang), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });

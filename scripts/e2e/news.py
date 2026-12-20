@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     assert '<b>' in v.inner_text('.news-box'), 'the markup is shown as the text it is'
     assert v.locator('.news-box b').count()==0
     v.screenshot(path=SHOTS+'/71-landing-news.png', full_page=True)
-    v.click('.news-box a:has-text("Wszystkie nowości")'); v.wait_for_url('**/news')
+    v.click('.news-box a[href="/news"]'); v.wait_for_url('**/news')
     expect(v.locator('.news-list .news-item')).to_have_count(2)
     v.click('.lang button:has-text("EN")')
     expect(v.locator('.news-list .news-item h3')).to_have_text(['English only','Pierwsza nowość (poprawiona)'])

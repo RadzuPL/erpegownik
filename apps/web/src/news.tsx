@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, type NewsItem } from './api';
 import { useI18n, type Locale } from './i18n';
 import { Link } from './router';
+import { Band } from './ui';
 
 /**
  * The latest news in the language of the page: null while it loads, an empty list when there is none. A failing request also gives an
@@ -44,20 +45,19 @@ export function NewsEntry({ item, clamp = false }: { item: NewsItem; clamp?: boo
   );
 }
 
-/** The latest few items in a box with a link to the whole list. Draws nothing while there are none. */
+/** The latest few items in a panel with a band; the link to the whole list sits in the band. Draws nothing while there are none. */
 export function NewsBox({ limit = 3 }: { limit?: number }) {
   const { t } = useI18n();
   const items = useNews(limit);
   if (!items || items.length === 0) return null;
   return (
-    <section className="panel news-box" aria-labelledby="h-news">
-      <h2 id="h-news">{t('news.title')}</h2>
-      {items.map((item) => (
-        <NewsEntry key={item.id} item={item} clamp />
-      ))}
-      <p className="links">
-        <Link to="/news">{t('news.all')}</Link>
-      </p>
+    <section className="bpanel news-box" aria-labelledby="h-news">
+      <Band id="h-news" title={t('news.title')} right={<Link to="/news">{t('home.all')}</Link>} />
+      <div className="bpanel-body">
+        {items.map((item) => (
+          <NewsEntry key={item.id} item={item} clamp />
+        ))}
+      </div>
     </section>
   );
 }

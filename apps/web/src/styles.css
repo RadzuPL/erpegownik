@@ -227,7 +227,7 @@ h3 {
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0.55rem 1.5rem;
+  padding: 0.55rem max(var(--sp-6), calc((100% - var(--page-w)) / 2));
   min-height: 3.5rem;
   border-bottom: 2px solid var(--bar-rule);
   background: var(--bg);
@@ -242,6 +242,9 @@ h3 {
 }
 .brand:hover {
   text-decoration: none;
+}
+.brand .brand-mark {
+  display: none;
 }
 .brand img {
   display: block;
@@ -402,9 +405,9 @@ h3 {
 .main {
   flex: 1;
   width: 100%;
-  max-width: 1180px;
+  max-width: calc(var(--page-w) + 2 * var(--sp-6));
   margin: 0 auto;
-  padding: 1.5rem 1.2rem 3rem;
+  padding: 1.25rem var(--sp-6) 3rem;
 }
 .foot {
   text-align: center;
@@ -505,11 +508,13 @@ h3 {
 }
 
 .page {
-  max-width: 880px;
+  /* one page width (docs/agent/design-system.md): every page starts at the same left edge */
+  max-width: var(--page-w);
   margin: 0 auto;
 }
-.page.narrow {
-  max-width: 560px;
+/* a page of one form keeps a readable column, at the same left edge as every other page */
+.page.narrow > * {
+  max-width: 46rem;
 }
 .page.wide {
   max-width: 1180px;
@@ -988,7 +993,7 @@ td.num {
   color: var(--danger);
 }
 .year-line {
-  margin: 1.2rem 0 0;
+  margin: 0.25rem 0 0;
   color: var(--muted);
 }
 .facts-list {
@@ -2127,7 +2132,7 @@ table.data th {
 }
 
 .main.main-sheet {
-  max-width: 1560px;
+  max-width: calc(var(--sheet-w) + 2 * var(--sp-6));
 }
 
 .sheet-panel {
@@ -2202,7 +2207,7 @@ table.data th {
 
 .layout-stack {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 0.9rem 1.2rem;
 }
 
@@ -4694,14 +4699,8 @@ html.print-page body {
   margin-bottom: 0.7rem;
 }
 
-.news-box {
-  margin-top: 1.2rem;
-}
 .landing-side .news-box {
   margin-top: 0;
-}
-.news-box > h2 {
-  margin-bottom: 0.8rem;
 }
 .news-item + .news-item {
   margin-top: 1rem;
@@ -6790,5 +6789,299 @@ html.print-page body {
   }
   .card-filters .form-field:first-child {
     grid-column: 1 / -1;
+  }
+}
+
+/* ===== design system: panels with a band, compact rows, the start page (docs/agent/design-system.md) ===== */
+.bpanel {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.band {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 5px var(--sp-4);
+  background: var(--band);
+  color: var(--band-text);
+  font-family: var(--serif);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.band-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.band .hint-btn {
+  color: var(--band-text);
+  border-color: color-mix(in srgb, var(--band-text) 55%, transparent);
+}
+.band-right {
+  flex: none;
+  font-family: var(--sans);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.band-right a {
+  color: var(--band-text);
+  opacity: 0.9;
+}
+.band-right a:hover {
+  opacity: 1;
+}
+.bpanel-body {
+  padding: var(--sp-4);
+}
+.bpanel-empty {
+  margin: 0;
+  padding: var(--sp-4);
+}
+/* expanding a list in place is a control, not a link: a full-width row under the list */
+.expand-row {
+  display: block;
+  width: 100%;
+  padding: 9px var(--sp-4);
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.expand-row:hover {
+  color: var(--accent-text);
+}
+
+/* "X · Y": the dot of a part that starts a new line falls into the margin the outer box clips */
+.meta {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+}
+.meta-in {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -1.1em;
+}
+.meta-part {
+  position: relative;
+  padding-left: 1.1em;
+}
+.meta-part::before {
+  content: '·';
+  position: absolute;
+  left: 0.4em;
+}
+
+.date-tile {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 3rem;
+  text-align: center;
+  border: 1px solid var(--line-strong);
+  background: var(--field);
+  font-variant-numeric: tabular-nums;
+}
+.date-tile-month {
+  background: var(--band);
+  color: var(--band-text);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+.date-tile-day {
+  font-family: var(--serif);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.slist,
+.rlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sline {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.sline:last-child {
+  border-bottom: 0;
+}
+.sline-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+}
+.sline-main:hover {
+  text-decoration: none;
+}
+.sline-main:hover strong {
+  color: var(--accent-text);
+}
+.sline-main strong {
+  font-weight: 600;
+}
+.sline-aside {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.sline .btn-row {
+  flex: none;
+}
+
+.recent-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.recent-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text);
+}
+.recent-main:hover {
+  text-decoration: none;
+}
+.recent-main:hover strong {
+  color: var(--accent-text);
+}
+.recent-main strong {
+  font-weight: 600;
+}
+.recent-date {
+  flex: none;
+  color: var(--muted);
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* the start page: two columns that end on one line. The last panel on the left stretches; on the right, rows past the first five go
+   into a box that adds nothing to the height (contain: size) and shows as many rows as fit (Home.tsx measures them). */
+.home .page-head {
+  align-items: flex-end;
+  margin-bottom: var(--sp-6);
+}
+.home h1 {
+  font-size: var(--fs-3xl);
+  line-height: 1.1;
+}
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--sp-6);
+  align-items: stretch;
+}
+.home-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+.home-main > :last-child {
+  flex: 1;
+}
+.rlist-more {
+  flex: 1 1 0;
+  min-height: 0;
+  contain: size;
+  overflow: hidden;
+}
+.home .news-box .news-item + .news-item {
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line-soft);
+}
+@media (max-width: 960px) {
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rlist-more {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .sline {
+    flex-wrap: wrap;
+  }
+  .sline .btn-row {
+    width: 100%;
+    padding-left: calc(3rem + var(--sp-4));
+  }
+}
+
+/* the top bar on a phone: the box of the logo and the controls on the first row, the menu on its own row under them */
+@media (max-width: 720px) {
+  .brand .brand-full {
+    display: none;
+  }
+  .brand .brand-mark {
+    display: block;
+    height: 2rem;
+  }
+  .top {
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem 0.25rem;
+  }
+  /* the menu is one row that scrolls sideways when it does not fit. Its drop-down lists hang from the bar itself (.navmenu is static), so
+     the scrolling row does not clip them */
+  .top {
+    position: relative;
+  }
+  .top > .nav,
+  .top > .guest-nav {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 0;
+  }
+  .top .navmenu {
+    position: static;
+  }
+  .top .nav a,
+  .top .nav-btn {
+    flex: none;
+    white-space: nowrap;
+  }
+  .nav a,
+  .guest-nav a,
+  .nav-btn {
+    font-size: var(--fs-sm);
+    padding: 0.375rem 0.5rem;
+  }
+  .nav-btn {
+    gap: 0.2rem;
+  }
+  .hdr-user-name {
+    display: none;
   }
 }
