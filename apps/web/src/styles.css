@@ -512,8 +512,8 @@ h3 {
   max-width: var(--page-w);
   margin: 0 auto;
 }
-/* a page of one form keeps a readable column, at the same left edge as every other page */
-.page.narrow > * {
+/* a page of one form or one subject is a readable column in the middle of the page */
+.page.narrow {
   max-width: 46rem;
 }
 .page.wide {
@@ -774,7 +774,9 @@ input::placeholder {
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 0.7rem;
+  gap: 0;
+  border: 1px solid var(--line);
+  background: var(--panel);
 }
 .card-item {
   display: flex;
@@ -869,8 +871,8 @@ td.num {
 }
 .badge {
   display: inline-block;
-  padding: 0.12rem 0.55rem;
-  border-radius: 999px;
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--radius);
   font-size: var(--fs-xs);
   border: 1px solid var(--line-strong);
 }
@@ -975,11 +977,38 @@ td.num {
 .panel-box > h2 {
   margin-bottom: 0.7rem;
 }
-.panel-box.attention {
-  border-color: color-mix(in srgb, var(--warn) 55%, var(--line));
+/* the heading that opens a panel is its band (docs/agent/design-system.md): the panel's padding is taken back so the band runs edge to edge */
+.panel-box > h2:first-child,
+.panel > h2:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: -1rem -1.1rem 0.9rem;
+  padding: 5px var(--sp-4);
+  background: var(--band);
+  color: var(--band-text);
+  font-size: var(--fs-lg);
 }
-.panel-box.attention > h2 {
-  color: var(--warn);
+.panel > h2:first-child {
+  margin: -1.2rem -1.2rem 1rem;
+}
+.panel-box > h2:first-child .hint-btn,
+.panel > h2:first-child .hint-btn {
+  color: var(--band-text);
+  border-color: color-mix(in srgb, var(--band-text) 55%, transparent);
+}
+.panel-box > h2:first-child .muted,
+.panel-box > h2:first-child small,
+.panel > h2:first-child .muted {
+  color: var(--band-text);
+  opacity: 0.8;
+}
+.panel-box,
+.panel {
+  border-radius: 0;
+}
+.panel-box.attention {
+  border-color: var(--line);
 }
 .danger-zone {
   margin-top: 2rem;
@@ -987,9 +1016,13 @@ td.num {
   border-top: 1px solid var(--line);
 }
 .panel-box.danger-zone {
-  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
 }
 .danger-zone > h2 {
+  color: var(--danger);
+}
+.panel-box.danger-zone > h2:first-child {
+  background: color-mix(in srgb, var(--danger) 18%, var(--panel));
   color: var(--danger);
 }
 .year-line {
@@ -1256,24 +1289,39 @@ td.num {
 
 /* ---------- lists of sessions and campaigns ---------- */
 .session-list {
+  /* one list in one frame, rows split by a soft line (docs/agent/design-system.md, compact list row) */
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.4rem;
+  gap: 0;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.session-list:empty {
+  display: none;
 }
 .session-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.4rem 0.8rem;
-  padding: 0.55rem 0.8rem;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  padding: 0.5rem 0.875rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
+}
+.session-row:last-child {
+  border-bottom: 0;
 }
 .session-row:hover {
-  border-color: var(--line-strong);
+  background: var(--panel-2);
+}
+/* inside a panel the list needs no frame of its own */
+.panel-box .session-list,
+.panel .session-list {
+  border-color: var(--line-soft);
 }
 .session-row.st-cancelled .session-main strong {
   text-decoration: line-through;
@@ -1303,16 +1351,34 @@ td.num {
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 0.7rem;
+  gap: 0;
+  border: 1px solid var(--line);
+  background: var(--panel);
 }
 .card-list .card-item {
   flex-direction: column;
   gap: 0.2rem;
-  padding: 0.8rem 1rem;
+  padding: 0.625rem 0.875rem;
   color: var(--text);
 }
 .card-list .card-item:hover {
   text-decoration: none;
+}
+/* the lists of campaigns, polls and sheets: one frame, rows split by a soft line */
+.card-list .card-item,
+.cards > .card-item {
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: transparent;
+}
+.card-list > li:last-child .card-item,
+.cards > .card-item:last-child {
+  border-bottom: 0;
+}
+.card-list .card-item:hover,
+.cards > .card-item:hover {
+  background: var(--panel-2);
 }
 .card-title {
   display: flex;
@@ -1322,8 +1388,7 @@ td.num {
   flex-wrap: wrap;
 }
 .card-title strong {
-  font-family: var(--serif);
-  font-size: var(--fs-lg);
+  font-weight: 600;
 }
 .filters {
   display: grid;
