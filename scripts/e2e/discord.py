@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     # a roll made on the page itself: it comes back, lands in the log as sent, with the reason it was not posted as the player, and no error
     expect(page.locator('.sec-settings')).to_contain_text('Poszło od bota')
     page.click('[role=tab]:has-text("Umiejętności")')
-    before=len(sent()); page.locator('.rollbtn').first.click()
+    before=len(sent()); page.locator('#sheet-panel .rollbtn').first.click()   # a skill of the open tab (the left column has its own dice: Luck, Sanity)
     entry=page.locator('.rolllog li.roll').first
     expect(entry).to_contain_text('wysłano na Discorda'); expect(entry).to_contain_text('Poszło od bota, nie pod Twoim imieniem'); expect(entry).to_contain_text('Discord 50013')
     expect(page.locator('.msg.error')).to_have_count(0); assert len(sent())==before+1

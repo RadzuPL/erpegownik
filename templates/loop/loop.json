@@ -425,6 +425,7 @@
     },
     {
       "id": "conditions",
+      "side": true,
       "layout": "grid",
       "tab": "abilities",
       "fields": [

@@ -139,6 +139,7 @@
     },
     {
       "id": "derived",
+      "side": true,
       "tab": "agent",
       "band": "statistical",
       "layout": "grid",

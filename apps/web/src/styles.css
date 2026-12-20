@@ -2189,12 +2189,7 @@ table.data th {
   display: block;
 }
 
-.sheet-body.with-rolls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 21rem;
-  gap: 1.1rem;
-  align-items: start;
-}
+
 
 .main.main-sheet {
   max-width: calc(var(--sheet-w) + 2 * var(--sp-6));
@@ -3799,19 +3794,7 @@ table.data th {
   font-size: var(--fs-md);
 }
 
-@media (max-width: 1100px) {
-  .sheet-body.with-rolls {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sheet-body.with-rolls .rollbar {
-    position: static;
-    max-height: none;
-  }
-  /* The roll column comes after the sheet when there is no room beside it */
-  .sheet-body.with-rolls .rolllog {
-    max-height: 26rem;
-  }
-}
+
 
 @media (max-width: 720px) {
   :root {
@@ -5642,48 +5625,20 @@ html.print-page body {
   grid-column: span 2;
 }
 
-/* Vaesen: the sheet and the Headquarters look like the printed character sheet: warm paper, brown ink, rounded double frames, section names in
-   spaced capitals on a taupe strip, round boxes for the Conditions. Dark is the same paper by lamplight. Only the sheet body changes. Fonts are
-   the reader's own serif faces (no font is shipped for it). */
+/* Vaesen's flavour inside the common frame (docs/agent/design-system.md, sheet flavour): the double frame of the printed sheet and its section
+   names on a strip. Its colours are the app's own tokens: the sheet has no palette of its own (the maintainer, 2026-12-20). The names below are
+   kept so the rules that follow read the same. */
 .sheet-body[data-system='vaesen'],
 .adv-backdrop[data-system='vaesen'] {
-  --vs-paper: #1f1814;
-  --vs-paper-2: #29201b;
-  --vs-field: #15100d;
-  --vs-ink: #eadccd;
-  --vs-ink-soft: #b9a493;
-  --vs-band: #5b4237;
-  --vs-band-ink: #f3e7da;
-  --vs-frame: #8d6f60;
-  --vs-font: 'Baskerville Old Face', 'Libre Baskerville', Baskerville, 'Mrs Eaves', Georgia, var(--serif);
-  --panel: var(--vs-paper);
-  --panel-2: var(--vs-paper-2);
-  --line: color-mix(in srgb, var(--vs-frame) 55%, var(--vs-paper));
-  --line-strong: var(--vs-frame);
-  --text: var(--vs-ink);
-  --muted: var(--vs-ink-soft);
-  --accent: #b98a62;
-  --accent-text: #d9ae86;
-  --accent-ink: #1f1814;
-  --accent-soft: color-mix(in srgb, #b98a62 18%, transparent);
-}
-:root[data-theme='light'] .sheet-body[data-system='vaesen'],
-:root[data-theme='light'] .adv-backdrop[data-system='vaesen'] {
-  --vs-paper: #f6f3ee;
-  --vs-paper-2: #ede6de;
-  --vs-field: #fffdfa;
-  --vs-ink: #482c1f;
-  --vs-ink-soft: #7a5d4f;
-  --vs-band: #c3aea4;
-  --vs-band-ink: #3a2318;
-  --vs-frame: #8a6a5b;
-  --accent: #6e4630;
-  --accent-text: #6e4630;
-  --accent-ink: #ffffff;
-  --accent-soft: color-mix(in srgb, #6e4630 12%, transparent);
-}
-.sheet-body[data-system='vaesen'] .sheet-panel {
-  font-family: var(--vs-font);
+  --vs-paper: var(--panel);
+  --vs-paper-2: var(--panel-2);
+  --vs-field: var(--field);
+  --vs-ink: var(--text);
+  --vs-ink-soft: var(--muted);
+  --vs-band: var(--band);
+  --vs-band-ink: var(--band-text);
+  --vs-frame: var(--line-strong);
+  --vs-font: var(--serif);
 }
 .sheet-body[data-system='vaesen'] .sec {
   background: var(--vs-paper);
@@ -5721,7 +5676,7 @@ html.print-page body {
 .sheet-body[data-system='vaesen'] input,
 .sheet-body[data-system='vaesen'] textarea,
 .sheet-body[data-system='vaesen'] select {
-  font-family: var(--vs-font);
+  font-family: var(--sans);
   background: var(--vs-field);
   border-color: var(--line);
   border-radius: var(--radius);
@@ -5738,7 +5693,7 @@ html.print-page body {
 .sheet-body[data-system='vaesen'] .fld label,
 .sheet-body[data-system='vaesen'] .chk,
 .sheet-body[data-system='vaesen'] th {
-  font-family: var(--vs-font);
+  font-family: var(--sans);
   color: var(--vs-ink);
 }
 /* boxes stay plain checkboxes in the colour of the ink: a round mark reads as a choice of one (see docs/agent/web-ui.md) */
@@ -6008,7 +5963,7 @@ html.print-page body {
 }
 /* Vaesen: the window on the same paper, its title on the strip of the sheet */
 .adv-backdrop[data-system='vaesen'] .adv-dialog {
-  font-family: var(--vs-font);
+  font-family: var(--sans);
   background: var(--vs-paper);
   border: 1.5px solid var(--vs-frame);
   border-radius: var(--radius);
@@ -6028,7 +5983,7 @@ html.print-page body {
   text-transform: uppercase;
 }
 .adv-backdrop[data-system='vaesen'] .btn {
-  font-family: var(--vs-font);
+  font-family: var(--sans);
 }
 
 /* Vaesen Headquarters: name, building, place and the development points on the left, the history beside them, as on the paper sheet */
@@ -6539,42 +6494,17 @@ html.print-page body {
   }
 }
 
-/* Delta Green: the sheet looks like the Agent's file, form DD 315: paper and ink, square boxes, numbered captions in small capitals, black
-   bands with the profile names. Dark is the paper inverted. Only the sheet body changes; the rest of the app keeps its look. */
+/* Delta Green's flavour inside the common frame (docs/agent/design-system.md, sheet flavour): the Agent's file, form DD 315: square boxes,
+   numbered captions in small capitals, bands with the profile names. Its colours are the app's own tokens: no palette of its own. */
 .sheet-body[data-system='deltagreen'] {
-  --dg-paper: #17181a;
-  --dg-paper-2: #1e1f22;
-  --dg-ink: #dedad0;
-  --dg-ink-soft: #a9a59b;
-  --dg-band: #dedad0;
-  --dg-band-text: #111214;
-  --dg-font: 'Jost', 'Futura', 'Century Gothic', 'Avenir Next', 'Trebuchet MS', var(--sans);
-  --panel: var(--dg-paper);
-  --panel-2: var(--dg-paper-2);
-  --line: color-mix(in srgb, var(--dg-ink) 30%, var(--dg-paper));
-  --line-strong: var(--dg-ink);
-  --text: var(--dg-ink);
-  --muted: var(--dg-ink-soft);
-  --accent: #6f8f4e;
-  --accent-text: #9dbb7c;
-  --accent-ink: #0d1208;
-  --accent-soft: color-mix(in srgb, #6f8f4e 18%, transparent);
+  --dg-paper: var(--panel);
+  --dg-paper-2: var(--panel-2);
+  --dg-ink: var(--text);
+  --dg-ink-soft: var(--muted);
+  --dg-band: var(--band);
+  --dg-band-text: var(--band-text);
+  --dg-font: var(--sans);
   --radius: 0px;
-}
-:root[data-theme='light'] .sheet-body[data-system='deltagreen'] {
-  --dg-paper: #f2f0ea;
-  --dg-paper-2: #e9e6de;
-  --dg-ink: #1b1b19;
-  --dg-ink-soft: #55534d;
-  --dg-band: #1b1b19;
-  --dg-band-text: #f2f0ea;
-  --accent: #3f5c25;
-  --accent-text: #3f5c25;
-  --accent-ink: #ffffff;
-  --accent-soft: color-mix(in srgb, #3f5c25 14%, transparent);
-}
-.sheet-body[data-system='deltagreen'] .sheet-panel {
-  font-family: var(--dg-font);
 }
 .sheet-body[data-system='deltagreen'] .sec {
   background: var(--dg-paper);
@@ -6865,7 +6795,7 @@ html.print-page body {
   border: 1px solid var(--line);
   min-width: 0;
 }
-.band {
+.ds-band {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -6880,17 +6810,17 @@ html.print-page body {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.band-title {
+.ds-band-title {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-3);
   min-width: 0;
 }
-.band .hint-btn {
+.ds-band .hint-btn {
   color: var(--band-text);
   border-color: color-mix(in srgb, var(--band-text) 55%, transparent);
 }
-.band-right {
+.ds-band-right {
   flex: none;
   font-family: var(--sans);
   font-size: var(--fs-sm);
@@ -6898,11 +6828,11 @@ html.print-page body {
   letter-spacing: 0;
   text-transform: none;
 }
-.band-right a {
+.ds-band-right a {
   color: var(--band-text);
   opacity: 0.9;
 }
-.band-right a:hover {
+.ds-band-right a:hover {
   opacity: 1;
 }
 .bpanel-body {
@@ -7149,4 +7079,315 @@ html.print-page body {
   .hdr-user-name {
     display: none;
   }
+}
+
+/* ===== the sheet frame (docs/agent/design-system.md): identity and play values | tabs and sections | rolls ===== */
+.sheet {
+  /* the sheet has no bar of its own any more: the tabs stick right under the menu of the app */
+  --bar-h: 0px;
+}
+.sheet-frame {
+  display: grid;
+  grid-template-columns: 17.5rem minmax(0, 1fr);
+  grid-template-areas: 'side centre';
+  gap: var(--sp-5);
+  align-items: stretch;
+}
+.sheet-frame.with-rolls {
+  grid-template-columns: 17.5rem minmax(0, 1fr) 20rem;
+  grid-template-areas: 'side centre rolls';
+}
+.sheet-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+.sheet-centre {
+  grid-area: centre;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+.sheet-rolls {
+  grid-area: rolls;
+  min-width: 0;
+  /* the frame of the column runs to the bottom of the sheet; the bar inside it stays in view while the page scrolls */
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.sheet-rolls > .rollbar {
+  border: 0;
+  background: transparent;
+  /* beside the tabs, not under them: it stays in view right under the menu of the app */
+  top: calc(var(--stick-top) + 0.75rem);
+  max-height: calc(100vh - var(--stick-top) - 1.5rem);
+}
+/* the centre column runs down as far as the others: its fieldset and its last panel stretch */
+.sheet-centre > .sheet-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.sheet-centre .sheet-panel {
+  flex: 1;
+}
+.sheet-centre .sheet-panel > :last-child {
+  flex: 1;
+}
+.sheet-id-foot .meta {
+  flex: 1;
+  min-width: 0;
+}
+.sheet-id {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.sheet-id-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+.sheet-id .avatar-btn,
+.sheet-id .avatar-static {
+  width: 3.75rem;
+  height: 3.75rem;
+  border: 2px solid var(--accent);
+}
+.sheet-id .sheet-title {
+  min-width: 0;
+}
+.sheet-id .sheet-title strong {
+  font-family: var(--serif);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.sheet-id-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.sheet-id-foot .save {
+  flex: none;
+  font-size: var(--fs-sm);
+}
+.sheet-side-secs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+/* the last panel of the left column runs down to the bottom of the sheet */
+.sheet-side-secs > .sec:last-child {
+  flex: 1;
+}
+/* a narrow column: the fields of a side panel stand one under another */
+.sheet-frame .sheet-side .sec .layout-grid,
+.sheet-frame .sheet-side .sec .layout-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sheet-frame .sheet-side .sec .group {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* a group of short number boxes only (current / maximum) may stand two or three in a row */
+.sheet-frame .sheet-side .sec .group:not(:has(> :not(.fld.num, .group-title, .group-after))) {
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+}
+/* the modifier buttons of the rolls fit the narrow column */
+.sheet-rolls .seg button {
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
+  font-size: var(--fs-sm);
+}
+.sheet-frame .sheet-side .sec-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1439px) {
+  /* no room for three columns (the middle one would be too narrow for a sheet): the rolls go under the identity card, in the left column */
+  .sheet-frame.with-rolls {
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+    grid-template-areas: 'side centre' 'rolls centre';
+    grid-template-rows: auto 1fr;
+  }
+}
+@media (max-width: 900px) {
+  .sheet-frame,
+  .sheet-frame.with-rolls {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'side' 'centre' 'rolls';
+    grid-template-rows: none;
+  }
+  .sheet-rolls > .rollbar {
+    position: static;
+    max-height: none;
+  }
+  .sheet-rolls .rolllog {
+    max-height: 26rem;
+  }
+}
+
+/* the rolls panel: the newest roll whole, older ones folded to "what + result" (docs/agent/design-system.md) */
+.roll.older {
+  display: block;
+  padding: 0;
+  border-left-width: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: transparent;
+}
+.roll-fold > summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding: 6px 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+.roll-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.roll-fold > summary::before {
+  content: '▸';
+  color: var(--muted);
+}
+.roll-fold[open] > summary::before {
+  content: '▾';
+}
+.roll-fold-what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roll-fold-res {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.roll-fold-res.tone-critical,
+.roll-fold-res.tone-good {
+  color: var(--ok);
+}
+.roll-fold-res.tone-bad,
+.roll-fold-res.tone-fumble {
+  color: var(--danger);
+}
+.roll-fold-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.6rem;
+  padding: 0 0 8px 1rem;
+  color: var(--muted);
+}
+.roll-fold-body > .roll-label {
+  display: none;
+}
+
+/* the head of the rolls panel is its band; the place the rolls go to stays a control (it opens the settings) */
+.sheet-rolls .rollbar-head {
+  margin: -0.8rem -0.9rem 0;
+  padding: 6px var(--sp-4);
+  background: var(--band);
+  color: var(--band-text);
+  gap: var(--sp-3);
+}
+.sheet-rolls .rollbar-head > strong {
+  flex: 1;
+  font-family: var(--serif);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sheet-rolls .rollbar-head .chip {
+  color: var(--band-text);
+  border-color: color-mix(in srgb, var(--band-text) 45%, transparent);
+  border-radius: var(--radius);
+}
+.sheet-rolls .rollbar-head .chip.toggle.on {
+  background: color-mix(in srgb, var(--band-text) 18%, transparent);
+}
+.sheet-rolls .rollbar-head .linkish {
+  color: var(--band-text);
+}
+
+/* in the narrow left column a long row of dots (more than six, Arete) goes under its name; short rows stay beside it */
+.sheet-side .dots-fld:has(.dot:nth-of-type(7)) {
+  flex-wrap: wrap;
+}
+.sheet-side .dots-fld:has(.dot:nth-of-type(7)) .dots-label {
+  flex: none;
+}
+
+/* A characteristic with its half and fifth (Call of Cthulhu) is a tile: what it is first (the name, the ½ and ⅕ under it on the left), how much on the
+   right, as a big number. The input stays a plain number box. */
+.sec-characteristics .fld.chr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'lab val' 'thr val';
+  align-items: center;
+  column-gap: var(--sp-4);
+  row-gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+}
+.sec-characteristics .fld.chr .lab-row {
+  grid-area: lab;
+  align-self: end;
+}
+.sec-characteristics .fld.chr .num-line {
+  display: contents;
+}
+.sec-characteristics .fld.chr .num-line input {
+  grid-area: val;
+  width: 4.25rem;
+  height: 3.25rem;
+  font-family: var(--serif);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+}
+.sec-characteristics .fld.chr .thr {
+  grid-area: thr;
+  align-self: start;
+}
+.sec-characteristics .fld.chr .reset {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-1);
+}
+.sec-characteristics .fld.chr .lab-row {
+  justify-content: flex-start;
+  gap: var(--sp-2);
+}
+.sec-characteristics .fld.chr .lab-text {
+  flex: 0 1 auto;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.2;
 }

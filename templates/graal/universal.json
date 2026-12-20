@@ -152,6 +152,7 @@
     },
     {
       "id": "track",
+      "side": true,
       "layout": "stack",
       "tab": "character",
       "fields": [

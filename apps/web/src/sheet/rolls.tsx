@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   boostYearZero,
   canAct,
@@ -951,6 +951,26 @@ const DICE_CHOICES: Array<[number, string, TKey]> = [
   [2, '+2', 'roll.bonus2'],
 ];
 
+/** The short form of a roll's headline for a folded entry: the part before a line break. */
+const rollSummary = (headline: string) => headline.split('\n')[0] ?? '';
+
+/**
+ * The newest roll is shown whole; every older one is folded to one line, what was rolled and its result, and opens in place
+ * (docs/agent/design-system.md, the rolls panel: all sheets).
+ */
+function RollFold(props: { open: boolean; label: string; result: string; tone: string; children: ReactNode }) {
+  if (props.open) return <>{props.children}</>;
+  return (
+    <details className="roll-fold">
+      <summary>
+        <span className="roll-fold-what">{props.label}</span>
+        <span className={`roll-fold-res tone-${props.tone}`}>{props.result}</span>
+      </summary>
+      <div className="roll-fold-body">{props.children}</div>
+    </details>
+  );
+}
+
 export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz, ob, kp, ia, iav, mg }: BarProps) {
   const { t } = useI18n();
   const target = rolls.settings.roll;
@@ -1061,7 +1081,8 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
           const isAsking = asking?.id === e.id ? asking.kind : null;
           const options = result.kind === 'percentile' ? luckOptions(result) : [];
           return (
-            <li key={e.id} className={`roll tone-${text.tone}${i === 0 && waiting === 0 ? ' latest' : ''}${avatar ? ' has-avatar' : ''}`}>
+            <li key={e.id} className={`roll tone-${text.tone}${i === 0 && waiting === 0 ? ' latest' : ''}${avatar ? ' has-avatar' : ''}${i === 0 ? '' : ' older'}`}>
+              <RollFold open={i === 0} label={result.label} result={rollSummary(text.headline)} tone={text.tone}>
               {avatar && <img className="roll-avatar" src={avatar} alt="" />}
               <span className="roll-label">{result.label}</span>
               {result.kind === 'graal' ? (
@@ -1345,6 +1366,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                   </span>
                 </div>
               )}
+              </RollFold>
             </li>
           );
         })}

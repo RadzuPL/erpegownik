@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     gm.reload(); gm.wait_for_selector('.sheet'); assert gm.input_value('input[name=name]')=='Edgar Pickman'
     assert gm.title().startswith('Edgar Pickman') and 'Erpegownik' in gm.title(), gm.title()
     gm.screenshot(path=SHOTS+'/sheet-coc.png')
-    gm.click('.sheet-bar >> text=Wróć'); gm.wait_for_url('**/cards'); gm.wait_for_selector('.card-item')
+    gm.goto(BASE+'/cards'); gm.wait_for_selector('.card-item')
     assert 'Edgar Pickman' in gm.inner_text('.cards')
 
     # the print version: no menu, no footer

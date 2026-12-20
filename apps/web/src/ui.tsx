@@ -104,9 +104,9 @@ export function sessionName(s: { title: string; campaignName: string | null }, o
  */
 export function Band(props: { id?: string; title: ReactNode; right?: ReactNode }) {
   return (
-    <h2 className="band" id={props.id}>
-      <span className="band-title">{props.title}</span>
-      {props.right !== undefined && <span className="band-right">{props.right}</span>}
+    <h2 className="ds-band" id={props.id}>
+      <span className="ds-band-title">{props.title}</span>
+      {props.right !== undefined && <span className="ds-band-right">{props.right}</span>}
     </h2>
   );
 }

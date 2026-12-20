@@ -125,6 +125,7 @@
     },
     {
       "id": "vitals",
+      "side": true,
       "tab": "character",
       "layout": "grid",
       "fields": [
