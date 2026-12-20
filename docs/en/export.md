@@ -66,7 +66,7 @@ A JSON file. An older sheet or an older file stays readable: the layout number `
 
 ## PDF for printing
 
-On **My sheets** press **Export** next to the sheet, then **PDF for printing** (an open sheet has **Print / PDF** in its top bar). The print version opens in a new tab and the print dialog opens by itself. Choose the printer **Save as PDF** (or a real printer), paper **A4**, and leave **Headers and footers** off. Ticking **Include session notes** first puts the notes at the end of the print.
+On **My sheets** press **Export** next to the sheet, then **PDF for printing** (an open sheet has the **Printing** link at the top of its **Settings** tab). The print version opens in a new tab and the print dialog opens by itself. Choose the printer **Save as PDF** (or a real printer), paper **A4**, and leave **Headers and footers** off. Ticking **Include session notes** first puts the notes at the end of the print.
 
 What the print is like:
 

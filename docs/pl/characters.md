@@ -85,9 +85,13 @@ Niektóre gry mają kartę całej grupy: Siedziba w Vaesen, kiedyś statek inneg
 - **Właściciel wspólnej karty dowiaduje się o tym na jej arkuszu** (informacja nad kartą: w jakich kampaniach inni zmieniają jej wartości), bo karta nie należy już wyłącznie do niego.
 - Sesja jednorazowa nie ma kampanii, więc nie ma wspólnej karty (niezrobione: potrzebowałaby osobnej tabeli).
 
+## Układ karty
+
+Każda karta ma ten sam układ. Z lewej: wizytówka postaci (obrazek, imię, system i rodzaj karty, stan zapisu), a pod nią to, na co gracz patrzy przez całą grę (punkty, zdrowie, stany, cechy pochodne; szablon wskazuje te sekcje kluczem `"side": true`). W środku zakładki karty. Z prawej panel **Rzuty**: najnowszy rzut jest rozwinięty, starsze są zwinięte do jednej linii (co i z jakim wynikiem) i rozwijają się po kliknięciu. Na węższym ekranie (poniżej 1440 px) rzuty schodzą pod wizytówkę, a poniżej 900 px wszystko stoi w jednej kolumnie. Do poprzedniej strony wraca przycisk *wstecz* przeglądarki; wersja do druku jest w zakładce **Ustawienia**. Każdy system ma na karcie trochę własnego charakteru (krój nagłówków, paski sekcji, ramki), ale nie własne kolory.
+
 ## Karta Vaesen
 
-Karta postaci i Siedziba Vaesen wyglądają jak papierowe karty z podręcznika (na siedzibie dane i Historia stoją obok siebie, jak na papierze): ciepły papier, brązowy tusz, zaokrąglone ramki i nazwy sekcji rozstrzelonymi wersalikami (w jasnym i ciemnym motywie). Karta postaci ma cztery zakładki: *Postać*, *Cechy i stany* (Cechy z umiejętnościami w dwóch kolumnach, obok Stany fizyczne i psychiczne, Zasobność i Rozwój), *Rynsztunek* i *Historia* (dowolnie długi tekst o przeszłości postaci oraz Pamiątka). Umiejętność z wartością 0 ma zwykłą nazwę (nadal można na nią rzucać, samą Cechą), a blade jest tylko jej puste pole, a drobne napisy karty są większe niż w reszcie aplikacji.
+Karta postaci i Siedziba Vaesen wyglądają jak papierowe karty z podręcznika (na siedzibie dane i Historia stoją obok siebie, jak na papierze): ramki sekcji i nazwy sekcji rozstrzelonymi wersalikami na paskach, w kolorach całej aplikacji (jasnym i ciemnym motywie). Karta postaci ma cztery zakładki: *Postać*, *Cechy i stany* (Cechy z umiejętnościami w dwóch kolumnach, obok Stany fizyczne i psychiczne, Zasobność i Rozwój), *Rynsztunek* i *Historia* (dowolnie długi tekst o przeszłości postaci oraz Pamiątka). Umiejętność z wartością 0 ma zwykłą nazwę (nadal można na nią rzucać, samą Cechą), a blade jest tylko jej puste pole, a drobne napisy karty są większe niż w reszcie aplikacji.
 
 **Talenty, Przewagi, Dary i Skazy** to listy z przyciskiem **Dodaj**. Talent ma nazwę i opis; talentów może być dowolnie wiele. Przewaga ma treść, umiejętność, którą wspiera, i pole *Wykorzystana*; wykorzystana jest wyszarzona i przekreślona. Dary i Skazy to dwie osobne listy: nazwa, rodzaj (fizyczny albo psychiczny), umiejętność, modyfikator, pole *Trwały* i opis.
 

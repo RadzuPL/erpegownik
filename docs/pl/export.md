@@ -66,7 +66,7 @@ Plik JSON. Starsza karta i starszy plik pozostają czytelne: numer układu `form
 
 ## PDF do druku
 
-Na stronie **Moje karty** naciśnij **Eksport** przy karcie, potem **PDF do druku** (otwarta karta ma **Drukuj / PDF** na górnym pasku). Wersja do druku otwiera się w nowej karcie przeglądarki i samo otwiera się okno drukowania. Wybierz drukarkę **Zapisz jako PDF** (albo prawdziwą), papier **A4**, a **Nagłówki i stopki** zostaw wyłączone. Jeśli wcześniej zaznaczysz **Dołącz notatki z sesji**, notatki znajdą się na końcu wydruku.
+Na stronie **Moje karty** naciśnij **Eksport** przy karcie, potem **PDF do druku** (otwarta karta ma link **Wydruk** na górze zakładki **Ustawienia**). Wersja do druku otwiera się w nowej karcie przeglądarki i samo otwiera się okno drukowania. Wybierz drukarkę **Zapisz jako PDF** (albo prawdziwą), papier **A4**, a **Nagłówki i stopki** zostaw wyłączone. Jeśli wcześniej zaznaczysz **Dołącz notatki z sesji**, notatki znajdą się na końcu wydruku.
 
 Jaki jest wydruk:
 
