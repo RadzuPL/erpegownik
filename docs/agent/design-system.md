@@ -1,0 +1,125 @@
+# The design system of the web app
+
+The look of every screen of Erpegownik: tokens, type, spacing, components, and the rules of layout. It was settled with the maintainer in December 2026 over six rounds of mock-ups. It replaces the look that had grown screen by screen: four styles of tabs, three page widths, 37 font sizes, a heading serif that was never shipped, and per-system colour palettes on the sheets. English only, like `CLAUDE.md`. The behaviour of the app (tabs and unsaved forms, hints, lists of people, the top bar's controls, consent) stays in [web-ui.md](web-ui.md). This file says how those things **look**. Where the two disagree on looks, this file wins.
+
+**Status.** These rules are agreed. The stylesheet is being moved onto them in batches; the last section lists what is done. Until a screen is moved, it still uses the old rules. Do not "fix" an old screen halfway: either move it whole or leave it.
+
+## Principles
+
+1. **One concept, everywhere.** Every page and every sheet uses the same frame, the same tokens and the same components. A new screen is assembled from what is here. When something is missing, add it to this file first.
+2. **Simple and readable before atmospheric.** Medium-weight text (500), soft contrast (no pure black bands on a light page, no pure white on a dark one), sharp edges.
+3. **A sheet shows its system through a few knobs, never through its own palette.** See "Sheet flavour".
+4. **Change one variable at a time** when showing the maintainer options: same palette and type, light next to dark, each option a separate full-resolution image with a name.
+
+## Tokens
+
+Colours are CSS variables, set for dark in `:root` and for light in `:root[data-theme='light']`. A rule never carries a hex value. A system theme may not redefine them.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | `#efebe2` | `#161a1e` | page background |
+| `--panel` | `#faf8f3` | `#1d2328` | panels |
+| `--panel-2` | `#f2eee5` | `#232a30` | a quieter area inside a panel: the expand row, a hovered row, an avatar fill |
+| `--field` | `#fffdf8` | `#181d22` | inputs, stat tiles, buttons that are not primary |
+| `--line` | `#d6cfbf` | `#313b43` | panel borders, the line under tabs |
+| `--line-soft` | `#e7e1d4` | `#29323a` | lines between rows inside a panel |
+| `--line-strong` | `#958c76` | `#62707c` | borders of controls (inputs, tiles, buttons); at least 3:1 against `--field` and `--panel` |
+| `--text` | `#24262a` | `#e2ddd1` | text |
+| `--muted` | `#4f5359` | `#aeb6bc` | secondary text, labels |
+| `--band` | `#3d3a34` | `#343d45` | the section band |
+| `--band-text` | `#f6f2e9` | `#efe9dc` | text on the band |
+| `--accent` | `#8a6d12` | `#c2a04a` | fills and borders: primary button, active tab line, avatar ring, focus ring |
+| `--accent-ink` | `#ffffff` | `#17130a` | text on `--accent` |
+| `--accent-text` | `#6f5609` | `#d6bc63` | the accent as text: links, "see all" in a band |
+| `--accent-soft` | `rgba(138,109,18,.16)` | `color-mix(in srgb, var(--accent) 16%, transparent)` | selected segment, selected chip |
+| `--ok` | `#2e7d32` | `#86c991` | success, "Saved" |
+| `--danger` | `#b3261e` | `#e5807f` | failure, destructive actions |
+| `--warn` | `#8f5a00` | `#e3ab5d` | warnings |
+
+The **top bar** is dark in both themes, as before ([web-ui.md](web-ui.md), "The top bar"): background `#15191d`, a 2px line `#b39441` under it, links `#d5d9dc`, the current group `#fff` with a 2px `--accent` underline. Its set stays in the `--bar-*` variables.
+
+Measured contrast (WCAG): text on panel 14.3 (light) and 11.7 (dark), muted on panel 7.3 and 7.7, band text on band 10.1 and 9.1, accent text on panel 6.6 and 8.5, `--ok` on panel 4.8 and 8.1, `--danger` on panel 6.2 and 5.8, accent ink on accent 4.9 and 7.4. Re-measure when a value changes.
+
+### Type
+
+- **Inter** for everything a person reads or types. Body is 16px at **weight 500 in both themes** (`--fw: 500`; the dark theme's 400 read as thin). Labels and row titles 600, emphasis 700. Never 300 or 400 for body text.
+- **Crimson Pro** (OFL, shipped as a subset WOFF in `apps/web/public/fonts/` like Inter; weights 600 and 700) for the logo word, page titles, band titles and big numbers (stat values, points, a roll result). It replaces the `--serif` stack that pointed at fonts nobody had installed.
+- Numbers that line up (values, dates, ½ and ⅕) use `font-variant-numeric: tabular-nums`.
+
+| Token | Size | Use |
+|---|---|---|
+| `--fs-xs` | 13px | meta lines: ½/⅕, roll details, "Earlier" |
+| `--fs-sm` | 14px | labels, second lines of rows, list rows in a side panel |
+| `--fs-md` | 15px | top menu, tabs |
+| `--fs-base` | 16px | body, inputs, buttons |
+| `--fs-lg` | 18px | band titles (Crimson, 700, uppercase, `letter-spacing: .06em`) |
+| `--fs-xl` | 22px | date tile number, smaller headings inside a page |
+| `--fs-2xl` | 28px | page title (Crimson) and point values |
+| `--fs-3xl` | 36px | stat values, the start page greeting (Crimson) |
+
+Sizes are written in `rem` in the stylesheet (16px = 1rem). No size outside this table.
+
+### Spacing, edges, widths
+
+- Spacing steps: **2, 4, 8, 12, 16, 24, 32 px** (`--sp-1` … `--sp-7`). Panel padding 12px. Between panels and between columns 16px. Page padding 24px on the sides, 20px on top.
+- **Sharp edges.** Panels and bands have no radius. Controls (inputs, buttons, tiles, segments) have 3px (`--radius`, which was 8px). Round only for avatars and real radio buttons.
+- No shadows on panels. A shadow is for things that float: menus, bubbles, dialogs.
+- **Page widths**: one width for the app, `--page-w: 1240px`, on every page (diary, campaigns, sign-ups, account, admin, start). The sheets use `--sheet-w: 1560px` because three columns need it. There is no other page width. A narrow form (sign-in, a dialog) is a panel inside the page, not a narrower page.
+- Breakpoints: at most three (`--bp-phone: 640px`, `--bp-tablet: 960px`, `--bp-wide: 1280px`). The phone layout is a later round: until then the existing phone rules stay as they are.
+
+## Layout rules
+
+- **Columns side by side end on one line.** No "turned L". The last panel of the shorter column stretches (`flex: 1`), and a list in the longer column shows as many rows as fit. A list that has more rows than room gets the expand row (below). An empty area is allowed only when there is truly no data, and then it shows an empty state sentence, never a bare frame.
+- **Links to other pages go in the band, at the right** ("All →", "Planner →"), in `--accent-text`, `--fs-sm`. Never at the bottom of a list.
+- **Expanding in place is a button, not a link**: a full-width row at the bottom of the list on `--panel-2`, text "Show 3 more ▾" (PL "Rozwiń: jeszcze 3 ▾"). It changes the list in place and does not navigate.
+- **"X · Y" lines**: one line when both parts fit. When the line would wrap, put the parts on two lines and drop the dot. Never let a dot start or end a line.
+- **Buttons**: the primary action is filled `--accent` and sits at the right of its form or band, or at the top right of the page ("Add session"). Other actions are outlined. A destructive action is outlined with `--danger` text and never looks like an export. Buttons are never stretched to full width, except the expand row and later on a phone. The `.btn-row .btn { flex: 1 }` rule goes away with the move.
+- **One style of tabs** for all tab bars (session, campaign, sheet, account, admin): text links at `--fs-md`, the current one `--text` 700 with a 3px `--accent` line under it sitting on the 1px `--line` of the bar, the others `--muted`. `white-space: nowrap`, 8px 12px padding. No counters on tabs ([web-ui.md](web-ui.md)).
+
+## Components
+
+- **Panel**: `--panel`, 1px `--line`, no radius, no shadow. It usually starts with a band.
+- **Band** (section header): `--band` background, `--band-text`, Crimson Pro 18px 700 uppercase, `letter-spacing: .06em`, padding 5px 12px. Optional at the right: a count, a link (see above). Optional second line under the title at `--fs-xs`, 85% opacity: a context line, such as the campaign and who sees the rolls.
+- **Input**: 38px high, padding 0 10px, `--field`, 1px `--line-strong`, 3px radius, `--fs-base` 500. The label above it at `--fs-sm` 600 `--muted`, 4px gap. Focus: 2px `--accent` outline, offset 1px.
+- **Button**: 38px high (34px for −/+ square buttons), padding 0 14px, 3px radius, `--fs-base` 600. Primary: `--accent` fill, `--accent-ink` text. Secondary: `--field`, 1px `--line-strong`. Danger: secondary with `--danger` text.
+- **Segmented control** (−1 / 0 / +1): one outlined box split into equal parts, the selected part on `--accent-soft` and 700.
+- **Marks**: square checkbox for "any number", radio only for "one of several", WoD dots stay dots ([web-ui.md](web-ui.md), "What a mark looks like says what it chooses").
+- **Compact list row**: one line, 6px 12px, `--line-soft` between rows. Leading element optional (date tile, avatar), title 600, second line `--fs-sm` `--muted`, actions at the right as small outlined buttons ("Played", "Cancelled") or the "⋯" menu of a person row.
+- **Date tile**: a small square (48px) with a band-coloured top strip for the month (`--fs-xs`, uppercase) and the day below it (Crimson `--fs-xl`). Used in session lists only.
+- **Person row and avatar**: as in [web-ui.md](web-ui.md) ("Every list of people has one look"). The avatar is round with a 2px `--accent` ring on a sheet's identity card.
+- **Empty state**: one sentence in `--muted` inside the panel and, if there is one, the action that fills it. No illustrations.
+- **Status text**: "Saved" in `--ok` at `--fs-sm`; an error in `--danger`. No toast for a save that worked.
+
+### Sheet components
+
+- **Frame**: three columns, left 250px, centre `minmax(0, 1fr)`, right 270px, 16px apart, equal height. Every system decides what goes into its **left column** (identity card, then the panel with its resources: points, Health, Willpower, Conditions). The centre holds the tabs and the system's sections. The right column is always the rolls panel.
+- **Identity card** (top of the left column): avatar 60px with the ring, name in Crimson 26px, under it profession and age on **two lines**, and at the bottom the system name with the save status at the right. There is no "← My sheets" link and no Print/PDF button in the header: printing and export live on the sheet's **Settings** tab. The Print and export buttons on the *My sheets* list stay for now.
+- **Stat tile**: an outlined button on `--field`. At the left the name (`--fs-base` 600) with the derived values under it (`--fs-xs` `--muted`, such as ½ 35 · ⅕ 14). At the right the value, big (Crimson `--fs-3xl`): "what" before "how much". The grid is `repeat(auto-fill, minmax(190px, 1fr))`.
+- **Points row**: label (`--fs-sm` 600 `--muted`), the value in Crimson `--fs-2xl` with "/ max" smaller and muted, then − and + square buttons.
+- **Rolls panel** (all sheets): the band "Rolls" with a second line of the campaign and who sees the rolls, two lines with no "Campaign:" prefix. Under it, first the modifier segment and **Free dice**, then the **current roll expanded** (result in Crimson 34px, what was rolled, the outcome in its colour, a 4px left border in the outcome colour, at most two lines of detail), then "Earlier" and the older rolls **collapsed** to one line each ("what" and "result"), expandable in place (`<details>`). The result is not a giant number.
+
+## Sheet flavour
+
+A sheet shows its game system through a **fixed list of knobs**, inside the frame above, with the tokens above. No system gets its own palette, its own background colour or its own fonts outside the list. The old per-system palettes (Vaesen, Delta Green) are removed with the move.
+
+The knobs (proposal; settled together with the first sheet that is moved, Vaesen):
+
+1. Band style: plain (default), framed by a thin rule, or the paper strip with a number (Delta Green form labels).
+2. An ornament: a line, a rule under the band, or none.
+3. The shape of a value box: square, a circle for a rated number (never for a checkbox), or a boxed numeral.
+4. One accent shade from a short allowed pool, used only for the band line or the ornament, both themes checked for contrast.
+5. A heading face from a short pool (Crimson Pro by default), only for band titles and the name.
+
+A new knob is a decision for the maintainer, written here.
+
+## Moving the stylesheet
+
+`styles.css` (about 6,700 lines) is moved in batches. Each batch is one commit with screenshots in dark and light from `bash scripts/e2e/run.sh`. Order:
+
+1. Tokens, type scale, fonts (Crimson Pro shipped), radius, the one tab style, buttons and inputs.
+2. Frame and pages: one page width, the top bar on a phone (it takes three rows, about 150px), the start page (two columns as agreed: left *To settle*, *Upcoming*, *News*; right *Recently played*).
+3. Diary, campaigns, sign-ups, planner, account, admin.
+4. The sheet frame and the rolls panel, then each system with its flavour (Vaesen first).
+5. Phone round.
+
+Done so far: nothing in the stylesheet yet (this file only).
