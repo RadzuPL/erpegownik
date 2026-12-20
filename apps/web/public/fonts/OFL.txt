@@ -1,5 +1,6 @@
 Inter: Copyright 2016-2023 The Inter Project Authors (https://github.com/rsms/inter)
-The files in this folder are subsets of Inter (Latin and Latin Extended-A, four weights, converted to WOFF).
+Crimson Pro: Copyright 2018 The Crimson Pro Project Authors (https://github.com/Fonthausen/CrimsonPro)
+The files in this folder are subsets of Inter (four weights) and Crimson Pro (weights 600 and 700): Latin and Latin Extended-A, converted to WOFF.
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 
 PREAMBLE

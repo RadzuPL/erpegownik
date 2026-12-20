@@ -169,7 +169,8 @@ with sync_playwright() as pw:
 
     # ---- the roll bar: Combat (Strength) is 5 + 4 d6, the Power Die k10 and the Armour Die k10
     p.locator('[data-dots=combat] .pick').click()
-    assert p.input_value('[name=ia-skill]') == 'combat' and p.input_value('[name=ia-attribute]') == 'strength'
+    # the selects are set after a render: wait for them instead of reading them at once
+    expect(p.locator('[name=ia-skill]')).to_have_value('combat'); expect(p.locator('[name=ia-attribute]')).to_have_value('strength')
     expect(p.locator('[data-ia-pool]')).to_have_attribute('data-ia-pool', '9k6 + k10 + k10')
     p.click('button[name=ia-armor]')                                # out of the armour: no Armour Die
     expect(p.locator('[data-ia-pool]')).to_have_attribute('data-ia-pool', '9k6 + k10')

@@ -27,67 +27,110 @@
   font-display: swap;
   src: url('/fonts/inter-700.woff') format('woff');
 }
+/* Crimson Pro (SIL Open Font License, see /fonts/OFL.txt): titles, section bands and big numbers. */
+@font-face {
+  font-family: 'Crimson Pro';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/crimson-pro-600.woff') format('woff');
+}
+@font-face {
+  font-family: 'Crimson Pro';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/crimson-pro-700.woff') format('woff');
+}
 
 :root {
   /* where the bars that stay in view start: under the menu of the app (it scrolls away on a narrow screen) */
   --stick-top: var(--top-h, 3.4rem);
   color-scheme: dark;
-  --bg: #0d1114;
-  --panel: #141a1f;
-  --panel-2: #1a2229;
-  --line: #28333b;
-  --line-strong: #394753;
-  --text: #e7e3d8;
-  --muted: #8d99a2;
-  --accent: #a68d3c;
-  --accent-ink: #1b1604;
-  --accent-text: #cdb45a;
-  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --bg: #161a1e;
+  --panel: #1d2328;
+  --panel-2: #232a30;
+  --field: #181d22;
+  --line: #313b43;
+  --line-soft: #29323a;
+  --line-strong: #62707c;
+  --text: #e2ddd1;
+  --muted: #aeb6bc;
+  --band: #343d45;
+  --band-text: #efe9dc;
+  --accent: #c2a04a;
+  --accent-ink: #17130a;
+  --accent-text: #d6bc63;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --warn: #e3ab5d;
-  --danger: #e5706f;
-  --ok: #82d08f;
+  --danger: #e5807f;
+  --ok: #86c991;
   --danger-ink: #2a0c0c;
-  --glow: color-mix(in srgb, var(--accent) 7%, transparent);
+  --glow: transparent;
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
-  --radius: 8px;
-  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  /* the design system (docs/agent/design-system.md): sharp panels, 3px on controls */
+  --radius: 3px;
+  --serif: 'Crimson Pro', Georgia, 'Times New Roman', serif;
   --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  /* dark text on a light page looks thinner than light text on a dark one: the light theme sets a heavier body weight */
-  --fw: 400;
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 0.9375rem;
+  --fs-base: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: 2.25rem;
+  --sp-1: 2px;
+  --sp-2: 4px;
+  --sp-3: 8px;
+  --sp-4: 12px;
+  --sp-5: 16px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --page-w: 1240px;
+  --sheet-w: 1560px;
+  --control-h: 2.375rem;
+  /* medium weight in both themes: 400 read as thin */
+  --fw: 500;
 }
 
 /* The top bar is the same in both themes: dark, with the yellow line under it (and the same bar in the mails). */
 :root {
-  --bar-bg: #0d1114;
-  --bar-panel: #141a1f;
-  --bar-panel-2: #1a2229;
-  --bar-line: #28333b;
-  --bar-line-strong: #394753;
-  --bar-text: #e7e3d8;
-  --bar-muted: #a3aeb6;
-  --bar-accent: #a68d3c;
-  --bar-accent-text: #cdb45a;
+  --bar-bg: #15191d;
+  --bar-panel: #1d2328;
+  --bar-panel-2: #262e35;
+  --bar-line: #313b43;
+  --bar-line-strong: #4d5a64;
+  --bar-text: #f1ede4;
+  --bar-muted: #d5d9dc;
+  --bar-accent: #c2a04a;
+  --bar-accent-text: #d6bc63;
+  --bar-rule: #b39441;
 }
 
 /* The light theme: the same variables, set by /theme.js (data-theme). The dark one above is the fallback. */
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f3f1ea;
-  --panel: #ffffff;
-  --panel-2: #f7f5ef;
-  --line: #d3cebf;
-  --line-strong: #b4ae9b;
-  --text: #161b1f;
-  --muted: #44515a;
+  --bg: #efebe2;
+  --panel: #faf8f3;
+  --panel-2: #f2eee5;
+  --field: #fffdf8;
+  --line: #d6cfbf;
+  --line-soft: #e7e1d4;
+  --line-strong: #958c76;
+  --text: #24262a;
+  --muted: #4f5359;
+  --band: #3d3a34;
+  --band-text: #f6f2e9;
   --accent: #8a6d12;
   --accent-ink: #ffffff;
   --accent-text: #6f5609;
-  --accent-soft: rgba(138, 109, 18, 0.13);
+  --accent-soft: rgba(138, 109, 18, 0.16);
   --warn: #8f5a00;
   --danger: #b3261e;
   --danger-ink: #ffffff;
   --ok: #2e7d32;
-  --glow: rgba(138, 109, 18, 0.07);
+  --glow: transparent;
   --shadow: 0 6px 24px rgba(40, 36, 20, 0.16);
   --fw: 500;
 }
@@ -101,14 +144,12 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: var(--fw) 15px/1.45 var(--sans);
+  font: var(--fw) 16px/1.45 var(--sans);
 }
 
 body {
   min-height: 100vh;
-  background:
-    radial-gradient(1200px 500px at 50% -200px, var(--glow), transparent 70%),
-    var(--bg);
+  background: var(--bg);
 }
 
 a {
@@ -122,22 +163,27 @@ a:hover {
 h1,
 h2,
 h3 {
-  font-family: var(--serif);
-  font-weight: 600;
-  letter-spacing: 0.01em;
   margin: 0;
 }
-h1 {
-  font-size: 1.7rem;
-}
+h1,
 h2 {
-  font-size: 1.15rem;
+  font-family: var(--serif);
+  font-weight: 700;
+  line-height: 1.15;
+}
+h1 {
+  font-size: var(--fs-2xl);
+}
+/* a section title reads like the band of the design system: Crimson, bold, capitals, a little tracking, in the text colour */
+h2 {
+  font-size: var(--fs-lg);
   text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--accent-text);
+  letter-spacing: 0.06em;
+  color: var(--text);
 }
 h3 {
-  font-size: 1rem;
+  font-size: var(--fs-base);
+  font-weight: 600;
   color: var(--text);
   margin-bottom: 0.4rem;
 }
@@ -146,7 +192,7 @@ h3 {
   color: var(--muted);
 }
 .small {
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 .center {
   display: grid;
@@ -177,13 +223,13 @@ h3 {
   --accent-text: var(--bar-accent-text);
   --accent-soft: color-mix(in srgb, var(--bar-accent) 16%, transparent);
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
-  --fw: 400;
   font-weight: var(--fw);
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0.55rem 1.2rem;
-  border-bottom: 2px solid var(--accent);
+  padding: 0.55rem 1.5rem;
+  min-height: 3.5rem;
+  border-bottom: 2px solid var(--bar-rule);
   background: var(--bg);
   color: var(--text);
   position: sticky;
@@ -259,8 +305,9 @@ h3 {
 .nav a,
 .guest-nav a {
   color: var(--muted);
-  padding: 0.35rem 0.7rem;
-  border-radius: 6px;
+  font-size: var(--fs-md);
+  padding: 0.375rem 0.75rem;
+  border-radius: 0;
 }
 .navmenu {
   position: relative;
@@ -275,14 +322,19 @@ h3 {
   color: var(--muted);
   cursor: pointer;
   font: inherit;
-  padding: 0.35rem 0.7rem;
-  border-radius: 6px;
+  font-size: var(--fs-md);
+  padding: 0.375rem 0.75rem;
+  border-radius: 0;
 }
-.nav-btn.on,
 .nav-btn:hover,
 .nav-btn[aria-expanded='true'] {
   color: var(--text);
   background: var(--panel-2);
+}
+/* the group the page belongs to: white text on a 2px accent line, as in the design system */
+.nav-btn.on {
+  color: #fff;
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 .menu.left {
   left: 0;
@@ -292,38 +344,59 @@ h3 {
   color: var(--accent-text);
 }
 .subnav {
+  /* one style for every tab bar (docs/agent/design-system.md): text, the current one bold on a 3px accent line */
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.2rem;
-  margin: 0 0 1.2rem;
-  padding-bottom: 0.7rem;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 2px;
   border-bottom: 1px solid var(--line);
+  align-items: flex-end;
+  margin: 0 0 1.2rem;
 }
 .subnav-title {
+  align-self: center;
   margin-right: 0.8rem;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .subnav a {
+  flex: none;
+  margin-bottom: -1px;
+  padding: 8px 12px;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
   color: var(--muted);
-  padding: 0.3rem 0.7rem;
-  border-radius: 6px;
+  font: inherit;
+  font-size: var(--fs-md);
+  white-space: nowrap;
+  cursor: pointer;
 }
-.subnav a.on,
 .subnav a:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.subnav a.on {
+  color: var(--text);
+  font-weight: 700;
+  background: transparent;
+  border-bottom-color: var(--accent);
+  text-decoration: none;
+}
+.nav a:hover,
+.guest-nav a:hover {
   color: var(--text);
   background: var(--panel-2);
   text-decoration: none;
 }
 .nav a.on,
-.nav a:hover,
-.guest-nav a.on,
-.guest-nav a:hover {
-  color: var(--text);
-  background: var(--panel-2);
+.guest-nav a.on {
+  color: #fff;
+  box-shadow: inset 0 -2px 0 var(--accent);
   text-decoration: none;
 }
 .main {
@@ -336,7 +409,7 @@ h3 {
 .foot {
   text-align: center;
   padding: 1rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .foot a {
   color: inherit;
@@ -361,11 +434,11 @@ h3 {
   gap: 0.4rem;
   background: transparent;
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: var(--muted);
   cursor: pointer;
   padding: 0.28rem 0.6rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.04em;
 }
 .hdr-btn:hover,
@@ -406,7 +479,7 @@ h3 {
 .menu-item {
   background: transparent;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius);
   color: var(--text);
   cursor: pointer;
   padding: 0.5rem 0.8rem;
@@ -483,7 +556,7 @@ h3 {
   gap: 0.75rem;
   margin: 0 0 0.9rem;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .auth-or::before,
 .auth-or::after {
@@ -497,7 +570,7 @@ h3 {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin: 1rem 0 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 /* ---------- forms & buttons ---------- */
@@ -512,7 +585,8 @@ h3 {
   gap: 0.3rem;
 }
 .form-field > span {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
+  font-weight: 600;
   color: var(--muted);
 }
 
@@ -533,11 +607,11 @@ input[type='time'],
 select,
 textarea {
   width: 100%;
-  background: var(--bg);
+  background: var(--field);
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
-  padding: 0.5rem 0.6rem;
-  min-height: 2.4rem;
+  border-radius: var(--radius);
+  padding: 0.4375rem 0.625rem;
+  min-height: var(--control-h);
 }
 textarea {
   resize: vertical;
@@ -561,11 +635,13 @@ input::placeholder {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  background: var(--panel-2);
+  min-height: var(--control-h);
+  background: var(--field);
   border: 1px solid var(--line-strong);
   color: var(--text);
-  border-radius: 6px;
-  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius);
+  padding: 0 0.875rem;
+  font-weight: 600;
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
@@ -596,15 +672,20 @@ input::placeholder {
   color: var(--text);
   border-color: var(--line-strong);
 }
+/* destructive: outlined with red text, so that it never looks like an export or a save */
 .btn.danger {
-  background: var(--danger);
+  background: var(--field);
   border-color: var(--danger);
+  color: var(--danger);
+}
+.btn.danger:hover:not(:disabled) {
+  background: var(--danger);
   color: var(--danger-ink);
-  font-weight: 600;
 }
 .btn.sm {
-  padding: 0.25rem 0.55rem;
-  font-size: 0.85rem;
+  min-height: 1.875rem;
+  padding: 0 0.625rem;
+  font-size: var(--fs-sm);
 }
 .btn-row {
   display: flex;
@@ -613,6 +694,10 @@ input::placeholder {
   margin-top: 0.4rem;
 }
 .btn-row .btn {
+  /* buttons keep their size (docs/agent/design-system.md); a row that has to fill its width says so with .grow-btns */
+  flex: none;
+}
+.btn-row.grow-btns .btn {
   flex: 1;
 }
 .btn-row .btn.sm,
@@ -627,9 +712,9 @@ input::placeholder {
 .msg {
   margin: 0;
   padding: 0.6rem 0.8rem;
-  border-radius: 6px;
+  border-radius: var(--radius);
   border: 1px solid;
-  font-size: 0.92rem;
+  font-size: var(--fs-md);
 }
 .msg p {
   margin: 0 0 0.5rem;
@@ -660,7 +745,7 @@ input::placeholder {
 .lang {
   display: inline-flex;
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .lang button {
@@ -669,7 +754,7 @@ input::placeholder {
   padding: 0.28rem 0.6rem;
   cursor: pointer;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.06em;
 }
 .lang button.on {
@@ -710,7 +795,7 @@ input::placeholder {
 }
 .card-main strong {
   font-family: var(--serif);
-  font-size: 1.15rem;
+  font-size: var(--fs-lg);
 }
 .card-actions {
   display: flex;
@@ -735,7 +820,7 @@ input::placeholder {
 .seg {
   display: inline-flex;
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .seg button {
@@ -766,7 +851,7 @@ table {
 .users th {
   color: var(--muted);
   font-weight: 500;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 th.num,
 td.num {
@@ -781,7 +866,7 @@ td.num {
   display: inline-block;
   padding: 0.12rem 0.55rem;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   border: 1px solid var(--line-strong);
 }
 .badge.pending {
@@ -1038,7 +1123,7 @@ td.num {
   flex-wrap: wrap;
   gap: 0.3rem 0.6rem;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 .person-sub a {
   color: var(--accent-text);
@@ -1106,7 +1191,7 @@ td.num {
   width: auto;
   max-width: 100%;
   padding: 0.25rem 0.5rem;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 .row-menu {
   position: relative;
@@ -1120,7 +1205,7 @@ td.num {
   padding: 0;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: var(--muted);
   cursor: pointer;
 }
@@ -1201,7 +1286,7 @@ td.num {
   text-decoration: none;
 }
 .session-date {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--accent-text);
 }
 .session-badges {
@@ -1233,7 +1318,7 @@ td.num {
 }
 .card-title strong {
   font-family: var(--serif);
-  font-size: 1.15rem;
+  font-size: var(--fs-lg);
 }
 .filters {
   display: grid;
@@ -1279,7 +1364,7 @@ td.num {
 .cal-head {
   background: var(--panel-2);
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   text-align: center;
   padding: 0.35rem 0;
 }
@@ -1309,7 +1394,7 @@ td.num {
   opacity: 1;
 }
 .cal-num {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 .cal-day.today .cal-num {
@@ -1322,7 +1407,7 @@ td.num {
 .cal-item,
 .cal-busy,
 .cal-more {
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   line-height: 1.25;
   padding: 1px 4px;
   border-radius: 3px;
@@ -1402,12 +1487,12 @@ td.num {
 }
 .tile-n {
   font-family: var(--serif);
-  font-size: 1.9rem;
+  font-size: var(--fs-2xl);
   line-height: 1.1;
 }
 .tile-l {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 .facts {
   margin: 0.7rem 0 0;
@@ -1451,7 +1536,7 @@ td.num {
   bottom: calc(100% + 2px);
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--text);
 }
 .col-labels {
@@ -1459,7 +1544,7 @@ td.num {
   gap: 4px;
   margin-top: 0.3rem;
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: var(--fs-xs);
 }
 .col-labels span {
   flex: 1;
@@ -1525,9 +1610,9 @@ td.num {
   background: var(--panel);
   color: var(--text);
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -1568,7 +1653,7 @@ table.data td.small {
 table.data th {
   color: var(--muted);
   font-weight: 500;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 .table-view summary {
   cursor: pointer;
@@ -1613,7 +1698,7 @@ table.data th {
 }
 .graalbar-label {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .stepper {
   display: inline-flex;
@@ -1757,7 +1842,7 @@ table.data th {
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   line-height: 1.15rem;
   text-align: center;
@@ -1774,7 +1859,7 @@ table.data th {
 .choice legend {
   padding: 0 0.3rem;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .choice-row {
   display: flex;
@@ -1823,7 +1908,7 @@ table.data th {
   white-space: normal;
 }
 .poll-table thead th {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   vertical-align: bottom;
   white-space: normal;
@@ -1837,7 +1922,7 @@ table.data th {
 }
 .best-mark {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 400;
 }
 .poll-table tr.me th,
@@ -1918,21 +2003,6 @@ table.data th {
   width: 100%;
 }
 
-input[type='text'],
-input[type='email'],
-input[type='password'],
-input[type='number'],
-input[type='search'],
-select,
-textarea {
-  width: 100%;
-  background: var(--bg);
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
-  padding: 0.5rem 0.6rem;
-  min-height: 2.4rem;
-}
-
 .sheet {
   display: flex;
   flex-direction: column;
@@ -1962,11 +2032,11 @@ textarea {
 
 .sheet-title strong {
   font-family: var(--serif);
-  font-size: 1.2rem;
+  font-size: var(--fs-lg);
 }
 
 .save {
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -2004,41 +2074,40 @@ textarea {
   top: calc(var(--stick-top) + var(--bar-h, 3.6rem));
   z-index: 9;
   display: flex;
-  gap: 0.25rem;
   flex-wrap: nowrap;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0.3rem 0.25rem 0;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  padding: 0.3rem 0 0;
   background: var(--bg);
-  border-bottom: 1px solid var(--line-strong);
 }
 
 .sec-nav button {
   flex: none;
   margin-bottom: -1px;
-  padding: 0.8rem 1.5rem;
+  padding: 8px 12px;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 10px 10px 0 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
   color: var(--muted);
-  font-size: 1.15rem;
-  font-weight: 500;
+  font: inherit;
+  font-size: var(--fs-md);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .sec-nav button:hover {
   color: var(--text);
-  background: var(--accent-soft);
 }
 
 .sec-nav button[aria-selected='true'] {
   color: var(--text);
-  font-weight: 600;
-  background: var(--panel);
-  border-color: var(--line-strong);
-  border-bottom-color: var(--panel);
-  box-shadow: inset 0 3px 0 var(--accent);
+  font-weight: 700;
+  background: transparent;
+  border-bottom-color: var(--accent);
+  text-decoration: none;
 }
 
 .sec-nav button:focus-visible {
@@ -2111,7 +2180,7 @@ textarea {
 .group .chk {
   grid-column: 1 / -1;
   min-height: 2rem;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .sec-combat .layout-grid {
@@ -2190,7 +2259,7 @@ textarea {
 
 .fld > span,
 .fld > label > span {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -2199,14 +2268,14 @@ textarea {
 }
 
 .fld.num .lab-text {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
 .fld.chr .lab-text {
   white-space: nowrap;
   font-family: var(--serif);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   color: var(--text);
   letter-spacing: 0.03em;
   cursor: help;
@@ -2231,7 +2300,7 @@ textarea {
 .sec-characteristics .fld.chr .thr {
   flex-direction: column;
   gap: 0;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   line-height: 1.2;
 }
 
@@ -2258,7 +2327,7 @@ textarea {
   padding: 0 0.6rem;
   background: var(--panel-2);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: var(--accent);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -2270,7 +2339,7 @@ textarea {
   border: 0;
   background: var(--accent-soft);
   color: var(--accent);
-  border-radius: 4px;
+  border-radius: var(--radius);
   cursor: pointer;
   line-height: 1;
 }
@@ -2278,7 +2347,7 @@ textarea {
 .thr {
   display: flex;
   gap: 0.8rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -2308,7 +2377,7 @@ textarea {
   margin-top: 1.6rem;
 }
 .td-recent h2 {
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   margin: 0 0 0.5rem;
 }
 .td-recent ul {
@@ -2369,7 +2438,7 @@ textarea {
 }
 .td-history h2 {
   margin: 0 0 0.8rem;
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
 }
 .td-strip-top {
   display: flex;
@@ -2381,7 +2450,7 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 .td-field input[type='text'],
@@ -2390,7 +2459,7 @@ textarea {
   padding: 0.3rem 0.55rem;
   background: var(--panel-2);
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: var(--text);
   font: inherit;
 }
@@ -2439,7 +2508,7 @@ textarea {
   padding: 0;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: var(--muted);
   line-height: 0;
   cursor: pointer;
@@ -2485,7 +2554,7 @@ textarea {
 }
 .td-die-label {
   min-height: 1.7em;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   line-height: 1.15;
   text-align: center;
   color: var(--muted);
@@ -2509,7 +2578,7 @@ textarea {
   padding: 0;
   background: transparent;
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: var(--text);
   cursor: pointer;
   line-height: 1;
@@ -2528,7 +2597,7 @@ textarea {
 .td-seg {
   display: inline-flex;
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .td-seg-btn {
@@ -2558,7 +2627,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 .td-strip-bottom {
   display: flex;
@@ -2612,7 +2681,7 @@ textarea {
   margin-top: 0;
 }
 .roll-graal .td-total {
-  font-size: 1.6rem;
+  font-size: var(--fs-2xl);
 }
 .td-groups {
   display: flex;
@@ -2632,7 +2701,7 @@ textarea {
   padding: 0.05rem 0.4rem;
   text-align: center;
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--panel);
   font-variant-numeric: tabular-nums;
 }
@@ -2665,19 +2734,19 @@ textarea {
 }
 .td-val.big {
   padding: 0.1rem 0.6rem;
-  font-size: 1.25rem;
+  font-size: var(--fs-xl);
 }
 .td-modifier {
   font-weight: 600;
 }
 .td-wind {
   color: var(--warn);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 .td-total {
   font-family: var(--serif);
-  font-size: 1.9rem;
+  font-size: var(--fs-2xl);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -2779,7 +2848,7 @@ textarea {
 
 .skill-base {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   text-align: right;
 }
 
@@ -2804,8 +2873,8 @@ textarea {
   min-height: 2rem;
   background: var(--panel-2);
   border: 1px solid var(--line);
-  border-radius: 5px;
-  font-size: 0.85rem;
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2815,7 +2884,7 @@ textarea {
 
 .grid-table th {
   text-align: left;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--muted);
   padding: 0.2rem 0.3rem;
@@ -2896,7 +2965,7 @@ textarea {
   background: transparent;
   border: 0;
   color: var(--muted);
-  font-size: 1.2rem;
+  font-size: var(--fs-lg);
   cursor: pointer;
   line-height: 1;
 }
@@ -2972,7 +3041,7 @@ textarea {
 }
 
 .dots-fld .dots-label {
-  font-size: 0.92rem;
+  font-size: var(--fs-md);
   color: var(--text);
 }
 
@@ -2981,7 +3050,7 @@ textarea {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 0.92rem;
+  font-size: var(--fs-md);
   text-align: left;
   cursor: pointer;
 }
@@ -3040,7 +3109,7 @@ textarea {
   border-radius: 50%;
   background: transparent;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: var(--fs-xs);
   line-height: 1;
   cursor: pointer;
 }
@@ -3073,7 +3142,7 @@ textarea {
 .group-title {
   grid-column: 1 / -1;
   margin: 0 0 0.25rem;
-  font-size: 1rem;
+  font-size: var(--fs-base);
   color: var(--accent);
 }
 
@@ -3137,9 +3206,9 @@ textarea {
   flex: none;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius);
   padding: 0 0.25rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
   cursor: pointer;
   opacity: 0.55;
@@ -3192,7 +3261,7 @@ textarea {
   border-radius: 999px;
   color: var(--muted);
   padding: 0.1rem 0.7rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   cursor: pointer;
 }
 
@@ -3218,7 +3287,7 @@ textarea {
   border-radius: 999px;
   color: var(--muted);
   padding: 0.1rem 0.7rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   cursor: pointer;
 }
 
@@ -3247,7 +3316,7 @@ textarea {
   flex-direction: column;
   gap: 0.2rem;
   min-width: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -3269,7 +3338,7 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 .pool.yz > small {
@@ -3303,14 +3372,14 @@ textarea {
   gap: 0.1rem 0.6rem;
   padding: 0.25rem 0.55rem;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   border-left: 3px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .roll.latest {
   color: var(--text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   background: var(--panel-2);
 }
 
@@ -3333,7 +3402,7 @@ textarea {
 .roll-label {
   flex-basis: 100%;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
 }
 
@@ -3342,7 +3411,7 @@ textarea {
 }
 
 .roll-head {
-  font-size: 1.02rem;
+  font-size: var(--fs-base);
 }
 
 .roll-actions {
@@ -3365,7 +3434,7 @@ textarea {
   color: var(--text);
   background: var(--panel);
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
 .roll-ask p {
@@ -3489,7 +3558,7 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -3535,7 +3604,7 @@ textarea {
 
 .dev-table {
   margin: 0.6rem 0;
-  font-size: 0.92rem;
+  font-size: var(--fs-md);
 }
 
 .dev-table th,
@@ -3562,25 +3631,25 @@ textarea {
 }
 
 .tile .label {
-  font-size: 1rem;
+  font-size: var(--fs-base);
   color: var(--muted);
 }
 
 .tile .value {
-  font-size: 2rem;
+  font-size: var(--fs-3xl);
   font-weight: 500;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
 
 .tile .value small {
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 400;
   color: var(--muted);
 }
 
 .tile .sub {
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
@@ -3648,7 +3717,7 @@ textarea {
   flex-direction: column;
   gap: 0.25rem;
   min-width: 16rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -3657,7 +3726,7 @@ textarea {
   align-items: center;
   min-width: 0;
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
 }
 
 @media (max-width: 1100px) {
@@ -3707,7 +3776,7 @@ textarea {
 
 .diceroller { margin: 0.4rem 0; }
 
-.diceroller summary { cursor: pointer; font-size: 0.85rem; }
+.diceroller summary { cursor: pointer; font-size: var(--fs-sm); }
 
 .diceroller-form { display: flex; gap: 0.4rem; margin: 0.4rem 0; }
 
@@ -3728,10 +3797,10 @@ td.has-roll select { width: calc(100% - 2rem); }
   max-width: min(22rem, calc(100vw - 16px));
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--line, #2c3a44);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--panel-2, #141b20);
   box-shadow: var(--shadow);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   line-height: 1.4;
   pointer-events: none;
 }
@@ -3842,7 +3911,7 @@ td.has-roll select { width: calc(100% - 2rem); }
   max-width: 9rem;
   min-height: 1.6rem !important;
   padding: 0.05rem 0.4rem !important;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
 }
 
 .grid-table select { min-width: 12rem; }
@@ -3900,7 +3969,7 @@ table.members td { vertical-align: middle; padding: 0.5rem 0.5rem; }
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--warn) 8%, transparent);
   color: var(--warn);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .avatar-static { width: 2.8rem; height: 2.8rem; border-radius: 50%; object-fit: cover; border: 1px solid var(--line-strong); }
@@ -3937,13 +4006,13 @@ table.members td { vertical-align: middle; padding: 0.5rem 0.5rem; }
 .sec-vitals .num-line input,
 .sec-characteristics .fld.calc output,
 .sec-vitals .fld.calc output {
-  font-size: 1.1rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--text);
 }
 
 .sec-characteristics .fld.num input::placeholder,
-.sec-vitals .fld.num input::placeholder { font-size: 1.1rem; }
+.sec-vitals .fld.num input::placeholder { font-size: var(--fs-lg); }
 
 .notes { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.9rem; }
 
@@ -3982,7 +4051,7 @@ html.print-page body {
   padding: 0.6rem 1rem;
   background: var(--panel);
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .p-error {
@@ -4304,7 +4373,7 @@ html.print-page body {
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
-  font-size: 0.92rem;
+  font-size: var(--fs-md);
 }
 
 .tug-name {
@@ -4330,7 +4399,7 @@ html.print-page body {
   height: 1.4rem;
   padding: 0;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text);
   line-height: 1;
@@ -4428,8 +4497,11 @@ html.print-page body {
 
 .subtabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
   margin-bottom: 0.9rem;
 }
 
@@ -4437,25 +4509,30 @@ html.print-page body {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.45rem 0.9rem;
+  flex: none;
+  margin-bottom: -1px;
+  padding: 8px 12px;
   background: transparent;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
   color: var(--muted);
-  font-size: 0.95rem;
+  font: inherit;
+  font-size: var(--fs-md);
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .subtabs button:hover {
   color: var(--text);
-  border-color: var(--accent);
 }
 
 .subtabs button[aria-selected='true'] {
   color: var(--text);
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  font-weight: 600;
+  font-weight: 700;
+  background: transparent;
+  border-bottom-color: var(--accent);
+  text-decoration: none;
 }
 
 .subtabs .badge {
@@ -4464,7 +4541,7 @@ html.print-page body {
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   line-height: 1.3rem;
   text-align: center;
@@ -4557,13 +4634,13 @@ html.print-page body {
   height: auto;
 }
 .landing-intro h1 {
-  font-size: 2.1rem;
+  font-size: var(--fs-3xl);
   line-height: 1.15;
   margin-bottom: 0.7rem;
 }
 .landing-lead {
   margin: 0 0 0.6rem;
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   line-height: 1.55;
   max-width: 62ch;
 }
@@ -4602,7 +4679,7 @@ html.print-page body {
 }
 .feature h3 {
   margin: 0.9rem 1rem 0.35rem;
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
 }
 .feature p {
   margin: 0 1rem 1rem;
@@ -4634,7 +4711,7 @@ html.print-page body {
 .news-date {
   display: block;
   margin-bottom: 0.15rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 .news-item h3 {
@@ -4707,7 +4784,7 @@ html.print-page body {
     width: 110px;
   }
   .landing-intro h1 {
-    font-size: 1.7rem;
+    font-size: var(--fs-2xl);
   }
   .landing-features {
     grid-template-columns: minmax(0, 1fr);
@@ -4740,11 +4817,11 @@ html.print-page body {
 }
 .cookie h2 {
   margin: 0 0 0.25rem;
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 .cookie p {
   margin: 0 0 0.35rem;
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
 }
 .cookie .cookie-more {
   margin: 0;
@@ -4778,7 +4855,7 @@ html.print-page body {
 
 .legal-note {
   margin: 0.9rem 0 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   text-align: center;
 }
 .legal-note a {
@@ -4797,7 +4874,7 @@ html.print-page body {
 }
 .legal h2 {
   margin: 1.8rem 0 0.4rem;
-  font-size: 1.15rem;
+  font-size: var(--fs-lg);
   scroll-margin-top: calc(var(--top-h, 3.4rem) + 1rem);
 }
 .legal section {
@@ -4847,7 +4924,7 @@ html.print-page body {
 .tile .tile-note {
   margin-top: auto;
   padding-top: 0.6rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .tile .btn.small {
   margin-top: 0.5rem;
@@ -4861,7 +4938,7 @@ html.print-page body {
   display: flex;
   justify-content: space-between;
   gap: 0.8rem;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 .tile-stats dt {
   color: var(--muted);
@@ -4880,9 +4957,9 @@ html.print-page body {
   gap: 0.9rem;
   padding: 0.4rem 1rem 1rem;
 }
-.share-title { font-size: 1rem; }
+.share-title { font-size: var(--fs-base); }
 .share-sec { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-.share-sec h3 { margin: 0; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; display: flex; align-items: center; gap: 0.4rem; }
+.share-sec h3 { margin: 0; font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; display: flex; align-items: center; gap: 0.4rem; }
 .share-sec .ok { color: var(--ok); }
 .combo-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
 .combo { position: relative; flex: 1; min-width: min(100%, 14rem); max-width: 28rem; }
@@ -4903,7 +4980,7 @@ html.print-page body {
   border-radius: var(--radius, 8px);
   box-shadow: 0 6px 20px color-mix(in srgb, var(--bg) 60%, transparent);
 }
-.combo-head { padding: 0.35rem 0.5rem 0.15rem; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.combo-head { padding: 0.35rem 0.5rem 0.15rem; font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .combo-empty { padding: 0.5rem; }
 .combo-opt {
   display: block;
@@ -4911,7 +4988,7 @@ html.print-page body {
   text-align: left;
   padding: 0.4rem 0.5rem;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -4938,7 +5015,7 @@ html.print-page body {
   margin: 0;
   padding: 0.7rem;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
 /* The save button of a long form stays at the bottom of the window (`unsaved.tsx`), with a word when something is not saved. */
@@ -4964,7 +5041,7 @@ html.print-page body {
   flex: 1 1 10rem;
   min-height: 1.2rem;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 .save-state.dirty {
   color: var(--warn);
@@ -5014,7 +5091,7 @@ html.print-page body {
 }
 .limit-counters strong {
   display: block;
-  font-size: 1.15rem;
+  font-size: var(--fs-lg);
 }
 
 /* The picture of an account: in the account page, next to the name in the top bar, in the lists of friends */
@@ -5061,7 +5138,7 @@ html.print-page body {
   padding: 1.1rem;
   background: var(--panel);
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius);
   box-shadow: 0 12px 40px color-mix(in srgb, #000 40%, transparent);
 }
 .crop-dialog h2 {
@@ -5076,7 +5153,7 @@ html.print-page body {
   max-width: 288px;
   aspect-ratio: 1;
   margin: 0 auto;
-  border-radius: 8px;
+  border-radius: var(--radius);
   border: 1px solid var(--line-strong);
   cursor: grab;
   touch-action: none;
@@ -5104,7 +5181,7 @@ html.print-page body {
   text-align: center;
   color: var(--muted);
   border: 2px dashed var(--line-strong);
-  border-radius: 8px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 .picture-drop:hover,
@@ -5138,7 +5215,7 @@ html.print-page body {
 
 .roll-log-list .roll {
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   background: var(--panel-2);
 }
 
@@ -5154,7 +5231,7 @@ html.print-page body {
 
 .rolllog-group-title {
   margin: 0.4rem 0 0;
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 
 /* the creation wizard of the Year Zero sheets */
@@ -5169,7 +5246,7 @@ html.print-page body {
   padding: 0;
   list-style: none;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 .wiz-steps .on {
   color: var(--accent-text);
@@ -5187,7 +5264,7 @@ html.print-page body {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--glow);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
 }
 .wiz-summary > div {
   display: flex;
@@ -5222,7 +5299,7 @@ html.print-page body {
   color: var(--text);
   background: var(--panel);
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 .wiz-type:disabled {
@@ -5269,7 +5346,7 @@ html.print-page body {
 }
 .wiz-group h3 {
   margin: 0.8rem 0 0;
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 .wiz-key {
   color: var(--accent-text);
@@ -5291,7 +5368,7 @@ html.print-page body {
   padding: 0;
   margin-bottom: 0.3rem;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .wiz-radio {
   display: flex;
@@ -5316,7 +5393,7 @@ html.print-page body {
 /* Delta Green wizard: a heading between fields, alternatives on one line, the bonus list and the stat notes */
 .wiz-group-title {
   margin: 0.9rem 0 0.2rem;
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 .wiz-radio.inline {
   display: inline-flex;
@@ -5366,7 +5443,7 @@ html.print-page body {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--muted);
   cursor: pointer;
 }
@@ -5393,7 +5470,7 @@ html.print-page body {
 
 .fld.num.pool-attribute .lab-text,
 .fld.num.pool-ability .lab-text {
-  font-size: 0.92rem;
+  font-size: var(--fs-md);
   color: var(--text);
 }
 
@@ -5486,7 +5563,7 @@ html.print-page body {
 .shared-offer label span {
   display: block;
   margin-bottom: 0.25rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 .shared-note {
@@ -5547,7 +5624,7 @@ html.print-page body {
 .sheet-body[data-system='vaesen'] .sec {
   background: var(--vs-paper);
   border: 1.5px solid var(--vs-frame);
-  border-radius: 14px;
+  border-radius: var(--radius);
   /* the inner line of the printed double frame */
   box-shadow: inset 0 0 0 3px var(--vs-paper), inset 0 0 0 4px color-mix(in srgb, var(--vs-frame) 45%, transparent);
 }
@@ -5558,10 +5635,10 @@ html.print-page body {
   padding: 0.3rem 1rem 0.25rem;
   background: var(--vs-band);
   border: 1px solid var(--vs-frame);
-  border-radius: 7px;
+  border-radius: var(--radius);
   color: var(--vs-band-ink);
   font-family: var(--vs-font);
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -5569,11 +5646,11 @@ html.print-page body {
 .sheet-body[data-system='vaesen'] .group {
   background: var(--vs-paper-2);
   border-color: var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
 .sheet-body[data-system='vaesen'] .group-title {
   font-family: var(--vs-font);
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: var(--vs-ink);
 }
@@ -5583,7 +5660,7 @@ html.print-page body {
   font-family: var(--vs-font);
   background: var(--vs-field);
   border-color: var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
   color: var(--vs-ink);
 }
 .sheet-body[data-system='vaesen'] textarea {
@@ -5607,7 +5684,7 @@ html.print-page body {
 }
 .sheet-body[data-system='vaesen'] .rollbar,
 .sheet-body[data-system='vaesen'] .rolls {
-  border-radius: 14px;
+  border-radius: var(--radius);
 }
 
 /* Attributes and Conditions: the Attributes with their skills in two columns, and beside them a column with the Conditions (physical and mental
@@ -5693,17 +5770,17 @@ html.print-page body {
 .sheet-body[data-system='vaesen'] .lab-row,
 .sheet-body[data-system='vaesen'] .fld.num .lab-text,
 .sheet-body[data-system='vaesen'] .grid-table th {
-  font-size: 0.92rem;
+  font-size: var(--fs-md);
 }
 .sheet-body[data-system='vaesen'] input,
 .sheet-body[data-system='vaesen'] select,
 .sheet-body[data-system='vaesen'] textarea,
 .sheet-body[data-system='vaesen'] .chk,
 .sheet-body[data-system='vaesen'] .calc output {
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
 }
 .sheet-body[data-system='vaesen'] .sec-abilities input {
-  font-size: 1.2rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
   text-align: center;
 }
@@ -5777,7 +5854,7 @@ html.print-page body {
   background: var(--panel);
   color: var(--text);
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: var(--radius);
   box-shadow: 0 12px 40px color-mix(in srgb, #000 40%, transparent);
 }
 .adv-dialog h2,
@@ -5786,7 +5863,7 @@ html.print-page body {
 }
 .adv-hint {
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--fs-md);
 }
 .adv-list {
   margin: 0;
@@ -5814,7 +5891,7 @@ html.print-page body {
 }
 .adv-count {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 .adv-dialog .fld {
   display: flex;
@@ -5830,7 +5907,7 @@ html.print-page body {
   margin: 0;
   padding: 0.5rem 0.8rem 0.6rem;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
 .regen-kind legend {
   padding: 0 0.3rem;
@@ -5870,7 +5947,7 @@ html.print-page body {
   font-family: var(--vs-font);
   background: var(--vs-paper);
   border: 1.5px solid var(--vs-frame);
-  border-radius: 14px;
+  border-radius: var(--radius);
   box-shadow: inset 0 0 0 3px var(--vs-paper), inset 0 0 0 4px color-mix(in srgb, var(--vs-frame) 45%, transparent), 0 12px 40px color-mix(in srgb, #000 40%, transparent);
 }
 .adv-backdrop[data-system='vaesen'] .adv-dialog h2 {
@@ -5878,10 +5955,10 @@ html.print-page body {
   padding: 0.3rem 1rem 0.25rem;
   background: var(--vs-band);
   border: 1px solid var(--vs-frame);
-  border-radius: 7px;
+  border-radius: var(--radius);
   color: var(--vs-band-ink);
   font-family: var(--vs-font);
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -5943,7 +6020,7 @@ html.print-page body {
   gap: 0.4rem;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--panel);
 }
 .afterlife {
@@ -5965,7 +6042,7 @@ html.print-page body {
 .ghost-kind {
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--panel);
 }
 .ghost-kind.active {
@@ -6123,7 +6200,7 @@ html.print-page body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .health-level.hit .health-name {
   color: var(--text);
@@ -6228,7 +6305,7 @@ html.print-page body {
 }
 
 .sec-vitals .fld.num .lab-text {
-  font-size: 0.92rem;
+  font-size: var(--fs-md);
 }
 
 .sec-vitals .fld.num {
@@ -6360,7 +6437,7 @@ html.print-page body {
 .band-label > span {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -6442,7 +6519,7 @@ html.print-page body {
 }
 .sheet-body[data-system='deltagreen'] .sec > h2 {
   font-family: var(--dg-font);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -6474,7 +6551,7 @@ html.print-page body {
 }
 .sheet-body[data-system='deltagreen'] .group-title {
   font-family: var(--dg-font);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--dg-ink);
 }
@@ -6514,7 +6591,7 @@ html.print-page body {
 }
 .sheet-body[data-system='deltagreen'] .sec-san_loss .group-title {
   margin: 0 0.3rem 0 0;
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   font-weight: 400;
 }
 .sheet-body[data-system='deltagreen'] .sec-san_loss .chk {
@@ -6602,7 +6679,7 @@ html.print-page body {
   background: var(--panel);
   color: var(--text);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .tag-chip:hover {
@@ -6632,7 +6709,7 @@ html.print-page body {
 }
 .tag-n {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
 }
 .btn.on {
@@ -6649,7 +6726,7 @@ html.print-page body {
 .tag-chips.big .tag-chip {
   min-height: 2.75rem;
   padding: 0.3rem 1rem;
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
 }
 .tag-new {
   display: flex;
@@ -6671,7 +6748,7 @@ html.print-page body {
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 .tag-manager {
@@ -6679,7 +6756,7 @@ html.print-page body {
 }
 .tag-manager h2 {
   margin: 0 0 0.7rem;
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
 }
 .tag-manager ul {
   list-style: none;
