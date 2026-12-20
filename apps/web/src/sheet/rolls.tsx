@@ -1255,9 +1255,9 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                 const pushBoxes = kind ? kind.boxes : yz.kinds.flatMap((k) => k.boxes);
                 const pushKind = kind ?? yz.kinds[0]!;
                 return (
-                <div className="roll-ask" role="group" aria-label={t('roll.pushTitle')}>
+                <div className="roll-ask" role="group" aria-label={t('roll.yz.pushTitle')}>
                   <p className="small">
-                    <b>{t('roll.pushTitle')}.</b> {t('roll.yz.pushText')}
+                    <b>{t('roll.yz.pushTitle')}.</b> {t('roll.yz.pushText')}
                     {pushBoxes.every((c) => c.ticked) && <> {t(yz.kinds.some((k) => k.attributes !== null) ? 'roll.yz.pushExhaustedKind' : 'roll.yz.pushExhausted')}</>}
                   </p>
                   <span className="roll-actions">
