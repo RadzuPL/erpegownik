@@ -485,6 +485,7 @@
     },
     {
       "id": "conditions",
+      "side": true,
       "layout": "grid",
       "tab": "abilities",
       "beside": true,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError, type PersonRole, type Person, type SessionItem, type SessionStatus } from './api';
 import { useAuth } from './auth';
-import { fmtDate, fmtDuration } from './dates';
+import { fmtDate, fmtDuration, tileParts } from './dates';
 import { useI18n, type TKey } from './i18n';
 import { Link, useLocation } from './router';
 
@@ -96,6 +96,72 @@ export function RoleBadge({ role }: { role: PersonRole }) {
 export function sessionName(s: { title: string; campaignName: string | null }, oneShot: string): string {
   if (s.campaignName && s.title) return `${s.campaignName}: ${s.title}`;
   return s.campaignName || s.title || oneShot;
+}
+
+/**
+ * The band of a panel (docs/agent/design-system.md): the title at the left, and at the right a count or a link to another page. Links to
+ * other pages always go here, never under a list.
+ */
+export function Band(props: { id?: string; title: ReactNode; right?: ReactNode }) {
+  return (
+    <h2 className="ds-band" id={props.id}>
+      <span className="ds-band-title">{props.title}</span>
+      {props.right !== undefined && <span className="ds-band-right">{props.right}</span>}
+    </h2>
+  );
+}
+
+/**
+ * Parts of a line joined by a dot when they fit on one line. When the line wraps, the dot that would start the new line is clipped (the
+ * parts carry their dot on their left, inside a margin the box hides), so a dot never starts or ends a line.
+ */
+export function Meta({ parts, className }: { parts: ReactNode[]; className?: string }) {
+  const shown = parts.filter((x) => x !== null && x !== undefined && x !== false && x !== '');
+  return (
+    <span className={`meta${className ? ` ${className}` : ''}`}>
+      <span className="meta-in">
+        {shown.map((x, i) => (
+          <span className="meta-part" key={i}>
+            {x}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/** A small square date: the month on a strip, the day under it. */
+export function DateTile({ date }: { date: string }) {
+  const { lang } = useI18n();
+  const d = tileParts(date, lang);
+  return (
+    <span className="date-tile" aria-hidden="true">
+      <span className="date-tile-month">{d.month}</span>
+      <span className="date-tile-day">{d.day}</span>
+    </span>
+  );
+}
+
+/** One session as a compact row with a date tile (the start page): the name, the weekday, time, system and role, and the actions. */
+export function SessionLine({ s, back, actions, aside }: { s: SessionItem; back: string; actions?: ReactNode; aside?: ReactNode }) {
+  const { t, lang } = useI18n();
+  const name = sessionName(s, t('sessions.oneShot'));
+  const when = [tileParts(s.date, lang).weekday, s.time].filter(Boolean).join(' ');
+  return (
+    <li className={`sline st-${s.status}`}>
+      <DateTile date={s.date} />
+      <Link to={`/sessions/${s.id}?back=${encodeURIComponent(back)}`} className="sline-main">
+        <span className="sr-only">{fmtDate(s.date, lang)} </span>
+        <strong>{name}</strong>
+        <Meta
+          className="small"
+          parts={[when, s.systemName, t(`role.${s.myRole}` as TKey), s.absent ? t('sessionCards.absent') : null]}
+        />
+      </Link>
+      {aside && <span className="sline-aside">{aside}</span>}
+      {actions}
+    </li>
+  );
 }
 
 /** One session in a list: the date and time, what it was, the system, the role and the status. */

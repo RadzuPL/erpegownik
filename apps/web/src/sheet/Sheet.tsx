@@ -49,11 +49,11 @@ import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { Area } from '../area';
-import { Hint } from '../ui';
+import { Hint, Meta } from '../ui';
 import { useAuth } from '../auth';
 import { useI18n, type TKey } from '../i18n';
 import { useCssHeight } from '../measure';
-import { goBack, navigate } from '../router';
+import { navigate } from '../router';
 import { AvatarPicker, avatarUrl } from './avatar';
 import { NotesPanel } from './notes';
 import { nameOf, tip, TipLayer } from './tips';
@@ -156,7 +156,6 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
   const readOnly = access !== 'owner' && access !== 'editor';
   const readOnlyRef = useRef(false);
   readOnlyRef.current = readOnly;
-  const barRef = useCssHeight('--bar-h');
 
   const valuesRef = useRef<Values>({});
   /** What the server last gave: a copy that this window's own changes do not touch. */
@@ -391,45 +390,43 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
     conflict: 'sheet.statusConflict',
   };
 
+  // The identity card opens the left column of the sheet (docs/agent/design-system.md): the picture, the name, the system and whether the
+  // sheet is saved. Printing lives on the Settings tab; the way back is the menu of the app.
+  const identity = (
+    <div className="sheet-id">
+      <div className="sheet-id-top">
+        {!ownsCard ? (
+          pictureSrc && <img className="avatar-static" src={pictureSrc} alt="" />
+        ) : (
+          <AvatarPicker
+            cardId={id}
+            version={avatarVersion}
+            rev={avatarRev}
+            onChange={(version, rev) => {
+              setAvatarVersion(version);
+              setAvatarRev(rev);
+            }}
+            onConflict={reloadExtras}
+          />
+        )}
+        <div className="sheet-title">
+          <strong>{name || t('sheet.untitled')}</strong>
+        </div>
+      </div>
+      <div className="sheet-id-foot">
+        <Meta className="sheet-variant" parts={variantLabel.split(' · ')} />
+        {!token && (
+          <span className={`save ${status}`} role="status" aria-live="polite">
+            {t(statusText[status])}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <SheetCtx.Provider value={api_}>
       <div className="sheet">
-        <div className="sheet-bar" ref={barRef}>
-          {!token && (
-            <button type="button" className="btn ghost sm" title={t('common.back')} onClick={() => goBack('/cards')}>
-              ← {t('common.back')}
-            </button>
-          )}
-          {!ownsCard ? (
-            pictureSrc && <img className="avatar-static" src={pictureSrc} alt="" />
-          ) : (
-            <AvatarPicker
-              cardId={id}
-              version={avatarVersion}
-              rev={avatarRev}
-              onChange={(version, rev) => {
-                setAvatarVersion(version);
-                setAvatarRev(rev);
-              }}
-              onConflict={reloadExtras}
-            />
-          )}
-          <div className="sheet-title">
-            <strong>{name || t('sheet.untitled')}</strong>
-            <span className="muted small">{variantLabel}</span>
-          </div>
-          <div className="spacer" />
-          {!token && (
-            <>
-              <a className="btn ghost sm" href={`/c/${encodeURIComponent(id)}/print`} target="_blank" rel="noopener">
-                {t('sheet.print')}
-              </a>
-              <span className={`save ${status}`} role="status" aria-live="polite">
-                {t(statusText[status])}
-              </span>
-            </>
-          )}
-        </div>
         {status === 'conflict' && (
           <div className="msg warn conflict-note" role="alert">
             <p>{t('sheet.conflict')}</p>
@@ -473,7 +470,7 @@ export function Sheet(props: { id: string; token?: undefined } | { id?: undefine
             setSettingsRev(rev);
           }}
           onSettingsConflict={reloadExtras}
-          avatar={pictureSrc} readOnly={readOnly} ownsCard={ownsCard} />
+          avatar={pictureSrc} readOnly={readOnly} ownsCard={ownsCard} identity={identity} printHref={token ? null : `/c/${encodeURIComponent(id)}/print`} />
       </div>
     </SheetCtx.Provider>
   );
@@ -520,15 +517,19 @@ function SheetTabs(props: {
   readOnly: boolean;
   /** The notes and the settings of a card are its owner's: a view that is read only or edited by a member of a campaign has neither tab. */
   ownsCard: boolean;
+  /** The card at the top of the left column: picture, name, system, save state. */
+  identity: ReactNode;
+  /** Where the printable sheet is (null on a shared link): offered on the Settings tab. */
+  printHref: string | null;
 }) {
-  const { template, characterId, settings, settingsRev, campaigns, onSettings, onSettingsConflict, avatar, readOnly, ownsCard } = props;
+  const { template, characterId, settings, settingsRev, campaigns, onSettings, onSettingsConflict, avatar, readOnly, ownsCard, identity, printHref } = props;
   const s = useSheet();
   // Every card has a last tab with its own settings; it is not part of the template.
   // A section with `when` (the back of an OBSCURE card) exists only while its switch is on: there is no tab, and nothing to look at, before the character is dead.
   const shownKey = template.sections.map((sec) => (!sec.when || s.values[sec.when] === true ? '1' : '0')).join('');
   const tabs = useMemo(
     () => [
-      ...tabsOf(template.sections.filter((sec) => !sec.when || s.values[sec.when] === true)),
+      ...tabsOf(template.sections.filter((sec) => !sec.side && (!sec.when || s.values[sec.when] === true))),
       ...(readOnly || !ownsCard ? [] : [{ id: NOTES_TAB, sections: [] as Section[] }, { id: SETTINGS_TAB, sections: [] as Section[] }]),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -595,8 +596,22 @@ function SheetTabs(props: {
   const iav = template.ironangelsVehicle ? iavCtl(template, s) : undefined;
   const label = (id: string) => (id === SETTINGS_TAB ? s.t('sheet.settings') : id === NOTES_TAB ? s.t('sheet.notes') : (s.labels[`tab.${id}`] ?? s.L(`section.${id}`)));
 
+  // `side` sections stay in the left column on every tab, under the identity card (what changes during play: points, Conditions)
+  const side = template.sections.filter((sec) => sec.side && (!sec.when || s.values[sec.when] === true));
+
   return (
-    <>
+    <div className={`sheet-frame${s.rolls ? ' with-rolls' : ''}`} data-system={template?.system}>
+      <aside className="sheet-side">
+        {identity}
+        {side.length > 0 && (
+          <fieldset className="sheet-fieldset sheet-side-secs" disabled={readOnly}>
+            {side.map((sec) => (
+              <SectionView key={sec.id} sec={sec} showTitle />
+            ))}
+          </fieldset>
+        )}
+      </aside>
+      <div className="sheet-centre">
       <nav className="sec-nav" ref={setNav} role="tablist" aria-label={s.t('sheet.sections')} onKeyDown={onKey}>
         {tabs.map((tab, i) => (
           <button
@@ -616,12 +631,24 @@ function SheetTabs(props: {
           </button>
         ))}
       </nav>
-      <div className={`sheet-body${s.rolls ? ' with-rolls' : ''}`} data-system={template?.system}>
+      <div className="sheet-body" data-system={template?.system}>
         <fieldset id="sheet-panel" className="sheet-panel sheet-fieldset" disabled={readOnly} role="tabpanel" aria-labelledby={`tab-${active.id}`} key={active.id}>
           {active.id === NOTES_TAB ? (
             <NotesPanel cardId={characterId} />
           ) : active.id === SETTINGS_TAB ? (
-            <CardSettingsPanel characterId={characterId} settings={settings} rev={settingsRev} onSaved={onSettings} onConflict={onSettingsConflict} campaigns={campaigns} luckRule={template.roll === 'percentile' && !template.percentileRules} poolRules={template.roll === 'pool'} />
+            <>
+              {printHref && (
+                <section className="sec sec-print">
+                  <h2>{s.t('sheet.printTitle')}</h2>
+                  <p className="btn-row inline">
+                    <a className="btn" href={printHref} target="_blank" rel="noopener">
+                      {s.t('sheet.print')}
+                    </a>
+                  </p>
+                </section>
+              )}
+              <CardSettingsPanel characterId={characterId} settings={settings} rev={settingsRev} onSaved={onSettings} onConflict={onSettingsConflict} campaigns={campaigns} luckRule={template.roll === 'percentile' && !template.percentileRules} poolRules={template.roll === 'pool'} />
+            </>
           ) : (
             <>
               {s.dotLock && active.sections.some((sec) => sec.fields.some((f) => f.type === 'dots' && f.grow)) && <DotLockBar />}
@@ -654,7 +681,10 @@ function SheetTabs(props: {
             </>
           )}
         </fieldset>
+      </div>
+      </div>
         {s.rolls && (
+          <div className="sheet-rolls">
           <RollBar
             template={template}
             ev={s.ev}
@@ -676,10 +706,10 @@ function SheetTabs(props: {
             ia={ia}
             iav={iav}
           />
+          </div>
         )}
-      </div>
       <TipLayer ev={s.ev} labels={s.labels} lang={s.lang} />
-    </>
+    </div>
   );
 }
 

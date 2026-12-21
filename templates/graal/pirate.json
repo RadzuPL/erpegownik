@@ -146,6 +146,7 @@
     },
     {
       "id": "luck",
+      "side": true,
       "layout": "stack",
       "tab": "character",
       "fields": [

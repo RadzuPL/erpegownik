@@ -231,6 +231,7 @@
     },
     {
       "id": "vitals",
+      "side": true,
       "tab": "character",
       "layout": "grid",
       "fields": [
@@ -272,6 +273,7 @@
     },
     {
       "id": "health_section",
+      "side": true,
       "tab": "character",
       "beside": true,
       "layout": "grid",

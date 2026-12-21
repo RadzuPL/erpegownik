@@ -285,6 +285,7 @@
     },
     {
       "id": "vitals",
+      "side": true,
       "tab": "character",
       "fields": [
         {

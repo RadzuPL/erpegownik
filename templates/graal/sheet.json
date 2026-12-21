@@ -149,6 +149,7 @@
     },
     {
       "id": "wind",
+      "side": true,
       "tab": "character",
       "layout": "stack",
       "fields": [

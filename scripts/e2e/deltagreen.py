@@ -53,8 +53,10 @@ with sync_playwright() as pw:
     expect(p.locator('input[name=player]')).to_have_count(0)
     ys = [round(p.locator(f'.sec-statistics .group[data-group=stat_{k}]').bounding_box()['y']) for k in ['str', 'con', 'dex', 'int']]
     assert ys[0] == ys[1] == ys[2] and ys[3] > ys[0], ys   # three columns on a wide screen
-    hs = [round(p.locator(f'.sec-derived .group[data-group={k}]').bounding_box()['height']) for k in ['hp', 'wp', 'san', 'bp']]
-    assert max(hs) - min(hs) <= 1, hs   # the Breaking Point is a box like the other three
+    # 13 stays in the left column of the sheet on every tab (design system): the four boxes stand one under another, the Breaking Point a box like the others
+    expect(p.locator('.sheet-side .sec-derived')).to_have_count(1)
+    xs = [round(p.locator(f'.sec-derived .group[data-group={k}]').bounding_box()['x']) for k in ['hp', 'wp', 'san', 'bp']]
+    assert max(xs) - min(xs) <= 1, xs
     expect(p.locator('input[name=hp_max]')).to_have_attribute('placeholder', '13')
     expect(p.locator('input[name=wp_max]')).to_have_attribute('placeholder', '14')
     expect(p.locator('input[name=san]')).to_have_attribute('placeholder', '70')

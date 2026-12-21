@@ -86,7 +86,7 @@ with sync_playwright() as pw:
     for hidden in ('Tajna notatka', 'Tego nikt nie ma zobaczyc', 'Wlasciciel Podgladu', 'podglad@example.test'):
         assert hidden not in v.content(), hidden
     expect(v.locator('.nav')).to_have_count(0)
-    expect(v.locator('.sheet-bar a:has-text("Wróć")')).to_have_count(0)
+    expect(v.locator('.sheet button:has-text("Wróć"), .sheet a:has-text("Wróć")')).to_have_count(0)
     v.screenshot(path=OUT + '/102-shared-desktop.png', full_page=True)
 
     # ---- the same on a phone: no sideways scroll

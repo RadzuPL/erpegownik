@@ -118,12 +118,13 @@ with sync_playwright() as pw:
     pl.wait_for_timeout(1800)
     assert call(pl, 'GET', f'/api/characters/{ch}')['body']['character']['values'].get('backstory') == 'Urodzona w Uppsali.'
 
-    # ---- the cards of the campaign: the player pins the sheet, the game master opens it from the session and Back returns to the session
+    # ---- the cards of the campaign: the player pins the sheet, the game master opens it from the session and the browser's Back returns to the session
     assert call(pl, 'PUT', f'/api/campaigns/{cid}/character', {'characterId': ch})['status'] == 200
     sid = call(mg, 'POST', '/api/sessions', {'date': '2031-05-01', 'time': '18:00', 'status': 'planned', 'title': 'Sesja Vaesen E2E', 'campaignId': cid})['body']['session']['id']
     mg.goto(BASE + f'/sessions/{sid}?tab=people'); mg.wait_for_selector('.people-list')
     mg.locator('.people-list a', has_text='Elsa Test').first.click(); mg.wait_for_selector('.sheet')
-    mg.locator('.sheet-bar button', has_text='Wróć').click()
+    # the sheet has no Back button of its own (the design system): the browser's Back returns to the session
+    mg.go_back()
     mg.wait_for_url(f'**/sessions/{sid}?tab=people'); mg.wait_for_selector('.people-list')
 
     # ---- a fellow player reads the basics of the card (the identity and the talents) and nothing else

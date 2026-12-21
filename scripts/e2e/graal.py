@@ -53,7 +53,7 @@ with sync_playwright() as pw:
     assert 'Wiatr Spaczenia 6' in entries.nth(0).locator('.roll-detail').inner_text()
 
     # the Wind rises: a scripted Doom on a Graal die (Test 3, Archetype 4 and 5, Graal 1), the button raises it once
-    expect(p.locator('.sheet-bar .save')).to_have_text('Zapisano', timeout=8000)
+    expect(p.locator('.sheet-id .save')).to_have_text('Zapisano', timeout=8000)
     p.reload(); p.wait_for_selector('.sheet')
     p.locator('[data-tip=wind] .dot, [data-tip=wind] button').nth(2).click()
     expect(p.locator('textarea[name^=wind_levels]')).to_have_count(3)
@@ -64,7 +64,7 @@ with sync_playwright() as pw:
     raise_btn=entries.nth(0).locator('[data-wind-raise]'); expect(raise_btn).to_have_count(1)
     assert 'do 4' in raise_btn.inner_text(), raise_btn.inner_text()
     raise_btn.click(); expect(p.locator('textarea[name^=wind_levels]')).to_have_count(4); expect(raise_btn).to_have_count(0)
-    expect(p.locator('.sheet-bar .save')).to_have_text('Zapisano', timeout=8000)
+    expect(p.locator('.sheet-id .save')).to_have_text('Zapisano', timeout=8000)
 
     # print version
     p.click('[role=tab]:has-text("Ekwipunek")'); p.fill('textarea[name=equipment]','Miecz, tarcza, lina'); p.wait_for_timeout(2500)

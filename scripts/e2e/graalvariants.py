@@ -24,7 +24,7 @@ with sync_playwright() as pw:
         p.select_option('select[name=system]', label='Mroczny Graal')
         p.wait_for_selector(f'select[name=variant] option[value={vid}]', state='attached')
         p.select_option('select[name=variant]', value=vid); p.click('text=Utwórz pustą kartę'); p.wait_for_url('**/c/*'); p.wait_for_selector('.sheet')
-    def save_done(): expect(p.locator('.sheet-bar .save')).to_have_text('Zapisano', timeout=8000)
+    def save_done(): expect(p.locator('.sheet-id .save')).to_have_text('Zapisano', timeout=8000)
 
     # the choice on the new-card screen lists all seven sheets of the system
     p.goto(BASE+'/cards/new'); p.wait_for_selector('select[name=system]'); p.select_option('select[name=system]', label='Mroczny Graal')

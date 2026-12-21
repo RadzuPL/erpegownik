@@ -304,6 +304,8 @@ export const sectionSchema = z.object({
   tab: ident.optional(),
   /** Shown next to the section before it on a wide screen (Attributes and skills with the Conditions); below it on a narrow one. */
   beside: z.boolean().optional(),
+  /** Kept in the left column of the sheet on every tab, under the picture and the name (docs/agent/design-system.md): what changes during play. */
+  side: z.boolean().optional(),
   /** The part of a paper sheet the section belongs to (Delta Green's "Statistical profile"): following sections with the same band are drawn
    * together under its label `band.<id>`. */
   band: ident.optional(),

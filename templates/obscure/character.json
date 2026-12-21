@@ -390,6 +390,7 @@
     },
     {
       "id": "energy",
+      "side": true,
       "tab": "character",
       "fields": [
         {
@@ -422,6 +423,7 @@
     },
     {
       "id": "states",
+      "side": true,
       "tab": "character",
       "fields": [
         {
