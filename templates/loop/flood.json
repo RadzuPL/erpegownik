@@ -284,7 +284,8 @@
         },
         {
           "type": "textarea",
-          "id": "tensions"
+          "id": "tensions",
+          "wide": true
         }
       ]
     },

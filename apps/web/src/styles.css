@@ -1016,6 +1016,8 @@ td.num {
   border-top: 1px solid var(--line);
 }
 .panel-box.danger-zone {
+  margin-top: 1.2rem;
+  padding-top: 1rem;
   border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
 }
 .danger-zone > h2 {
@@ -2060,6 +2062,10 @@ table.data th {
 .list-title {
   margin-top: 1.6rem;
 }
+/* a section title that stands on the page, not as the band of a panel: a gap to whatever comes under it */
+:where(.page > h2, .page > section:not(.panel-box, .panel, .bpanel) > h2) {
+  margin-bottom: var(--sp-3);
+}
 #export {
   margin-top: 1.6rem;
   padding-top: 1.2rem;
@@ -2269,6 +2275,11 @@ table.data th {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 0.9rem 1.2rem;
+}
+/* text boxes side by side are as tall as each other; pushed to the bottom of their (equally tall) cells they also start on one line, even
+   when one of them has no caption of its own (the maintainer's rule) */
+.layout-stack > .fld.area {
+  justify-content: flex-end;
 }
 
 .sec-gear .layout-stack,
@@ -2884,7 +2895,7 @@ table.data th {
 
 .skill {
   display: grid;
-  grid-template-columns: 1.3rem minmax(0, 1fr) 2.8rem 4.6rem 2.4rem 2.4rem;
+  grid-template-columns: 1.3rem minmax(0, 1fr) 2.6rem 3.6rem 2.2rem 2.2rem;
   align-items: center;
   gap: 0.35rem;
   padding: 0.2rem 0;
@@ -2894,21 +2905,22 @@ table.data th {
 
 /* Delta Green: no half and fifth values */
 .skill.no-thresholds {
-  grid-template-columns: 1.3rem minmax(0, 1fr) 2.8rem 4.6rem;
+  grid-template-columns: 1.3rem minmax(0, 1fr) 2.6rem 3.6rem;
 }
 
+/* the name of a skill wraps onto a second line rather than being cut; the box for "which one" (Science, Language) stands under it */
 .skill-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.15rem 0.3rem;
   min-width: 0;
 }
 
 .skill-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   min-width: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .skill-base {
@@ -3313,13 +3325,6 @@ table.data th {
   flex-shrink: 1;
 }
 
-.rollbar-head {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  flex-wrap: wrap;
-}
-
 .chip {
   background: transparent;
   border: 1px solid var(--line-strong);
@@ -3396,6 +3401,10 @@ table.data th {
   min-width: 0;
 }
 
+/* Year Zero (Vaesen, Tajemnice Pętli): every pick on a line of its own, so none is half as wide as the one above it */
+.pool.yz label {
+  grid-column: 1 / -1;
+}
 /* Tajemnice Pętli / Powodzi: the bonus dice, the Special Item and the notes about Conditions take the whole row */
 .pool.yz .yz-bonus {
   grid-column: 1 / -1;
@@ -3959,9 +3968,9 @@ td.has-roll select { width: calc(100% - 2rem); }
 .sheet .fld { gap: 0.15rem; }
 
 .skill-spec {
-  flex: 1;
-  min-width: 3rem;
-  max-width: 9rem;
+  order: 3;
+  flex: 1 0 100%;
+  min-width: 0;
   min-height: 1.6rem !important;
   padding: 0.05rem 0.4rem !important;
   font-size: var(--fs-xs);
@@ -5070,10 +5079,10 @@ html.print-page body {
   position: sticky;
   bottom: 0;
   z-index: 5;
-  margin: 1.2rem -0.5rem 0;
-  padding: 0.7rem 0.5rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
+  margin: 1.2rem 0 0;
+  padding: 0.7rem 0 calc(0.7rem + env(safe-area-inset-bottom, 0px));
   background: var(--bg);
-  border-top: 1px solid var(--line-strong);
+  border-top: 1px solid var(--line);
 }
 .save-bar .msg {
   margin: 0 0 0.5rem;
@@ -5618,17 +5627,17 @@ html.print-page body {
 }
 
 /* Vaesen: the name has room for a nickname */
-.sheet-body[data-system='vaesen'] .sec-identity .layout-grid {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-identity .layout-grid {
   grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
 }
-.sheet-body[data-system='vaesen'] .sec-identity .layout-grid .fld:has(input[name='name']) {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-identity .layout-grid .fld:has(input[name='name']) {
   grid-column: span 2;
 }
 
-/* Vaesen's flavour inside the common frame (docs/agent/design-system.md, sheet flavour): the double frame of the printed sheet and its section
-   names on a strip. Its colours are the app's own tokens: the sheet has no palette of its own (the maintainer, 2026-12-20). The names below are
+/* Vaesen's flavour inside the common frame (docs/agent/design-system.md, sheet flavour): its section names on a strip, on the whole sheet (the
+   left column too). A single frame in the line colour of the app: the double frame of the printed sheet looked heavy on a screen. Its colours are the app's own tokens: the sheet has no palette of its own (the maintainer, 2026-12-20). The names below are
    kept so the rules that follow read the same. */
-.sheet-body[data-system='vaesen'],
+:is(.sheet-body, .sheet-side)[data-system='vaesen'],
 .adv-backdrop[data-system='vaesen'] {
   --vs-paper: var(--panel);
   --vs-paper-2: var(--panel-2);
@@ -5637,17 +5646,15 @@ html.print-page body {
   --vs-ink-soft: var(--muted);
   --vs-band: var(--band);
   --vs-band-ink: var(--band-text);
-  --vs-frame: var(--line-strong);
+  --vs-frame: var(--line);
   --vs-font: var(--serif);
 }
-.sheet-body[data-system='vaesen'] .sec {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec {
   background: var(--vs-paper);
-  border: 1.5px solid var(--vs-frame);
+  border: 1px solid var(--vs-frame);
   border-radius: var(--radius);
-  /* the inner line of the printed double frame */
-  box-shadow: inset 0 0 0 3px var(--vs-paper), inset 0 0 0 4px color-mix(in srgb, var(--vs-frame) 45%, transparent);
 }
-.sheet-body[data-system='vaesen'] .sec > h2 {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec > h2 {
   display: inline-block;
   min-width: 9rem;
   margin: -0.2rem 0 0.85rem -0.3rem;
@@ -5662,121 +5669,117 @@ html.print-page body {
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-.sheet-body[data-system='vaesen'] .group {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .group {
   background: var(--vs-paper-2);
   border-color: var(--line);
   border-radius: var(--radius);
 }
-.sheet-body[data-system='vaesen'] .group-title {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .group-title {
   font-family: var(--vs-font);
   font-size: var(--fs-md);
   font-weight: 700;
   color: var(--vs-ink);
 }
-.sheet-body[data-system='vaesen'] input,
-.sheet-body[data-system='vaesen'] textarea,
-.sheet-body[data-system='vaesen'] select {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] input,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] textarea,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] select {
   font-family: var(--sans);
   background: var(--vs-field);
   border-color: var(--line);
   border-radius: var(--radius);
   color: var(--vs-ink);
 }
-.sheet-body[data-system='vaesen'] textarea {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] textarea {
   /* lined paper, as the boxes of the printed sheet */
   background-image: repeating-linear-gradient(transparent 0 calc(1.55em - 1px), color-mix(in srgb, var(--vs-frame) 22%, transparent) calc(1.55em - 1px) 1.55em);
   background-attachment: local;
   background-origin: content-box;
   line-height: 1.55em;
 }
-.sheet-body[data-system='vaesen'] .fld > span,
-.sheet-body[data-system='vaesen'] .fld label,
-.sheet-body[data-system='vaesen'] .chk,
-.sheet-body[data-system='vaesen'] th {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .fld > span,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .fld label,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .chk,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] th {
   font-family: var(--sans);
   color: var(--vs-ink);
 }
 /* boxes stay plain checkboxes in the colour of the ink: a round mark reads as a choice of one (see docs/agent/web-ui.md) */
-.sheet-body[data-system='vaesen'] .chk input,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .chk input,
 .adv-backdrop[data-system='vaesen'] .chk input {
   accent-color: var(--vs-ink);
-}
-.sheet-body[data-system='vaesen'] .rollbar,
-.sheet-body[data-system='vaesen'] .rolls {
-  border-radius: var(--radius);
 }
 
 /* Attributes and Conditions: the Attributes with their skills in two columns, and beside them a column with the Conditions (physical and mental
    next to each other), Resources and Progress; one column on a narrow screen */
-.sheet-body[data-system='vaesen'] .sec-row:has(> .sec-abilities) {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-row:has(> .sec-abilities) {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
 }
-.sheet-body[data-system='vaesen'] .sec-abilities .layout-grid {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-abilities .layout-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.sheet-body[data-system='vaesen'] .sec-conditions .layout-grid,
-.sheet-body[data-system='vaesen'] .sec-resources .layout-grid {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-conditions .layout-grid,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-resources .layout-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6rem;
 }
-.sheet-body[data-system='vaesen'] .sec-conditions .group {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-conditions .group {
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
   padding: 0.55rem 0.7rem 0.6rem;
 }
-.sheet-body[data-system='vaesen'] .sec-conditions .chk {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-conditions .chk {
   min-height: 2rem;
 }
-.sheet-body[data-system='vaesen'] .sec-conditions .chk:last-child {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-conditions .chk:last-child {
   border-top: 1px dashed var(--line);
   margin-top: 0.2rem;
 }
-.sheet-body[data-system='vaesen'] .sec-resources .group {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-resources .group {
   padding: 0;
   background: none;
   border: 0;
 }
 @media (max-width: 900px) {
-  .sheet-body[data-system='vaesen'] .sec-row:has(> .sec-abilities) {
+  :is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-row:has(> .sec-abilities) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 520px) {
-  .sheet-body[data-system='vaesen'] .sec-abilities .layout-grid {
+  :is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-abilities .layout-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 /* Vaesen: larger type than the app's small labels (the sheet is read at the table), the untrained skills (0) greyed out, every section title at
    the same distance from the frame, a used Advantage greyed out */
-.sheet-body[data-system='vaesen'] .sec {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec {
   padding: 1rem;
 }
-.sheet-body[data-system='vaesen'] .sec > h2 {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec > h2 {
   /* a block of its own width, not inline-block: no line box above it, so the strip sits as far from the top of the frame as from its side */
   display: block;
   width: fit-content;
   margin: 0 0 0.85rem;
 }
 /* sections side by side are as tall as each other (Armor and Cover) */
-.sheet-body[data-system='vaesen'] .sec-row > .sec,
-.sheet-body[data-system='vaesen'] .sec-row > .sec-col {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-row > .sec,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-row > .sec-col {
   align-self: stretch;
 }
-.sheet-body[data-system='vaesen'] .sec-row > .sec-col > .sec:last-child {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-row > .sec-col > .sec:last-child {
   flex: 1;
 }
 /* Resources on two lines: Value and the standard of living; the modifier, then the Capital halved into what there is and what is spent */
-.sheet-body[data-system='vaesen'] .sec-resources .layout-grid {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-resources .layout-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.sheet-body[data-system='vaesen'] .sec-resources .group {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-resources .group {
   display: contents;
 }
-.sheet-body[data-system='vaesen'] .sec-resources [data-tip='living_standard'] {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-resources [data-tip='living_standard'] {
   grid-column: span 3;
 }
-.sheet-body[data-system='vaesen'] .sec-resources [data-tip='living_mod'] {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-resources [data-tip='living_mod'] {
   grid-column: span 2;
 }
 /* the skill of a weapon: the die and the list share the cell */
@@ -5784,49 +5787,49 @@ html.print-page body {
   min-width: 0;
   max-width: calc(100% - 2rem);
 }
-.sheet-body[data-system='vaesen'] .fld > span,
-.sheet-body[data-system='vaesen'] .fld label,
-.sheet-body[data-system='vaesen'] .lab-row,
-.sheet-body[data-system='vaesen'] .fld.num .lab-text,
-.sheet-body[data-system='vaesen'] .grid-table th {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .fld > span,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .fld label,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .lab-row,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .fld.num .lab-text,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .grid-table th {
   font-size: var(--fs-md);
 }
-.sheet-body[data-system='vaesen'] input,
-.sheet-body[data-system='vaesen'] select,
-.sheet-body[data-system='vaesen'] textarea,
-.sheet-body[data-system='vaesen'] .chk,
-.sheet-body[data-system='vaesen'] .calc output {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] input,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] select,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] textarea,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .chk,
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .calc output {
   font-size: var(--fs-base);
 }
-.sheet-body[data-system='vaesen'] .sec-abilities input {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-abilities input {
   font-size: var(--fs-lg);
   font-weight: 700;
   text-align: center;
 }
 /* a skill at 0 can still be rolled (the Attribute alone): its name stays as it is, only the empty box is faint */
-.sheet-body[data-system='vaesen'] .sec-abilities .fld.pool-ability[data-zero] input {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-abilities .fld.pool-ability[data-zero] input {
   opacity: 0.45;
 }
-.sheet-body[data-system='vaesen'] .sec-abilities .fld.pool-ability[data-zero] input:focus {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-abilities .fld.pool-ability[data-zero] input:focus {
   opacity: 1;
 }
-.sheet-body[data-system='vaesen'] .grid-table td input[type='checkbox'] {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .grid-table td input[type='checkbox'] {
   accent-color: var(--vs-ink);
 }
-.sheet-body[data-system='vaesen'] .t-advantages tr:has(input[type='checkbox']:checked) td:not(.rm) > :not(input[type='checkbox']) {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .t-advantages tr:has(input[type='checkbox']:checked) td:not(.rm) > :not(input[type='checkbox']) {
   opacity: 0.45;
   text-decoration: line-through;
 }
 
 /* on a phone the wide tables of Vaesen keep readable cells and scroll sideways instead */
 @media (max-width: 640px) {
-  .sheet-body[data-system='vaesen'] .grid-table.t-gifts,
-  .sheet-body[data-system='vaesen'] .grid-table.t-flaws,
-  .sheet-body[data-system='vaesen'] .grid-table.t-weapons {
+  :is(.sheet-body, .sheet-side)[data-system='vaesen'] .grid-table.t-gifts,
+  :is(.sheet-body, .sheet-side)[data-system='vaesen'] .grid-table.t-flaws,
+  :is(.sheet-body, .sheet-side)[data-system='vaesen'] .grid-table.t-weapons {
     min-width: 36rem;
   }
-  .sheet-body[data-system='vaesen'] .grid-table.t-advantages,
-  .sheet-body[data-system='vaesen'] .grid-table.t-gear {
+  :is(.sheet-body, .sheet-side)[data-system='vaesen'] .grid-table.t-advantages,
+  :is(.sheet-body, .sheet-side)[data-system='vaesen'] .grid-table.t-gear {
     min-width: 28rem;
   }
 }
@@ -5987,14 +5990,14 @@ html.print-page body {
 }
 
 /* Vaesen Headquarters: name, building, place and the development points on the left, the history beside them, as on the paper sheet */
-.sheet-body[data-system='vaesen'] .sec-row:has(> .sec-identity):has(.sec-history) {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-row:has(> .sec-identity):has(.sec-history) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
-.sheet-body[data-system='vaesen'] .sec-history textarea {
+:is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-history textarea {
   min-height: 15rem;
 }
 @media (max-width: 900px) {
-  .sheet-body[data-system='vaesen'] .sec-row:has(> .sec-identity):has(.sec-history) {
+  :is(.sheet-body, .sheet-side)[data-system='vaesen'] .sec-row:has(> .sec-identity):has(.sec-history) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -6389,12 +6392,12 @@ html.print-page body {
 
 /* Iron Angels: the four Attributes in two equal columns, and a professional skill's slot as its name over its dots (the dots stay in one line) */
 @media (min-width: 901px) {
-  .sheet-body[data-system='ironangels'] .sec-row:has(.sec-attr_strength),
-  .sheet-body[data-system='ironangels'] .sec-row:has(.sec-attr_intelligence) {
+  :is(.sheet-body, .sheet-side)[data-system='ironangels'] .sec-row:has(.sec-attr_strength),
+  :is(.sheet-body, .sheet-side)[data-system='ironangels'] .sec-row:has(.sec-attr_intelligence) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
-.sheet-body[data-system='ironangels'] .group[data-group$='_prof'] {
+:is(.sheet-body, .sheet-side)[data-system='ironangels'] .group[data-group$='_prof'] {
   grid-template-columns: minmax(0, 1fr);
 }
 .ia .ia-chips .chip {
@@ -6403,33 +6406,33 @@ html.print-page body {
 
 /* Iron Angels: Resilience, its bonus and its damage boxes are one group per kind, as wide as the section, and the boxes take a whole line of it
    (up to 20 of them: in a cell of their own they wrapped into a ragged block); the same for the energy of the PowerCORE */
-.sheet-body[data-system='ironangels'] .sec-resilience .group,
-.sheet-body[data-system='ironangels'] .sec-armor .group[data-group='energy'] {
+:is(.sheet-body, .sheet-side)[data-system='ironangels'] .sec-resilience .group,
+:is(.sheet-body, .sheet-side)[data-system='ironangels'] .sec-armor .group[data-group='energy'] {
   grid-column: 1 / -1;
   grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
 }
-.sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box),
-.sheet-body[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) {
+:is(.sheet-body, .sheet-side)[data-system='ironangels'] .group .dots-fld:has(.dot.box),
+:is(.sheet-body, .sheet-side)[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) {
   grid-column: 1 / -1;
   justify-content: flex-start;
   gap: 1rem;
 }
-.sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box) .dots-label,
-.sheet-body[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) .dots-label {
+:is(.sheet-body, .sheet-side)[data-system='ironangels'] .group .dots-fld:has(.dot.box) .dots-label,
+:is(.sheet-body, .sheet-side)[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) .dots-label {
   min-width: 11rem;
 }
 /* a one-column section lets the label grow (.layout-grid.single): the vehicle's damage boxes stay next to their name, not at the far right */
-.sheet-body[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) .dots-label {
+:is(.sheet-body, .sheet-side)[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) .dots-label {
   flex: 0 0 auto;
 }
-.sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box) .dots-wrap,
-.sheet-body[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) .dots-wrap {
+:is(.sheet-body, .sheet-side)[data-system='ironangels'] .group .dots-fld:has(.dot.box) .dots-wrap,
+:is(.sheet-body, .sheet-side)[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) .dots-wrap {
   margin-left: 0;
 }
 /* on a phone the damage boxes go under their name, so that ten of them still fit in one line */
 @media (max-width: 600px) {
-  .sheet-body[data-system='ironangels'] .group .dots-fld:has(.dot.box),
-  .sheet-body[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) {
+  :is(.sheet-body, .sheet-side)[data-system='ironangels'] .group .dots-fld:has(.dot.box),
+  :is(.sheet-body, .sheet-side)[data-system='ironangels'] .sec-damage .dots-fld:has(.dot.box) {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.35rem;
@@ -6496,7 +6499,7 @@ html.print-page body {
 
 /* Delta Green's flavour inside the common frame (docs/agent/design-system.md, sheet flavour): the Agent's file, form DD 315: square boxes,
    numbered captions in small capitals, bands with the profile names. Its colours are the app's own tokens: no palette of its own. */
-.sheet-body[data-system='deltagreen'] {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] {
   --dg-paper: var(--panel);
   --dg-paper-2: var(--panel-2);
   --dg-ink: var(--text);
@@ -6504,77 +6507,75 @@ html.print-page body {
   --dg-band: var(--band);
   --dg-band-text: var(--band-text);
   --dg-font: var(--sans);
+  /* the frames: the strong line of the theme (the ink colour was too bright on dark) */
+  --dg-frame: var(--line-strong);
   --radius: 0px;
 }
-.sheet-body[data-system='deltagreen'] .sec {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .sec {
   background: var(--dg-paper);
-  border: 1.5px solid var(--dg-ink);
+  border: 1px solid var(--dg-frame);
   box-shadow: none;
 }
-.sheet-body[data-system='deltagreen'] .sec > h2 {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .sec > h2 {
   font-family: var(--dg-font);
   font-size: var(--fs-xs);
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--dg-ink);
-  border-bottom: 1px solid var(--dg-ink);
+  border-bottom: 1px solid var(--dg-frame);
 }
-.sheet-body[data-system='deltagreen'] .band {
-  border: 1.5px solid var(--dg-ink);
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .band {
+  border: 1px solid var(--dg-frame);
   background: var(--dg-paper);
 }
-.sheet-body[data-system='deltagreen'] .band-label {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .band-label {
   background: var(--dg-band);
   color: var(--dg-band-text);
-  border-color: var(--dg-ink);
+  border-color: var(--dg-frame);
 }
-.sheet-body[data-system='deltagreen'] .band-label > span {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .band-label > span {
   font-family: var(--dg-font);
 }
-.sheet-body[data-system='deltagreen'] .band-body > .sec {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .band-body > .sec {
   border: 0;
 }
-.sheet-body[data-system='deltagreen'] .band-body > .sec + .sec {
-  border-top: 1.5px solid var(--dg-ink);
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .band-body > .sec + .sec {
+  border-top: 1px solid var(--dg-frame);
 }
-.sheet-body[data-system='deltagreen'] .group {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .group {
   background: transparent;
   border-color: var(--line);
   border-radius: 0;
 }
-.sheet-body[data-system='deltagreen'] .group-title {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .group-title {
   font-family: var(--dg-font);
   font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--dg-ink);
 }
-.sheet-body[data-system='deltagreen'] input,
-.sheet-body[data-system='deltagreen'] textarea,
-.sheet-body[data-system='deltagreen'] select {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] input,
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] textarea,
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] select {
   background: var(--dg-paper-2);
   border-color: var(--line);
   border-radius: 0;
   color: var(--dg-ink);
 }
-.sheet-body[data-system='deltagreen'] .fld > span,
-.sheet-body[data-system='deltagreen'] .fld label,
-.sheet-body[data-system='deltagreen'] th {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .fld > span,
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .fld label,
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] th {
   font-family: var(--dg-font);
-}
-.sheet-body[data-system='deltagreen'] .rollbar,
-.sheet-body[data-system='deltagreen'] .rolls {
-  border-radius: 0;
 }
 
 /* 13. Sanity loss (without going insane): one line as on the paper, "Violence [ ][ ][ ] adapted   Helplessness [ ][ ][ ] adapted"; the
    names of the single boxes stay for a screen reader */
-.sheet-body[data-system='deltagreen'] .sec-san_loss .layout-grid {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .sec-san_loss .layout-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem 2.2rem;
 }
-.sheet-body[data-system='deltagreen'] .sec-san_loss .group {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .sec-san_loss .group {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -6583,16 +6584,16 @@ html.print-page body {
   border: 0;
   background: none;
 }
-.sheet-body[data-system='deltagreen'] .sec-san_loss .group-title {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .sec-san_loss .group-title {
   margin: 0 0.3rem 0 0;
   font-size: var(--fs-md);
   font-weight: 400;
 }
-.sheet-body[data-system='deltagreen'] .sec-san_loss .chk {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .sec-san_loss .chk {
   min-height: 0;
   gap: 0.35rem;
 }
-.sheet-body[data-system='deltagreen'] .sec-san_loss .chk > span {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .sec-san_loss .chk > span {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -6600,16 +6601,16 @@ html.print-page body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.sheet-body[data-system='deltagreen'] .sec-san_loss .group-after {
+:is(.sheet-body, .sheet-side)[data-system='deltagreen'] .sec-san_loss .group-after {
   margin-left: 0.35rem;
 }
 
 /* 8. Statistics in three stretched columns, 9. Derived attributes in four (the Breaking Point is a box like the other three) */
 @media (min-width: 900px) {
-  .sheet-body[data-system='deltagreen'] .sec-statistics .layout-grid {
+  :is(.sheet-body, .sheet-side)[data-system='deltagreen'] .sec-statistics .layout-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .sheet-body[data-system='deltagreen'] .sec-derived .layout-grid {
+  :is(.sheet-body, .sheet-side)[data-system='deltagreen'] .sec-derived .layout-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -6978,8 +6979,8 @@ html.print-page body {
   text-align: right;
 }
 
-/* the start page: two columns that end on one line. The last panel on the left stretches; on the right, rows past the first five go
-   into a box that adds nothing to the height (contain: size) and shows as many rows as fit (Home.tsx measures them). */
+/* the start page: two columns that end on one line. The right column takes as many rows as it needs to reach the bottom of the left
+   one, then the last panel on the left grows by the rest (useEqualColumns in Home.tsx). Each row is one line of title, one of meta. */
 .home .page-head {
   align-items: flex-end;
   margin-bottom: var(--sp-6);
@@ -6992,7 +6993,7 @@ html.print-page body {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--sp-6);
-  align-items: stretch;
+  align-items: start;
 }
 .home-main {
   display: flex;
@@ -7000,14 +7001,20 @@ html.print-page body {
   gap: var(--sp-6);
   min-width: 0;
 }
-.home-main > :last-child {
+.home-recent .recent-main {
   flex: 1;
 }
-.rlist-more {
-  flex: 1 1 0;
-  min-height: 0;
-  contain: size;
+.home-recent .recent-main strong {
   overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.home-recent .meta-in {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.recent-row[hidden] {
+  display: none;
 }
 .home .news-box .news-item + .news-item {
   margin-top: var(--sp-4);
@@ -7017,9 +7024,6 @@ html.print-page body {
 @media (max-width: 960px) {
   .home-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .rlist-more {
-    display: none;
   }
 }
 @media (max-width: 640px) {
@@ -7091,7 +7095,8 @@ html.print-page body {
   grid-template-columns: 17.5rem minmax(0, 1fr);
   grid-template-areas: 'side centre';
   gap: var(--sp-5);
-  align-items: stretch;
+  /* no column is stretched to another one: each ends where its content ends (the rolls column alone runs down, so that its bar can stick) */
+  align-items: start;
 }
 .sheet-frame.with-rolls {
   grid-template-columns: 17.5rem minmax(0, 1fr) 20rem;
@@ -7113,29 +7118,13 @@ html.print-page body {
 }
 .sheet-rolls {
   grid-area: rolls;
+  align-self: stretch;
   min-width: 0;
-  /* the frame of the column runs to the bottom of the sheet; the bar inside it stays in view while the page scrolls */
-  background: var(--panel);
-  border: 1px solid var(--line);
 }
 .sheet-rolls > .rollbar {
-  border: 0;
-  background: transparent;
   /* beside the tabs, not under them: it stays in view right under the menu of the app */
   top: calc(var(--stick-top) + 0.75rem);
   max-height: calc(100vh - var(--stick-top) - 1.5rem);
-}
-/* the centre column runs down as far as the others: its fieldset and its last panel stretch */
-.sheet-centre > .sheet-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-.sheet-centre .sheet-panel {
-  flex: 1;
-}
-.sheet-centre .sheet-panel > :last-child {
-  flex: 1;
 }
 .sheet-id-foot .meta {
   flex: 1;
@@ -7185,17 +7174,12 @@ html.print-page body {
 }
 .sheet-side-secs {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: var(--sp-5);
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
-}
-/* the last panel of the left column runs down to the bottom of the sheet */
-.sheet-side-secs > .sec:last-child {
-  flex: 1;
 }
 /* a narrow column: the fields of a side panel stand one under another */
 .sheet-frame .sheet-side .sec .layout-grid,
@@ -7306,15 +7290,24 @@ html.print-page body {
   display: none;
 }
 
-/* the head of the rolls panel is its band; the place the rolls go to stays a control (it opens the settings) */
-.sheet-rolls .rollbar-head {
+/* the head of the rolls panel is its band, the same on every sheet: the title and "clear" on the first line, where the rolls go on the
+   second (a quiet button that opens the settings; a long Discord channel wraps instead of pushing anything out) */
+.rollbar-head {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-1);
   margin: -0.8rem -0.9rem 0;
-  padding: 6px var(--sp-4);
+  padding: 6px var(--sp-4) 8px;
   background: var(--band);
   color: var(--band-text);
+}
+.rollbar-title {
+  display: flex;
+  align-items: baseline;
   gap: var(--sp-3);
 }
-.sheet-rolls .rollbar-head > strong {
+.rollbar-title > strong {
   flex: 1;
   font-family: var(--serif);
   font-size: var(--fs-lg);
@@ -7322,16 +7315,43 @@ html.print-page body {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.sheet-rolls .rollbar-head .chip {
+.rollbar-clear,
+.rollbar-target {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--band-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  opacity: 0.85;
+}
+.rollbar-clear:hover,
+.rollbar-target:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+.rollbar-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+.rollbar-target {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.rollbar-target::before {
+  content: '⚙ ';
+}
+.rollbar-where .chip {
   color: var(--band-text);
   border-color: color-mix(in srgb, var(--band-text) 45%, transparent);
   border-radius: var(--radius);
 }
-.sheet-rolls .rollbar-head .chip.toggle.on {
+.rollbar-where .chip.toggle.on {
   background: color-mix(in srgb, var(--band-text) 18%, transparent);
-}
-.sheet-rolls .rollbar-head .linkish {
-  color: var(--band-text);
 }
 
 /* in the narrow left column a long row of dots (more than six, Arete) goes under its name; short rows stay beside it */
@@ -7390,4 +7410,48 @@ html.print-page body {
   overflow: visible;
   text-overflow: clip;
   line-height: 1.2;
+}
+
+/* under a long list: previous, where we are, next */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-5);
+  margin-top: var(--sp-5);
+}
+.pager-at {
+  font-variant-numeric: tabular-nums;
+}
+.skill-text .rollbtn {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+/* OBSCURE in the narrow rolls column: the picks take a whole line, the test is the big button at the bottom, like "Roll" on other sheets */
+.sheet-rolls .obscurebar-row {
+  flex-wrap: wrap;
+}
+.sheet-rolls .obscurebar-gear {
+  flex: 1 1 100%;
+  order: 1;
+}
+.sheet-rolls .obscurebar-gear select {
+  width: 100%;
+  max-width: none;
+}
+.sheet-rolls .obscurebar-st {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.sheet-rolls .obscurebar-st input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.sheet-rolls .obscurebar [name='ob-test'] {
+  flex: 1 1 100%;
+  min-height: var(--control-h);
 }

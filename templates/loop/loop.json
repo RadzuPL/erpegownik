@@ -248,7 +248,8 @@
         },
         {
           "type": "textarea",
-          "id": "npc_relations"
+          "id": "npc_relations",
+          "wide": true
         }
       ]
     },
@@ -259,7 +260,8 @@
       "fields": [
         {
           "type": "textarea",
-          "id": "description"
+          "id": "description",
+          "wide": true
         },
         {
           "type": "textarea",

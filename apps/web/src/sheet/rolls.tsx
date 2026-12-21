@@ -996,28 +996,33 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
 
   return (
     <section className="rollbar" aria-label={t('roll.title')}>
+      {/* the same head on every sheet: the title and "clear" on one line, where the rolls go (a button to the settings) on the next */}
       <div className="rollbar-head">
-        <strong>{t('roll.title')}</strong>
-        <button type="button" className="chip" onClick={openSettings} title={t('roll.change')}>
-          {where}
-        </button>
-        {rolls.campaign && (
-          <button
-            type="button"
-            className={`chip toggle${rolls.toCampaign ? ' on' : ''}`}
-            name="to-campaign"
-            aria-pressed={rolls.toCampaign}
-            title={t('roll.toCampaign.title', { name: rolls.campaign.name })}
-            onClick={() => rolls.setToCampaign(!rolls.toCampaign)}
-          >
-            {t('roll.toCampaign')}
+        <div className="rollbar-title">
+          <strong>{t('roll.title')}</strong>
+          {rolls.log.length > 0 && (
+            <button type="button" className="rollbar-clear" onClick={rolls.clear}>
+              {t('roll.clearLog')}
+            </button>
+          )}
+        </div>
+        <div className="rollbar-where">
+          <button type="button" className="rollbar-target" onClick={openSettings} title={t('roll.change')}>
+            {where}
           </button>
-        )}
-        {rolls.log.length > 0 && (
-          <button type="button" className="linkish small" onClick={rolls.clear}>
-            {t('roll.clearLog')}
-          </button>
-        )}
+          {rolls.campaign && (
+            <button
+              type="button"
+              className={`chip toggle${rolls.toCampaign ? ' on' : ''}`}
+              name="to-campaign"
+              aria-pressed={rolls.toCampaign}
+              title={t('roll.toCampaign.title', { name: rolls.campaign.name })}
+              onClick={() => rolls.setToCampaign(!rolls.toCampaign)}
+            >
+              {t('roll.toCampaign')}
+            </button>
+          )}
+        </div>
       </div>
       {template.roll === 'percentile' && rolls.rules === 'dg' && (
         <div className="seg dice-seg" role="group" aria-label={t('roll.dgMod')} data-dg-mod>

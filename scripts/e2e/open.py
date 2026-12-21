@@ -154,8 +154,8 @@ with sync_playwright() as pw:
     ap.goto(BASE+path); ap.wait_for_selector('text=Ten link nie działa'); ap.screenshot(path=SHOTS+'/40-open-invalid.png')
 
     # the calendar: export link of the planned sessions, and the file it gives
-    org.goto(BASE+'/calendar?m=2027-04&d=2027-04-10'); org.wait_for_selector('a:has-text("Eksport .ics")')
-    href=org.get_attribute('a:has-text("Eksport .ics")','href'); assert href.startswith('/api/calendar.ics'), href
+    org.goto(BASE+'/calendar?m=2027-04&d=2027-04-10'); org.wait_for_selector('a[href^="/api/calendar.ics"]')
+    href=org.get_attribute('a[href^="/api/calendar.ics"]','href'); assert href.startswith('/api/calendar.ics'), href
     body=org.evaluate("async(p)=>await (await fetch(p)).text()", href)
     assert 'SUMMARY:Otwarta sesja' in body and body.count('BEGIN:VEVENT')>=1, body
 
