@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     assert tool(token,'import_sessions',{'campaign':'Kampania z e2e','sessions':rows,'dry_run':False})['saved']==0
 
     # the person sees the sessions in the diary
-    page.goto(BASE+'/sessions'); page.wait_for_selector('text=Pierwsza')
+    page.goto(BASE+'/sessions'); page.wait_for_selector('select[name=f-year] option[value="2022"]', state='attached'); page.select_option('select[name=f-year]','2022'); page.wait_for_selector('text=Pierwsza')
     expect(page.locator('text=Druga').first).to_be_visible()
     page.screenshot(path=SHOTS+'/81-agents-imported.png', full_page=True)
     # what the agent did is listed, and the import can be taken back

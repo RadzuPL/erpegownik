@@ -2,20 +2,30 @@ import { useMemo, useState } from 'react';
 import type { CampaignItem, SessionItem, SessionStatus } from '../api';
 import { useAuth } from '../auth';
 import { useI18n, type TKey } from '../i18n';
-import { Link } from '../router';
-import { SessionRow, useCurrentPath, useFetch } from '../ui';
+import { Link, navigate, useQuery } from '../router';
+import { Pager, SessionRow, useCurrentPath, useFetch } from '../ui';
 
-/** All sessions of the user, newest first, with filters done in the browser (the list is small). */
+/** Rows on one page of the list: a list of years of play would otherwise draw hundreds of rows at once. */
+const PAGE = 25;
+
+/** All sessions of the user, newest first, with filters done in the browser and the list cut into pages (the page is in the address, so Back from a session returns to it). */
 export function Sessions() {
   const { t } = useI18n();
   const { systems } = useAuth();
   const here = useCurrentPath();
   const list = useFetch<{ sessions: SessionItem[] }>('/api/sessions?order=desc');
   const campaigns = useFetch<{ campaigns: CampaignItem[] }>('/api/campaigns');
-  const [year, setYear] = useState('');
-  const [status, setStatus] = useState<'' | SessionStatus>('');
-  const [campaign, setCampaign] = useState('');
-  const [system, setSystem] = useState('');
+  const query = useQuery();
+  const [year, setYearRaw] = useState('');
+  const [status, setStatusRaw] = useState<'' | SessionStatus>('');
+  const [campaign, setCampaignRaw] = useState('');
+  const [system, setSystemRaw] = useState('');
+  // a new filter starts again from the first page
+  const first = () => navigate('/sessions', true);
+  const setYear = (v: string) => (setYearRaw(v), first());
+  const setStatus = (v: '' | SessionStatus) => (setStatusRaw(v), first());
+  const setCampaign = (v: string) => (setCampaignRaw(v), first());
+  const setSystem = (v: string) => (setSystemRaw(v), first());
 
   const all = list.data?.sessions ?? [];
   const years = useMemo(() => [...new Set(all.map((s) => s.date.slice(0, 4)))].sort().reverse(), [all]);
@@ -26,6 +36,12 @@ export function Sessions() {
       (campaign === '' || (campaign === 'none' ? s.campaignId === null : s.campaignId === campaign)) &&
       (system === '' || s.systemId === system),
   );
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE));
+  const page = Math.min(pages, Math.max(1, Number(query.get('page')) || 1));
+  const onPage = (p: number) => {
+    navigate(p === 1 ? '/sessions' : `/sessions?page=${p}`, true);
+    window.scrollTo(0, 0);
+  };
 
   return (
     <div className="page">
@@ -88,10 +104,11 @@ export function Sessions() {
       {list.data && <p className="muted small">{t('sessions.count', { n: shown.length })}</p>}
       {list.data && shown.length === 0 && <p className="muted">{t('sessions.empty')}</p>}
       <ul className="session-list">
-        {shown.map((s) => (
+        {shown.slice((page - 1) * PAGE, page * PAGE).map((s) => (
           <SessionRow key={s.id} s={s} back={here} />
         ))}
       </ul>
+      <Pager page={page} size={PAGE} total={shown.length} onPage={onPage} />
     </div>
   );
 }

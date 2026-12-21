@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     toggle = pl.locator('.rollbar button[name=to-campaign]')
     expect(toggle).to_be_visible()
     expect(toggle).to_have_attribute('aria-pressed', 'true')
-    expect(pl.locator('.rollbar-head .chip').first).to_contain_text('kampania Kampania Dziennika')
+    expect(pl.locator('.rollbar-target')).to_contain_text('Kampania: Kampania Dziennika')
     pl.locator('.diceroller summary').click()
     pl.locator('.die-quick', has_text='K20').click()
     expect(pl.locator('.rolllog .roll-sent').first).to_contain_text('dzienniku kampanii')
@@ -65,7 +65,7 @@ with sync_playwright() as pw:
     # a roll made with the button off stays on the sheet: no mark, and the log of the session does not grow
     toggle.click()
     expect(toggle).to_have_attribute('aria-pressed', 'false')
-    expect(pl.locator('.rollbar-head .chip').first).to_contain_text('lokalnie')
+    expect(pl.locator('.rollbar-target')).to_contain_text('Lokalnie')
     pl.locator('.die-quick', has_text='K6').click()
     expect(pl.locator('.rolllog > li').first.locator('.roll-sent')).to_have_count(0)
     expect(pl.locator('.rolllog > li')).to_have_count(2)

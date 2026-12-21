@@ -96,7 +96,7 @@ export function Calendar() {
           <button type="button" className="btn sm" onClick={() => go(monthOf(nowIso), nowIso)}>
             {t('calendar.today')}
           </button>
-          <a className="btn sm ghost" href={`/api/calendar.ics?from=${nowIso}`} download title={t('calendar.exportHint')}>
+          <a className="btn sm" href={`/api/calendar.ics?from=${nowIso}`} download title={t('calendar.exportHint')}>
             {t('calendar.export')}
           </a>
         </div>

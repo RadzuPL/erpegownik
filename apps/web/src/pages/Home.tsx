@@ -9,30 +9,56 @@ import { Band, Hint, Meta, SessionLine, sessionName, useFetch } from '../ui';
 
 /** Rows of "To settle" shown before the expand row. */
 const SETTLE_SHOWN = 3;
-/** Rows of "Played recently" that always show; more are added while the other column leaves room for them. */
+/** Rows of "Played recently" on a narrow screen (one column, nothing to line up with), and the most it ever shows. */
 const RECENT_BASE = 5;
+const RECENT_MAX = 40;
 
 /**
- * How many rows of a list fit into a box whose height comes from its neighbours (`contain: size` in the stylesheet: the box adds nothing
- * to the height of the row, it only takes what is left). Measured again whenever the box changes size.
+ * Lines the two columns of the start page up. The right column takes as many rows of "Played recently" (all of one height) as it needs
+ * to reach the bottom of the left column, or just past it; then the last panel on the left grows by what is left over, so both end on
+ * one line. Rows past that number are hidden. On one column (a phone) only the first rows show and nothing is stretched. Measured again
+ * whenever either column changes size; the sizes are set through the DOM (no inline style attribute, CSP).
  */
-function useRowsThatFit(max: number) {
-  const box = useRef<HTMLUListElement | null>(null);
-  const [n, setN] = useState(0);
+function useEqualColumns(rows: number) {
+  const left = useRef<HTMLDivElement | null>(null);
+  const right = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const el = box.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    const l = left.current;
+    const r = right.current;
+    if (!l || !r || typeof ResizeObserver === 'undefined') return;
     const measure = () => {
-      const row = el.parentElement?.querySelector<HTMLElement>('.recent-row');
-      const h = row?.offsetHeight ?? 0;
-      setN(h > 0 ? Math.max(0, Math.min(max, Math.floor(el.clientHeight / h))) : 0);
+      const last = l.lastElementChild as HTMLElement | null;
+      const items = Array.from(r.querySelectorAll<HTMLElement>('.recent-row'));
+      if (last) last.style.minHeight = '';
+      r.style.minHeight = '';
+      const stacked = r.offsetTop > l.offsetTop + 1;
+      if (stacked) {
+        items.forEach((li, i) => (li.hidden = i >= RECENT_BASE));
+        return;
+      }
+      items.forEach((li) => (li.hidden = false));
+      const goal = l.offsetHeight;
+      const list = r.querySelector<HTMLElement>('.rlist');
+      // everything in the right panel except the rows: the band, the frame
+      const chrome = r.offsetHeight - (list?.offsetHeight ?? 0);
+      let h = chrome;
+      let n = 0;
+      while (n < items.length && h < goal) {
+        h += items[n].offsetHeight;
+        n++;
+      }
+      items.forEach((li, i) => (li.hidden = i >= n));
+      const got = r.offsetHeight;
+      if (got > goal && last) last.style.minHeight = `${last.offsetHeight + (got - goal)}px`;
+      else if (got < goal) r.style.minHeight = `${goal}px`;
     };
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
+    const ro = new ResizeObserver(() => measure());
+    ro.observe(l);
+    ro.observe(r);
     measure();
     return () => ro.disconnect();
-  }, [max]);
-  return [box, n] as const;
+  }, [rows]);
+  return [left, right] as const;
 }
 
 function RecentRow({ s }: { s: SessionItem }) {
@@ -63,7 +89,7 @@ export function Home() {
 
   const overdue = (planned.data?.sessions ?? []).filter((s) => s.mine && s.date < now);
   const played = recent.data?.sessions ?? [];
-  const [moreBox, moreFit] = useRowsThatFit(Math.max(0, played.length - RECENT_BASE));
+  const [leftCol, rightCol] = useEqualColumns(played.length);
 
   async function mark(id: string, status: SessionStatus) {
     setError(null);
@@ -100,7 +126,7 @@ export function Home() {
       {error && <p className="msg error" role="alert">{error}</p>}
 
       <div className="home-grid">
-        <div className="home-main">
+        <div className="home-main" ref={leftCol}>
           {overdue.length > 0 && (
             <section className="bpanel attention" aria-labelledby="h-overdue">
               <Band
@@ -153,16 +179,11 @@ export function Home() {
           <NewsBox limit={2} />
         </div>
 
-        <section className="bpanel home-recent" aria-labelledby="h-recent">
+        <section className="bpanel home-recent" aria-labelledby="h-recent" ref={rightCol}>
           <Band id="h-recent" title={t('home.recent')} right={<Link to="/sessions">{t('home.all')}</Link>} />
           {recent.data && played.length === 0 && <p className="bpanel-empty muted">{t('home.recentEmpty')}</p>}
           <ul className="rlist">
-            {played.slice(0, RECENT_BASE).map((s) => (
-              <RecentRow key={s.id} s={s} />
-            ))}
-          </ul>
-          <ul className="rlist rlist-more" ref={moreBox}>
-            {played.slice(RECENT_BASE, RECENT_BASE + moreFit).map((s) => (
+            {played.slice(0, RECENT_MAX).map((s) => (
               <RecentRow key={s.id} s={s} />
             ))}
           </ul>

@@ -327,3 +327,23 @@ export function SystemSelect(props: { value: string; onChange(id: string): void;
     </div>
   );
 }
+
+/** Prev / next under a long list, with where in it the page stands ("26–50 of 170"). Nothing when everything fits on one page. */
+export function Pager({ page, size, total, onPage }: { page: number; size: number; total: number; onPage: (p: number) => void }) {
+  const { t } = useI18n();
+  const pages = Math.max(1, Math.ceil(total / size));
+  if (pages <= 1) return null;
+  const from = (page - 1) * size + 1;
+  const to = Math.min(total, page * size);
+  return (
+    <nav className="pager" aria-label={t('pager.label')}>
+      <button type="button" className="btn sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        {t('pager.prev')}
+      </button>
+      <span className="pager-at muted">{t('pager.range', { from, to, n: total })}</span>
+      <button type="button" className="btn sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+        {t('pager.next')}
+      </button>
+    </nav>
+  );
+}

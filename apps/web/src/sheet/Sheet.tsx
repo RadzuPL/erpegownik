@@ -601,7 +601,7 @@ function SheetTabs(props: {
 
   return (
     <div className={`sheet-frame${s.rolls ? ' with-rolls' : ''}`} data-system={template?.system}>
-      <aside className="sheet-side">
+      <aside className="sheet-side" data-system={template?.system}>
         {identity}
         {side.length > 0 && (
           <fieldset className="sheet-fieldset sheet-side-secs" disabled={readOnly}>
@@ -1126,7 +1126,8 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
     const rest = sec.fields.filter((f) => f.type !== 'skill');
     body = (
       <>
-        {s.dev && <DevelopmentPanel dev={s.dev} sheet={s} lang={s.lang} />}
+        {/* only once something is ticked for development (or rolled and waiting): an empty phase is noise */}
+        {s.dev && (s.dev.marked.length > 0 || Object.keys(s.dev.rolled).length > 0) && <DevelopmentPanel dev={s.dev} sheet={s} lang={s.lang} />}
         <div className="skills">
           {skills.map((f) => (
             <SkillRow key={f.id} f={f} />
@@ -1919,7 +1920,16 @@ function SkillRow({ f }: { f: SkillField & { type: 'skill' } }) {
         )}
       </span>
       <span className="skill-name">
-        <span className="skill-text">{s.L(f.id)}</span>
+        {/* the dice stay at the end of the name, also when a long name wraps */}
+        <span className="skill-text">
+          {s.L(f.id)}
+          {f.roll && s.rolls && (
+            <>
+              {'\u00a0'}
+              <RollButton label={rollName} target={value} rolls={s.rolls} markId={f.mark ? f.id : undefined} test={f.test} />
+            </>
+          )}
+        </span>
         {f.named && (
           <input
             type="text"
@@ -1932,7 +1942,6 @@ function SkillRow({ f }: { f: SkillField & { type: 'skill' } }) {
             onChange={(e) => s.set(nameKey(f.id), e.target.value)}
           />
         )}
-        {f.roll && s.rolls && <RollButton label={rollName} target={value} rolls={s.rolls} markId={f.mark ? f.id : undefined} test={f.test} />}
       </span>
       <span className="skill-base" title={s.t('sheet.base')}>
         {f.base !== undefined ? `${String(f.base).padStart(2, '0')}%` : s.t('sheet.auto')}
