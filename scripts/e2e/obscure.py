@@ -161,6 +161,9 @@ with sync_playwright() as pw:
     # ---- a phone width, light theme
     p.set_viewport_size({'width':390,'height':800}); p.goto(BASE+f'/c/{card}'); p.wait_for_selector('.obscurebar')
     p.screenshot(path=SHOTS+'/obscure-phone.png', full_page=True)
+    # on a phone the left column is the first tab, Status; the sheet still opens on its own first tab
+    expect(p.locator('[role=tab][aria-selected=true]')).not_to_have_text('Stan')
+    p.click('[role=tab]:has-text("Stan")'); p.wait_for_selector('.sec-energy')
     tops=p.locator('.sec-energy .dots-fld').first.locator('.dot').evaluate_all("els => [...new Set(els.map(e => Math.round(e.getBoundingClientRect().top)))]")
     assert len(tops)==1, tops   # the boxes of Energy Points are in one line on a phone too
     p.set_viewport_size({'width':1300,'height':1000})

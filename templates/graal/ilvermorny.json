@@ -123,11 +123,11 @@
           "id": "dice_total",
           "formula": "coalesce(wampus,0)+coalesce(pukwudgie,0)+coalesce(thunderbird,0)+coalesce(horned_serpent,0)+coalesce(obscurus,0)"
         }
-      ]
+      ],
+      "side": true
     },
     {
       "id": "states",
-      "side": true,
       "layout": "stack",
       "tab": "character",
       "fields": [
@@ -228,7 +228,7 @@
     {
       "id": "equipment",
       "layout": "stack",
-      "tab": "notes",
+      "tab": "character",
       "fields": [
         {
           "type": "textarea",

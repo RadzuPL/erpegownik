@@ -123,11 +123,11 @@
           "id": "dice_total",
           "formula": "coalesce(gryffindor,0)+coalesce(hufflepuff,0)+coalesce(slytherin,0)+coalesce(ravenclaw,0)+coalesce(enigmal,0)"
         }
-      ]
+      ],
+      "side": true
     },
     {
       "id": "karma",
-      "side": true,
       "layout": "stack",
       "tab": "character",
       "fields": [
@@ -168,7 +168,7 @@
     {
       "id": "equipment",
       "layout": "stack",
-      "tab": "notes",
+      "tab": "character",
       "fields": [
         {
           "type": "textarea",

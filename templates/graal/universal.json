@@ -148,11 +148,11 @@
           "id": "dice_total",
           "formula": "coalesce(a1,0)+coalesce(a2,0)+coalesce(a3,0)+coalesce(a4,0)+coalesce(a5,0)"
         }
-      ]
+      ],
+      "side": true
     },
     {
       "id": "track",
-      "side": true,
       "layout": "stack",
       "tab": "character",
       "fields": [
@@ -198,7 +198,7 @@
     {
       "id": "equipment",
       "layout": "stack",
-      "tab": "notes",
+      "tab": "character",
       "fields": [
         {
           "type": "textarea",

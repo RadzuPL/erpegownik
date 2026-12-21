@@ -123,11 +123,11 @@
           "id": "dice_total",
           "formula": "coalesce(jedi,0)+coalesce(sith,0)+coalesce(politician,0)+coalesce(smuggler,0)+coalesce(sage,0)"
         }
-      ]
+      ],
+      "side": true
     },
     {
       "id": "karma",
-      "side": true,
       "layout": "stack",
       "tab": "character",
       "fields": [
@@ -168,7 +168,7 @@
     {
       "id": "equipment",
       "layout": "stack",
-      "tab": "notes",
+      "tab": "character",
       "fields": [
         {
           "type": "textarea",

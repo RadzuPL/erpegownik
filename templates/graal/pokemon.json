@@ -131,7 +131,8 @@
           "id": "dice_total",
           "formula": "coalesce(trainer,0)+coalesce(caretaker,0)+coalesce(researcher,0)+coalesce(explorer,0)+coalesce(nurse_joy,0)"
         }
-      ]
+      ],
+      "side": true
     },
     {
       "id": "team",
@@ -165,7 +166,7 @@
     {
       "id": "backpack",
       "layout": "stack",
-      "tab": "notes",
+      "tab": "character",
       "fields": [
         {
           "type": "textarea",
@@ -176,7 +177,7 @@
     {
       "id": "pokedex",
       "layout": "stack",
-      "tab": "notes",
+      "tab": "pokemon",
       "fields": [
         {
           "type": "textarea",

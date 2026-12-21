@@ -20,7 +20,6 @@
   "section.notes": "Notes",
   "section.description": "Description",
   "tab.character": "Character",
-  "tab.notes": "Equipment and notes",
   "dice_total": "Dice shared out",
   "dice_total.desc": "The sum of the dice given to the Archetypes. At creation six d6 are shared out and, by default, no Archetype gets more than three (p. 14). More dice come from the growth of the character (p. 17).",
   "dice_total.how": "The dice of the five Archetypes added up (not counting those that wounds have taken away for now).",

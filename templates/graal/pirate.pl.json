@@ -20,7 +20,6 @@
   "section.notes": "Notatki",
   "section.description": "Opis",
   "tab.character": "Postać",
-  "tab.notes": "Ekwipunek i notatki",
   "dice_total": "Razem przydzielonych kości",
   "dice_total.desc": "Suma kości przydzielonych Archetypom. Przy tworzeniu postaci rozdziela się sześć k6 i bazowo nie daje się żadnemu Archetypowi więcej niż trzech (s. 14). Kolejne kości przychodzą z rozwoju postaci (s. 17).",
   "dice_total.how": "Suma kości pięciu Archetypów (bez tych, które chwilowo odebrały rany).",
