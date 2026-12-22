@@ -316,5 +316,19 @@
   "xp.knowledges": "Knowledges",
   "xp.spheres": "Spheres",
   "xp.arete": "Arete",
-  "xp.willpower": "Willpower"
+  "xp.willpower": "Willpower",
+  "creation.tradition.akashic": "Akashic Brotherhood",
+  "creation.tradition.euthanatos": "Euthanatos",
+  "creation.tradition.ecstasy": "Cult of Ecstasy",
+  "creation.tradition.dreamspeakers": "Dreamspeakers",
+  "creation.tradition.chorus": "Celestial Chorus",
+  "creation.tradition.hermes": "Order of Hermes",
+  "creation.tradition.ether": "Sons of Ether",
+  "creation.tradition.verbena": "Verbena",
+  "creation.tradition.adepts": "Virtual Adepts",
+  "creation.tradition.hollow": "Hollow Ones",
+  "creation.essence.dynamic": "Dynamic",
+  "creation.essence.primordial": "Primordial",
+  "creation.essence.questing": "Questing",
+  "creation.essence.pattern": "Pattern"
 }

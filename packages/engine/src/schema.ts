@@ -707,6 +707,12 @@ export const mageCreationSchema = z.object({
   }),
   /** Other text fields of the first step, in this order. */
   text: z.array(ident),
+  /** The Traditions with the Sphere they teach (p. 138); without `sphere` the player chooses it. */
+  traditions: z.array(z.object({ id: ident, sphere: ident.optional() })),
+  /** The Essences (p. 138). */
+  essences: z.array(ident),
+  /** The highest Arete the book advises at the start (p. 87); advice, not a limit. */
+  areteAdvised: z.object({ max: z.number().int().positive(), page: z.number().int().positive() }),
   /** Points of the first, the second and the third group (on top of the dot every Attribute has). */
   attributePoints: z.array(z.number().int().positive()).length(3),
   abilityPoints: z.array(z.number().int().positive()).length(3),
@@ -737,6 +743,75 @@ export const mageCreationSchema = z.object({
 });
 export type MageCreation = z.output<typeof mageCreationSchema>;
 
+/**
+ * The creation wizard of Call of Cthulhu 7th edition (Polish Keeper's Book, pp. 34-50): rolled characteristics, the changes of the age, an occupation with its
+ * skills and points, the interests and the backstory.
+ */
+export const cocCreationSchema = z.object({
+  kind: z.literal('coc7'),
+  /** Printed page of the first step. */
+  page: z.number().int().positive(),
+  fields: z.object({
+    name: ident,
+    occupation: ident,
+    age: ident,
+    luck: ident,
+    app: ident,
+    edu: ident,
+    int: ident,
+    credit: ident,
+    mythos: ident,
+    /** The table of additional skills and its columns. */
+    extraSkills: z.object({ table: ident, kind: ident, name: ident, base: ident, value: ident }),
+  }),
+  /** Text fields asked for next to the name and in the backstory (p. 43), in this order. */
+  text: z.array(ident),
+  backstory: z.array(ident),
+  /** Points that start full: the field and the one it copies. */
+  start: z.record(ident, ident),
+  /** How the characteristics are rolled: `dice` d6 plus `plus`, times `factor`. */
+  rolls: z.array(z.object({ dice: z.number().int().positive(), plus: z.number().int().min(0), stats: z.array(ident).min(1) })).min(1),
+  factor: z.number().int().positive(),
+  statMax: z.number().int().positive(),
+  /** The changes of an age (p. 36): `points` shared out over `share`, `app` and `edu` taken off, `eduChecks` improvement checks. */
+  ages: z
+    .array(
+      z.object({
+        from: z.number().int().positive(),
+        to: z.number().int().positive(),
+        points: z.number().int().min(0),
+        share: z.array(ident),
+        app: z.number().int().min(0),
+        edu: z.number().int().min(0),
+        eduChecks: z.number().int().min(0),
+        luckRolls: z.number().int().positive(),
+      }),
+    )
+    .min(1),
+  /** Interest points: INT times this. */
+  interest: z.number().int().positive(),
+  skillMax: z.number().int().positive(),
+  /** Broad skills that can be taken again with another specialisation: the kind in the table → the field with the same base value. */
+  extras: z.record(ident, ident),
+  /** The occupations (pp. 44-45). `points`: the ways to count the points, each a map of characteristic → times. */
+  occupations: z
+    .array(
+      z.object({
+        id: ident,
+        /** The person names it (an occupation agreed with the Keeper, p. 44). */
+        own: z.boolean().optional(),
+        /** A field, or `+<kind>#occ` for a second specialisation; `about` names a specialisation the book gives. */
+        skills: z.array(z.object({ skill: z.string(), about: ident.optional() })),
+        /** `count` skills out of `from`; without `from` any skill. */
+        picks: z.array(z.object({ count: z.number().int().positive(), from: z.array(ident).optional() })),
+        credit: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
+        points: z.array(z.record(ident, z.number().int().positive())).min(1),
+      }),
+    )
+    .min(1),
+});
+export type CocCreation = z.output<typeof cocCreationSchema>;
+
 export const anyCreationSchema = z.discriminatedUnion('kind', [
   creationSchema,
   archetypeCreationSchema,
@@ -747,6 +822,7 @@ export const anyCreationSchema = z.discriminatedUnion('kind', [
   deltaGreenCreationSchema,
   graalCreationSchema,
   mageCreationSchema,
+  cocCreationSchema,
 ]);
 
 /**

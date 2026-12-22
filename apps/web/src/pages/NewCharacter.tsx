@@ -4,6 +4,7 @@ import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Link, navigate } from '../router';
 import { ArchetypeWizard } from './ArchetypeWizard';
+import { CocWizard } from './CocWizard';
 import { CreationWizard } from './CreationWizard';
 import { DeltaGreenWizard } from './DeltaGreenWizard';
 import { GraalWizard } from './GraalWizard';
@@ -88,6 +89,8 @@ export function NewCharacter() {
           <DeltaGreenWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : loaded.template.creation.kind === 'graal' ? (
           <GraalWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        ) : loaded.template.creation.kind === 'coc7' ? (
+          <CocWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : loaded.template.creation.kind === 'mage' ? (
           <MageWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : (

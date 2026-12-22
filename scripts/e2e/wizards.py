@@ -1,4 +1,4 @@
-# The creation wizards of Mroczny Graal (the standard sheet and the universal one) and Mage: every step, the limits, and the finished sheet. New account only.
+# The creation wizards of Mroczny Graal (the standard sheet and the universal one), Mage and Call of Cthulhu: every step, the limits, and the finished sheet. New account only.
 from playwright.sync_api import sync_playwright, expect
 import os
 BASE = os.environ.get('CHRONO_URL', 'http://127.0.0.1:8099')
@@ -85,8 +85,11 @@ with sync_playwright() as pw:
     v = values(); assert v['a1_name'] == 'Pilotka' and v['a1'] == 3 and 'flaw' not in v, v
 
     # Mage: the concept, 7/5/3, 13/9/5, seven Backgrounds, the Spheres and the freebie points
-    start('Świat Mroku'); p.fill('input[name=wiz-name]', 'Rayan'); p.fill('input[name=wiz-nature]', 'Wizjoner'); p.fill('input[name=wiz-tradition]', 'Własna')
-    expect(nxt).to_be_disabled(); p.select_option('select[name=wiz-affinity]', 'mind'); shot('mage-concept'); nxt.click()
+    start('Świat Mroku'); p.fill('input[name=wiz-name]', 'Rayan'); p.fill('input[name=wiz-nature]', 'Wizjoner'); p.fill('input[name=wiz-essence]', 'Wzorcowa')
+    expect(nxt).to_be_disabled(); p.select_option('select[name=wiz-tradition-pick]', 'other'); p.fill('input[name=wiz-tradition]', 'Własna'); expect(nxt).to_be_disabled()
+    p.select_option('select[name=wiz-affinity]', 'time'); expect(nxt).to_be_enabled()
+    p.select_option('select[name=wiz-tradition-pick]', 'akashic'); expect(p.locator('select[name=wiz-affinity]')).to_have_count(0)  # its Sphere is Mind (p. 138)
+    shot('mage-concept'); nxt.click()
     p.select_option('select[name=wiz-rank-mental]', '0')  # the mental group takes the first place, the physical one falls to the third
     for f, n in (('perception', 2), ('intelligence', 3), ('wits', 2), ('charisma', 2), ('manipulation', 2), ('appearance', 1), ('strength', 1), ('dexterity', 1), ('stamina', 1)): plus(f'[data-trait={f}]', n)
     shot('mage-attributes'); nxt.click()
@@ -104,9 +107,40 @@ with sync_playwright() as pw:
     expect(p.locator('.wiz-left')).to_have_attribute('data-left', '8')
     shot('mage-freebies'); make.click()
     v = values()
-    assert (v['intelligence'], v['arete'], v['sph_mind'], v['quintessence'], v['willpower'], v['affinity_sphere']) == (4, 2, 2, 7, 7, 'mind'), v
+    assert (v['intelligence'], v['arete'], v['sph_mind'], v['quintessence'], v['willpower'], v['affinity_sphere'], v['tradition']) == (4, 2, 2, 7, 7, 'mind', 'Bractwo Akashic'), v
     assert v['backgrounds'][0]['bg_name'] == 'Avatar' and v['foci_list'][0]['focus_item'] == 'lustro', v
     p.screenshot(path=OUT + '/wizard-mage-sheet.png', full_page=True)
+
+    # Call of Cthulhu: the journalist of the book's example (p. 42), typed in as if rolled at the table
+    start('Zew Cthulhu 7. edycja'); p.fill('input[name=wiz-name]', 'Harvey'); expect(nxt).to_be_disabled()
+    p.click('button[name=wiz-roll-stats]')
+    for f, low in (('str', 15), ('pow', 15), ('siz', 40), ('edu', 40)):
+        n = int(p.input_value(f'input[name=wiz-{f}]')); assert low <= n <= 90 and n % 5 == 0, (f, n)
+    for f, n in (('str', 20), ('con', 70), ('siz', 80), ('dex', 60), ('app', 85), ('int', 85), ('pow', 45), ('edu', 80)): p.fill(f'input[name=wiz-{f}]', str(n))
+    shot('coc-stats'); nxt.click()
+    p.fill('input[name=wiz-age]', '17'); expect(p.locator('[data-share=siz]')).to_have_count(1); expect(p.locator('[data-edu-checks]')).to_have_count(0)
+    p.fill('input[name=wiz-age]', '42'); p.fill('input[name=wiz-share-dex]', '5'); expect(nxt).to_be_disabled()
+    p.click('button[name=wiz-roll-edu]'); assert 0 <= int(p.input_value('input[name=wiz-edu-gain]')) <= 19
+    p.fill('input[name=wiz-edu-gain]', '4'); p.click('button[name=wiz-roll-luck]'); assert 15 <= int(p.input_value('input[name=wiz-luck]')) <= 90
+    p.fill('input[name=wiz-luck]', '45'); shot('coc-age'); nxt.click()
+    assert p.locator('select[name=wiz-occupation] option').count() == 30  # 28, an own one and "pick"
+    p.select_option('select[name=wiz-occupation]', 'soldier'); assert p.locator('input[name=wiz-formula]').count() == 2
+    p.select_option('select[name=wiz-occupation]', 'journalist'); p.select_option('select[name=wiz-pick-0-0]', 'sk_fast_talk'); expect(nxt).to_be_disabled()
+    p.click('button[name=wiz-extra-science]'); p.fill('[data-extra] input', 'Archeologia'); p.select_option('select[name=wiz-pick-1-0]', '+science#1')
+    assert p.locator('select[name=wiz-pick-1-1] option[value="+science#1"]').count() == 0
+    p.select_option('select[name=wiz-pick-1-1]', 'sk_occult'); shot('coc-occupation'); nxt.click()
+    expect(p.locator('[data-points=occupation] .wiz-left')).to_have_attribute('data-left', '336'); expect(p.locator('[data-points=interest] .wiz-left')).to_have_attribute('data-left', '170')
+    occ = lambda k, n: p.fill(f'input[name="wiz-occ-{k}"]', str(n))
+    occ('sk_credit_rating', 41); occ('sk_library_use', 60); occ('sk_psychology', 50); occ('sk_art_craft', 45); occ('+science#1', 40); expect(nxt).to_be_disabled()  # 9 to 30
+    occ('sk_credit_rating', 30); expect(nxt).to_be_enabled(); occ('sk_history', 300); expect(nxt).to_be_disabled(); occ('sk_history', 50)
+    p.click('details summary'); p.fill('input[name=wiz-int-sk_dodge]', '30'); shot('coc-skills'); nxt.click()
+    p.fill('input[name=wiz-residence]', 'Nowy Jork'); p.fill('textarea[name=wiz-ideology]', 'Wiara w przeznaczenie'); p.select_option('select[name=wiz-key]', 'ideology')
+    shot('coc-story'); make.click()
+    v = values()
+    assert (v['dex'], v['app'], v['edu'], v['hp'], v['san'], v['mp'], v['luck'], v['age']) == (55, 80, 84, 15, 45, 9, 45, 42), v
+    assert (v['occupation'], v['sk_credit_rating'], v['sk_library_use'], v['sk_dodge'], v['sk_art_craft_name'], v['ideology']) == ('Dziennikarz', 30, 80, 57, 'Fotografia', '★ Wiara w przeznaczenie'), v
+    assert v['custom_skills'][0]['skill_name'] == 'Archeologia' and v['custom_skills'][0]['value'] == 41, v
+    p.screenshot(path=OUT + '/wizard-coc-sheet.png', full_page=True)
     browser.close()
 
 assert not errors, errors

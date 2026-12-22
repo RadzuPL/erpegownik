@@ -187,6 +187,57 @@
       "mentor",
       "cabal"
     ],
+    "traditions": [
+      {
+        "id": "akashic",
+        "sphere": "mind"
+      },
+      {
+        "id": "euthanatos",
+        "sphere": "entropy"
+      },
+      {
+        "id": "ecstasy",
+        "sphere": "time"
+      },
+      {
+        "id": "dreamspeakers",
+        "sphere": "spirit"
+      },
+      {
+        "id": "chorus",
+        "sphere": "prime"
+      },
+      {
+        "id": "hermes",
+        "sphere": "forces"
+      },
+      {
+        "id": "ether",
+        "sphere": "matter"
+      },
+      {
+        "id": "verbena",
+        "sphere": "life"
+      },
+      {
+        "id": "adepts",
+        "sphere": "correspondence"
+      },
+      {
+        "id": "hollow"
+      }
+    ],
+    "essences": [
+      "dynamic",
+      "primordial",
+      "questing",
+      "pattern"
+    ],
+    "areteAdvised": {
+      "max": 3,
+      "page": 87
+    },
     "attributePoints": [
       7,
       5,

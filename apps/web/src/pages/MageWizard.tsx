@@ -40,6 +40,8 @@ export function MageWizard({ loaded, onCancel }: { loaded: LoadedTemplate; onCan
   const archetypes = template.suggestions?.['archetypes'] ?? [];
 
   const [step, setStep] = useState<Step>('concept');
+  /** The id of a Tradition of the list, or 'other' for one typed in. */
+  const [tradition, setTradition] = useState('');
   const [text, setText] = useState<Record<string, string>>({});
   const [foci, setFoci] = useState<Record<string, string>>({});
   const [choice, setChoice] = useState<MageChoice>(() => ({
@@ -85,6 +87,15 @@ export function MageWizard({ loaded, onCancel }: { loaded: LoadedTemplate; onCan
   function pickAffinity(affinity: string) {
     const others = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).filter(([id]) => !layout.spheres.includes(id)));
     set({ affinity, dots: others(choice.dots), bought: others(choice.bought) });
+  }
+
+  const known = c.traditions.find((x) => x.id === tradition);
+  function pickTradition(id: string) {
+    setTradition(id);
+    const next = c.traditions.find((x) => x.id === id);
+    setText({ ...text, [c.fields.tradition]: next ? L(`creation.tradition.${id}`) : '' });
+    // the Hollow Ones and the ones outside the list choose the Sphere themselves
+    if ((next?.sphere ?? '') !== choice.affinity) pickAffinity(next?.sphere ?? '');
   }
 
   const field = (id: string, list?: string) => (
@@ -195,8 +206,33 @@ export function MageWizard({ loaded, onCancel }: { loaded: LoadedTemplate; onCan
           {field(c.fields.name)}
           {field(c.fields.nature, 'wiz-archetypes')}
           {field(c.fields.demeanor, 'wiz-archetypes')}
-          {field(c.fields.essence)}
-          {field(c.fields.tradition)}
+          <datalist id="wiz-essences">
+            {c.essences.map((e) => (
+              <option key={e} value={L(`creation.essence.${e}`)} />
+            ))}
+          </datalist>
+          {field(c.fields.essence, 'wiz-essences')}
+          <label className="form-field">
+            <span>{L(c.fields.tradition)}</span>
+            <select name="wiz-tradition-pick" value={tradition} onChange={(e) => pickTradition(e.target.value)}>
+              <option value="">{t('mg.affinity.pick')}</option>
+              {c.traditions.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {L(`creation.tradition.${x.id}`)}
+                </option>
+              ))}
+              <option value="other">{t('mg.tradition.other')}</option>
+            </select>
+          </label>
+          {tradition === 'other' && (
+            <label className="form-field">
+              <span>{t('mg.tradition.name')}</span>
+              <input type="text" name={`wiz-${c.fields.tradition}`} maxLength={200} value={text[c.fields.tradition] ?? ''} onChange={(e) => setText({ ...text, [c.fields.tradition]: e.target.value })} />
+            </label>
+          )}
+          {known?.sphere && <p className="muted small">{t('mg.tradition.hint', { sphere: L(c.spherePrefix + known.sphere), page: c.page })}</p>}
+          {tradition !== '' && !known?.sphere && (
+          <>
           <label className="form-field">
             <span>{L(c.fields.affinity)}</span>
             <select name="wiz-affinity" value={choice.affinity} onChange={(e) => pickAffinity(e.target.value)}>
@@ -208,7 +244,9 @@ export function MageWizard({ loaded, onCancel }: { loaded: LoadedTemplate; onCan
               ))}
             </select>
           </label>
-          <p className="muted small">{t('mg.affinity.hint', { page: c.page })}</p>
+          <p className="muted small">{t('mg.affinity.hint', { page: c.areteAdvised.page })}</p>
+          </>
+          )}
           {c.text.map((id) => field(id))}
         </>
       )}
@@ -306,6 +344,7 @@ export function MageWizard({ loaded, onCancel }: { loaded: LoadedTemplate; onCan
               </li>
             </ul>
             <p className="muted small">{t('mg.freebies.powerCost', { arete: c.freebies.arete, will: c.freebies.willpower, q: c.freebies.quintessence })}</p>
+            {mageRating(template, choice, c.fields.arete) > c.areteAdvised.max && <p className="muted small">{t('mg.arete.hint', { max: c.areteAdvised.max, page: c.areteAdvised.page })}</p>}
           </div>
           {(
             [
