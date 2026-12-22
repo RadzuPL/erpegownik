@@ -503,6 +503,22 @@ const hashTab = () => {
 
 /** One tab visible at a time. The open tab is kept in the URL hash, so a reload (or a shared link) returns to it. */
 const SETTINGS_TAB = 'settings';
+/** On a phone the left column's sections are a tab of their own, the first one (they would otherwise push the tabs a screen down). */
+const SIDE_TAB = '_side';
+const NARROW = '(max-width: 900px)';
+
+/** Whether the screen is as narrow as a phone; follows a rotation or a resized window. */
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(() => typeof matchMedia === 'function' && matchMedia(NARROW).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return;
+    const m = matchMedia(NARROW);
+    const on = () => setNarrow(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
 const NOTES_TAB = 'session_notes';
 
 function SheetTabs(props: {
@@ -527,13 +543,18 @@ function SheetTabs(props: {
   // Every card has a last tab with its own settings; it is not part of the template.
   // A section with `when` (the back of an OBSCURE card) exists only while its switch is on: there is no tab, and nothing to look at, before the character is dead.
   const shownKey = template.sections.map((sec) => (!sec.when || s.values[sec.when] === true ? '1' : '0')).join('');
+  const narrow = useNarrow();
+  // `side` sections stay in the left column on every tab, under the identity card (what changes during play: points, Conditions)
+  const side = template.sections.filter((sec) => sec.side && (!sec.when || s.values[sec.when] === true));
+  const sideTab = narrow && side.length > 0;
   const tabs = useMemo(
     () => [
+      ...(sideTab ? [{ id: SIDE_TAB, sections: side }] : []),
       ...tabsOf(template.sections.filter((sec) => !sec.side && (!sec.when || s.values[sec.when] === true))),
       ...(readOnly || !ownsCard ? [] : [{ id: NOTES_TAB, sections: [] as Section[] }, { id: SETTINGS_TAB, sections: [] as Section[] }]),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [template, readOnly, ownsCard, shownKey],
+    [template, readOnly, ownsCard, shownKey, sideTab],
   );
   const [wanted, setWanted] = useState(hashTab);
   const navRef = useRef<HTMLElement | null>(null);
@@ -543,7 +564,8 @@ function SheetTabs(props: {
     measureNav(el);
   };
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
-  const active = tabs.find((x) => x.id === wanted) ?? tabs[0]!;
+  // with no tab asked for, the sheet opens on its first own tab, also on a phone where the left column's tab comes first
+  const active = tabs.find((x) => x.id === wanted) ?? tabs.find((x) => x.id !== SIDE_TAB) ?? tabs[0]!;
 
   // Editing the hash by hand (or following a link to another tab of the same card) switches the tab too.
   useEffect(() => {
@@ -594,16 +616,13 @@ function SheetTabs(props: {
   const mg = template.roll === 'pool' ? mageCtl(template, s) : undefined;
   const ia = template.ironangels ? iaCtl(template, s) : undefined;
   const iav = template.ironangelsVehicle ? iavCtl(template, s) : undefined;
-  const label = (id: string) => (id === SETTINGS_TAB ? s.t('sheet.settings') : id === NOTES_TAB ? s.t('sheet.notes') : (s.labels[`tab.${id}`] ?? s.L(`section.${id}`)));
-
-  // `side` sections stay in the left column on every tab, under the identity card (what changes during play: points, Conditions)
-  const side = template.sections.filter((sec) => sec.side && (!sec.when || s.values[sec.when] === true));
+  const label = (id: string) => (id === SIDE_TAB ? s.t('sheet.sideTab') : id === SETTINGS_TAB ? s.t('sheet.settings') : id === NOTES_TAB ? s.t('sheet.notes') : (s.labels[`tab.${id}`] ?? s.L(`section.${id}`)));
 
   return (
     <div className={`sheet-frame${s.rolls ? ' with-rolls' : ''}`} data-system={template?.system}>
       <aside className="sheet-side" data-system={template?.system}>
         {identity}
-        {side.length > 0 && (
+        {side.length > 0 && !sideTab && (
           <fieldset className="sheet-fieldset sheet-side-secs" disabled={readOnly}>
             {side.map((sec) => (
               <SectionView key={sec.id} sec={sec} showTitle />

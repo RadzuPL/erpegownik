@@ -123,7 +123,8 @@
           "id": "dice_total",
           "formula": "coalesce(adventurer,0)+coalesce(sailor,0)+coalesce(rogue,0)+coalesce(medic,0)+coalesce(captain,0)"
         }
-      ]
+      ],
+      "side": true
     },
     {
       "id": "traits",
@@ -146,7 +147,6 @@
     },
     {
       "id": "luck",
-      "side": true,
       "layout": "stack",
       "tab": "character",
       "fields": [
@@ -225,7 +225,7 @@
     {
       "id": "log",
       "layout": "stack",
-      "tab": "notes",
+      "tab": "ship",
       "fields": [
         {
           "type": "textarea",
@@ -236,7 +236,7 @@
     {
       "id": "equipment",
       "layout": "stack",
-      "tab": "notes",
+      "tab": "character",
       "fields": [
         {
           "type": "textarea",
