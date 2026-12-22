@@ -98,7 +98,7 @@ export function MyCharacterPanel({ campaignId }: { campaignId: string }) {
 
   const make = `/cards/new?campaign=${encodeURIComponent(campaignId)}`;
   return (
-    <section className="panel-box stack" aria-labelledby="h-my-character">
+    <section className="panel-box stack" data-tour="my-character" aria-labelledby="h-my-character">
       <h2 id="h-my-character">{t('campaign.mine.title')}</h2>
       {me.character ? (
         <>

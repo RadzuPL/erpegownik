@@ -10,6 +10,7 @@ Jeden kontener Dockera (Node 22, TypeScript, React, SQLite), interfejs po polsku
 
 **Dziennik i planowanie**
 
+- Krótki samouczek dla nowego konta, który można pominąć i włączyć ponownie w ustawieniach.
 - Sesje i kampanie, jako gracz albo jako MG, także wpisywane wstecz.
 - Kalendarz miesięczny z sesjami i zajętymi terminami, eksport do `.ics` i link „dodaj do Kalendarza Google”.
 - Ankiety terminów pod linkiem; głosować mogą też goście bez konta, a wybrany termin od razu staje się sesją.
@@ -95,6 +96,7 @@ One Docker container (Node 22, TypeScript, React, SQLite), a Polish and English 
 
 **Diary and planning**
 
+- A short tutorial for a new account, which can be skipped and turned on again in the settings.
 - Sessions and campaigns, as a player or as a GM, including past ones.
 - A month calendar with sessions and busy times, `.ics` export and an "add to Google Calendar" link.
 - Date polls behind a link; guests without an account can vote too, and the chosen date becomes a session.

@@ -7,6 +7,7 @@ import { DangerButton, Hint } from '../ui';
 import { useI18n } from '../i18n';
 import { Link, useQuery } from '../router';
 import { AccountTabs } from '../subnav';
+import { restartTour } from '../tour';
 
 /** The account: the name other people see instead of the e-mail address, and the password. */
 export function Account() {
@@ -63,6 +64,7 @@ export function Account() {
       <AvatarSection />
       <PasswordForm />
       <DiscordSection />
+      <TourSection />
       <section className="stack" id="export">
         <h2>{t('account.exportTitle')}<Hint text={t('account.exportHint')} /></h2>
         <div className="btn-row">
@@ -73,6 +75,29 @@ export function Account() {
       </section>
       <DeleteAccount />
     </div>
+  );
+}
+
+/** The tutorial, turned on again (it starts at once on the start page) or off. */
+function TourSection() {
+  const { t } = useI18n();
+  const { user, setTour } = useAuth();
+  const on = (user?.ui.tour.length ?? 0) > 0;
+  return (
+    <section className="stack" id="tour">
+      <h2>{t('tour.title')}<Hint text={t('account.tourHint')} /></h2>
+      <p role="status">{on ? t('account.tourOn') : t('account.tourOff')}</p>
+      <div className="btn-row">
+        <button type="button" className="btn" name="tour-restart" onClick={() => restartTour(setTour)}>
+          {t('account.tourRestart')}
+        </button>
+        {on && (
+          <button type="button" className="btn" name="tour-off" onClick={() => setTour([])}>
+            {t('account.tourTurnOff')}
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 

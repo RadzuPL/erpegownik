@@ -104,11 +104,11 @@ export interface NavItem {
 }
 
 /** A group of the main menu ("Sessions", "Planner"): a button that opens a list of links. It is lit while the page is one of its own. */
-export function NavMenu(props: { label: string; items: NavItem[]; active: boolean }) {
+export function NavMenu(props: { label: string; items: NavItem[]; active: boolean; tour?: string }) {
   const { open, setOpen, wrap, trigger, arrows } = useDropdown();
   const path = useLocation().split('?')[0]!;
   return (
-    <div className="navmenu" ref={wrap}>
+    <div className="navmenu" ref={wrap} data-tour={props.tour}>
       <button
         type="button"
         ref={trigger}
@@ -144,7 +144,7 @@ export function UserMenu() {
   const name = user.displayName || user.email;
 
   return (
-    <div className="usermenu" ref={wrap}>
+    <div className="usermenu" ref={wrap} data-tour="account">
       <button
         type="button"
         ref={trigger}

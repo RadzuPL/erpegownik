@@ -39,6 +39,7 @@ import { Link, match, navigate, pathOf, useLocation } from './router';
 import { TeamDice } from './pages/TeamDice';
 import { PrintCard } from './sheet/print';
 import { Sheet } from './sheet/Sheet';
+import { Tour } from './tour';
 import { safeBack } from './ui';
 
 const PUBLIC_PAGES: Record<string, () => ReactNode> = {
@@ -171,6 +172,7 @@ function Shell() {
             </Link>
             <NavMenu
               label={t('nav.sessions')}
+              tour="sessions"
               active={path.startsWith('/sessions') || path.startsWith('/campaigns') || path === '/open' || path === '/cards' || path === '/cards/new' || path.startsWith('/c/')}
               items={[
                 { to: '/sessions', label: t('nav.mySessions') },
@@ -181,6 +183,7 @@ function Shell() {
             />
             <NavMenu
               label={t('nav.planner')}
+              tour="planner"
               active={path.startsWith('/polls') || path === '/calendar'}
               items={[
                 { to: '/polls', label: t('nav.polls') },
@@ -189,7 +192,7 @@ function Shell() {
             />
             </>
           )}
-          <Link to="/teamdice" className={path === '/teamdice' ? 'on' : ''}>
+          <Link to="/teamdice" className={path === '/teamdice' ? 'on' : ''} tour="teamdice">
             {t('nav.teamdice')}
           </Link>
           {!user && (
@@ -217,6 +220,7 @@ function Shell() {
       <main className={`main${match('/c/:id', path) || shared ? ' main-sheet' : ''}`}>{page}</main>
       <SiteFooter version={config.version} />
       <CookieBanner />
+      {user && <Tour />}
     </div>
   );
 }

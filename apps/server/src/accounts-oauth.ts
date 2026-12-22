@@ -3,6 +3,7 @@ import { limit, HOUR, type App } from './context';
 import { nowIso, one, run, tx, type UserRow } from './db';
 import { welcome } from './notify';
 import { NO_PASSWORD } from './security';
+import { NEW_ACCOUNT_UI } from './ui-prefs';
 
 /** What an OAuth provider tells us about the person who signed in. `sub` is the provider's stable id; the e-mail can change hands. */
 export interface OAuthProfile {
@@ -75,13 +76,14 @@ export function resolveUser(app: App, provider: OAuthProvider, p: OAuthProfile, 
     const id = randomUUID();
     run(
       app.db,
-      "INSERT INTO users (id, email, password_hash, role, status, locale, created_at, activated_at) VALUES (?, ?, ?, 'user', 'active', ?, ?, ?)",
+      "INSERT INTO users (id, email, password_hash, role, status, locale, created_at, activated_at, ui) VALUES (?, ?, ?, 'user', 'active', ?, ?, ?, ?)",
       id,
       p.email,
       NO_PASSWORD,
       locale,
       nowIso(),
       nowIso(),
+      NEW_ACCOUNT_UI,
     );
     welcome(app, id);
     link(id);

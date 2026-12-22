@@ -22,6 +22,9 @@ You run the app on your own server (one container), so the group's data stays wi
 
 ## Features
 
+### Tutorial
+A new account gets a short tutorial in three parts: on the start page, on the page of a campaign and on one's own character sheet. Each shows the first time its page is opened: a bubble says what to click and a frame marks the place. The page under the bubble works as usual. **Skip the tutorial** turns all the parts off at once, and **Account settings** → **Tutorial** → **Start the tutorial again** runs it again. Accounts made before the tutorial have it turned off.
+
 ### Sessions
 A session can belong to a campaign or be a one-shot. It has a system, a date, a time, a length, a GM, a description, a list of players, a status (planned, played, cancelled) and a visibility. A participant is an account or a name typed in by hand, so the diary also works with people who have no account.
 

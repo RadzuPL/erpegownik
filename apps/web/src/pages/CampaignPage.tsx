@@ -134,7 +134,7 @@ export function CampaignPage({ id }: { id?: string }) {
   );
 
   return (
-    <div className="page narrow">
+    <div className="page narrow" data-tour={id ? 'own-campaign' : undefined}>
       <div className="page-head">
         <h1>{id ? form.name || t('campaigns.title') : t('campaign.titleNew')}</h1>
       </div>

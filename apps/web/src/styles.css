@@ -2066,7 +2066,8 @@ table.data th {
 :where(.page > h2, .page > section:not(.panel-box, .panel, .bpanel) > h2) {
   margin-bottom: var(--sp-3);
 }
-#export {
+#export,
+#tour {
   margin-top: 1.6rem;
   padding-top: 1.2rem;
   border-top: 1px solid var(--line);
@@ -4899,6 +4900,7 @@ html.print-page body {
 .foot-legal {
   margin-top: 0.35rem;
 }
+.tour .linklike,
 .foot .linklike {
   padding: 0;
   border: 0;
@@ -4907,6 +4909,8 @@ html.print-page body {
   font: inherit;
   cursor: pointer;
 }
+.tour .linklike:hover,
+.tour .linklike:focus-visible,
 .foot .linklike:hover,
 .foot .linklike:focus-visible {
   color: var(--accent-text);
@@ -7659,5 +7663,59 @@ html.print-page body {
     padding-left: 0.5rem;
     padding-right: 0.5rem;
     font-size: var(--fs-sm);
+  }
+}
+
+/* the tutorial: a frame around what a step speaks of and a bubble beside it; both let the page under them be used */
+.tour-ring {
+  position: fixed;
+  z-index: 54;
+  border: 3px solid var(--accent);
+  border-radius: calc(var(--radius) + 3px);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent);
+  pointer-events: none;
+}
+.tour {
+  position: fixed;
+  z-index: 55;
+  width: min(23rem, calc(100vw - 24px));
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.tour p {
+  margin: 0;
+}
+.tour-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: var(--fs-sm);
+}
+.tour .linklike {
+  padding: 0.4rem 0;
+  color: var(--muted);
+  text-decoration: underline;
+}
+.tour .tour-text {
+  margin: 0.4rem 0 0.8rem;
+}
+.tour-actions,
+.tour-steps {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tour-actions {
+  justify-content: space-between;
+}
+@media print {
+  .tour,
+  .tour-ring {
+    display: none;
   }
 }

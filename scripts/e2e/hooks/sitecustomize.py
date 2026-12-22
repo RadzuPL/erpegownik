@@ -4,8 +4,18 @@ The cookie question is shown to everybody who has not answered it, and a card fi
 buttons the suites click. So every browser context these suites make starts with the answer "remember my settings" already in
 localStorage, as a person who agreed would have. The suite that tests the question itself (consent.py) sets
 CHRONO_NO_CONSENT_HOOK=1 before it makes its contexts and gets a clean browser.
+
+The tutorial of a new account is hidden for the same reason; the suite about it (tour.py) sets CHRONO_TOUR=1.
 """
 import os
+
+_NO_TOUR = """
+(() => {
+  const css = new CSSStyleSheet();
+  css.replaceSync('.tour, .tour-ring { display: none !important; }');
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, css];
+})();
+"""
 
 _SCRIPT = """
 try {
@@ -32,6 +42,8 @@ try:
         context.set_extra_http_headers(headers)
         if os.environ.get('CHRONO_NO_CONSENT_HOOK') != '1':
             context.add_init_script(_SCRIPT)
+        if os.environ.get('CHRONO_TOUR') != '1':
+            context.add_init_script(_NO_TOUR)
         return context
 
     Browser.new_context = new_context

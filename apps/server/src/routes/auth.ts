@@ -7,7 +7,7 @@ import { accountNameTaken } from '../names';
 import { welcome } from '../notify';
 import { hashPassword, newToken, NO_PASSWORD, sha256, verifyDummy, verifyPassword } from '../security';
 import { COOKIE, endSession, publicUser, requireUser, sessionUser, startSession } from '../session';
-import { applyUiPatch, parseUi } from '../ui-prefs';
+import { applyUiPatch, NEW_ACCOUNT_UI, parseUi } from '../ui-prefs';
 import { leaveAll } from './signups';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -108,12 +108,13 @@ export function registerAuthRoutes(r: Router, app: App) {
       const id = randomUUID();
       run(
         app.db,
-        "INSERT INTO users (id, email, password_hash, role, status, locale, created_at) VALUES (?, ?, ?, 'user', 'pending', ?, ?)",
+        "INSERT INTO users (id, email, password_hash, role, status, locale, created_at, ui) VALUES (?, ?, ?, 'user', 'pending', ?, ?, ?)",
         id,
         email,
         await hashPassword(password),
         locale,
         nowIso(),
+        NEW_ACCOUNT_UI,
       );
       welcome(app, id);
       await sendActivation(app, one<UserRow>(app.db, 'SELECT * FROM users WHERE id = ?', id)!, locale, next);

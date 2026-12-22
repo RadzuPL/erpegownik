@@ -119,7 +119,7 @@ export function Home() {
             </p>
           )}
         </div>
-        <Link to="/sessions/new?back=/" className="btn primary">
+        <Link to="/sessions/new?back=/" className="btn primary home-add">
           {t('sessions.add')}
         </Link>
       </div>
