@@ -71,7 +71,7 @@ Odpowiedź wymienia każde zmienione pole z `before` i `after` (`untrusted_chang
 
 ### Postać według zasad
 
-`creation_rules` przyjmuje `templateId` i zwraca blok `creation` szablonu (punkty do wydania, limity, wybory, koszty, stronę podręcznika; format opisują [szablony](templates.md)) oraz `labels`, czyli nazwy występujących w nim id w języku osoby. Dzięki temu agent może wypełnić kartę razem z osobą i trzymać się liczb. Narzędzie tylko czyta: wybory należą do osoby, a przez MCP nic się nie rzuca. `creation` ma wartość `null` dla karty bez kreatora. `update_character` sprawdza granice pól, nie sumy punktów.
+`creation_rules` przyjmuje `templateId` i zwraca blok `creation` szablonu (punkty do wydania, limity, wybory, koszty, stronę podręcznika; format opisują [szablony](templates.md)) oraz `labels`, czyli nazwy występujących w nim id w języku osoby. Dzięki temu agent może wypełnić kartę razem z osobą i trzymać się liczb. Narzędzie tylko czyta: wybory należą do osoby, a przez MCP nic się nie rzuca. `creation` ma wartość `null` dla karty bez kreatora. Dla Fallouta 2D20 odpowiedź zawiera pochodzenia, profity, przedmioty i zestawy startowe; ilość z `dice` (Kości Walki) losuje osoba, nie agent. `update_character` sprawdza granice pól, nie sumy punktów.
 
 ### Obrazek karty
 

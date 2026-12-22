@@ -1,3 +1,4 @@
+import { falloutCreationErrors } from './falloutcreation';
 import { CardEvaluator } from './compute';
 import { builtins, collectNames, ExprError, parseExpr } from './expr';
 import { getRuleFunctions, hasRules } from './rules';
@@ -76,7 +77,7 @@ export function validateTemplate(t: Template): string[] {
         if (c.type === 'select') {
           for (const o of c.options) {
             const target = flat0.find((x) => x.id === o);
-            if (!target || !(target.type === 'number' || target.type === 'skill')) errors.push(`Column "${f.id}.${c.id}": "${o}" is not a number or skill field`);
+            if (!target || !(target.type === 'number' || target.type === 'skill' || target.type === 'computed')) errors.push(`Column "${f.id}.${c.id}": "${o}" is not a number, skill or computed field`);
           }
         }
         if (c.type === 'number' && c.from && f.columns.find((x) => x.id === c.from)?.type !== 'select') errors.push(`Column "${f.id}.${c.id}": from "${c.from}" is not a select column`);
@@ -305,6 +306,35 @@ export function validateTemplate(t: Template): string[] {
       if (ia.weapons.damage && !wc?.some((c) => c.id === ia.weapons.damage && c.type === 'number')) errors.push('ironangels.weapons: the damage is not a number column of the table');
     }
   }
+  if (t.roll === 'fallout' || t.fallout) {
+    const fo = t.fallout;
+    if (!fo || t.roll !== 'fallout') errors.push('roll "fallout" and the block "fallout" go together');
+    else {
+      const typeOf = (id: string) => flat.find((f) => f.id === id)?.type;
+      const need = (id: string, type: string, where: string) => {
+        if (typeOf(id) !== type) errors.push(`fallout.${where}: "${id}" is not a ${type} field`);
+      };
+      need(fo.luck, 'number', 'luck');
+      need(fo.luckPoints, 'number', 'luckPoints');
+      if (fo.overload) need(fo.overload.field, 'computed', 'overload');
+      need(fo.melee.field, 'number', 'melee');
+      for (const k of fo.skills) {
+        need(k.skill, 'number', 'skills');
+        need(k.attribute, 'number', 'skills');
+        need(k.spec, 'checkbox', 'skills');
+        need(k.target, 'computed', 'skills');
+      }
+      for (const id of fo.melee.skills) if (!fo.skills.some((k) => k.skill === id)) errors.push(`fallout.melee: "${id}" is not a skill`);
+      const table = flat.find((f) => f.id === fo.weapons.table);
+      const cols = table?.type === 'table' ? table.columns : [];
+      for (const [role, type] of [['name', 'text'], ['skill', 'select'], ['dice', 'number'], ['effects', 'text'], ['type', 'choice'], ['rate', 'number']] as const) {
+        if (!cols.some((c) => c.id === fo.weapons[role] && c.type === type)) errors.push(`fallout.weapons.${role}: not a ${type} column of the table`);
+      }
+      const pick = cols.find((c) => c.id === fo.weapons.skill);
+      if (pick?.type === 'select') for (const o of pick.options) if (!fo.skills.some((k) => k.target === o)) errors.push(`fallout.weapons.skill: "${o}" is not the target number of a skill`);
+    }
+  }
+  if (t.creation?.kind === 'fallout') errors.push(...falloutCreationErrors(t));
   if (t.creation?.kind === 'graal') {
     const c = t.creation;
     if (t.roll !== 'graal') errors.push('creation "graal" needs roll "graal"');
@@ -531,10 +561,11 @@ export function validateTemplate(t: Template): string[] {
       }
     }
   }
-  if (t.roll !== 'pool' && t.roll !== 'yearzero' && t.roll !== 'ironangels' && pools.length > 0) errors.push('Fields have pool set but the template roll is not "pool", "yearzero" or "ironangels"');
+  if (t.roll !== 'pool' && t.roll !== 'yearzero' && t.roll !== 'ironangels' && t.roll !== 'fallout' && pools.length > 0) errors.push('Fields have pool set but the template roll is not "pool", "yearzero", "ironangels" or "fallout"');
 
   const known = new Set<string>(Object.keys(builtins));
   known.add('if');
+  known.add('sum');
   if (t.rules && hasRules(t.rules)) Object.keys(getRuleFunctions(t.rules)).forEach((n) => known.add(n));
 
   const check = (src: string, scope: Set<string>, where: string) => {

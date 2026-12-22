@@ -293,7 +293,7 @@ describe('the creation rules through MCP', () => {
       assert.ok(Object.keys(r.data.labels).length > 0, v.templateId);
       assert.ok(JSON.stringify(r.data).length < 40_000, `${v.templateId} is too big for an agent`);
     }
-    assert.ok(['graal', 'mage', 'coc7', 'archetype'].every((k) => kinds.has(k)));
+    assert.ok(['fallout', 'graal', 'mage', 'coc7', 'archetype'].every((k) => kinds.has(k)));
     assert.equal((await agent.tool('creation_rules', { templateId: 'vaesen-headquarters' })).data.creation, null);
     assert.equal((await agent.tool('creation_rules', { templateId: 'nope' })).data.error, 'unknown_template');
   });

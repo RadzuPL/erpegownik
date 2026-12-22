@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { IronAngelsResult, IronAngelsRollRequest, KeplerResult, KeplerRollRequest, PercentileRequest, PercentileResult, YearZeroResult, YearZeroRollRequest } from '@chronomancer/engine';
+import type { FalloutDamageResult, FalloutDamageRollRequest, FalloutResult, FalloutRollRequest, IronAngelsResult, IronAngelsRollRequest, KeplerResult, KeplerRollRequest, PercentileRequest, PercentileResult, YearZeroResult, YearZeroRollRequest } from '@chronomancer/engine';
 
 interface HeldBase {
   userId: string;
@@ -10,7 +10,8 @@ export type Held =
   | (HeldBase & { kind: 'percentile'; request: PercentileRequest; result: PercentileResult })
   | (HeldBase & { kind: 'yearzero'; request: YearZeroRollRequest; result: YearZeroResult })
   | (HeldBase & { kind: 'kepler'; request: KeplerRollRequest; result: KeplerResult })
-  | (HeldBase & { kind: 'ironangels'; request: IronAngelsRollRequest; result: IronAngelsResult });
+  | (HeldBase & { kind: 'ironangels'; request: IronAngelsRollRequest; result: IronAngelsResult })
+  | (HeldBase & { kind: 'fallout'; request: FalloutRollRequest | FalloutDamageRollRequest; result: FalloutResult | FalloutDamageResult });
 
 /**
  * The percentile rolls that the server made and that can still be pushed or changed with Luck (a failure, a regular or a hard success). The server
@@ -45,12 +46,18 @@ export class RollBook {
     return this.hold({ kind: 'ironangels', userId, cardId, request, result, at: Date.now() });
   }
 
-  /** The same roll after something was done to it (a Year Zero, a Kepler or an Iron Angels follow-up). Its time starts again. */
-  update(id: string, result: YearZeroResult | KeplerResult | IronAngelsResult): void {
+  /** A Fallout test or a roll of its damage stays while one of its dice can still be rerolled. */
+  addFallout(userId: string, cardId: string, request: FalloutRollRequest | FalloutDamageRollRequest, result: FalloutResult | FalloutDamageResult): string {
+    return this.hold({ kind: 'fallout', userId, cardId, request, result, at: Date.now() });
+  }
+
+  /** The same roll after something was done to it (a Year Zero, a Kepler, an Iron Angels or a Fallout follow-up). Its time starts again. */
+  update(id: string, result: YearZeroResult | KeplerResult | IronAngelsResult | FalloutResult | FalloutDamageResult): void {
     const h = this.held.get(id);
     if (h?.kind === 'yearzero' && result.kind === 'yearzero') this.held.set(id, { ...h, result, at: Date.now() });
     else if (h?.kind === 'kepler' && result.kind === 'kepler') this.held.set(id, { ...h, result, at: Date.now() });
     else if (h?.kind === 'ironangels' && result.kind === 'ironangels') this.held.set(id, { ...h, result, at: Date.now() });
+    else if (h?.kind === 'fallout' && (result.kind === 'fallout' || result.kind === 'falloutdamage')) this.held.set(id, { ...h, result, at: Date.now() });
   }
 
   private hold(entry: Held): string {

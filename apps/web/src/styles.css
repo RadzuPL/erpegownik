@@ -4346,6 +4346,16 @@ html.print-page body {
   font-size: 6.3pt;
 }
 
+.p-skill.p-rating {
+  grid-template-columns: 3.4mm minmax(0, 1fr) 5.6mm 5.6mm;
+}
+
+.p-rating .p-sname {
+  font-size: 7.4pt;
+  line-height: 1.05;
+  white-space: normal;
+}
+
 .p-skill .p-box {
   min-width: 0;
   min-height: 3.8mm;
@@ -7803,4 +7813,336 @@ html.print-page body {
   .tour-ring {
     display: none;
   }
+}
+
+/* ---- Fallout 2D20 ----
+   The flavour, taken from the printed sheet: a section title on a slanted tab, attributes in cogwheels, striped rows of skills, and the hit locations laid out
+   like the figure on paper. Drawing only: every colour is a global token (docs/agent/design-system.md, "Sheet flavour"). */
+:is(.sheet-body, .sheet-side)[data-system='fallout'] {
+  --fo-cog: polygon(42.5% 0.6%, 57.5% 0.6%, 58.4% 8.8%, 67.4% 11.8%, 73.0% 5.6%, 85.1% 14.4%, 81.0% 21.6%, 86.5% 29.3%, 94.7% 27.6%, 99.3% 41.9%, 91.7% 45.3%, 91.7% 54.7%, 99.3% 58.1%, 94.7% 72.4%, 86.5% 70.7%, 81.0% 78.4%, 85.1% 85.6%, 73.0% 94.4%, 67.4% 88.2%, 58.4% 91.2%, 57.5% 99.4%, 42.5% 99.4%, 41.6% 91.2%, 32.6% 88.2%, 27.0% 94.4%, 14.9% 85.6%, 19.0% 78.4%, 13.5% 70.7%, 5.3% 72.4%, 0.7% 58.1%, 8.3% 54.7%, 8.3% 45.3%, 0.7% 41.9%, 5.3% 27.6%, 13.5% 29.3%, 19.0% 21.6%, 14.9% 14.4%, 27.0% 5.6%, 32.6% 11.8%, 41.6% 8.8%);
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec > h2 {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 10rem;
+  margin: 0 0 0.75rem;
+  padding: 0.3rem 2.2rem 0.25rem 0.8rem;
+  font-size: var(--fs-md);
+  color: var(--band-text);
+  background: var(--band);
+  border: 0;
+  clip-path: polygon(0 0, calc(100% - 1.2rem) 0, 100% 100%, 0 100%);
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-attributes .layout-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.8rem 0.5rem;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-attributes .fld.num {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-attributes .lab-row {
+  justify-content: center;
+  width: 100%;
+  padding: 0.15rem 0.2rem;
+  background: var(--panel-2);
+  border-bottom: 2px solid var(--accent);
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-attributes .lab-text {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-attributes .num-line {
+  position: relative;
+  justify-content: center;
+  width: 5rem;
+  height: 5rem;
+  background: var(--line-strong);
+  clip-path: var(--fo-cog);
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-attributes .num-line::before {
+  content: '';
+  position: absolute;
+  inset: 0.65rem;
+  background: var(--field);
+  border-radius: 50%;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-attributes .num-line:focus-within {
+  background: var(--accent);
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-attributes input {
+  position: relative;
+  width: 3.4rem;
+  height: 3rem;
+  padding: 0;
+  font-family: var(--serif);
+  font-size: var(--fs-2xl, 1.75rem);
+  font-weight: 700;
+  text-align: center;
+  background: none;
+  border: 0;
+  outline: none;
+  appearance: textfield;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-attributes input::-webkit-inner-spin-button {
+  display: none;
+}
+/* one line per value in the left column: name ... box */
+.sheet-frame :is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-derived .layout-grid > .fld {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.12rem 0;
+  border-bottom: 1px dotted var(--line);
+}
+.sheet-frame :is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-derived :is(output, input) {
+  width: 4rem;
+  text-align: center;
+  justify-content: center;
+}
+.sheet-frame :is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-derived :is(.lab-row, .lab-text) {
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+
+/* a weapon has eleven columns on paper: here it is a frame with two lines of named boxes */
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons,
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons tbody {
+  display: block;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons thead {
+  display: none;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons tr {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 0.35rem 0.5rem;
+  margin-bottom: 0.6rem;
+  padding: 0.35rem 2.4rem 0.55rem 0.6rem;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons td {
+  grid-column: span 3;
+  padding: 0;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons td[data-label]::before {
+  content: attr(data-label);
+  display: block;
+  text-align: left;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .grid-table td.num input {
+  width: 100%;
+  min-width: 0;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons td:is([data-col='weapon_name'], [data-col='weapon_skill']) {
+  grid-column: span 7;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons td[data-col='weapon_type'] {
+  grid-column: span 4;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons td:is([data-col='weapon_effects'], [data-col='weapon_ammo']) {
+  grid-column: span 5;
+  order: 1;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons td[data-col='weapon_qualities'] {
+  grid-column: span 6;
+  order: 1;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons td:is([data-col='weapon_rate'], [data-col='weapon_range']) {
+  grid-column: span 3;
+  order: 1;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons td[data-col='weapon_weight'] {
+  grid-column: span 2;
+  order: 1;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons td.rm {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-load .layout-grid,
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-bonuses .layout-grid {
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+}
+
+/* A list of rated traits (layout "ratings"): the tick, the name, the number and its worked-out value, in two columns when there is room */
+.ratings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0 1.4rem;
+}
+.rating-row {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr) 4.2rem 2.6rem;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.2rem 0.5rem;
+}
+.rating-row:nth-child(even) {
+  background: var(--panel-2);
+}
+.rating-head {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.rating-head > :nth-child(n + 3) {
+  text-align: center;
+}
+.rating-row > input[type='checkbox'] {
+  justify-self: start;
+}
+.rating-row .lab-text {
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.rating-row .lab-text.pick {
+  cursor: pointer;
+}
+.rating-row .lab-text.pick:hover {
+  color: var(--accent-text);
+  text-decoration: underline dotted;
+}
+.rating-row .lab-text small {
+  color: var(--muted);
+}
+.rating-row[data-tagged] .lab-text {
+  font-weight: 700;
+}
+.rating-row > input[type='number'] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+.rating-row > output {
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the six hit locations where they are on the body */
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor .layout-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: '. head .' 'arm1 torso arm2' 'leg1 . leg2';
+  gap: 0.8rem;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor .group {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.35rem 0.7rem;
+  padding: 0 0.7rem 0.6rem;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor .group-title {
+  grid-column: 1 / -1;
+  margin: 0 -0.7rem 0.2rem;
+  padding: 0.25rem 0.7rem;
+  font-size: var(--fs-sm);
+  color: var(--band-text);
+  background: var(--band);
+  border: 0;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor .fld.num {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor .num-line input {
+  width: 3.4rem;
+  text-align: center;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor .chk {
+  grid-column: 1 / -1;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor [data-group='loc_head'] {
+  grid-area: head;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor [data-group='loc_arm1'] {
+  grid-area: arm1;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor [data-group='loc_torso'] {
+  grid-area: torso;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor [data-group='loc_arm2'] {
+  grid-area: arm2;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor [data-group='loc_leg1'] {
+  grid-area: leg1;
+}
+:is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor [data-group='loc_leg2'] {
+  grid-area: leg2;
+}
+@media (max-width: 760px) {
+  :is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-attributes .layout-grid {
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  }
+  :is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor .layout-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'head torso' 'arm1 arm2' 'leg1 leg2';
+  }
+  :is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-armor .group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rating-head.second {
+    display: none;
+  }
+  :is(.sheet-body, .sheet-side)[data-system='fallout'] table.grid-table.sized.t-weapons:has(thead th) {
+    min-width: 0;
+  }
+  :is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons tr {
+    grid-auto-flow: dense;
+  }
+  :is(.sheet-body, .sheet-side)[data-system='fallout'] .sec-vitals .layout-grid > .fld.num {
+    flex: 1 1 100%;
+  }
+  :is(.sheet-body, .sheet-side)[data-system='fallout'] .t-perks td.num input {
+    min-width: 2.6rem;
+  }
+  :is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons td[data-col] {
+    grid-column: span 8;
+  }
+  :is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons td:is([data-col='weapon_effects'], [data-col='weapon_qualities']) {
+    grid-column: span 12;
+  }
+  :is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons td:is([data-col='weapon_rate'], [data-col='weapon_range'], [data-col='weapon_weight']) {
+    order: 2;
+  }
+  :is(.sheet-body, .sheet-side)[data-system='fallout'] .t-weapons td:is([data-col='weapon_name'], [data-col='weapon_skill'], [data-col='weapon_ammo']) {
+    grid-column: span 24;
+  }
+}
+
+/* Fallout: the damage of a weapon under the test, dice picked for a reroll, the wizard's rows of skills */
+.fo .fo-damage {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+.roll-fo .td-val.picked {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.fo-skills > li > .wiz-radio {
+  margin: 0;
 }

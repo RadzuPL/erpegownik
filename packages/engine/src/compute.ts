@@ -78,7 +78,16 @@ export class CardEvaluator {
     this.fns = { ...builtins, ...getRuleFunctions(template.rules) };
   }
 
-  private readonly lookupFn = (name: string): Fn | undefined => this.fns[name];
+  private readonly lookupFn = (name: string): Fn | undefined => (name === 'sum' ? this.sumFn : this.fns[name]);
+
+  /** `sum("gear", "weight", "count")`: the numbers of a column of a table added up, each times the number in the third one (1 when it is empty or not given). */
+  private readonly sumFn: Fn = ([table, col, times]) => {
+    const rows = typeof table === 'string' && Array.isArray(this.values[table]) ? (this.values[table] as Array<Record<string, unknown>>) : [];
+    if (typeof col !== 'string') return 0;
+    const total = rows.reduce((n, r) => n + (numOrNull(r[col]) ?? 0) * (typeof times === 'string' ? (numOrNull(r[times]) ?? 1) : 1), 0);
+    // weights are typed with a decimal part at most: no 0.30000000000000004
+    return Math.round(total * 100) / 100;
+  };
 
   private cardEnv(): EvalEnv {
     return { get: (name) => this.value(name), fn: this.lookupFn };

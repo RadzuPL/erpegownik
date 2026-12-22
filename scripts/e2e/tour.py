@@ -36,7 +36,8 @@ def walk(page, part, shot):
 
 with sync_playwright() as pw:
     b=pw.chromium.launch()
-    adm=b.new_context(viewport={'width':1280,'height':800}, locale='pl-PL').new_page(); watch(adm); login(adm, EMAIL, PW)
+    # the session news.py saved: one more login of the administrator can pass the limit of 10 per 15 minutes when the suites run fast
+    adm=b.new_context(viewport={'width':1280,'height':800}, locale='pl-PL', storage_state=SHOTS+'/admin-state.json').new_page(); watch(adm); adm.goto(BASE+'/'); adm.wait_for_selector('.nav')
     for e in ('samouczek@example.test','samouczek-tel@example.test'):
         assert api(adm,'POST','/api/admin/users',{'email':e,'password':'tymczasowe-haslo-6','role':'user','locale':'pl'})['status'] in (201,409)
     pc=b.new_context(viewport={'width':1366,'height':768}, locale='pl-PL').new_page(); watch(pc); login(pc,'samouczek@example.test','tymczasowe-haslo-6')

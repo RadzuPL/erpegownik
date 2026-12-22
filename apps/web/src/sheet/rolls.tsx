@@ -11,6 +11,9 @@ import {
   iaComplication,
   pushIronAngels,
   canRerollKepler,
+  canRerollFallout,
+  falloutRolled,
+  rerollFallout,
   KEPLER_DEFAULT_DICE,
   KEPLER_MAX_BOUGHT,
   KEPLER_MAX_DICE,
@@ -47,6 +50,8 @@ import {
   type GraalRollResult,
   type KeplerDieKind,
   type KeplerRollResult,
+  type FalloutDamageRollResult,
+  type FalloutRollResult,
   type IronAngelsRollResult,
   type ObscureRollResult,
   type PoolRequest,
@@ -64,6 +69,7 @@ import { api, ApiError, type DiscordStatus, type NamedId } from '../api';
 import { getPref, setPref } from '../consent';
 import { useI18n, type TKey } from '../i18n';
 import { Hint } from '../ui';
+import { FalloutBar, FalloutBody, type FoCtl } from './fallout';
 import { IronAngelsBar, IronAngelsBody, IronAngelsVehicleBar, type IaCtl, type IavCtl } from './ironangels';
 
 /** Rolls and settings of one card. Local rolls are made here, in the browser; Discord rolls are made by the server. */
@@ -180,6 +186,8 @@ export interface RollCtl {
   keplerAct(entryId: number, act: { action: 'reroll'; index: number } | { action: 'buy' }): Promise<KeplerRollResult | undefined>;
   /** Iron Angels: pushes a roll (the whole pool again); a new entry. */
   iaPush(entryId: number): Promise<IronAngelsRollResult | undefined>;
+  /** Fallout 2D20: rerolls the picked dice of a test or of a roll of damage; a new entry. */
+  foReroll(entryId: number, indices: number[]): Promise<FalloutRollResult | FalloutDamageRollResult | undefined>;
   /** The second and last try of a failed roll (pp. 95-96). */
   push(entryId: number): Promise<void>;
   /** Pays Luck to lower a failed roll to a level (p. 110). Gives the price, or nothing when it did not work. */
@@ -209,7 +217,7 @@ function markable(req: RollRequest, result: RollResult, meta?: RollMeta): string
 
 /** Something can still be done about the roll: a push or Luck, or an automatic success. */
 const actionable = (r: RollResult): boolean =>
-  r.kind === 'yearzero' ? canActYearZero(r) : r.kind === 'kepler' ? canActKepler(r) : r.kind === 'ironangels' ? canPushIronAngels(r) : canAct(r);
+  r.kind === 'yearzero' ? canActYearZero(r) : r.kind === 'kepler' ? canActKepler(r) : r.kind === 'ironangels' ? canPushIronAngels(r) : r.kind === 'fallout' || r.kind === 'falloutdamage' ? canRerollFallout(r) : canAct(r);
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -228,6 +236,8 @@ function plausible(e: unknown): e is RollEntry {
   if (r.kind === 'obscure') return Array.isArray(r.dice) && Array.isArray(r.energyDice) && Array.isArray(r.fearDice) && isNum(r.total) && typeof r.panic === 'boolean';
   if (r.kind === 'kepler') return Array.isArray(r.dice) && Array.isArray(r.each) && isNum(r.level) && isNum(r.bought) && isNum(r.total);
   if (r.kind === 'ironangels') return Array.isArray(r.dice) && Array.isArray(r.each) && isNum(r.successes) && isNum(r.pushes) && isNum(r.maxPushes) && typeof r.strain === 'string';
+  if (r.kind === 'fallout') return [r.dice, r.each, r.rerolled, r.was].every(Array.isArray) && isNum(r.successes) && isNum(r.difficulty) && isNum(r.complication);
+  if (r.kind === 'falloutdamage') return [r.dice, r.rerolled, r.was].every(Array.isArray) && isNum(r.damage) && isNum(r.effects);
   if (r.kind === 'yearzero') return Array.isArray(r.dice) && Array.isArray(r.rerolled) && Array.isArray(r.boosts) && isNum(r.sixes) && isNum(r.successes);
   if (r.kind === 'pool') return Array.isArray(r.dice) && Array.isArray(r.parts) && isNum(r.difficulty) && isNum(r.successes) && typeof r.outcome === 'string';
   return false;
@@ -462,6 +472,36 @@ export function useRolls(
     [guarded, characterId, lang, add, patch, errText],
   );
 
+  const foReroll = useCallback(
+    async (entryId: number, indices: number[]) => {
+      const e = logRef.current.find((x) => x.id === entryId);
+      const before = e?.result;
+      const request = e?.request;
+      if (!e || !e.actions || (before?.kind !== 'fallout' && before?.kind !== 'falloutdamage') || (request?.kind !== 'fallout' && request?.kind !== 'falloutdamage')) return undefined;
+      return guarded(async () => {
+        let result: FalloutRollResult | FalloutDamageRollResult | undefined;
+        let extra: Partial<RollEntry> = {};
+        let nextId: string | undefined;
+        if (e.rollId) {
+          const a = await api<Answer>('POST', `/api/characters/${characterId}/roll/${e.rollId}/fallout`, { action: 'reroll', indices, lang, today: localDay() });
+          result = a.result.kind === 'fallout' || a.result.kind === 'falloutdamage' ? a.result : undefined;
+          extra = fromAnswer(a, e.logged === true);
+          nextId = a.rollId;
+        } else {
+          const next = rerollFallout(before, indices, localRng);
+          result = next ? falloutRolled(request, next) : undefined;
+          extra = { sent: false };
+        }
+        if (!result) throw new RollError('empty_pool'); // cannot happen: only dice that may be rerolled can be picked
+        // the roll that was made stays as it was, and the reroll is a new entry that shows how it came about
+        patch(entryId, { actions: false });
+        add({ result, request, ...extra, rollId: nextId, actions: canRerollFallout(result) && (!e.rollId || nextId !== undefined) });
+        return result;
+      });
+    },
+    [guarded, characterId, lang, add, patch, errText],
+  );
+
   const iaPush = useCallback(
     async (entryId: number) => {
       const e = logRef.current.find((x) => x.id === entryId);
@@ -511,7 +551,7 @@ export function useRolls(
   const pickCounter = useRef(0);
   const pickPool = useCallback((p: Omit<PoolPick, 'n'>) => setPick({ ...p, n: ++pickCounter.current }), []);
 
-  return { settings, campaign, toCampaign, setToCampaign, pick, pickPool, log, busy, error, dice, setDice, rules, modifier, setModifier, graal, setGraal, kepler, setKepler, roll, keplerAct, iaPush, push, spendLuck, yearZero, rollDamage, markWindRaised, markPeTaken, note, clear };
+  return { settings, campaign, toCampaign, setToCampaign, pick, pickPool, log, busy, error, dice, setDice, rules, modifier, setModifier, graal, setGraal, kepler, setKepler, roll, keplerAct, iaPush, foReroll, push, spendLuck, yearZero, rollDamage, markWindRaised, markPeTaken, note, clear };
 }
 
 // ---------------------------------------------------------------------------
@@ -635,6 +675,8 @@ interface BarProps {
   kp?: KeplerCtl;
   /** Iron Angels: what the sheet says about the pool, and the way to tick the damage a push costs. */
   ia?: IaCtl;
+  /** Fallout 2D20: the specialisations, the overload, the weapons and the Luck points of the sheet. */
+  fo?: FoCtl;
   /** Iron Angels, a vehicle: the AI, the armour, the Hull and the weapons, and the way to note a lost AI level. */
   iav?: IavCtl;
   /** Mage: wounds, Willpower, conditions and what a roll of magic needs. */
@@ -1035,7 +1077,7 @@ function RollToast({ rolls, lang, list }: { rolls: RollCtl; lang: Locale; list: 
   );
 }
 
-export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz, ob, kp, ia, iav, mg }: BarProps) {
+export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz, ob, kp, ia, iav, mg, fo }: BarProps) {
   const { t } = useI18n();
   const target = rolls.settings.roll;
   const where =
@@ -1115,6 +1157,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
       {template.roll === 'kepler' && <KeplerBar rolls={rolls} />}
       {template.roll === 'ironangels' && ia && <IronAngelsBar template={template} ev={ev} labels={labels} rolls={rolls} ia={ia} />}
       {template.roll === 'ironangels' && iav && <IronAngelsVehicleBar rolls={rolls} iav={iav} />}
+      {template.roll === 'fallout' && fo && <FalloutBar ev={ev} labels={labels} rolls={rolls} fo={fo} />}
       {template.roll === 'yearzero' && yz && <YearZeroBar template={template} ev={ev} labels={labels} lang={lang} rolls={rolls} yz={yz} />}
       {rolls.error && (
         <p className="msg error" role="alert">
@@ -1166,6 +1209,21 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
                 <YearZeroBody r={result} />
               ) : result.kind === 'ironangels' ? (
                 <IronAngelsBody r={result} />
+              ) : result.kind === 'fallout' || result.kind === 'falloutdamage' ? (
+                <FalloutBody
+                  r={result}
+                  reroll={
+                    e.actions && fo && canRerollFallout(result)
+                      ? {
+                          luck: fo.luckPoints,
+                          busy: rolls.busy,
+                          go: async (indices, pay) => {
+                            if ((await rolls.foReroll(e.id, indices)) && pay) fo.spendLuck();
+                          },
+                        }
+                      : undefined
+                  }
+                />
               ) : (
                 <>
                   <b className="roll-head">{text.headline}</b>

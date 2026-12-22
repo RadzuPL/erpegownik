@@ -57,6 +57,7 @@ import { navigate } from '../router';
 import { AvatarPicker, avatarUrl } from './avatar';
 import { NotesPanel } from './notes';
 import { nameOf, tip, TipLayer } from './tips';
+import type { FoCtl } from './fallout';
 import type { IaCtl, IavCtl } from './ironangels';
 import { CardSettingsPanel, DevelopmentPanel, DiceButton, DiceCountButton, GraalButton, KeplerButton, RollBar, RollButton, useDevelopment, useRolls, type DevCtl, type KeplerCtl, type LogCampaign, type MageCtl, type ObscureCtl, type RollCtl, type YearZeroCtl } from './rolls';
 
@@ -615,6 +616,7 @@ function SheetTabs(props: {
   const kp = template.roll === 'kepler' ? keplerCtl(template, s) : undefined;
   const mg = template.roll === 'pool' ? mageCtl(template, s) : undefined;
   const ia = template.ironangels ? iaCtl(template, s) : undefined;
+  const fo = template.fallout ? foCtl(template, s) : undefined;
   const iav = template.ironangelsVehicle ? iavCtl(template, s) : undefined;
   const label = (id: string) => (id === SIDE_TAB ? s.t('sheet.sideTab') : id === SETTINGS_TAB ? s.t('sheet.settings') : id === NOTES_TAB ? s.t('sheet.notes') : (s.labels[`tab.${id}`] ?? s.L(`section.${id}`)));
 
@@ -724,6 +726,7 @@ function SheetTabs(props: {
             mg={mg}
             ia={ia}
             iav={iav}
+            fo={fo}
           />
           </div>
         )}
@@ -920,6 +923,46 @@ function iaCtl(template: Template, s: SheetApi): IaCtl {
       if (now >= max && crit) s.set(crit, Math.min(IA_CRITICAL_MAX, (num(crit) ?? 0) + 1));
       else s.set(id, Math.min(max, now + 1));
     },
+  };
+}
+
+/** What a Fallout 2D20 sheet gives the roll bar: the template's `fallout` block names the fields. */
+function foCtl(template: Template, s: SheetApi): FoCtl {
+  const cfg = template.fallout!;
+  const w = cfg.weapons;
+  const num = (id: string): number => {
+    const v = s.ev.value(id);
+    return typeof v === 'number' ? v : 0;
+  };
+  const luckPoints = num(cfg.luckPoints);
+  const rows = Array.isArray(s.values[w.table]) ? (s.values[w.table] as Array<Record<string, unknown>>) : [];
+  return {
+    cfg,
+    attributes: template.sections.flatMap((sec) => sec.fields).flatMap((f) => (f.type === 'number' && f.pool === 'attribute' ? [f.id] : [])),
+    tagged: (skill) => s.values[cfg.skills.find((k) => k.skill === skill)?.spec ?? ''] === true,
+    overload: cfg.overload ? num(cfg.overload.field) : 0,
+    melee: num(cfg.melee.field),
+    weapons: rows.flatMap((r, row) => {
+      const name = str(r[w.name]).trim();
+      const type = r[w.type];
+      const rate = r[w.rate];
+      const dice = r[w.dice];
+      if (!name) return [];
+      return [
+        {
+          key: `${row}:${name}`,
+          row,
+          name,
+          skill: cfg.skills.find((k) => k.target === r[w.skill])?.skill,
+          dice: typeof dice === 'number' ? dice : 0,
+          effects: str(r[w.effects]).trim(),
+          ...(type === 'physical' || type === 'energy' || type === 'radiation' || type === 'poison' ? { type } : {}),
+          ...(typeof rate === 'number' ? { rate } : {}),
+        },
+      ];
+    }),
+    luckPoints,
+    spendLuck: () => s.set(cfg.luckPoints, Math.max(0, luckPoints - 1)),
   };
 }
 
@@ -1134,6 +1177,61 @@ function sectionRows(sections: Section[]): Section[][] {
   return rows;
 }
 
+/** The skills of a Fallout sheet: one row for each group (a number, its tick box, its worked-out value), sorted by name as on the paper sheet. */
+function Ratings({ sec }: { sec: Section }) {
+  const s = useSheet();
+  const rows = groupFields(sec.fields)
+    .flatMap((g) => {
+      const level = g.fields.find((f): f is NumberField & { type: 'number' } => f.type === 'number');
+      return level ? [{ level, tick: g.fields.find((f) => f.type === 'checkbox'), target: g.fields.find((f) => f.type === 'computed') }] : [];
+    })
+    .sort((a, b) => s.L(a.level.id).localeCompare(s.L(b.level.id), s.lang));
+  const head = (key: number) => (
+    <div key={`h${key}`} className={`rating-row rating-head${key > 0 ? ' second' : ''}`} aria-hidden="true">
+      <span>{s.L('ratings.spec')}</span>
+      <span />
+      <span>{s.L('ratings.level')}</span>
+      <span>{s.L('ratings.target')}</span>
+    </div>
+  );
+  const half = Math.ceil(rows.length / 2);
+  return (
+    <div className="ratings">
+      {[rows.slice(0, half), rows.slice(half)].map((part, k) => (
+        <div key={k} className="rating-col">
+          {head(k)}
+          {part.map(({ level, tick, target }) => {
+            const raw = s.values[level.id];
+            const name = s.L(level.id);
+            return (
+              <div key={level.id} className="rating-row" data-rating={level.id} data-tagged={tick && s.values[tick.id] === true ? '' : undefined} {...tip(level.id)}>
+                {tick ? <input type="checkbox" name={tick.id} aria-label={s.L(tick.id)} checked={s.values[tick.id] === true} onChange={(e) => s.set(tick.id, e.target.checked)} /> : <span />}
+                {s.rolls ? (
+                  <button type="button" className="lab-text pick" title={s.t('sheet.pickRoll', { name })} onClick={() => s.rolls!.pickPool({ ability: level.id, ...(level.defaultAttribute ? { attribute: level.defaultAttribute } : {}) })}>
+                    {name} {level.defaultAttribute && <small>{s.labels[`${level.defaultAttribute}.short`]}</small>}
+                  </button>
+                ) : (
+                  <span className="lab-text">
+                    {name} {level.defaultAttribute && <small>{s.labels[`${level.defaultAttribute}.short`]}</small>}
+                  </span>
+                )}
+                <NumberInput id={level.id} min={level.min} max={level.max} label={name} value={typeof raw === 'number' ? raw : ''} placeholder={s.ev.defaultValue(level.id)} onChange={(v) => s.set(level.id, v)} />
+                {target ? (
+                  <output name={target.id} {...tip(target.id)}>
+                    {formatValue(s.ev.value(target.id), s.lang)}
+                  </output>
+                ) : (
+                  <span />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
   const s = useSheet();
   const title = s.L(`section.${sec.id}`);
@@ -1157,6 +1255,8 @@ function SectionView({ sec, showTitle }: { sec: Section; showTitle: boolean }) {
         ))}
       </>
     );
+  } else if (sec.layout === 'ratings') {
+    body = <Ratings sec={sec} />;
   } else if (sec.layout === 'tabs') {
     body = <TabbedGroups sec={sec} />;
   } else {
@@ -2501,7 +2601,7 @@ function TableFld({ f, showLabel }: { f: TableField & { type: 'table' }; showLab
                 <Fragment key={i}>
                 <tr>
                   {cols.map((c) => (
-                    <td key={c.id} className={`${isTextColumn(c) ? '' : 'num'}${(rr && (c.id === rr.attack || c.id === rr.damage)) || (sk && c.id === sk.value) || (c.id === 'weapon_skill' && s.rolls && str(row[c.id])) ? ' has-roll' : ''}`}>
+                    <td key={c.id} data-col={c.id} data-label={colLabel(c.id)} className={`${isTextColumn(c) ? '' : 'num'}${(rr && (c.id === rr.attack || c.id === rr.damage)) || (sk && c.id === sk.value) || (c.id === 'weapon_skill' && s.rolls && str(row[c.id])) ? ' has-roll' : ''}`}>
                       {sk && c.id === sk.value && s.rolls && (
                         <RollButton
                           label={skillName(row)}

@@ -9,6 +9,8 @@ export { strengthDamageFor } from './rules/dg';
 export { getRuleFunctions, hasRules } from './rules';
 export * from './dice';
 export * from './deltagreen';
+export * from './fallout';
+export * from './falloutcreation';
 export * from './graal';
 export * from './kepler';
 export * from './ironangels';

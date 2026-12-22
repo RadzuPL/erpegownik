@@ -123,6 +123,8 @@ The knobs (proposal; settled together with the first sheet that is moved, Vaesen
 
 A new knob is a decision for the maintainer, written here.
 
+Fallout 2D20 (2026-12-22) uses 1 and 3: a slanted tab for a section title and a cogwheel around an attribute, both from the published sheet, in `--band` and `--line-strong`. The paper sheet's seven colours are left out.
+
 ## Moving the stylesheet
 
 `styles.css` (about 6,700 lines) is moved in batches. Each batch is one commit with screenshots in dark and light from `bash scripts/e2e/run.sh`. Order:

@@ -1,9 +1,10 @@
-import { describeRoll, type GraalRollResult, type IronAngelsRollResult, type KeplerRollResult, type ObscureRollResult, type RollResult, type YearZeroResult } from '@chronomancer/engine';
+import { describeRoll, type FalloutDamageRollResult, type FalloutRollResult, type GraalRollResult, type IronAngelsRollResult, type KeplerRollResult, type ObscureRollResult, type RollResult, type YearZeroResult } from '@chronomancer/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from './api';
 import { fmtDate } from './dates';
 import { useI18n } from './i18n';
 import { GraalBody, KeplerBody, ObscureBody, YearZeroBody } from './sheet/rolls';
+import { FalloutBody } from './sheet/fallout';
 import { IronAngelsBody } from './sheet/ironangels';
 import { Hint } from './ui';
 
@@ -50,6 +51,8 @@ function Roll({ r }: { r: LoggedRoll }) {
         <KeplerBody r={r.result as KeplerRollResult} />
       ) : r.result.kind === 'ironangels' ? (
         <IronAngelsBody r={r.result as IronAngelsRollResult} />
+      ) : r.result.kind === 'fallout' || r.result.kind === 'falloutdamage' ? (
+        <FalloutBody r={r.result as FalloutRollResult | FalloutDamageRollResult} />
       ) : r.result.kind === 'yearzero' ? (
         <YearZeroBody r={r.result as YearZeroResult} />
       ) : (

@@ -458,6 +458,47 @@ Iron Angels to wydana polska gra fabularna (z darmowym starterem). Źródłem je
 
 **Jeszcze nie zrobione:** stabilizacja i Rzut Ostatniej Szansy jako prowadzony rzut (s. 46–47; to zwykłe testy Medycyny i Wytrzymałości), leczenie w czasie, ruch pojazdu autonomicznego w strefach.
 
+## Fallout 2D20: sprawdzone z podręcznikiem
+
+Źródłem jest polski podręcznik główny gry fabularnej Fallout (wydanie 2 poprawione; numery stron są drukowane, strona PDF jest o dwa wyższa) oraz wydana czterostronicowa karta postaci, człowieka i robota, z której pochodzi układ pól. Polskie nazwy są z podręcznika, angielskie to standardowe terminy z pamięci. Podpowiedzi w etykietach to krótkie streszczenia własnymi słowami projektu.
+
+| Zasada albo fakt | W Erpegowniku | Strona |
+|---|---|---|
+| Test: 2k20 przeciw sumie atrybutu i umiejętności (próg sukcesu); każda kość równa progowi lub niższa to sukces; test jest zdany, gdy sukcesów jest co najmniej tyle, ile wynosi trudność (0-5); nadwyżka to Punkty Akcji | `rollFallout` w `fallout.ts`, rodzaj żądania `fallout`; pasek rzutów pokazuje próg | 13-14 |
+| Do trzech dodatkowych k20 za Punkty Akcji | kontrolka *Kości k20* (2-5) | 15-16 |
+| Specjalizacja: kość równa poziomowi umiejętności lub niższa to krytyczny sukces, czyli dwa sukcesy; bez specjalizacji tylko 1 | `<umiejętność>_spec`; `focus` w żądaniu | 14 |
+| Wynik 20 to komplikacja; okoliczności mogą poszerzyć zakres | kontrolka *Komplikacja* (20, 19-20, ...) | 14 |
+| Punkty Szczęścia = Szczęście; jeden punkt przerzuca jedną k20 albo od jednej do trzech Kości Walki; daną kość przerzuca się raz | kliknij kości w logu, potem *Przerzuć za Szczęście*: serwer rzuca je ponownie, a punkt schodzi z karty. *Przerzuć za darmo* służy przerzutom z profitów | 20-21 |
+| Szczęście zamiast atrybutu za punkt (*Czysty fart*) | przełącznik *Szczęście zamiast atrybutu* | 20 |
+| Kości Walki: 1 i 2 dają swoją wartość, 3 i 4 nic, 5 i 6 jeden oraz Efekt | `falloutDie`; log liczy obrażenia i Efekty | 29 |
+| Większe obrażenia: atak wręcz i rzucany +1 Kość Walki za Punkt Akcji, najwyżej trzy; strzelecki +1 za dodatkowy strzał, do szybkostrzelności | kontrolka przy przycisku obrażeń, z limitem wybranej broni | 29 |
+| Dodatkowe Kości Walki wręcz z Siły (7-8: 1, 9-10: 2, od 11: 3), tylko bijatyka i broń biała | `melee_dice` (formuła), pasek dolicza je sam | 49 |
+| Lokalizacja trafienia na k20: głowa 1-2, korpus 3-8, ręce 9-11 i 12-14, nogi 15-17 i 18-20; robot ma własne nazwy dla tych samych liczb | przełącznik *Lokalizacja*; `locations: human` albo `robot` | 28, 56 |
+| Obrona 1, a od Zwinności 9 równa 2; Inicjatywa = Percepcja + Zwinność; Punkty Zdrowia = Wytrzymałość + Szczęście i jeden za każdy poziom powyżej pierwszego | `defence`, `initiative`, `hp_max` | 48-49 |
+| Obrażenia radiacyjne obniżają maksimum Punktów Zdrowia do czasu wyleczenia | `rad`; `hp_now` zaczyna od maksimum bez obrażeń radiacyjnych | 31 |
+| Udźwig 150 + 10 × Siła funtów (robot 150); powyżej testy Siły i Zwinności są trudniejsze o 1, a Inicjatywa niższa o 1, i o kolejny 1 za każde 50 funtów; przy dwukrotności udźwigu Inicjatywa wynosi 0 | `carry_max`, `load` (broń i ekwipunek), `overload`; pasek dolicza stopnie do trudności | 48, 56 |
+| Doświadczenie do następnego poziomu | `xp_next` | 50 |
+| Odporności osobno dla każdej lokalizacji; ubranie i pancerz nie sumują się, liczy się wyższa wartość | kreator wpisuje wyższą wartość każdego rodzaju | 124-132, 146 |
+| Tworzenie: pochodzenie; 5 punktów na atrybuty, które zaczynają od 5 (obniżenie do 4 zwraca punkt, najwyżej 10), albo gotowy pakiet 6-6-6-6-6-5-5, 8-7-6-6-5-4-4, 9-8-5-5-5-4-4; trzy specjalizacje na poziomie 2; 9 + Inteligencja punktów, żadna umiejętność powyżej 3; jeden profit; ekwipunek | `FalloutWizard.tsx`, `falloutcreation.ts`, blok `creation` | 51-81 |
+| Pochodzenia: Ghul, Mieszkaniec krypty, Ghul z krypty (za zgodą MG), Nowicjusz Bractwa Stali, Ocalały (dwa atuty albo jeden i drugi profit), Supermutant; na karcie robota Pan Złota Rączka | `creation.origins`, `creation.traits` | 52-58 |
+| Profity i ich wymagania; kreator proponuje tylko dostępne na 1. poziomie | `creation.perks` (74 dla człowieka) | 60-74 |
+| Zestawy startowe, wybory w nich i ilości w Kościach Walki | `creation.kits`; jeden przycisk losuje wszystkie ilości | 76-79 |
+| Ekwipunek za każdą specjalizację i tabela 20 cacuszek | `creation.specGear`, `creation.trinkets` | 80 |
+| Broń: obrażenia, efekty, cechy, dystans i ciężar | `creation.items` | 95-120 |
+
+**Interpretacje i zasady domowe:**
+
+1. **Przeciążenie** wynosi 1 od pierwszego funta ponad udźwig i rośnie z każdymi pełnymi 50 funtami (50 funtów ponad to już 2). Przy dwukrotności udźwigu podręcznik każe automatycznie nie zdać testów Siły i Zwinności; pasek nie blokuje rzutu.
+2. **Ciężar modyfikacji robota** (sensory −5, podgrzewacz −10) czytamy jako zmianę udźwigu. Narzędzia wbudowane w ramiona robota nic nie ważą, a każde ramię z bronią zaczyna z 20 strzałami.
+3. **Supermutant** zaczyna od 7 w Sile i Wytrzymałości i może je obniżyć jak każdy; obie dochodzą do 12.
+4. **Trzecie ramię** pielęgniarza i superniani może być dowolnym akcesorium z zestawów.
+5. **Rzeczy lżejsze niż funt** nie liczą się do ciężaru.
+6. **Kreator tworzy postać 1. poziomu.** Start na wyższym poziomie (s. 81) robi się ręcznie na karcie.
+7. **Towar handlarza i losowe jedzenie** (tabele ze s. 200-207) losuje się przy stole; karta dostaje wiersz, który o tym mówi.
+8. **Profity nie dodają się same do rzutów.** Te, które zmieniają stałą liczbę (Punkty Zdrowia, udźwig, odporności), wlicza kreator; szerszy zakres komplikacji albo darmowy przerzut ustawiasz na pasku.
+
+**Czego nie ma:** wydawania doświadczenia krok po kroku, kar za rany, głodu i zmęczenia, pancerza wspomaganego, osad.
+
 ## Jak sprawdzono kości
 
 Zanim napisano kod kości, przeprowadzono audyt bota kostkowego grupy (`ganz-graf-dice-roller`). Bierze on liczby z modułu `random` Pythona (Mersenne Twister zasiany przez system operacyjny), nigdy nie zasiewa go ręcznie, a każdą kość robi przez `randint`, który odrzuca losowania faworyzujące małe wyniki zamiast składać je modulo. Puszczono go na milionie rzutów na test: k2 do k1000, sumy dwóch kości, pary kolejnych rzutów, kości eksplodujące, tabela dzikiej magii bez powtórzeń. Każdy test chi-kwadrat przeszedł (27 z 27), a dwanaście świeżych startów dało dwanaście różnych ciągów. Limity liczby kości i rerolli też trzymają. Jedna rzecz nie jest idealna i nie została skopiowana: Mersenne Twister nie jest generatorem kryptograficznym.

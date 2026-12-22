@@ -393,6 +393,26 @@ function PSection({ sec, c }: { sec: Section; c: PrintCtx }) {
         ))}
       </>
     );
+  } else if (sec.layout === 'ratings') {
+    // like a list of skills: the tick, the name, the level and what it works out to
+    const rows = groupFields(sec.fields)
+      .flatMap((g) => {
+        const level = g.fields.find((f) => f.type === 'number');
+        return level ? [{ level, tick: g.fields.find((f) => f.type === 'checkbox'), target: g.fields.find((f) => f.type === 'computed') }] : [];
+      })
+      .sort((a, b) => L(c, a.level.id).localeCompare(L(c, b.level.id), c.lang));
+    body = (
+      <div className="p-skills">
+        {rows.map(({ level, tick, target }) => (
+          <div key={level.id} className="p-skill p-rating">
+            <span>{tick ? (c.values[tick.id] === true ? '☑' : '☐') : ''}</span>
+            <span className="p-sname">{L(c, level.id)}</span>
+            <span className="p-box">{formatValue(c.ev.value(level.id), c.lang)}</span>
+            <span className="p-box">{target ? formatValue(c.ev.value(target.id), c.lang) : ''}</span>
+          </div>
+        ))}
+      </div>
+    );
   } else if (sec.layout === 'tabs') {
     // every group is a block of its own; one that has no dot and no text is left out of the paper
     body = (

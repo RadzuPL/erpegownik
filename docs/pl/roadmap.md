@@ -12,7 +12,7 @@ Kolejność prac od początku była taka: najpierw to, co działa przy jednym u�
 | 2. Drużyna | zaproszenia do kampanii linkiem, ankiety terminów z gośćmi, zapowiedzi MG, powiadomienia w aplikacji |
 | 3. Zapisy | sesje otwarte z miejscami i listą oczekujących, eksport `.ics` i link do Kalendarza Google, logowanie przez Discorda |
 | 4. Społeczność | znajomi i profile do wyszukania, zaproszenia do znajomych, link do znajomych, publiczna lista otwartych sesji, eksport danych konta, przekazanie kampanii i rola MG, agenci AI przez MCP |
-| 5. Karty postaci | karty i rzuty kośćmi dla dziewięciu systemów, kreatory postaci, bot do rzutów na Discordzie, dziennik rzutów kampanii, wspólne karty drużyny, linki do podglądu karty, kości z ekipą |
+| 5. Karty postaci | karty i rzuty kośćmi dla dziesięciu systemów, kreatory postaci, bot do rzutów na Discordzie, dziennik rzutów kampanii, wspólne karty drużyny, linki do podglądu karty, kości z ekipą |
 
 Szczegółowa lista zmian jest w [wydaniach na GitHubie](https://github.com/RadzuPL/erpegownik/releases).
 
@@ -25,6 +25,7 @@ Pełne tabele (co zbudowano, czego nie, z numerami stron) są w [rules.md](rules
 - **Vaesen**: brak tabeli Zasobności z kupowaniem ekwipunku, rzutów Siedziby i wspólnej karty dla jednostrzału.
 - **Delta Green**: brak rzutu Śmiertelności i zasad utraty Poczytalności.
 - **Kepler**: brak rzutu obrażeń, działania cech w rzucie i wydawania doświadczenia.
+- **Fallout 2D20**: brak wydawania doświadczenia krok po kroku, ran, głodu i zmęczenia w rzutach, pancerza wspomaganego i startu powyżej 1. poziomu.
 - **Iron Angels**: brak obrażeń z ataku, Ran Krytycznych, Traum, Punktów Determinacji i doświadczenia.
 
 ## Następne kroki

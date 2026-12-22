@@ -16,7 +16,7 @@ def api(page, method, path, body=None):
 
 with sync_playwright() as pw:
     b=pw.chromium.launch()
-    adm=b.new_context(viewport={'width':1280,'height':800}, locale='pl-PL').new_page(); watch(adm); login(adm, EMAIL, PW)
+    adm=b.new_context(viewport={'width':1280,'height':800}, locale='pl-PL', storage_state='/tmp/chronomancer-shots/admin-state.json').new_page(); watch(adm); adm.goto(BASE+'/'); adm.wait_for_selector('.nav')   # the session news.py saved: see tour.py
     for e in ('mg-start@example.test','nowa@example.test'):
         assert api(adm,'POST','/api/admin/users',{'email':e,'password':'tymczasowe-haslo-5','role':'user','locale':'pl'})['status'] in (201,409)
     gm=b.new_context(viewport={'width':1280,'height':800}, locale='pl-PL').new_page(); watch(gm); login(gm,'mg-start@example.test','tymczasowe-haslo-5')

@@ -470,6 +470,47 @@ Iron Angels is a published Polish role-playing game (with a free starter). The s
 
 **Not built yet:** the stabilisation and the Last Chance roll as a guided roll (pp. 46-47; they are ordinary Medicine and Endurance tests), healing over time, the movement of an autonomous vehicle in zones.
 
+## Fallout 2D20: checked against the handbook
+
+The source is the Polish core rulebook of the Fallout role-playing game (2nd printing; the page numbers are the printed ones, the PDF page is two higher) and the published four-page character sheet, human and robot, which is the source of the field layout. The Polish names are the book's; the English ones are standard terms from memory. The hints in the labels are short paraphrases in the project's own words.
+
+| Rule or fact | In Erpegownik | Page |
+|---|---|---|
+| A test: 2d20 against attribute + skill (the target number); each die at or below it is a success; the test is passed with as many successes as the difficulty (0-5); the surplus is Action Points | `rollFallout` in `fallout.ts`, request kind `fallout`; the roll bar shows the target number | 13-14 |
+| Up to three more d20 for Action Points | the stepper *Kości k20* (2-5) | 15-16 |
+| A tag skill: a die at or below the skill's rank is a critical success, two successes; without a tag only a 1 is | `<skill>_spec`; `focus` in the request | 14 |
+| A 20 is a complication; a circumstance can widen the range | the stepper *Komplikacja* (20, 19-20, ...) | 14 |
+| Luck Points = Luck; one point rerolls one d20, or one to three Combat Dice; a die is rerolled once | click the dice in the log, then *Przerzuć za Szczęście*: the server rerolls them and the point leaves the sheet. *Przerzuć za darmo* is for rerolls that a perk gives | 20-21 |
+| Luck instead of the attribute for a point (*Czysty fart*) | the chip *Szczęście zamiast atrybutu* | 20 |
+| Combat Dice: 1 and 2 give their number, 3 and 4 nothing, 5 and 6 one and an Effect | `falloutDie`; the log counts the damage and the Effects | 29 |
+| More damage: melee and thrown attacks +1 Combat Die per Action Point, at most three; ranged ones +1 per extra shot, up to the rate of fire | the stepper next to the damage button, with the limit of the picked weapon | 29 |
+| Bonus Combat Dice in melee from Strength (7-8: 1, 9-10: 2, 11 and more: 3), unarmed and melee weapons only | `melee_dice` (formula), added by the bar | 49 |
+| Hit locations on a d20: head 1-2, torso 3-8, arms 9-11 and 12-14, legs 15-17 and 18-20; a robot has its own names for the same numbers | the chip *Lokalizacja*; `locations: human` or `robot` | 28, 56 |
+| Defence 1, or 2 with Agility 9 and more; Initiative = Perception + Agility; Health = Endurance + Luck, and one more for every level above the first | `defence`, `initiative`, `hp_max` | 48-49 |
+| Radiation damage lowers the maximum Health until it is healed | `rad`; `hp_now` starts at the maximum less the radiation | 31 |
+| Carry weight 150 + 10 × Strength pounds (a robot 150); over it Strength and Agility tests are harder by 1 and Initiative is lower by 1, and by one more for every 50 lb; with twice the carry weight Initiative is 0 | `carry_max`, `load` (weapons and gear), `overload`; the bar adds the steps to the difficulty | 48, 56 |
+| Experience to the next level | `xp_next` | 50 |
+| Resistances per hit location; clothes and armour do not add up, the higher one counts | the wizard writes the higher value of each kind | 124-132, 146 |
+| Creation: origin; 5 points over attributes that start at 5 (4 gives a point back, 10 is the most) or a ready set 6-6-6-6-6-5-5, 8-7-6-6-5-4-4, 9-8-5-5-5-4-4; three tag skills at rank 2; 9 + Intelligence points, no skill over 3; one perk; equipment | `FalloutWizard.tsx`, `falloutcreation.ts`, the `creation` block | 51-81 |
+| Origins: Ghoul, Vault Dweller, Vault Ghoul (with the GM's consent), Brotherhood Initiate, Survivor (two traits, or one and a second perk), Super Mutant; on the robot sheet Mister Handy | `creation.origins`, `creation.traits` | 52-58 |
+| Perks and their requirements; only those open at level 1 are offered | `creation.perks` (74 for a human) | 60-74 |
+| Starting kits, the choices in them and the amounts in Combat Dice | `creation.kits`; one button rolls all amounts | 76-79 |
+| What every tag skill brings, and the table of 20 trinkets | `creation.specGear`, `creation.trinkets` | 80 |
+| Weapons, their damage, effects, qualities, range and weight | `creation.items` | 95-120 |
+
+**Readings and house rules:**
+
+1. **Overload** is 1 from the first pound over the carry weight and goes up at every full 50 lb over it (so 50 lb over is 2). With twice the carry weight the book fails Strength and Agility tests outright; the bar does not block the roll.
+2. **The weight of robot modifications** (sensors −5, heater −10) is read as a change of the carry weight. The tools built into a robot's arms weigh nothing, and each weapon arm starts with 20 shots.
+3. **A super mutant** starts from 7 in Strength and Endurance and may lower them like anybody else; both can reach 12.
+4. **The third arm** of the nurse and the nanny can be any accessory of the kits.
+5. **Things under a pound** count as weightless.
+6. **The wizard makes a character of level 1.** Starting at a higher level (p. 81) is done by hand on the sheet.
+7. **What a trader sells and the food found at random** (the tables of pp. 200-207) are rolled at the table; the sheet gets a line that says so.
+8. **Perks are not added to the rolls by themselves.** Those that change a fixed number (Health, carry weight, resistances) are worked in by the wizard; a widened complication range or a free reroll is set on the bar.
+
+**Not built:** spending experience as a guided step, the penalties of injuries, hunger and tiredness, power armour, settlements.
+
 ## How the dice were checked
 
 Before the dice code was written, the dice bot of the group (`ganz-graf-dice-roller`) was audited. It takes its numbers from Python's `random` module (a Mersenne Twister seeded by the operating system), never seeds it by hand, and makes every die with `randint`, which discards the draws that would favour small results instead of folding them with a modulo. It was run on a million rolls per test: d2 to d1000, sums of two dice, pairs of consecutive rolls, exploding dice, the wild magic table without repeats. Every chi-square check passed (27 of 27), and twelve fresh starts gave twelve different sequences. The limits on the number of dice and of re-rolls hold too. One thing is not ideal and was not copied: a Mersenne Twister is not a cryptographic generator.

@@ -49,6 +49,7 @@ Jeden kontener Dockera (Node 22, TypeScript, React, SQLite), interfejs po polsku
 | Vaesen | Postać i Siedziba (wspólna karta), wygląd jak papierowa karta | ✓ | pula Year Zero, Stany fizyczne i psychiczne, pytania po Tajemnicy (PD postaci, punkty rozwoju siedziby), wydawanie PD, Przewagi, Dary i Skazy z rzutem na regenerację, akcje w walce |
 | OBSCURE | Postać i rewers karty po śmierci | ✓ | Test Wysiłku |
 | Kepler (system autorski) | Postać | ✓ | pula k10 |
+| Fallout 2D20 | Człowiek (ghul, supermutant) i robot | ✓ | test 2k20, Kości Walki z lokalizacją trafienia, przerzuty za Szczęście |
 | Iron Angels | Postać i pojazd | ✓ | pula k6 z Kośćmi Potęgi i Pancerza |
 
 Systemy są danymi (`templates/`), nie kodem: nowy system to folder z plikami JSON. Opis formatu: [docs/pl/templates.md](docs/pl/templates.md). Reguły zaimplementowane w kartach, z numerami stron podręczników: [docs/pl/rules.md](docs/pl/rules.md).
@@ -135,6 +136,7 @@ One Docker container (Node 22, TypeScript, React, SQLite), a Polish and English 
 | Vaesen | Character and Headquarters (shared card), styled like the paper sheet | ✓ | Year Zero pool, physical and mental Conditions, questions after a Mystery (character XP, Headquarters development points), spending XP, Advantages, Gifts and Flaws with the regeneration roll, combat actions |
 | OBSCURE | Character and the back of the card after death | ✓ | Effort Test |
 | Kepler (independent system) | Character | ✓ | d10 pool |
+| Fallout 2D20 | Human (ghoul, super mutant) and robot | ✓ | 2d20 test, Combat Dice with the hit location, rerolls for Luck |
 | Iron Angels | Character and vehicle | ✓ | d6 pool with Power and Armour Dice |
 
 Systems are data (`templates/`), not code: a new system is a folder of JSON files. The format: [docs/en/templates.md](docs/en/templates.md). The rules implemented in the sheets, with page numbers of the rulebooks: [docs/en/rules.md](docs/en/rules.md). Most of the supported games are published in Polish, so the sheets follow the Polish editions; English labels use standard terms.

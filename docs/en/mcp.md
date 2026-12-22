@@ -71,7 +71,7 @@ The answer lists every changed field with `before` and `after` (`untrusted_chang
 
 ### Making a character by the rules
 
-`creation_rules` takes `templateId` and answers the `creation` block of the template (the points to spend, the limits, the choices, the costs, the page of the rulebook; the format is in [templates](templates.md)) with `labels`, the names of the ids in it in the person's language. With it an agent can fill in a sheet together with a person and keep to the numbers. It only reads: the choices are the person's, and nothing is rolled through MCP. `creation` is `null` for a sheet that has no wizard. `update_character` checks the limits of the fields, not the sums of the points.
+`creation_rules` takes `templateId` and answers the `creation` block of the template (the points to spend, the limits, the choices, the costs, the page of the rulebook; the format is in [templates](templates.md)) with `labels`, the names of the ids in it in the person's language. With it an agent can fill in a sheet together with a person and keep to the numbers. It only reads: the choices are the person's, and nothing is rolled through MCP. `creation` is `null` for a sheet that has no wizard. For Fallout 2D20 the answer holds the origins, perks, items and starting kits; an amount with `dice` is rolled by the person (Combat Dice), not by the agent. `update_character` checks the limits of the fields, not the sums of the points.
 
 ### The picture of a sheet
 

@@ -12,7 +12,7 @@ The order of work was this from the start: first what works for a single user an
 | 2. Group | campaign invitations by link, date polls with guests, GM announcements, in-app notifications |
 | 3. Sign-ups | open sessions with seats and a waiting list, `.ics` export and a Google Calendar link, sign-in with Discord |
 | 4. Community | friends and findable profiles, invitations to friends, the friend link, a public list of open sessions, account data export, handing a campaign over and the GM role, AI agents over MCP |
-| 5. Character sheets | sheets and dice for nine systems, creation wizards, the Discord dice bot, the campaign roll log, shared group cards, view links to a sheet, team dice |
+| 5. Character sheets | sheets and dice for ten systems, creation wizards, the Discord dice bot, the campaign roll log, shared group cards, view links to a sheet, team dice |
 
 The detailed list of changes is in the [releases on GitHub](https://github.com/RadzuPL/erpegownik/releases).
 
@@ -25,6 +25,7 @@ The full tables (what is built, what is not, with page numbers) are in [rules.md
 - **Vaesen**: no Resources table with buying gear, no Headquarters rolls and no shared card for a one-shot.
 - **Delta Green**: no Lethality roll and no Sanity loss rules.
 - **Kepler**: no damage roll, no trait effects in a roll and no spending of experience.
+- **Fallout 2D20**: no guided spending of experience, no injuries, hunger or tiredness in the rolls, no power armour and no start above level 1.
 - **Iron Angels**: no attack damage, Critical Wounds, Traumas, Determination Points or experience.
 
 ## Next steps

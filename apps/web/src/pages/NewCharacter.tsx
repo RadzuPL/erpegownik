@@ -10,6 +10,7 @@ import { ArchetypeWizard } from './ArchetypeWizard';
 import { CocWizard } from './CocWizard';
 import { CreationWizard } from './CreationWizard';
 import { DeltaGreenWizard } from './DeltaGreenWizard';
+import { FalloutWizard } from './FalloutWizard';
 import { GraalWizard } from './GraalWizard';
 import { IronAngelsVehicleWizard } from './IronAngelsVehicleWizard';
 import { IronAngelsWizard } from './IronAngelsWizard';
@@ -102,6 +103,8 @@ export function NewCharacter() {
           <GraalWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : loaded.template.creation.kind === 'coc7' ? (
           <CocWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        ) : loaded.template.creation.kind === 'fallout' ? (
+          <FalloutWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : loaded.template.creation.kind === 'mage' ? (
           <MageWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : (
