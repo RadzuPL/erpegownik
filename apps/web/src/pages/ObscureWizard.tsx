@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { createRng, obscureCreation, obscureEnergy, obscureEquipmentGroups, obscureEquipmentRoll, obscureProblems, obscureSupplyDice, obscureValues, rollSupply, type ObscureChoice } from '@chronomancer/engine';
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { useI18n } from '../i18n';
-import { navigate } from '../router';
+import { openNewCard } from '../new-card';
 import { Hint } from '../ui';
 import { WizardSummary, type SummaryRow } from './CreationWizard';
 
@@ -84,7 +84,7 @@ export function ObscureWizard({ loaded, onCancel }: { loaded: LoadedTemplate; on
       id = r.character.id;
       const values = obscureValues(template, choice, { name, occupation, age: age.trim() === '' ? undefined : Number(age), phobia, text });
       await api('PUT', `/api/characters/${id}`, { values });
-      navigate(`/c/${id}`, true);
+      await openNewCard(id);
     } catch (e) {
       // no half-made card is left behind
       if (id) await api('DELETE', `/api/characters/${id}`).catch(() => undefined);

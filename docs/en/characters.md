@@ -20,9 +20,9 @@ An administrator reading every sheet is **only** about sheets: the diary (sessio
 
 ## Campaigns
 
-- A campaign is made, edited and deleted in the diary part (**Sessions** → **My campaigns**), by its organiser. Members come in through an invitation link, an invitation addressed to a friend, or by being listed by name and taking over that entry when they join. See [concept](concept.md).
+- A campaign is made, edited and deleted in the diary part (**Sessions** → **My campaigns**), by its organiser. Members come in through an invitation link, an invitation addressed to a friend, or by being listed by name and taking over that entry when they join. See [concept](concept.md). An invitation link opened without an account says who invites and to which campaign; after signing up (also when the activation link opens in a new tab) or logging in, the person comes back to it.
 - **GM** is the role of a member in the campaign: the organiser who picked *GM* as their own role, or a person who joined as an entry that the organiser listed as a GM. Everybody else is a **player**. A campaign can have more than one GM.
-- **A member chooses the character** that goes into the campaign, on the campaign page (section **Characters in this campaign**, field **Your character in this campaign**), from their own sheets: one per campaign, changed or taken back at any time. Nobody puts somebody else's sheet in. The same sheet can be in several campaigns.
+- **A member chooses the character** that goes into the campaign, on the campaign page (section **Characters in this campaign**, field **Your character in this campaign**), from their own sheets: one per campaign, changed or taken back at any time. Nobody puts somebody else's sheet in. The same sheet can be in several campaigns. A player who has not put a sheet in yet finds the panel **Your character** at the top of the campaign page: **Make a character sheet** starts a new sheet in the game of the campaign and puts it straight in, and one of the existing sheets can be picked beside it.
 - The section lists every member with the card they put in. A GM, and the owner of the sheet, open it (read only for the GM); a player sees the others' character name, player name and picture, and the name opens the basics of that sheet (read only).
 - Leaving a campaign, being removed from it, or deleting the sheet takes the sheet out. A person who is not a member sees nothing of the section ("not found").
 - E-mail addresses are never shown to players or GMs, only to an administrator.
@@ -51,7 +51,7 @@ The picture then opens in the crop: drag it, zoom with the slider or the wheel, 
 
 ## The name of an account
 
-Every account has a **display name** (your name at the right of the top bar → **Change name**). It is what the others see in a campaign instead of the e-mail address, and it fills the **Player** field of the sheets by itself: the field shows it until something is typed there, and what is typed wins (like the other calculated fields, only what the user typed is stored). A person without a display name shows as "(no name)".
+Every account has a **display name** (your name at the right of the top bar → **Change name**). It is what the others see in a campaign instead of the e-mail address, and it fills the **Player** field of the sheets by itself: the field shows it until something is typed there, and what is typed wins (like the other calculated fields, only what the user typed is stored). A person without a display name shows as "(no name)". An account without a name takes the one the person joins a campaign with through a link, unless another account uses it already; a name set earlier does not change.
 
 ## Sharing a sheet: a copy, or a link
 
@@ -112,6 +112,10 @@ The Vaesen character sheet and Headquarters look like the paper sheets of the bo
 ## Free dice
 
 The *Free dice* box and the damage of a weapon read an expression of dice (`D` or `K`), whole numbers, `+`, `-`, `*` (or `×`) and brackets, for example `1K6+2` or `(2K6+6)*5`; `2K6/2` halves the sum, rounded down. Multiplication binds tighter than plus and minus. The dice are drawn once each, left to right (`packages/engine/src/dice.ts`: `parseTree`, `rollTree`), and the log shows the whole thing with what each die showed: `(2K6 [1, 4] + 6) × 5`, then `Total: 55`. Limits (safety, not rules): 100 dice in 20 terms, a die of at most 1000 sides, a number of at most 9999, brackets nested at most 10 deep, and a result of at most a billion (`too_big`). A plain `1K6+2` is rolled and stored exactly as before; only an expression with brackets or multiplication has a `layout` in its result. Division is not supported (the `/2` after dice is the half marker).
+
+## The result of a roll off the screen
+
+The rolls panel stands beside the sheet only on a wide screen; on a phone and on a smaller laptop it is below the sheet. When the new entry of a roll is not in view, the result shows at the bottom of the screen for a few seconds. Pressing it scrolls to the panel, and × closes it.
 
 ## The roll log of a campaign
 

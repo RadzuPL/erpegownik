@@ -60,8 +60,15 @@ function consumeToken(app: App, token: string, kind: TokenKind): string | null {
   });
 }
 
-export const activationLink = (app: App, token: string) =>
-  `${app.config.baseUrl}/activate?token=${encodeURIComponent(token)}`;
+/**
+ * The page a new person was going to when they met the sign-up form: an invitation to a campaign, a sign-up link, a friend link or a
+ * poll, nothing else (this ends up in an e-mail). Anything that is not one of these is dropped, never refused.
+ */
+export const landingPath = (value: unknown): string | null =>
+  typeof value === 'string' && value.length <= 200 && /^\/(join|s|f|p)\/[A-Za-z0-9_-]+$/.test(value) ? value : null;
+
+export const activationLink = (app: App, token: string, next: string | null = null) =>
+  `${app.config.baseUrl}/activate?token=${encodeURIComponent(token)}${next ? `&next=${encodeURIComponent(next)}` : ''}`;
 export const resetLink = (app: App, token: string) => `${app.config.baseUrl}/reset?token=${encodeURIComponent(token)}`;
 
 async function sendSafely(app: App, msg: MailMessage): Promise<void> {
@@ -72,9 +79,9 @@ async function sendSafely(app: App, msg: MailMessage): Promise<void> {
   }
 }
 
-export async function sendActivation(app: App, user: UserRow, locale: Locale = user.locale): Promise<void> {
+export async function sendActivation(app: App, user: UserRow, locale: Locale = user.locale, next: string | null = null): Promise<void> {
   const token = issueToken(app, user.id, 'activation', 24 * HOUR);
-  await sendSafely(app, activationMail(locale, user.email, activationLink(app, token)));
+  await sendSafely(app, activationMail(locale, user.email, activationLink(app, token, next)));
 }
 
 function activateUser(app: App, userId: string) {
@@ -92,6 +99,7 @@ export function registerAuthRoutes(r: Router, app: App) {
     const email = readEmail(ctx);
     const password = readPassword(ctx);
     const locale = asLocale(ctx.object()['locale']);
+    const next = landingPath(ctx.object()['next']);
     limit(app, `register:ip:${ctx.ip}`, 10, HOUR);
     limit(app, `register:email:${email}`, 3, HOUR);
 
@@ -108,9 +116,9 @@ export function registerAuthRoutes(r: Router, app: App) {
         nowIso(),
       );
       welcome(app, id);
-      await sendActivation(app, one<UserRow>(app.db, 'SELECT * FROM users WHERE id = ?', id)!, locale);
+      await sendActivation(app, one<UserRow>(app.db, 'SELECT * FROM users WHERE id = ?', id)!, locale, next);
     } else if (existing.status === 'pending') {
-      await sendActivation(app, existing, locale);
+      await sendActivation(app, existing, locale, next);
     }
     // Same answer whether or not the address was already known.
     ctx.json(200, { ok: true, mailEnabled: app.mailer.enabled });
@@ -133,7 +141,7 @@ export function registerAuthRoutes(r: Router, app: App) {
     limit(app, `resend:ip:${ctx.ip}`, 10, HOUR);
     limit(app, `resend:email:${email}`, 3, HOUR);
     const user = one<UserRow>(app.db, 'SELECT * FROM users WHERE email = ?', email);
-    if (user && user.status === 'pending') await sendActivation(app, user, asLocale(ctx.object()['locale']));
+    if (user && user.status === 'pending') await sendActivation(app, user, asLocale(ctx.object()['locale']), landingPath(ctx.object()['next']));
     ctx.json(200, { ok: true, mailEnabled: app.mailer.enabled });
   });
 

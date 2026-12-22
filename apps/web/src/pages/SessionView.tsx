@@ -39,7 +39,6 @@ export function SessionView(props: {
           <StatusBadge status={s.status} />
         </span>
       </div>
-      <p className="msg warn">{t('sessionView.hint')}</p>
       <PageTabs
         label={t('sessionTabs.label')}
         tabs={[

@@ -20,9 +20,9 @@ To, że administrator czyta każdą kartę, dotyczy **wyłącznie** kart: dzienn
 
 ## Kampanie
 
-- Kampanię zakłada, zmienia i usuwa jej organizator w części dziennikowej (**Sesje** → **Moje kampanie**). Uczestnicy wchodzą przez link zaproszenia, zaproszenie adresowane do znajomego albo przez wpisanie ich z imienia i przejęcie tego wpisu przy dołączaniu. Zobacz [założenia](concept.md).
+- Kampanię zakłada, zmienia i usuwa jej organizator w części dziennikowej (**Sesje** → **Moje kampanie**). Uczestnicy wchodzą przez link zaproszenia, zaproszenie adresowane do znajomego albo przez wpisanie ich z imienia i przejęcie tego wpisu przy dołączaniu. Zobacz [założenia](concept.md). Link zaproszenia otwarty bez konta mówi, kto zaprasza i do jakiej kampanii; po rejestracji (także gdy link aktywacyjny otworzy się w nowej karcie) albo po zalogowaniu wraca się do niego.
 - **MG** to rola uczestnika w kampanii: organizator, który wybrał *MG* jako własną rolę, albo osoba, która dołączyła jako wpis wpisany przez organizatora jako MG. Pozostali są **graczami**. Kampania może mieć kilku MG.
-- **Uczestnik wybiera postać**, która idzie do kampanii, na stronie kampanii (sekcja **Postacie w kampanii**, pole **Twoja postać w tej kampanii**), spośród własnych kart: jedna na kampanię, zmieniana albo cofana w każdej chwili. Nikt nie wstawia cudzej karty. Ta sama karta może być w kilku kampaniach.
+- **Uczestnik wybiera postać**, która idzie do kampanii, na stronie kampanii (sekcja **Postacie w kampanii**, pole **Twoja postać w tej kampanii**), spośród własnych kart: jedna na kampanię, zmieniana albo cofana w każdej chwili. Nikt nie wstawia cudzej karty. Ta sama karta może być w kilku kampaniach. Gracz, który nie wstawił jeszcze karty, ma na początku strony kampanii panel **Twoja postać**: **Zrób kartę postaci** otwiera nową kartę w systemie tej kampanii i od razu ją do niej wstawia, a obok można wybrać jedną z gotowych.
 - Sekcja pokazuje każdego uczestnika z jego kartą. MG i właściciel karty ją otwierają (MG tylko do odczytu); gracz widzi u innych imię postaci, nazwę gracza i obrazek, a imię otwiera podstawy tej karty (tylko do odczytu).
 - Wyjście z kampanii, usunięcie z niej albo usunięcie karty wyjmuje kartę z kampanii. Kto nie jest uczestnikiem, nie widzi tej sekcji („nie znaleziono”).
 - Adresy e-mail nigdy nie są pokazywane graczom ani MG, tylko administratorowi.
@@ -51,7 +51,7 @@ Obrazek otwiera się potem w kadrowaniu: przeciągnij go, powiększ suwakiem alb
 
 ## Nazwa konta
 
-Każde konto ma **nazwę wyświetlaną** (twoja nazwa przy prawej krawędzi górnego paska → **Zmień nazwę**). To ją widzą inni w kampanii zamiast adresu e-mail i ona sama wpisuje się w pole **Gracz** na kartach: pole pokazuje ją, dopóki nic się w nim nie wpisze, a to, co wpisane, wygrywa (jak przy innych polach liczonych: zapisuje się tylko to, co wpisał użytkownik). Osoba bez nazwy wyświetlanej widnieje jako „(bez nazwy)”.
+Każde konto ma **nazwę wyświetlaną** (twoja nazwa przy prawej krawędzi górnego paska → **Zmień nazwę**). To ją widzą inni w kampanii zamiast adresu e-mail i ona sama wpisuje się w pole **Gracz** na kartach: pole pokazuje ją, dopóki nic się w nim nie wpisze, a to, co wpisane, wygrywa (jak przy innych polach liczonych: zapisuje się tylko to, co wpisał użytkownik). Osoba bez nazwy wyświetlanej widnieje jako „(bez nazwy)”. Konto bez nazwy dostaje tę, pod którą osoba dołącza do kampanii z linku, o ile nie używa jej już inne konto; nazwa ustawiona wcześniej się nie zmienia.
 
 ## Udostępnianie karty: kopia albo link
 
@@ -112,6 +112,10 @@ Karta postaci i Siedziba Vaesen wyglądają jak papierowe karty z podręcznika (
 ## Wolne kości
 
 Pole *Wolne kości* i obrażenia broni czytają zapis z kości (`D` albo `K`), liczb całkowitych, `+`, `-`, `*` (lub `×`) i nawiasów, na przykład `1K6+2` albo `(2K6+6)*5`; `2K6/2` dzieli sumę na pół w dół. Mnożenie wiąże mocniej niż dodawanie i odejmowanie. Kości są losowane po jednej, od lewej do prawej (`packages/engine/src/dice.ts`: `parseTree`, `rollTree`), a dziennik pokazuje całość z wynikiem każdej kości: `(2K6 [1, 4] + 6) × 5`, potem `Suma: 55`. Limity (zabezpieczenia, nie zasady): 100 kości w 20 składnikach, kość najwyżej o 1000 ścianach, liczba najwyżej 9999, nawiasy zagnieżdżone najwyżej na 10 poziomów i wynik najwyżej miliard (`too_big`). Zwykłe `1K6+2` jest rzucane i zapisywane dokładnie jak dotąd; tylko zapis z nawiasami lub mnożeniem ma w wyniku `layout`. Dzielenia nie ma (`/2` po kościach to znacznik połowy).
+
+## Wynik rzutu poza ekranem
+
+Panel rzutów stoi obok karty tylko na szerokim ekranie; na telefonie i na mniejszym laptopie jest pod kartą. Gdy po rzucie nowy wpis nie jest widoczny, wynik pokazuje się na dole ekranu na kilka sekund. Naciśnięcie go przewija do panelu, a × go zamyka.
 
 ## Dziennik rzutów kampanii
 

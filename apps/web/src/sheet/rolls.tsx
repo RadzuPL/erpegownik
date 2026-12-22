@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   boostYearZero,
   canAct,
@@ -971,6 +972,69 @@ function RollFold(props: { open: boolean; label: string; result: string; tone: s
   );
 }
 
+/** How long the note about a roll stays when nobody touches it. */
+const TOAST_MS = 9000;
+
+/**
+ * The result of a roll for a screen that does not show the rolls panel: on a phone, and on a computer too narrow for three columns, the
+ * panel is far below the dice, so a tap on them would seem to do nothing. The note stands at the bottom of the window only while the
+ * newest entry (or the error) is out of sight; a tap goes to the panel, where the push, the Luck and the details are.
+ */
+function RollToast({ rolls, lang, list }: { rolls: RollCtl; lang: Locale; list: HTMLElement | null }) {
+  const { t } = useI18n();
+  const top = rolls.log[0];
+  const mark = rolls.error ? `error:${rolls.error}` : top ? `${top.id}:${JSON.stringify(top.result ?? null)}` : '';
+  // what was there when the sheet opened is not news
+  const seen = useRef(mark);
+  const [shown, setShown] = useState<string | null>(null);
+  const [away, setAway] = useState(false);
+
+  useEffect(() => {
+    if (mark === seen.current) return;
+    seen.current = mark;
+    setShown(mark || null);
+    if (!mark) return;
+    const timer = window.setTimeout(() => setShown(null), TOAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [mark]);
+
+  useEffect(() => {
+    if (!shown || !list) return;
+    const target = (rolls.error ? list.querySelector('.msg.error') : list.querySelector('.rolllog > li')) ?? list;
+    const seer = new IntersectionObserver(([e]) => setAway(!e!.isIntersecting), { threshold: 0.5 });
+    seer.observe(target);
+    return () => {
+      seer.disconnect();
+      setAway(false);
+    };
+  }, [shown, list, rolls.error]);
+
+  if (!shown || !away) return null;
+  const text = !rolls.error && top?.result ? describeRoll(top.result, lang) : null;
+  const what = rolls.error ? t('roll.title') : (top?.result?.label ?? top?.note?.title ?? '');
+  const said = rolls.error ?? (text ? rollSummary(text.headline) : (top?.note?.lines[0] ?? ''));
+  return createPortal(
+    <div className={`roll-toast tone-${rolls.error ? 'bad' : (text?.tone ?? 'plain')}`}>
+      <button
+        type="button"
+        className="roll-toast-main"
+        title={t('roll.toastOpen')}
+        onClick={() => {
+          setShown(null);
+          list?.scrollIntoView({ block: 'center' });
+        }}
+      >
+        <span className="roll-toast-what">{what}</span>
+        <b>{said}</b>
+      </button>
+      <button type="button" className="roll-toast-x" aria-label={t('common.close')} onClick={() => setShown(null)}>
+        ×
+      </button>
+    </div>,
+    document.body,
+  );
+}
+
 export function RollBar({ template, ev, labels, lang, rolls, openSettings, values, onMark, luck, onSpendLuck, dev, wind, avatar, yz, ob, kp, ia, iav, mg }: BarProps) {
   const { t } = useI18n();
   const target = rolls.settings.roll;
@@ -980,6 +1044,7 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
       : rolls.campaign && rolls.toCampaign
         ? t('roll.campaign', { name: rolls.campaign.name })
         : t('roll.local');
+  const [bar, setBar] = useState<HTMLElement | null>(null);
   // Which entry has its Push or Luck question open
   const [asking, setAsking] = useState<{ id: number; kind: 'push' | 'luck' | 'yzpush' | 'yzluck' | 'yzscar' } | null>(null);
   const waiting = dev ? Object.keys(dev.rolled).length : 0;
@@ -995,7 +1060,8 @@ export function RollBar({ template, ev, labels, lang, rolls, openSettings, value
   }
 
   return (
-    <section className="rollbar" aria-label={t('roll.title')}>
+    <section className="rollbar" ref={setBar} aria-label={t('roll.title')}>
+      <RollToast rolls={rolls} lang={lang} list={bar} />
       {/* the same head on every sheet: the title and "clear" on one line, where the rolls go (a button to the settings) on the next */}
       <div className="rollbar-head">
         <div className="rollbar-title">

@@ -117,14 +117,14 @@ with sync_playwright() as pw:
 
     # the old owner: a read-only page, a player's role, the sessions still theirs to see; and told about it
     own.goto(BASE + f'/campaigns/{cid}')
-    own.wait_for_selector('.msg.warn')
+    own.wait_for_selector('#h-my-character')
     assert own.locator('input[name=name]').count() == 0, 'the old owner no longer edits the campaign'
     own.goto(BASE + '/notifications')
     expect(own.locator('.notif-list li').first).to_contain_text('ma nowego właściciela')
     assert call(own, 'GET', f'/api/sessions/{sessions[0]}')['body']['session']['mine'] is False
     assert call(own, 'GET', '/api/stats?year=2031')['body']['totals']['played'] == 1
     own.set_viewport_size({'width': 390, 'height': 800})
-    own.goto(BASE + f'/campaigns/{cid}?tab=people'); own.wait_for_selector('.msg.warn')
+    own.goto(BASE + f'/campaigns/{cid}?tab=people'); own.wait_for_selector('.people-list')
     assert own.evaluate('()=>document.documentElement.scrollWidth<=window.innerWidth'), 'the page scrolls sideways on a phone'
     mg.set_viewport_size({'width': 390, 'height': 800})
     mg.goto(BASE + f'/campaigns/{cid}?tab=people'); mg.wait_for_selector('.people-list')

@@ -34,13 +34,12 @@ import { Stats } from './pages/Stats';
 import { Friends } from './pages/Friends';
 import { Systems } from './pages/Systems';
 import { NotificationBell } from './social';
+import { rememberNext, takeNext } from './next';
 import { Link, match, navigate, pathOf, useLocation } from './router';
 import { TeamDice } from './pages/TeamDice';
 import { PrintCard } from './sheet/print';
 import { Sheet } from './sheet/Sheet';
 import { safeBack } from './ui';
-
-const NEXT_KEY = 'erpegownik.next';
 
 const PUBLIC_PAGES: Record<string, () => ReactNode> = {
   // the start page of a visitor (on '/') and the address that the links to protected pages send a visitor to
@@ -77,6 +76,8 @@ function Shell() {
   const topRef = useCssHeight('--top-h');
 
   const poll = match('/p/:token', path);
+  // an invitation says who invites and to what before it asks for an account
+  const join = match('/join/:token', path);
   const isPublic = path in PUBLIC_PAGES;
   const open = match('/s/:token', path);
   // a read-only view of a sheet (a snapshot or a live one): anybody with the link, signed in or not
@@ -84,27 +85,17 @@ function Shell() {
   // the list of open sessions is for visitors too; signing up on it is not
   // a visitor on the start page sees the description of the app and the sign-in box; a member sees their own start page there
   const landing = !user && path === '/';
-  const isOpen = isPublic || poll !== null || open !== null || shared !== null || path === '/open' || landing;
+  const isOpen = isPublic || poll !== null || open !== null || shared !== null || join !== null || path === '/open' || landing;
   const isGuestOnly = path === '/login' || path === '/register';
 
   useEffect(() => {
     if (!ready) return;
     if (!user && !isOpen) {
       // remember where they were going (an invitation link, a poll): after signing in they land there
-      try {
-        window.sessionStorage.setItem(NEXT_KEY, location);
-      } catch {
-        /* then they land on the start page */
-      }
+      rememberNext(location);
       navigate('/login', true);
     } else if (user && (isGuestOnly || path === '/')) {
-      let next: string | null = null;
-      try {
-        next = window.sessionStorage.getItem(NEXT_KEY);
-        window.sessionStorage.removeItem(NEXT_KEY);
-      } catch {
-        /* nothing remembered */
-      }
+      const next = takeNext();
       const to = safeBack(next, '/');
       if (to !== '/' && to !== '/login') navigate(to, true);
       else if (isGuestOnly) navigate('/', true);
@@ -122,12 +113,13 @@ function Shell() {
     page = <PollPage key={poll['token']} token={poll['token']!} />;
   } else if (open) {
     page = <OpenSession key={open['token']} token={open['token']!} />;
+  } else if (join) {
+    page = <Join key={`${join['token']}${user ? '' : ':guest'}`} token={join['token']!} />;
   } else if (path === '/open') {
     page = <OpenList />;
   } else if (landing) {
     page = <Landing />;
   } else if (user) {
-    const join = match('/join/:token', path);
     const friendLink = match('/f/:token', path);
     const session = match('/sessions/:id', path);
     const campaign = match('/campaigns/:id', path);
@@ -139,7 +131,6 @@ function Shell() {
     else if (path === '/campaigns') page = <Campaigns />;
     else if (path === '/campaigns/new') page = <CampaignPage key="new" />;
     else if (campaign) page = <CampaignPage key={campaign['id']} id={campaign['id']!} />;
-    else if (join) page = <Join key={join['token']} token={join['token']!} />;
     else if (friendLink) page = <FriendLink key={friendLink['token']} token={friendLink['token']!} />;
     else if (path === '/cards') page = <Characters />;
     else if (path === '/cards/new') page = <NewCharacter />;

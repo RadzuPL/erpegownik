@@ -38,8 +38,8 @@ function Roll({ r }: { r: LoggedRoll }) {
   return (
     <li className={`roll tone-${text.tone}${r.you ? ' mine' : ''}`} data-roll-player={r.player}>
       <span className="roll-label">
-        <b>{r.character || r.player}</b>
-        {r.character && r.character !== r.player ? <span className="muted"> · {r.player}</span> : null}
+        <b>{r.character || r.player || t('campaign.noName')}</b>
+        {r.character && r.player && r.character !== r.player ? <span className="muted"> · {r.player}</span> : null}
         <span className="muted"> · {clock(r.at, lang)} · {r.result.label}</span>
       </span>
       {r.result.kind === 'graal' ? (

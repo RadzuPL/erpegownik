@@ -7561,3 +7561,103 @@ html.print-page body {
 .sheet-frame .sheet-side .sec-vitals .layout-grid > .fld.calc output {
   width: 4rem;
 }
+
+/* ---------- the result of a roll when the rolls panel is out of sight (RollToast in sheet/rolls.tsx) ---------- */
+.roll-toast {
+  position: fixed;
+  z-index: 45;
+  left: 50%;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  width: min(26rem, calc(100vw - 1.5rem));
+  border: 1px solid var(--line-strong);
+  border-left: 5px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.roll-toast.tone-good,
+.roll-toast.tone-critical {
+  border-left-color: var(--ok);
+}
+.roll-toast.tone-warn {
+  border-left-color: var(--warn);
+}
+.roll-toast.tone-bad,
+.roll-toast.tone-fumble {
+  border-left-color: var(--danger);
+}
+.roll-toast-main {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.9rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.roll-toast-main b {
+  display: block;
+  font-size: var(--fs-lg);
+}
+.roll-toast-what {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.roll-toast-x {
+  flex: none;
+  width: 2.75rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-lg);
+  cursor: pointer;
+}
+.roll-toast-x:hover {
+  color: var(--text);
+}
+@media print {
+  .roll-toast {
+    display: none;
+  }
+}
+
+/* tabs that do not fit: a shade on the side where there are more (it scrolls away with the content, no script) */
+.subtabs,
+.sec-nav {
+  background:
+    linear-gradient(to right, var(--bg) 40%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--bg) 40%, transparent) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, color-mix(in srgb, var(--text) 28%, transparent), transparent) left / 0.9rem 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--text) 28%, transparent), transparent) right / 0.9rem 100% no-repeat scroll,
+    var(--bg);
+}
+@media (max-width: 600px) {
+  .subtabs.page-tabs button {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+  .cookie {
+    gap: 0.5rem;
+    padding: 0.7rem 0.8rem;
+  }
+  .cookie-body {
+    flex-basis: 100%;
+  }
+  .cookie-actions {
+    width: 100%;
+  }
+  .cookie-actions .btn {
+    flex: 1 1 auto;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    font-size: var(--fs-sm);
+  }
+}

@@ -59,6 +59,22 @@ describe('the log of rolls of a campaign', () => {
     sessionOld = await session(YESTERDAY, 'Wczoraj');
   });
 
+  it('names a player whose account has no name by their name in the campaign, never by a stand-in', async () => {
+    const id = (await gm.post('/api/campaigns', { name: 'Bez nazwy', myRole: 'gm', people: [] })).json.campaign.id as string;
+    const token = (await gm.post(`/api/campaigns/${id}/invite`)).json.invite.token;
+    const anon = await app.user('rl-anon@example.com');
+    // the name belongs to another account, so the account of this person stays without one
+    assert.equal((await anon.post(`/api/invites/${token}/accept`, { name: 'Obcy' })).json.joined, true);
+    const sheet = await make(anon, 'Eleanor');
+    assert.equal((await anon.put(`/api/campaigns/${id}/character`, { characterId: sheet })).status, 200);
+    assert.equal((await roll(anon, sheet)).json.logged, true);
+    const log = (await gm.get(`/api/campaigns/${id}/rolls`)).text;
+    assert.ok(log.includes('"player":"Obcy"'), log);
+    // rows of an earlier version carry the English stand-in: the page gets an empty name and uses its own words
+    run(app.running.app.db, "UPDATE roll_log SET user_name = 'no name' WHERE campaign_id = ?", id);
+    assert.ok((await gm.get(`/api/campaigns/${id}/rolls`)).text.includes('"player":""'));
+  });
+
   it('puts a card in its only campaign as the target, and never in one it is not in', async () => {
     assert.equal((await settingsOf(ola, card)).logCampaign, null);
     assert.equal((await ola.put(`/api/campaigns/${campaignId}/character`, { characterId: card })).status, 200);

@@ -28,13 +28,14 @@ with sync_playwright() as pw:
     # a second account joins through it (not logged in first: the link must survive the login)
     post(org,'/api/admin/users',{'email':'gracz2@example.test','password':'tymczasowe-haslo-2','role':'user','locale':'pl'})
     pl=b.new_context(viewport={'width':1280,'height':900}, locale='pl-PL').new_page(); watch(pl)
-    pl.goto(BASE+path); pl.wait_for_url('**/login')
+    pl.goto(BASE+path); pl.wait_for_selector('main h1'); assert pl.locator('text=Kasia').count()==0   # who invites, never who plays
+    pl.click('button:has-text("Mam już konto")'); pl.wait_for_url('**/login')
     pl.fill('input[name=email]','gracz2@example.test'); pl.fill('input[name=password]','tymczasowe-haslo-2'); pl.click('button[type=submit]')
     pl.wait_for_url('**/join/*'); pl.wait_for_selector('text=Czy jesteś kimś z tej listy?')
     pl.screenshot(path=SHOTS+'/join.png')
     pl.check('text=Kasia'); pl.click('text=Dołącz do kampanii'); pl.wait_for_url('**/campaigns/'+cid)
     # read-only view for the member
-    pl.wait_for_selector('.msg.warn'); expect(pl.locator('h1')).to_have_text('Grupa testowa')
+    pl.wait_for_selector('#h-my-character'); expect(pl.locator('h1')).to_have_text('Grupa testowa')
     assert pl.locator('input[name=name]').count()==0
     assert pl.locator('text=Opuść kampanię').count()>=1
     pl.screenshot(path=SHOTS+'/campaign-member.png', full_page=True)
@@ -89,7 +90,7 @@ with sync_playwright() as pw:
     org.click('text=Zamknij ankietę'); org.wait_for_selector('.msg.ok')
     pl.goto(BASE+'/'); pl.wait_for_selector('.bell-n')
     pl.goto(BASE+'/sessions'); pl.wait_for_selector('.session-row'); expect(pl.locator('.session-row').first).to_contain_text('Grupa testowa')
-    pl.click('.session-row a'); pl.wait_for_selector('.msg.warn'); assert pl.locator('input[name=title]').count()==0
+    pl.click('.session-row a'); pl.wait_for_selector('main h1:has-text("Grupa testowa"), main:has-text("Grupa testowa")'); assert pl.locator('input[name=title]').count()==0
     pl.screenshot(path=SHOTS+'/session-member.png', full_page=True)
     # the member leaves; the organiser removes nobody else, the campaign stays
     pl.goto(BASE+'/campaigns/'+cid); pl.click('text=Opuść kampanię >> nth=1'); pl.click('text=Na pewno?'); pl.wait_for_url('**/campaigns')

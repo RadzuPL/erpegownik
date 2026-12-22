@@ -22,3 +22,4 @@ export * from './upgrade';
 export * from './xp';
 export * from './advancement';
 export * from './regeneration';
+export * from './same-system';

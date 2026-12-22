@@ -76,7 +76,7 @@ export function recordRoll(app: App, user: UserRow, card: CharacterRow, request:
       campaignId,
       sessionId,
       user.id,
-      user.display_name || 'no name',
+      user.display_name || one<{ name: string }>(app.db, 'SELECT name FROM campaign_members WHERE campaign_id = ? AND user_id = ?', campaignId, user.id)?.name || '',
       card.name,
       JSON.stringify(request),
       JSON.stringify(result),
@@ -112,7 +112,8 @@ export function validTarget(app: App, userId: string, cardId: string, campaignId
 const shape = (row: RollRow, viewer: string) => ({
   id: row.id,
   at: row.created_at,
-  player: row.user_name,
+  // rows written before 2026-12-22 by an account without a name say "no name"; the page has its own words for that
+  player: row.user_name === 'no name' ? '' : row.user_name,
   character: row.character_name,
   you: row.user_id === viewer,
   request: JSON.parse(row.request) as unknown,
