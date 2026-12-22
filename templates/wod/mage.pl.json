@@ -316,5 +316,19 @@
   "xp.knowledges": "Wiedze",
   "xp.spheres": "Sfery",
   "xp.arete": "Arete",
-  "xp.willpower": "Siła Woli"
+  "xp.willpower": "Siła Woli",
+  "creation.tradition.akashic": "Bractwo Akashic",
+  "creation.tradition.euthanatos": "Eutanatosi",
+  "creation.tradition.ecstasy": "Kult Ekstazy",
+  "creation.tradition.dreamspeakers": "Mówcy Marzeń",
+  "creation.tradition.chorus": "Niebiański Chór",
+  "creation.tradition.hermes": "Porządek Hermesa",
+  "creation.tradition.ether": "Synowie Eteru",
+  "creation.tradition.verbena": "Verbena",
+  "creation.tradition.adepts": "Wirtualni Adepci",
+  "creation.tradition.hollow": "Opustoszali",
+  "creation.essence.dynamic": "Dynamiczna",
+  "creation.essence.primordial": "Pierwotna",
+  "creation.essence.questing": "Poszukująca",
+  "creation.essence.pattern": "Wzorcowa"
 }

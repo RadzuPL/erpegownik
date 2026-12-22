@@ -4,6 +4,48 @@
   "variant": "universal",
   "version": 2,
   "roll": "graal",
+  "creation": {
+    "kind": "graal",
+    "page": 14,
+    "fields": {
+      "name": "name",
+      "description": "description",
+      "taint": "flaw",
+      "taintLevel": "flaw_level"
+    },
+    "dice": 6,
+    "perArchetype": 3,
+    "archetypes": [
+      {
+        "id": "a1",
+        "name": "a1_name"
+      },
+      {
+        "id": "a2",
+        "name": "a2_name"
+      },
+      {
+        "id": "a3",
+        "name": "a3_name"
+      },
+      {
+        "id": "a4",
+        "name": "a4_name"
+      },
+      {
+        "id": "a5",
+        "name": "a5_name"
+      }
+    ],
+    "taints": [
+      "beast",
+      "undead",
+      "demon",
+      "deep_one",
+      "wraith",
+      "avenger"
+    ]
+  },
   "sections": [
     {
       "id": "identity",

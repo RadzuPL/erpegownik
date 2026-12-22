@@ -647,6 +647,171 @@ export const deltaGreenCreationSchema = z.object({
   ),
 });
 export type DeltaGreenCreation = z.output<typeof deltaGreenCreationSchema>;
+/**
+ * The creation wizard of Mroczny Graal (extended edition, printed pp. 14-18, 25): six dice over the Archetypes, a Taint and one item of equipment for every
+ * die. The fan sheets use the same block without the lists they have no rules for. Only names, numbers and page numbers are data here.
+ * Labels: `group.<archetype id>` (the sheet's own), `creation.item.<item id>`, `creation.taint.<taint id>`.
+ */
+export const graalCreationSchema = z.object({
+  kind: z.literal('graal'),
+  /** Printed page where the dice are shared out. */
+  page: z.number().int().positive(),
+  /** The sheet's fields the wizard writes to; a sheet with no Taint or no equipment box leaves them out and the wizard skips that step. */
+  fields: z.object({ name: ident, description: ident, taint: ident.optional(), taintLevel: ident.optional(), equipment: ident.optional() }),
+  /** The dice to share out (six, p. 14). */
+  dice: z.number().int().positive(),
+  /** The most dice of one Archetype at the start (three, p. 14). */
+  perArchetype: z.number().int().positive(),
+  archetypes: z
+    .array(
+      z.object({
+        /** The number field of the dice. */
+        id: ident,
+        /** The text field with the Archetype's own name (the universal sheet). */
+        name: ident.optional(),
+        /** What one die of this Archetype can be turned into (p. 18). */
+        items: z.array(ident).optional(),
+      }),
+    )
+    .min(1),
+  /** The Taints to pick from (p. 16). */
+  taints: z.array(ident).optional(),
+});
+export type GraalCreation = z.output<typeof graalCreationSchema>;
+
+/**
+ * The creation wizard of Mage: The Ascension (Polish 2nd-edition handbook, pp. 86-87, 138-139): Attributes and Abilities by priorities, Backgrounds, Spheres
+ * and freebie points. The groups are the `group` of the sheet's own fields, in the order of the template.
+ */
+export const mageCreationSchema = z.object({
+  kind: z.literal('mage'),
+  /** Printed page of the summary of the steps. */
+  page: z.number().int().positive(),
+  fields: z.object({
+    name: ident,
+    nature: ident,
+    demeanor: ident,
+    essence: ident,
+    tradition: ident,
+    /** The choice field with the Tradition's Sphere; its value is the Sphere's id without `spherePrefix`. */
+    affinity: ident,
+    arete: ident,
+    willpower: ident,
+    quintessence: ident,
+    backgrounds: ident,
+    backgroundName: ident,
+    backgroundRating: ident,
+    foci: ident,
+    focusSphere: ident,
+    focusItem: ident,
+  }),
+  /** Other text fields of the first step, in this order. */
+  text: z.array(ident),
+  /** The Traditions with the Sphere they teach (p. 138); without `sphere` the player chooses it. */
+  traditions: z.array(z.object({ id: ident, sphere: ident.optional() })),
+  /** The Essences (p. 138). */
+  essences: z.array(ident),
+  /** The highest Arete the book advises at the start (p. 87); advice, not a limit. */
+  areteAdvised: z.object({ max: z.number().int().positive(), page: z.number().int().positive() }),
+  /** Points of the first, the second and the third group (on top of the dot every Attribute has). */
+  attributePoints: z.array(z.number().int().positive()).length(3),
+  abilityPoints: z.array(z.number().int().positive()).length(3),
+  /** The most dots of an Ability before the freebie points. */
+  abilityMax: z.number().int().positive(),
+  backgroundPoints: z.number().int().positive(),
+  /** The list of `suggestions` with the Backgrounds. */
+  backgroundList: ident,
+  /** The Background whose rating is the starting Quintessence. */
+  avatar: ident,
+  spherePoints: z.number().int().positive(),
+  /** Dots given in the Tradition's Sphere on top of the points. */
+  affinityDots: z.number().int().positive(),
+  sphereMax: z.number().int().positive(),
+  spherePrefix: z.string(),
+  freebies: z.object({
+    points: z.number().int().positive(),
+    /** The cost of one dot. */
+    attribute: z.number().int().positive(),
+    ability: z.number().int().positive(),
+    background: z.number().int().positive(),
+    sphere: z.number().int().positive(),
+    arete: z.number().int().positive(),
+    willpower: z.number().int().positive(),
+    /** How many points of Quintessence one freebie point buys. */
+    quintessence: z.number().int().positive(),
+  }),
+});
+export type MageCreation = z.output<typeof mageCreationSchema>;
+
+/**
+ * The creation wizard of Call of Cthulhu 7th edition (Polish Keeper's Book, pp. 34-50): rolled characteristics, the changes of the age, an occupation with its
+ * skills and points, the interests and the backstory.
+ */
+export const cocCreationSchema = z.object({
+  kind: z.literal('coc7'),
+  /** Printed page of the first step. */
+  page: z.number().int().positive(),
+  fields: z.object({
+    name: ident,
+    occupation: ident,
+    age: ident,
+    luck: ident,
+    app: ident,
+    edu: ident,
+    int: ident,
+    credit: ident,
+    mythos: ident,
+    /** The table of additional skills and its columns. */
+    extraSkills: z.object({ table: ident, kind: ident, name: ident, base: ident, value: ident }),
+  }),
+  /** Text fields asked for next to the name and in the backstory (p. 43), in this order. */
+  text: z.array(ident),
+  backstory: z.array(ident),
+  /** Points that start full: the field and the one it copies. */
+  start: z.record(ident, ident),
+  /** How the characteristics are rolled: `dice` d6 plus `plus`, times `factor`. */
+  rolls: z.array(z.object({ dice: z.number().int().positive(), plus: z.number().int().min(0), stats: z.array(ident).min(1) })).min(1),
+  factor: z.number().int().positive(),
+  statMax: z.number().int().positive(),
+  /** The changes of an age (p. 36): `points` shared out over `share`, `app` and `edu` taken off, `eduChecks` improvement checks. */
+  ages: z
+    .array(
+      z.object({
+        from: z.number().int().positive(),
+        to: z.number().int().positive(),
+        points: z.number().int().min(0),
+        share: z.array(ident),
+        app: z.number().int().min(0),
+        edu: z.number().int().min(0),
+        eduChecks: z.number().int().min(0),
+        luckRolls: z.number().int().positive(),
+      }),
+    )
+    .min(1),
+  /** Interest points: INT times this. */
+  interest: z.number().int().positive(),
+  skillMax: z.number().int().positive(),
+  /** Broad skills that can be taken again with another specialisation: the kind in the table → the field with the same base value. */
+  extras: z.record(ident, ident),
+  /** The occupations (pp. 44-45). `points`: the ways to count the points, each a map of characteristic → times. */
+  occupations: z
+    .array(
+      z.object({
+        id: ident,
+        /** The person names it (an occupation agreed with the Keeper, p. 44). */
+        own: z.boolean().optional(),
+        /** A field, or `+<kind>#occ` for a second specialisation; `about` names a specialisation the book gives. */
+        skills: z.array(z.object({ skill: z.string(), about: ident.optional() })),
+        /** `count` skills out of `from`; without `from` any skill. */
+        picks: z.array(z.object({ count: z.number().int().positive(), from: z.array(ident).optional() })),
+        credit: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
+        points: z.array(z.record(ident, z.number().int().positive())).min(1),
+      }),
+    )
+    .min(1),
+});
+export type CocCreation = z.output<typeof cocCreationSchema>;
+
 export const anyCreationSchema = z.discriminatedUnion('kind', [
   creationSchema,
   archetypeCreationSchema,
@@ -655,6 +820,9 @@ export const anyCreationSchema = z.discriminatedUnion('kind', [
   ironAngelsCreationSchema,
   ironAngelsVehicleCreationSchema,
   deltaGreenCreationSchema,
+  graalCreationSchema,
+  mageCreationSchema,
+  cocCreationSchema,
 ]);
 
 /**

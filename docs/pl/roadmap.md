@@ -20,7 +20,7 @@ Szczegółowa lista zmian jest w [wydaniach na GitHubie](https://github.com/Radz
 
 Pełne tabele (co zbudowano, czego nie, z numerami stron) są w [rules.md](rules.md). W skrócie:
 
-- **Zew Cthulhu, Mag, Mroczny Graal**: brak kreatora postaci. Mag nie ma jeszcze akcji rozszerzonych i przeciwstawnych; Mroczny Graal nie ma rozwoju, ekwipunku startowego ani Opierania się Wiatrom (zasady opcjonalne polskiego wydania).
+- **Mag, Mroczny Graal**: Mag nie ma jeszcze akcji rozszerzonych i przeciwstawnych; Mroczny Graal nie ma rozwoju ani Opierania się Wiatrom (zasady opcjonalne polskiego wydania).
 - **Tajemnice Pętli i Powodzi**: brak rzutu na śmierć z Powodzi, doświadczenia i zakończenia Tajemnicy; pokoje kości z ekipą nie rzucają pulą Year Zero.
 - **Vaesen**: brak tabeli Zasobności z kupowaniem ekwipunku, rzutów Siedziby i wspólnej karty dla jednostrzału.
 - **Delta Green**: brak rzutu Śmiertelności i zasad utraty Poczytalności.
@@ -30,10 +30,9 @@ Pełne tabele (co zbudowano, czego nie, z numerami stron) są w [rules.md](rules
 ## Następne kroki
 
 1. **Agenci AI, etap 2**: logowanie OAuth 2.1 (PKCE, dynamiczna rejestracja klienta, ekran zgody), żeby działały klienty, które nie przyjmują tokena; rzuty kośćmi z karty przez agenta. Zobacz [mcp.md](mcp.md).
-2. **Kreatory postaci** dla Zewu Cthulhu, Maga i Mrocznego Graala.
-3. **Świat Mroku**: kolejne gry linii jako osobne karty w tym samym systemie (np. *Wampir: Maskarada*, *Wilkołak: Apokalipsa*), każda po sprawdzeniu zasad w podręczniku.
-4. **Kości**: rzuty przeciwstawne między dwiema kartami, osobista historia rzutów trzymana na serwerze.
-5. **Więcej zasad opcjonalnych i domowych** na kartach.
+2. **Świat Mroku**: kolejne gry linii jako osobne karty w tym samym systemie (np. *Wampir: Maskarada*, *Wilkołak: Apokalipsa*), każda po sprawdzeniu zasad w podręczniku.
+3. **Kości**: rzuty przeciwstawne między dwiema kartami, osobista historia rzutów trzymana na serwerze.
+4. **Więcej zasad opcjonalnych i domowych** na kartach.
 
 ## Pomysły na kiedyś
 

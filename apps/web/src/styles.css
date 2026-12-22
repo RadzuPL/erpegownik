@@ -6115,6 +6115,91 @@ html.print-page body {
 .wiz-own input[type='number'] {
   width: 6rem;
 }
+
+/* Call of Cthulhu wizard: number boxes at the end of a row, and a skill as name, two boxes and the sum in columns that line up */
+.wizard .wiz-die input[type='number'],
+.coc-stats > li > input[type='number'] {
+  flex: none;
+  width: 5.5rem;
+}
+.wiz-rows > li.coc-skill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.6rem 4.6rem 3.2rem;
+  gap: 0.5rem;
+}
+.coc-skill > input[type='number'] {
+  width: 100%;
+  min-width: 0;
+}
+/* a box reached with Tab does not stop under the bar with the points left */
+.coc-skill input {
+  scroll-margin-bottom: 7rem;
+}
+.coc-skill > b {
+  text-align: right;
+}
+.coc-skill > b.over {
+  color: var(--warn);
+}
+.coc-skill .wiz-name input {
+  display: block;
+  width: 100%;
+  margin-top: 0.2rem;
+}
+.coc-head {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.coc-head > span:last-child {
+  text-align: right;
+}
+/* the points left stay in sight at the bottom of the window while the long list is filled in */
+.coc-left {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 2rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.wiz-own > input[type='text'] {
+  flex: 1 1 8rem;
+  width: auto;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .wiz-rows > li.coc-skill {
+    grid-template-columns: 1fr 1fr 3.2rem;
+    gap: 0.2rem 0.5rem;
+    padding-bottom: 0.4rem;
+  }
+  .coc-skill > .wiz-name {
+    grid-column: 1 / -1;
+  }
+  .coc-head > .wiz-name {
+    display: none;
+  }
+  /* one box only: name, box and sum fit in one line */
+  .wiz-rows > li.coc-one {
+    grid-template-columns: minmax(0, 1fr) 4.6rem 3.2rem;
+  }
+  .coc-one > .wiz-name {
+    display: block;
+    grid-column: auto;
+  }
+  .coc-one > .coc-none,
+  .coc-one.coc-head > span:nth-child(2) {
+    display: none;
+  }
+  .coc-left > div {
+    font-size: var(--fs-sm);
+  }
+}
+.coc-left .wiz-left {
+  margin-top: 0;
+}
 .sheet .afterlife,
 .sheet .death-switch {
   grid-column: 1 / -1;

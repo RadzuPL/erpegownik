@@ -49,6 +49,19 @@ function systemName(app: App, templateId: string, locale: Locale): string {
   return templateId;
 }
 
+/** Every text inside a block of a template: the ids it speaks of (fields, choices), wherever they stand. */
+function idsIn(v: unknown, out = new Set<string>()): Set<string> {
+  if (typeof v === 'string') out.add(v);
+  else if (Array.isArray(v)) for (const x of v) idsIn(x, out);
+  else if (isObj(v)) {
+    for (const [k, x] of Object.entries(v)) {
+      out.add(k);
+      idsIn(x, out);
+    }
+  }
+  return out;
+}
+
 /** Every key of the values a template stores, with the field it belongs to (the extra keys of a field: `_name`, `_temp`, `_used`, the ghost's ticks, the second number of a tug). */
 function inputKeys(template: Template): Map<string, Field> {
   const keys = new Map<string, Field>();
@@ -461,9 +474,29 @@ export const SHEET_TOOLS: Tool[] = [
     },
   },
   {
+    name: 'creation_rules',
+    title: 'Read how a character of a system is made',
+    description:
+      'General data, the same for everybody: what the creation wizard of a template (a "templateId" of sheet_systems) knows about making a character: the points to spend and their limits, the choices, the costs, the page of the rulebook ("page"), and "labels" with the names of the ids in it. Read it before filling in a new sheet with a person who makes the character by the rules, and keep to its numbers. The choices are the person\'s: ask, never pick for them, and never roll dice for them; a roll is made by the person in the wizard or at the table. "creation" is null when the system has no wizard yet: say so, and do not fill the rules in from memory.',
+    scope: 'read',
+    inputSchema: { type: 'object', properties: { templateId: { type: 'string', description: 'The templateId of a variant from sheet_systems.' } }, required: ['templateId'] },
+    run: ({ app, user }, a) => {
+      const loaded = typeof a['templateId'] === 'string' ? app.catalog.templates.get(a['templateId']) : undefined;
+      if (!loaded) return fail('unknown_template');
+      const { template } = loaded;
+      const system = systemName(app, template.id, user.locale);
+      if (!template.creation) return { templateId: template.id, system, creation: null, note: 'No creation wizard for this sheet yet; the rules are in the rulebook.' };
+      const ids = idsIn(template.creation);
+      const labels = Object.fromEntries(
+        Object.entries(labelsFor(app, template.id, user.locale)).filter(([k]) => ids.has(k) || (k.startsWith('creation.') && !k.endsWith('.hint'))),
+      );
+      return { templateId: template.id, system, creation: template.creation, labels };
+    },
+  },
+  {
     name: 'create_character',
     title: 'Make a new, empty character sheet for the person',
-    description: `Makes a new sheet on the person's account from one of the templates (the "templateId" of a variant in sheet_systems), empty but for the name of the character and, if given, its tags. Fill it afterwards with update_character, using the rev this answers, and only with what the person gave: never invent values. The creation wizards of the app, which apply a system's rules for making a character, are not run here: when the person wants a character made by the rules, tell them the wizard is on "My sheets" → "New character". At most ${MAX_CHARACTERS_PER_USER} sheets per account. A sheet cannot be deleted through this connection; the person deletes one on "My sheets".`,
+    description: `Makes a new sheet on the person's account from one of the templates (the "templateId" of a variant in sheet_systems), empty but for the name of the character and, if given, its tags. Fill it afterwards with update_character, using the rev this answers, and only with what the person gave: never invent values. The creation wizards of the app, which apply a system's rules for making a character, are not run here: when the person wants a character made by the rules, tell them the wizard is on "My sheets" → "New character", or read the numbers with creation_rules and fill in what the person chooses. At most ${MAX_CHARACTERS_PER_USER} sheets per account. A sheet cannot be deleted through this connection; the person deletes one on "My sheets".`,
     scope: 'write',
     inputSchema: {
       type: 'object',

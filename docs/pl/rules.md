@@ -14,7 +14,7 @@ Numery stron to strony drukowane w *Księdze Strażnika* (zgadzają się z numer
 | Maks. punkty magii: MOC / 5 | `mp_max` | s. 38 (zaokrąglanie: s. 36) | potwierdzone |
 | Poczytalność startowa równa MOC | `san_start` | s. 38 | potwierdzone |
 | Maks. poczytalność: 99 − Mity Cthulhu | `san_max` | s. 171 (przykład: 99 → 96) | potwierdzone |
-| Maks. szczęście: 99 | `luck_max` | s. 111 | potwierdzone; wartość startowa to 3K6 × 5 (s. 36, 38), zadanie dla kreatora |
+| Maks. szczęście: 99 | `luck_max` | s. 111 | potwierdzone; wartość startowa to 3K6 × 5 (s. 36, 38), rzut w kreatorze |
 | ½ i ⅕ w dół | wszystkie umiejętności i cechy | s. 36 | potwierdzone |
 | Modyfikator obrażeń i Krzepa, razem z „za każde kolejne 80 punktów" | `damage_bonus()`, `build()` | s. 37 (Tabela I), s. 39 | potwierdzone |
 | Ruch 7 / 8 / 9 z S, ZR, BC | `move()` | s. 37–38 | potwierdzone |
@@ -64,7 +64,31 @@ Faza rozwoju, zostawione na później (s. 107): odzyskiwanie Poczytalności prze
 
 Nie pochodzi z księgi: angielskie nazwy umiejętności, sekcji i etykiet (księga jest polska); to standardowe terminy angielskie. Pola „+1 / −1" przy Ruchu na drukowanej karcie nie są wyjaśnione w rozdziale o tworzeniu postaci i nie są zamodelowane (użyj nadpisania pola `move`).
 
-Znalezione, ale zostawione dla kreatora (wymagają wyborów lub kości): generowanie cech, 3K6 × 5 i 2K6+6 × 5 (s. 38); modyfikatory wieku i testy rozwoju WYK (s. 36, 38); punkty umiejętności zawodowych, WYK × 4 albo WYK × 2 plus jedna lub dwie z cech ZR, S, MOC, WYG × 2, zależnie od zawodu (s. 44–46), oraz punkty zainteresowań, INT × 2 (s. 40); rzadkie umiejętności oznaczone T na s. 61 (na razie *Dodatkowe umiejętności*). Celowo nie zautomatyzowane: próg czasowej niepoczytalności, „1/5 lub więcej aktualnej Poczytalności w ciągu dnia" (s. 172), bo księga nie mówi, jak to zaokrąglać.
+### Zew Cthulhu: kreator postaci
+
+Liczby są w bloku `creation` pliku `templates/coc7/modern.json`, rachunki w `packages/engine/src/coccreation.ts`. Kroki: *Cechy*, *Wiek i Szczęście*, *Zawód*, *Umiejętności*, *Historia*. Przykład z podręcznika (s. 42) jest testem.
+
+| Reguła lub fakt | W Erpegowniku | Podręcznik |
+|---|---|---|
+| S, KON, ZR, WYG, MOC to 3K6 × 5; BC, INT, WYK to (2K6 + 6) × 5 | `rolls`; rzut w kreatorze albo wpisane wyniki | s. 34–35, 38 |
+| Wiek 15–90 lat. 15–19: 5 punktów mniej łącznie z S i BC, WYK −5, dwa rzuty na Szczęście i zostaje wyższy. 20–39: jeden test WYK. 40–49, 50–59, 60–69, 70–79, 80–90: łącznie 5, 10, 20, 40, 80 punktów mniej z S, KON i ZR, WYG −5, −10, −15, −20, −25 oraz 2, 3, 4, 4, 4 testy WYK | `ages`; zmiany z różnych przedziałów się nie sumują | s. 36, 38 |
+| Test rozwoju WYK: 1K100 powyżej WYK daje 1K10, najwyżej do 99 | `cocRollEdu`; drugi test idzie już przeciw podniesionemu WYK | s. 36, 38, 42 |
+| Szczęście to 3K6 × 5 | `cocRollLuck` | s. 36, 38 |
+| 28 przykładowych zawodów po osiem umiejętności, ich Majętność i punkty (WYK × 4 albo WYK × 2 i cecha × 2) | `occupations` | s. 44–45 |
+| Własny zawód ma najwyżej osiem umiejętności | *Własny zawód*: osiem dowolnych umiejętności, dowolna Majętność, sposób liczenia punktów wybiera gracz | s. 44 |
+| Punkty zawodowe idą w umiejętności zawodu i w Majętność w jej widełkach; punkty zainteresowań (INT × 2) w dowolne oprócz Mitów Cthulhu; jedne i drugie dodają się do wartości bazowej; niewydane przepadają | `cocProblems`, `cocValues` | s. 40 |
+| Poczytalność zaczyna od MOC, punkty Magii od MOC / 5, Wytrzymałości od (KON + BC) / 10 | `start` | s. 35, 37–38 |
+| Sześć wpisów historii; kluczowa więź ma gwiazdkę | ostatni krok; ★ przed wpisem | s. 43, 48 |
+| Gotówka, dobytek i poziom wydatków | liczy je karta z Majętności | s. 50 |
+
+Założenia i to, czego nie ma w podręczniku:
+
+- Wiek nie obniża żadnej cechy poniżej 1. Podręcznik nie podaje dolnej granicy, tylko mówi, co znaczy cecha równa 0.
+- Umiejętność ma na początku najwyżej 99%. W podręczniku jest tylko limit opcjonalny, na przykład 75% (s. 52).
+- *Broń Palna* bez podanej specjalizacji otwiera oba pola karty (krótka, karabin/strzelba), bo s. 40 pozwala wybrać jedną lub więcej. *Walka Wręcz* bez specjalizacji to *Bijatyka*. Inne specjalizacje obu dopisuje się na karcie.
+- Farmer ma *Prowadzenie Samochodu*; *Powożenia*, które podręcznik podaje jako drugą możliwość, nie ma na współczesnej karcie.
+- Majętność poza widełkami zawodu wymaga zgody Strażnika (przykład ze s. 42), więc kreator trzyma się widełek; zmienisz ją na karcie.
+- Inne sposoby tworzenia Badacza (s. 52) nie są wbudowane; cechy, które z nich wychodzą, można wpisać. Losowe tabele historii (s. 47–48) to proza i nie są kopiowane.
 
 ## Mag: Wstąpienie: sprawdzone z podręcznikiem
 
@@ -113,7 +137,26 @@ Założenia: jedynka z ponownego rzutu specjalizacji kasuje sukces jak każda in
 
 Nie pochodzi z podręcznika: angielskie nazwy (podręcznik jest polski), odczytanie „ST" z karty jako *Stopień Trudności* (termin ze s. 83) oraz limit 20 dla Kwintesencji i Paradoksu, który jest liczbą kwadracików policzonych na kółku wydrukowanym na karcie (w znalezionym tekście go nie podano).
 
-Znalezione, zostawione na później: kolejność tworzenia i budżety punktów, 7/5/3 punktów atrybutów, 13/9/5 punktów zdolności, 7 punktów Pozycji, 5 punktów Sfer plus jeden w Sferze Tradycji, 15 punktów wolnych (s. 86–87, 138); tabele kosztów punktów wolnych i doświadczenia (s. 139, krzywy skan: sprawdź je z podręcznikiem w ręku, zanim użyje ich kreator); dziewięć Tradycji z ich Sferami, Esencje i Archetypy (s. 138–139).
+### Mag: kreator postaci
+
+Liczby są w bloku `creation` pliku `templates/wod/mage.json`, rachunki w `packages/engine/src/magecreation.ts`. Kroki: *Koncepcja*, *Atrybuty*, *Zdolności*, *Pozycje*, *Sfery*, *Wolne punkty*.
+
+| Reguła lub fakt | W Erpegowniku | Podręcznik |
+|---|---|---|
+| 7, 5 i 3 punkty na trzy grupy Atrybutów, w kolejności wybranej przez gracza; każdy Atrybut zaczyna z jedną kropką | `attributePoints`; priorytet dla każdej grupy, bez powtórzeń | s. 138 |
+| 13, 9 i 5 punktów na Talenty, Umiejętności i Wiedzę, w kolejności wybranej przez gracza | `abilityPoints` | s. 138 |
+| Na tym etapie żadna Zdolność nie ma więcej niż 3 kropki | `abilityMax` | s. 86, 138; wolne punkty mogą ją potem podnieść |
+| 7 punktów na Pozycje | `backgroundPoints`; 14 nazw ze s. 139 albo własna | s. 138 |
+| 5 punktów na Sfery i jedna kropka więcej w Sferze Tradycji | `spherePoints`, `affinityDots`; dziewięć Tradycji ma swoją Sferę (`traditions`), Opustoszali i magowie spoza listy wybierają dowolną | s. 87, 138 |
+| 15 wolnych punktów: Atrybut 5, Zdolność 2, Pozycja 1, Sfera 7, Arete 4, Siła Woli 1, 1 punkt za 4 Kwintesencji | `freebies` | s. 139 |
+| Arete zaczyna od 1, Siła Woli od 5, Kwintesencja od poziomu Avatara | `mageValues` | s. 87, 138 |
+| Żadna Sfera nie przewyższa Arete | kreator nie zakończy pracy, dopóki nie dokupisz Arete albo nie obniżysz Sfery | s. 87 |
+| Żadna Sfera nie zaczyna powyżej 3 | `sphereMax`, także z wolnymi punktami | s. 87 |
+| Podręcznik odradza zaczynanie z Arete powyżej 3 | uwaga w ostatnim kroku, nie limit (`areteAdvised`) | s. 87 |
+| Cztery Esencje | podpowiedzi (`essences`); nie zależy od nich żadna reguła | s. 86, 138 |
+| Jeden rekwizyt na każdą Sferę | pola tekstowe w kroku *Sfery* | s. 87 |
+
+Podręcznik nie mówi, co się dzieje z niewydanymi wolnymi punktami. Karta nie ma na nie miejsca, więc kreator o tym uprzedza i pozwala skończyć.
 
 ## Mroczny Graal: sprawdzone z podręcznikiem
 
@@ -134,7 +177,7 @@ Numery stron to strony PDF-a wydania rozszerzonego (numery drukowane zgadzają s
 | Pięć Archetypów: Rycerz, Łowca, Łotrzyk, Kapłan, Czarownik | sekcja *Archetypy* | s. 15; karta |
 | Skutki Wiatru według jego wartości: 1 nic ponad zwykłą ponurość; 2-3 moce Graala rosną, Skaza bohaterów o 1 wyżej; 4-5 noc przejmuje władzę nad dniem, Skaza o 1 wyżej, brakuje wody i jedzenia, wrogowie dostają dodatkową kość; 6 roślinność usycha, strumienie wysychają, 1 lub 2 to Zagłada, Skaza na najwyższy poziom (6), wrogowie dostają dodatkową kość | linia nad okienkiem każdego poziomu Wiatru (`wind_levels.effect.1` do `6`, własnymi krótkimi słowami Erpegownika, nie podręcznika); liczy się tylko Zagłada przy 6 (wyżej); Skazę i dodatkową kość wrogów stosuje stół | s. 8 (tabela, odczytana z obrazu strony) |
 | Rozwój (zasada opcjonalna wydania polskiego): Zagłada w teście zaznacza jedno pole doświadczenia, trzy pola dają jedną kość do dowolnego Archetypu | nie zbudowane | s. 17 |
-| Ekwipunek początkowy: jeden przedmiot za każdą kość przydzieloną Archetypowi, z list tego Archetypu | nie zbudowane (ekwipunek to wolny tekst) | s. 18 |
+| Ekwipunek początkowy: jeden przedmiot za każdą kość przydzieloną Archetypowi, z list tego Archetypu | krok kreatora *Ekwipunek*, tylko na karcie podstawowej; trafia do wolnego tekstu ekwipunku | s. 18 |
 | Oparcie się Wiatrom (zasada opcjonalna wydania polskiego): zamiast wzrostu Skazy postać rzuca tyloma k6, ile wynosi nowy poziom Wiatru, i za każdą jedynkę nieskompensowaną szóstką dostaje lekką ranę | nie zbudowane | s. 25 |
 | Poziomy każdej z sześciu Skaz (Bestia, Nieumarły, Demon, Istota z głębin, Widmo, Anioł Zemsty) | okienka tekstowe `flaw_levels`, wpisywane przez gracza | s. 16, 19-24 |
 
@@ -145,6 +188,19 @@ Założenia i to, czego nie ma na tych stronach:
 - Limity turlacza (0-10 kości w każdej z dwóch części, 30 łącznie) są limitami Erpegownika, nie podręcznika.
 - Poziomy Wiatru i Skazy mają po okienku tekstowym i nie mają własnych reguł. Skutki ze s. 8 są wydrukowane nad okienkami Wiatru; podręcznik nie mówi, czy skutek niższego poziomu trwa, gdy Wiatr jest wyższy (dla Skazy trwa, s. 19), więc karta pokazuje linię każdego poziomu osobno i stosuje tylko Zagładę przy 6.
 - Tekstów poziomów sześciu Skaz (s. 19-24) nie ma na karcie: to proza podręcznika, której się nie kopiuje; gracz sam wpisuje w okienka, co Skaza robi.
+
+### Mroczny Graal: kreator postaci
+
+Blok `creation` każdej karty w `templates/graal/`, rachunki w `packages/engine/src/graalcreation.ts`. Kroki: *Bohater*, *Archetypy*, *Skaza*, *Ekwipunek*.
+
+| Reguła lub fakt | W Erpegowniku | Podręcznik |
+|---|---|---|
+| Sześć k6 rozdzielonych między Archetypy, najwyżej trzy w jednym; Archetyp może zostać bez kości | `dice`, `perArchetype`; trzeba rozdać wszystkie sześć | s. 14 |
+| Skazę się wybiera albo losuje k6; zaczyna od poziomu 1 | `taints` w kolejności ze strony (podręcznik ich nie numeruje), przycisk losowania albo własna Skaza wpisana ręcznie | s. 16 |
+| Gra bez Skazy | wybór *Bez Skazy*, oznaczony jako zasada opcjonalna | s. 25 |
+| Jeden przedmiot za każdą kość Archetypu, z listy tego Archetypu | `archetypes[].items`; każdy przedmiot raz | s. 18 |
+
+Karty fanowskie używają tych samych liczb ze swoimi Archetypami. Nie mają własnych list ekwipunku, więc kreator pomija tam krok *Ekwipunek*. To, że sześć kości i limit trzech obowiązują też na nich, to **założenie**: karty nie drukują zasad tworzenia postaci.
 
 ### Fanowskie karty do Mrocznego Graala
 

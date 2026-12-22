@@ -305,6 +305,77 @@ export function validateTemplate(t: Template): string[] {
       if (ia.weapons.damage && !wc?.some((c) => c.id === ia.weapons.damage && c.type === 'number')) errors.push('ironangels.weapons: the damage is not a number column of the table');
     }
   }
+  if (t.creation?.kind === 'graal') {
+    const c = t.creation;
+    if (t.roll !== 'graal') errors.push('creation "graal" needs roll "graal"');
+    const typeOf = (id: string) => flat.find((f) => f.id === id)?.type;
+    for (const [role, id] of Object.entries(c.fields)) {
+      const want = role === 'taintLevel' ? ['dots'] : ['text', 'textarea'];
+      if (!want.includes(typeOf(id) ?? '')) errors.push(`creation.fields.${role}: "${id}" is not a ${want.join(' or ')} field`);
+    }
+    if (Boolean(c.fields.taint) !== Boolean(c.fields.taintLevel)) errors.push('creation.fields: taint and taintLevel go together');
+    if (c.taints && !c.fields.taint) errors.push('creation.taints: the sheet has no Taint field');
+    if (new Set(c.archetypes.map((a) => a.id)).size !== c.archetypes.length) errors.push('creation.archetypes: duplicate Archetype');
+    if (c.archetypes.length * c.perArchetype < c.dice) errors.push('creation: the dice do not fit in the Archetypes');
+    for (const a of c.archetypes) {
+      if (typeOf(a.id) !== 'number') errors.push(`creation.archetypes: "${a.id}" is not a number field`);
+      if (a.name && typeOf(a.name) !== 'text') errors.push(`creation.archetypes.${a.id}: "${a.name}" is not a text field`);
+      if (a.items && !c.fields.equipment) errors.push(`creation.archetypes.${a.id}: items, but the sheet has no equipment field`);
+      if (a.items && new Set(a.items).size < Math.max(a.items.length, c.perArchetype)) errors.push(`creation.archetypes.${a.id}: a repeated item or fewer items than dice`);
+    }
+  }
+  if (t.creation?.kind === 'mage') {
+    const c = t.creation;
+    if (t.roll !== 'pool') errors.push('creation "mage" needs roll "pool"');
+    const { backgroundName, backgroundRating, focusSphere, focusItem, ...own } = c.fields;
+    for (const [role, id] of Object.entries(own)) if (!flat.some((f) => f.id === id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);
+    for (const id of c.text) if (!flat.some((f) => f.id === id && (f.type === 'text' || f.type === 'textarea'))) errors.push(`creation.text: "${id}" is not a text field`);
+    for (const [table, cols] of [[c.fields.backgrounds, [backgroundName, backgroundRating]], [c.fields.foci, [focusSphere, focusItem]]] as const) {
+      const f = flat.find((x) => x.id === table);
+      for (const col of cols) if (f?.type !== 'table' || !f.columns.some((x) => x.id === col)) errors.push(`creation.fields: "${col}" is not a column of "${table}"`);
+    }
+    if (!t.suggestions?.[c.backgroundList]?.includes(c.avatar)) errors.push(`creation.avatar: "${c.avatar}" is not in the suggestions "${c.backgroundList}"`);
+    for (const pool of ['attribute', 'ability'] as const) {
+      const groups = new Set(flat.flatMap((f) => (f.type === 'dots' && f.pool === pool ? [f.group] : [])));
+      if (groups.size !== 3) errors.push(`creation "mage": the ${pool} fields need three groups`);
+    }
+    const affinity = flat.find((f) => f.id === c.fields.affinity);
+    const options = affinity?.type === 'text' ? (affinity.options ?? []) : [];
+    if (options.length === 0) errors.push('creation.fields.affinity: not a text field with options');
+    for (const x of c.traditions) if (x.sphere && !options.includes(x.sphere)) errors.push(`creation.traditions.${x.id}: no Sphere "${x.sphere}"`);
+    for (const o of options) if (!flat.some((f) => f.id === c.spherePrefix + o && f.type === 'dots')) errors.push(`creation.fields.affinity: no Sphere "${c.spherePrefix}${o}"`);
+  }
+  if (t.creation?.kind === 'coc7') {
+    const c = t.creation;
+    if (t.roll !== 'percentile') errors.push('creation "coc7" needs roll "percentile"');
+    const { extraSkills, ...own } = c.fields;
+    const typeOf = (id: string) => flat.find((f) => f.id === id)?.type;
+    for (const [role, id] of Object.entries(own)) if (!typeOf(id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);
+    for (const id of [...c.text, ...c.backstory]) if (!['text', 'textarea'].includes(typeOf(id) ?? '')) errors.push(`creation: "${id}" is not a text field`);
+    for (const id of Object.entries(c.start).flat()) if (typeOf(id) !== 'number') errors.push(`creation.start: "${id}" is not a number field`);
+    const table = flat.find((f) => f.id === extraSkills.table);
+    const kinds = table?.type === 'table' ? table.columns.find((x) => x.id === extraSkills.kind) : undefined;
+    for (const col of [extraSkills.kind, extraSkills.name, extraSkills.base, extraSkills.value]) if (table?.type !== 'table' || !table.columns.some((x) => x.id === col)) errors.push(`creation.fields.extraSkills: "${col}" is not a column of "${extraSkills.table}"`);
+    for (const [kind, id] of Object.entries(c.extras)) {
+      if (kinds?.type !== 'choice' || !kinds.options.includes(kind)) errors.push(`creation.extras: "${kind}" is not a kind of the additional skills`);
+      if (typeOf(id) !== 'skill') errors.push(`creation.extras: "${id}" is not a skill`);
+    }
+    const stats = c.rolls.flatMap((r) => r.stats);
+    for (const id of stats) if (typeOf(id) !== 'number') errors.push(`creation.rolls: "${id}" is not a number field`);
+    for (const id of [c.fields.app, c.fields.edu, c.fields.int, ...c.ages.flatMap((a) => a.share), ...c.occupations.flatMap((o) => o.points.flatMap((p) => Object.keys(p)))]) if (!stats.includes(id)) errors.push(`creation: "${id}" is not a rolled characteristic`);
+    c.ages.forEach((a, i) => {
+      if (a.to < a.from || (i > 0 && a.from !== c.ages[i - 1]!.to + 1)) errors.push(`creation.ages: a gap or an overlap at ${a.from}`);
+    });
+    const known = (key: string) => (key.startsWith('+') ? key.endsWith('#occ') && key.slice(1, -4) in c.extras : typeOf(key) === 'skill');
+    if (new Set(c.occupations.map((o) => o.id)).size !== c.occupations.length) errors.push('creation.occupations: duplicate id');
+    for (const o of c.occupations) {
+      const fixed = o.skills.map((s) => s.skill);
+      for (const id of [...fixed, ...o.picks.flatMap((p) => p.from ?? [])]) if (!known(id)) errors.push(`creation.occupations.${o.id}: unknown skill "${id}"`);
+      if (new Set(fixed).size !== fixed.length) errors.push(`creation.occupations.${o.id}: a repeated skill`);
+      for (const p of o.picks) if (p.from && p.from.filter((id) => !fixed.includes(id)).length < p.count) errors.push(`creation.occupations.${o.id}: fewer skills than picks`);
+      if (o.credit[1] < o.credit[0]) errors.push(`creation.occupations.${o.id}: the credit range is upside down`);
+    }
+  }
   if (t.creation?.kind === 'deltagreen') {
     const c = t.creation;
     if (t.percentileRules !== 'dg') errors.push('creation "deltagreen" needs percentileRules "dg"');

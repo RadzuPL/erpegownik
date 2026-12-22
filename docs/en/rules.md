@@ -14,7 +14,7 @@ Page numbers are the printed pages of the Polish *Księga Strażnika* (they equa
 | Magic points maximum: POW / 5 | `mp_max` | p. 38 (rounding: p. 36) | confirmed |
 | Starting sanity equals POW | `san_start` | p. 38 | confirmed |
 | Maximum sanity: 99 − Cthulhu Mythos | `san_max` | p. 171 (example: 99 → 96) | confirmed |
-| Maximum luck: 99 | `luck_max` | p. 111 | confirmed; the starting value is 3D6 × 5 (pp. 36, 38), a job for the wizard |
+| Maximum luck: 99 | `luck_max` | p. 111 | confirmed; the starting value is 3D6 × 5 (pp. 36, 38), rolled in the wizard |
 | ½ and ⅕ rounded down | all skills and characteristics | p. 36 | confirmed |
 | Damage bonus and Build, including "every further 80 points" | `damage_bonus()`, `build()` | p. 37 (Table I), p. 39 | confirmed |
 | Movement rate 7 / 8 / 9 from STR, DEX, SIZ | `move()` | pp. 37–38 | confirmed |
@@ -64,7 +64,32 @@ Development phase, left for later (p. 107): recovering Sanity through self-help,
 
 Not taken from the book: the English names of skills, sections and labels (the book is Polish), which are the standard English terms. The "+1 / −1" boxes by Movement on the printed sheet are not explained in the character-creation chapter and are not modelled (use the override on `move`).
 
-Found, but left for the wizard (they need choices or dice): generating characteristics, 3D6 × 5 and 2D6+6 × 5 (p. 38); age modifiers and the EDU improvement checks (pp. 36, 38); occupation skill points, EDU × 4 or EDU × 2 plus one or two of DEX, STR, POW, APP × 2 depending on the occupation (pp. 44–46), and interest points, INT × 2 (p. 40); the rare skills marked T on p. 61 (use *Additional skills* meanwhile). Not automated on purpose: the limit for indefinite insanity, "1/5 or more of current Sanity in a day" (p. 172), because the book does not say how to round it.
+### Call of Cthulhu: the creation wizard
+
+The numbers are in the `creation` block of `templates/coc7/modern.json`, the arithmetic in `packages/engine/src/coccreation.ts`. The steps: *Characteristics*, *Age and Luck*, *Occupation*, *Skills*, *Backstory*. The example of the book (p. 42) is a test.
+
+| Rule or fact | In Erpegownik | Book |
+|---|---|---|
+| STR, CON, DEX, APP, POW are 3D6 × 5; SIZ, INT, EDU are (2D6 + 6) × 5 | `rolls`; rolled in the wizard or typed in | pp. 34-35, 38 |
+| Age 15-90. 15-19: 5 points off STR and SIZ together, EDU −5, Luck rolled twice and the higher kept. 20-39: one EDU check. 40-49, 50-59, 60-69, 70-79, 80-90: 5, 10, 20, 40, 80 points off STR, CON and DEX together, APP −5, −10, −15, −20, −25, and 2, 3, 4, 4, 4 EDU checks | `ages`; the changes of one age do not add to those of another | pp. 36, 38 |
+| EDU check: 1D100 above EDU gives 1D10, never past 99 | `cocRollEdu`; the second check is made against the raised EDU | pp. 36, 38, 42 |
+| Luck is 3D6 × 5 | `cocRollLuck` | pp. 36, 38 |
+| 28 sample occupations with eight skills each, their Credit Rating and their points (EDU × 4, or EDU × 2 and a characteristic × 2) | `occupations` | pp. 44-45 |
+| An occupation of one's own has at most eight skills | *My own occupation*: eight free skills, any Credit Rating, the player picks how the points are counted | p. 44 |
+| Occupation points go to the skills of the occupation and to the Credit Rating within its range; interest points (INT × 2) to any skill but the Cthulhu Mythos; both add to the base value; points left over are lost | `cocProblems`, `cocValues` | p. 40 |
+| Sanity starts at POW, Magic Points at POW / 5, Hit Points at (CON + SIZ) / 10 | `start` | pp. 35, 37-38 |
+| Six entries of the backstory; the key connection is marked with a star | the last step; a ★ before the entry | pp. 43, 48 |
+| Cash, assets and the spending level | worked out by the sheet from the Credit Rating | p. 50 |
+
+Assumptions and what is not in the book:
+
+- Nothing falls below 1 because of age. The book gives no lower limit, only what a characteristic of 0 means.
+- A skill starts at 99% at most. The book has only an optional limit, for example 75% (p. 52).
+- *Firearms* with no specialisation named opens both fields of the sheet (handgun, rifle/shotgun), because p. 40 lets the player choose one or more. *Fighting* with none named is *Brawl*. Other specialisations of both are added on the sheet.
+- A farmer has *Drive Auto*; *Carriage driving*, which the book gives as the other choice, is not on the modern sheet.
+- A Credit Rating outside the range of the occupation needs the Keeper's consent (the example of p. 42), so the wizard keeps to the range; change it on the sheet.
+- The other ways of making an Investigator (p. 52) are not built in; the characteristics they give can be typed in. The random tables of the backstory (pp. 47-48) are prose and are not copied.
+- The English names of the occupations are standard terms, not from this book.
 
 ## Mage: The Ascension: checked against the handbook
 
@@ -124,7 +149,26 @@ Assumptions: a 1 shown by a specialty re-roll cancels a success like any other 1
 
 Not taken from the book: the English names (the book is Polish), the reading of "ST" on the sheet as *Stopień Trudności* (difficulty, the term of p. 83), and the limit of 20 for Quintessence and Paradox, which is the number of boxes counted on the ring printed on the sheet (the text does not state it).
 
-Found, left for later: the creation order and the point budgets, 7/5/3 attribute points, 13/9/5 ability points, 7 Background points, 5 Sphere points plus one in the Tradition's Sphere, 15 freebie points (pp. 86–87, 138); the freebie and experience cost tables (p. 139, a skewed scan: read them with the book at hand before the wizard uses them); the nine Traditions with their Spheres, the Essences and the Archetypes (pp. 138–139).
+### Mage: the creation wizard
+
+The numbers are in the `creation` block of `templates/wod/mage.json`, the arithmetic in `packages/engine/src/magecreation.ts`. The steps: *Concept*, *Attributes*, *Abilities*, *Backgrounds*, *Spheres*, *Freebie points*.
+
+| Rule or fact | In Erpegownik | Book |
+|---|---|---|
+| 7, 5 and 3 points for the three groups of Attributes, in an order the player chooses; every Attribute starts with one dot | `attributePoints`; a rank for each group, no two alike | p. 138 |
+| 13, 9 and 5 points for Talents, Skills and Knowledges, in an order the player chooses | `abilityPoints` | p. 138 |
+| No Ability above 3 dots at this step | `abilityMax` | pp. 86, 138; freebie points may raise it later |
+| 7 points of Backgrounds | `backgroundPoints`; the 14 names of p. 139 or an own one | p. 138 |
+| 5 points of Spheres and one dot more in the Sphere of the Tradition | `spherePoints`, `affinityDots`; the nine Traditions bring their Sphere (`traditions`), the Hollow Ones and magi outside the list pick one | pp. 87, 138 |
+| 15 freebie points: Attribute 5, Ability 2, Background 1, Sphere 7, Arete 4, Willpower 1, 1 point for 4 Quintessence | `freebies` | p. 139 |
+| Arete starts at 1, Willpower at 5, Quintessence at the rating of the Avatar | `mageValues` | pp. 87, 138 |
+| No Sphere above Arete | the wizard does not finish until the Arete is bought or the Sphere lowered | p. 87 |
+| No Sphere starts above 3 | `sphereMax`, with the freebie points too | p. 87 |
+| An Arete above 3 at the start is advised against | a remark in the last step, not a limit (`areteAdvised`) | p. 87 |
+| The four Essences | suggestions (`essences`); no rule depends on them | pp. 86, 138 |
+| One prop for each Sphere | text boxes in the step *Spheres* | p. 87 |
+
+The book does not say what happens to freebie points that are not spent. The sheet has no place for them, so the wizard says so and lets the player finish. The English names of the Traditions and Essences are standard terms, not from this book.
 
 ## Mroczny Graal: checked against the rulebook
 
@@ -145,7 +189,7 @@ Page numbers are those of the extended edition PDF (the printed page numbers equ
 | Five Archetypes: Knight, Hunter, Rogue, Priest, Sorcerer (*Rycerz, Łowca, Łotrzyk, Kapłan, Czarownik*) | the *Archetypes* section | p. 15; the sheet |
 | The effects of the Wind by its value: 1 nothing beyond the usual gloom; 2-3 the powers of the Graal grow, Taint of the heroes up by 1; 4-5 night takes over from day, Taint up by 1, water and food run short, enemies get an extra die; 6 plants wither and streams dry up, a 1 or a 2 is a Doom, Taint goes to its highest level (6), enemies get an extra die | a line above the box of each level of the Wind (`wind_levels.effect.1` to `6`, in Erpegownik's own short words, not the book's); only the Doom at 6 is worked out (above); Taint and the extra die of enemies are for the table to apply | p. 8 (the table, read from the page image) |
 | Development (an optional rule of the Polish edition): a Doom in a test ticks one box of experience, three boxes give one die to any Archetype | not built | p. 17 |
-| Starting equipment: one item for each die given to an Archetype, from the lists of that Archetype | not built (equipment is a free text) | p. 18 |
+| Starting equipment: one item for each die given to an Archetype, from the lists of that Archetype | the wizard's step *Equipment*, only on the standard sheet; written to the free text of the equipment | p. 18 |
 | Resisting the Winds (an optional rule of the Polish edition): instead of the Taint rising, the character rolls as many d6 as the new level of the Wind and takes a light wound for each 1 not made up by a 6 | not built | p. 25 |
 | The Taint, level by level, of the six Taints (Beast, Undead, Demon, Deep One, Wraith, Avenger of Vengeance) | the text boxes of `flaw_levels`, typed by the player | pp. 16, 19-24 |
 
@@ -156,6 +200,19 @@ Assumptions and what is not in these pages:
 - The limits of the roller (0-10 dice in each of the two parts, 30 in all) are Erpegownik's, not the book's.
 - The Wind and the Taint levels have a text box each, with no rules of their own. The effects of p. 8 are printed above the boxes of the Wind; the book does not say whether the effect of a lower level goes on when the Wind is higher (for the Taint it does, p. 19), so the sheet shows each level's own line and applies nothing but the Doom at 6.
 - The per-level texts of the six Taints (pp. 19-24) are not on the sheet: they are the book's prose and are not copied; the player writes what the Taint does in the boxes.
+
+### Mroczny Graal: the creation wizard
+
+The `creation` block of each sheet in `templates/graal/`, the arithmetic in `packages/engine/src/graalcreation.ts`. The steps: *Hero*, *Archetypes*, *Taint*, *Equipment*.
+
+| Rule or fact | In Erpegownik | Book |
+|---|---|---|
+| Six d6 shared between the Archetypes, at most three in one; an Archetype may stay with none | `dice`, `perArchetype`; all six have to be given | p. 14 |
+| The Taint is chosen or rolled with a d6; it starts at level 1 | `taints` in the order of the page (the book does not number them), a roll button, or an own Taint typed in | p. 16 |
+| Playing without a Taint | the choice *No Taint*, marked as an optional rule | p. 25 |
+| One item for each die of an Archetype, from the list of that Archetype | `archetypes[].items`; each item once | p. 18 |
+
+The fan sheets use the same numbers with their own Archetypes. They have no list of equipment of their own, so the wizard skips the step *Equipment* there. That the six dice and the limit of three hold for them too is **an assumption**: the sheets print no creation rules.
 
 ### The fan sheets of Mroczny Graal
 
