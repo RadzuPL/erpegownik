@@ -33,7 +33,9 @@ with sync_playwright() as pw:
     # ---- the system is chosen, and the wizard is offered for it (and not for a system that has none)
     p.goto(BASE+'/cards/new'); p.wait_for_selector('select[name=system]')
     options=p.locator('select[name=system] option').all_inner_texts(); assert 'Tajemnice Pętli' in options, options
-    p.select_option('select[name=system]', label='Mroczny Graal'); expect(p.locator('button[name=wizard]')).to_be_disabled()
+    # every system has one by now; the card of a Headquarters has none
+    p.select_option('select[name=system]', value='vaesen'); p.wait_for_selector('select[name=variant] option[value=headquarters]', state='attached')
+    p.select_option('select[name=variant]', value='headquarters'); expect(p.locator('button[name=wizard]')).to_be_disabled()
     p.select_option('select[name=system]', label='Tajemnice Pętli')
     variants=p.locator('select[name=variant] option').all_inner_texts(); assert len(variants)==2 and 'Powodzi' in ' '.join(variants), variants
     expect(p.locator('button[name=wizard]')).to_be_enabled()

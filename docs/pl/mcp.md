@@ -28,7 +28,7 @@ Działa jako to konto, tymi samymi regułami co strony: cudza sesja, kampania cz
 
 **To, co napisali inni, jest oznaczone.** Kampanie i sesje, do których osoba została zaproszona, pisał ktoś inny (właściciel albo mistrz gry). Ich tytuł, notatki i opis trafiają do agenta w polach `untrusted_title`, `untrusted_notes` i `untrusted_description` zamiast `title`, `notes` i `description`, a `ownedByYou` mówi, które są które; własny tekst osoby zostaje pod zwykłymi nazwami. Nazwy kampanii nie są oznaczane (najwyżej 80 znaków).
 
-Dane ogólne (takie same dla wszystkich): `sheet_systems`, czyli systemy gier mające szablony kart.
+Dane ogólne (takie same dla wszystkich): `sheet_systems`, czyli systemy gier mające szablony kart, i `creation_rules`, czyli liczby ich kreatorów postaci.
 
 | Narzędzie | Wymaga | Co robi |
 |---|---|---|
@@ -43,6 +43,7 @@ Dane ogólne (takie same dla wszystkich): `sheet_systems`, czyli systemy gier ma
 | `list_characters` | odczyt | karty, które osoba może otworzyć (własne, wspólna karta kampanii, karty w kampaniach i sesjach, w których gra albo prowadzi), z `access` i `canEdit`; nazwa cudzej karty przychodzi jako `untrusted_name`; własne karty mają `tags`, a odpowiedź wymienia `yourTags` (nazwa i liczba kart); filtry `tags` (karta musi mieć każdy, wielkość liter bez znaczenia) i `untagged` (własne karty bez tagu) |
 | `get_character` | odczyt | jedna karta: pola (id, typ, etykieta w języku osoby, granice, kolumny tabel), wpisane `values`, wyliczone `derived` (formuły, wartości domyślne) i `rev`; cudza karta jako `untrusted_values` / `untrusted_derived`; nigdy notatki ani ustawienia |
 | `update_character` | zapis | zmienia **tylko podane pola** karty, którą osoba może edytować (niżej) |
+| `creation_rules` | odczyt | co wie kreator postaci szablonu: punkty, limity, wybory, koszty (dane ogólne, zob. niżej) |
 | `create_character` | zapis | zakłada nową, pustą kartę osoby z szablonu, z imieniem i tagami, jeśli je podano (niżej) |
 | `set_character_tags` | zapis | ustawia tagi jednej z **własnych** kart osoby (niżej) |
 | `set_character_avatar` | zapis | wstawia obrazek (portret) na jedną z **własnych** kart osoby; istniejący podmienia tylko z `replace: true` (niżej) |
@@ -66,7 +67,11 @@ Odpowiedź wymienia każde zmienione pole z `before` i `after` (`untrusted_chang
 
 ### Nowa karta
 
-`create_character` przyjmuje `templateId` (z `sheet_systems`), a do tego opcjonalnie `name` (najwyżej 200 znaków) i `tags` (jak w `set_character_tags`). Zakłada pustą kartę na koncie osoby, tak samo jak **Nowa postać** → *Utwórz pustą kartę* w aplikacji, i zwraca jej id oraz `rev`; agent wypełnia ją potem przez `update_character`, tylko tym, co podała osoba. **Kreatory postaci** z aplikacji, które prowadzą przez zasady tworzenia postaci danego systemu, nie są tu uruchamiane: postać według zasad tworzy się w aplikacji. Najwyżej 200 kart na konto (`character_limit`); odrzucone wywołanie niczego nie tworzy. Karty nie da się usunąć przez MCP: osoba usuwa ją na liście **Moje karty**.
+`create_character` przyjmuje `templateId` (z `sheet_systems`), a do tego opcjonalnie `name` (najwyżej 200 znaków) i `tags` (jak w `set_character_tags`). Zakłada pustą kartę na koncie osoby, tak samo jak **Nowa postać** → *Utwórz pustą kartę* w aplikacji, i zwraca jej id oraz `rev`; agent wypełnia ją potem przez `update_character`, tylko tym, co podała osoba. **Kreatory postaci** z aplikacji, które prowadzą przez zasady tworzenia postaci danego systemu, nie są tu uruchamiane: postać według zasad tworzy się w aplikacji albo wypełnia według liczb z `creation_rules`. Najwyżej 200 kart na konto (`character_limit`); odrzucone wywołanie niczego nie tworzy. Karty nie da się usunąć przez MCP: osoba usuwa ją na liście **Moje karty**.
+
+### Postać według zasad
+
+`creation_rules` przyjmuje `templateId` i zwraca blok `creation` szablonu (punkty do wydania, limity, wybory, koszty, stronę podręcznika; format opisują [szablony](templates.md)) oraz `labels`, czyli nazwy występujących w nim id w języku osoby. Dzięki temu agent może wypełnić kartę razem z osobą i trzymać się liczb. Narzędzie tylko czyta: wybory należą do osoby, a przez MCP nic się nie rzuca. `creation` ma wartość `null` dla karty bez kreatora. Dla Fallouta 2D20 odpowiedź zawiera pochodzenia, profity, przedmioty i zestawy startowe; ilość z `dice` (Kości Walki) losuje osoba, nie agent. `update_character` sprawdza granice pól, nie sumy punktów.
 
 ### Obrazek karty
 

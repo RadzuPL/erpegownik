@@ -90,7 +90,7 @@ export function SessionCards({ sessionId }: { sessionId: string }) {
   }
 
   function characterOf(m: SessionCardMember) {
-    if (m.canPick && !m.character && mine.length === 0) return <span className="muted">{t('campaign.noCards')}</span>;
+    if (m.canPick && !m.character && mine.length === 0) return <Link to={`/cards/new${campaignId ? `?campaign=${encodeURIComponent(campaignId)}` : ''}`}>{t('campaign.mine.make')}</Link>;
     if (!m.character) {
       return (
         <span className="muted">

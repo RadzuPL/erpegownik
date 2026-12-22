@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react';
-import { api, ApiError, type LoadedTemplate } from '../api';
+import { sameSystem } from '@chronomancer/engine';
+import { api, ApiError, type CampaignItem, type LoadedTemplate } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
-import { Link, navigate } from '../router';
+import { openNewCard } from '../new-card';
+import { Link, useQuery } from '../router';
+import { useFetch } from '../ui';
 import { ArchetypeWizard } from './ArchetypeWizard';
+import { CocWizard } from './CocWizard';
 import { CreationWizard } from './CreationWizard';
 import { DeltaGreenWizard } from './DeltaGreenWizard';
+import { FalloutWizard } from './FalloutWizard';
+import { GraalWizard } from './GraalWizard';
 import { IronAngelsVehicleWizard } from './IronAngelsVehicleWizard';
 import { IronAngelsWizard } from './IronAngelsWizard';
 import { KeplerWizard } from './KeplerWizard';
+import { MageWizard } from './MageWizard';
 import { ObscureWizard } from './ObscureWizard';
 
 export function NewCharacter() {
@@ -21,12 +28,19 @@ export function NewCharacter() {
   const [loaded, setLoaded] = useState<LoadedTemplate | null>(null);
   const [wizard, setWizard] = useState(false);
 
+  // started from a campaign: its game is picked already and the sheet goes into it (openNewCard)
+  const campaignId = useQuery().get('campaign');
+  const campaign = useFetch<{ campaign: CampaignItem }>(campaignId ? `/api/campaigns/${encodeURIComponent(campaignId)}` : null);
+  const target = campaign.data?.campaign;
+  const waiting = Boolean(campaignId) && !campaign.data && !campaign.error;
+
   useEffect(() => {
-    if (!systemId && systems[0]) {
-      setSystemId(systems[0].id);
-      setVariantId(systems[0].variants[0]?.id ?? '');
-    }
-  }, [systems, systemId]);
+    if (systemId || !systems[0] || waiting) return;
+    const wanted = target?.systemName ? systems.find((s) => sameSystem(target.systemName!, Object.values(s.name))) : undefined;
+    const first = wanted ?? systems[0];
+    setSystemId(first.id);
+    setVariantId(first.variants[0]?.id ?? '');
+  }, [systems, systemId, waiting, target]);
 
   const system = systems.find((s) => s.id === systemId);
   const variant = system?.variants.find((v) => v.id === variantId) ?? system?.variants[0];
@@ -59,7 +73,7 @@ export function NewCharacter() {
     setError(null);
     try {
       const r = await api<{ character: { id: string } }>('POST', '/api/characters', { templateId: variant.templateId });
-      navigate(`/c/${r.character.id}`, true);
+      await openNewCard(r.character.id);
     } catch (e) {
       setError(err(e instanceof ApiError ? e.code : 'default'));
       setBusy(false);
@@ -71,6 +85,7 @@ export function NewCharacter() {
       <div className="page-head">
         <h1>{t('new.title')}</h1>
       </div>
+      {target && <p className="muted">{t('new.forCampaign', { campaign: target.name })}</p>}
       {wizard && loaded?.template.creation ? (
         loaded.template.creation.kind === 'archetype' ? (
           <ArchetypeWizard loaded={loaded} onCancel={() => setWizard(false)} />
@@ -84,6 +99,14 @@ export function NewCharacter() {
           <KeplerWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : loaded.template.creation.kind === 'deltagreen' ? (
           <DeltaGreenWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        ) : loaded.template.creation.kind === 'graal' ? (
+          <GraalWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        ) : loaded.template.creation.kind === 'coc7' ? (
+          <CocWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        ) : loaded.template.creation.kind === 'fallout' ? (
+          <FalloutWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        ) : loaded.template.creation.kind === 'mage' ? (
+          <MageWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : (
           <CreationWizard loaded={loaded} onCancel={() => setWizard(false)} />
         )
@@ -121,7 +144,7 @@ export function NewCharacter() {
       </section>
       )}
       <p>
-        <Link to="/cards">← {t('common.back')}</Link>
+        <Link to={target ? `/campaigns/${target.id}` : '/cards'}>← {t('common.back')}</Link>
       </p>
     </div>
   );

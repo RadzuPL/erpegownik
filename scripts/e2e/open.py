@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     ap.wait_for_selector('text=Wolne: 1 z 1')
     assert ap.locator('button:has-text("Zapisz mnie")').count()==0
     ap.screenshot(path=SHOTS+'/32-open-signed-out.png', full_page=True)
-    ap.click('button:has-text("Zaloguj się lub załóż konto")'); ap.wait_for_url('**/login')
+    ap.click('button:has-text("Mam już konto")'); ap.wait_for_url('**/login')
     ap.fill('input[name=email]','ola@example.test'); ap.fill('input[name=password]','tymczasowe-haslo-3'); ap.click('button[type=submit]')
     ap.wait_for_url('**'+path)
     ap.wait_for_selector('input[name=name]')                      # an account with no name has to give one
@@ -102,7 +102,7 @@ with sync_playwright() as pw:
 
     # the second person, on a phone: no seat left, so the waiting list
     ph=b.new_context(viewport={'width':390,'height':800}, locale='pl-PL').new_page(); watch(ph)
-    ph.goto(BASE+path); ph.click('button:has-text("Zaloguj się lub załóż konto")'); ph.wait_for_url('**/login')
+    ph.goto(BASE+path); ph.click('button:has-text("Mam już konto")'); ph.wait_for_url('**/login')
     ph.fill('input[name=email]','bartek@example.test'); ph.fill('input[name=password]','tymczasowe-haslo-3'); ph.click('button[type=submit]')
     ph.wait_for_url('**'+path); ph.wait_for_selector('text=Brak wolnych miejsc')
     ph.fill('input[name=name]','Bartek'); ph.click('button:has-text("Zapisz mnie na listę oczekujących")')

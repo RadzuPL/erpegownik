@@ -1,0 +1,25 @@
+{
+  "id": "fallout",
+  "name": {
+    "pl": "Fallout 2D20",
+    "en": "Fallout 2D20"
+  },
+  "variants": [
+    {
+      "id": "human",
+      "file": "human",
+      "name": {
+        "pl": "Fallout 2D20: Człowiek, ghul, supermutant",
+        "en": "Fallout 2D20: Human, ghoul, super mutant"
+      }
+    },
+    {
+      "id": "robot",
+      "file": "robot",
+      "name": {
+        "pl": "Fallout 2D20: Robot (Pan Złota Rączka)",
+        "en": "Fallout 2D20: Robot (Mister Handy)"
+      }
+    }
+  ]
+}

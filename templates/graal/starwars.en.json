@@ -55,5 +55,11 @@
   "karma": "Karma",
   "karma_scale": "Karma scale 1-6",
   "karma.desc": "The nine circles of the printed sheet. The rulebook does not describe Karma (looked for in the whole rulebook), so these are only boxes to tick; your table decides what they mean.",
-  "karma_scale.desc": "The 1-6 scale beside the circles of the printed sheet. The rulebook does not describe it; your table decides what it means."
+  "karma_scale.desc": "The 1-6 scale beside the circles of the printed sheet. The rulebook does not describe it; your table decides what it means.",
+  "creation.taint.beast": "Beast",
+  "creation.taint.undead": "Undead",
+  "creation.taint.demon": "Demon",
+  "creation.taint.deep_one": "Deep One",
+  "creation.taint.wraith": "Wraith",
+  "creation.taint.avenger": "Avenger of Vengeance"
 }

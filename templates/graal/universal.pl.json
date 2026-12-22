@@ -65,5 +65,11 @@
   "track_levels.level": "Poziom {n}:",
   "track_levels.placeholder": "Co to znaczy na tym poziomie…",
   "track_levels.none": "Ustaw poziom powyżej, a pojawią się okienka na każdy poziom.",
-  "track_levels.hidden": "Są zapisane teksty dla poziomów {levels}, których licznik jeszcze nie osiągnął. Pokażą się, gdy go podniesiesz."
+  "track_levels.hidden": "Są zapisane teksty dla poziomów {levels}, których licznik jeszcze nie osiągnął. Pokażą się, gdy go podniesiesz.",
+  "creation.taint.beast": "Bestia",
+  "creation.taint.undead": "Nieumarły",
+  "creation.taint.demon": "Demon",
+  "creation.taint.deep_one": "Istota z głębin",
+  "creation.taint.wraith": "Widmo",
+  "creation.taint.avenger": "Anioł Zemsty"
 }

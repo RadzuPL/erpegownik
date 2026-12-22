@@ -265,8 +265,9 @@ export function PeopleEditor(props: { value: Person[]; onChange(v: Person[]): vo
 
 /** A picker of the user's own systems, with a small form to add one more. */
 export function SystemSelect(props: { value: string; onChange(id: string): void; emptyLabel: string; name?: string }) {
-  const { t, err } = useI18n();
-  const { systems, reloadSystems } = useAuth();
+  const { t, err, lang } = useI18n();
+  // the games that have sheets here are offered as suggestions: a new account starts with an empty list of its own
+  const { systems, catalog, reloadSystems } = useAuth();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -306,7 +307,12 @@ export function SystemSelect(props: { value: string; onChange(id: string): void;
       </div>
       {adding && (
         <div className="btn-row inline">
-          <input type="text" name="new-system" maxLength={60} placeholder={t('session.systemPlaceholder')} value={name} onChange={(e) => setName(e.target.value)} />
+          <datalist id="known-systems">
+            {catalog.map((s) => (
+              <option key={s.id} value={s.name[lang] ?? s.id} />
+            ))}
+          </datalist>
+          <input type="text" name="new-system" list="known-systems" autoComplete="off" maxLength={60} placeholder={t('session.systemPlaceholder')} value={name} onChange={(e) => setName(e.target.value)} />
           <button type="button" className="btn primary sm" disabled={name.trim() === ''} onClick={() => void add()}>
             {t('common.add')}
           </button>

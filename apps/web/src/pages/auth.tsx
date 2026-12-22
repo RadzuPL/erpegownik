@@ -3,6 +3,7 @@ import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { LegalNote } from './Legal';
+import { peekNext, rememberNext } from '../next';
 import { Link, useQuery } from '../router';
 
 /** The box on the left; on the right the name with the tagline under it. The name comes in two colours, the stylesheet shows the one that reads on the theme. */
@@ -114,7 +115,7 @@ export function LoginForm() {
 
   async function resend() {
     try {
-      await api('POST', '/api/auth/resend-activation', { email, locale: lang });
+      await api('POST', '/api/auth/resend-activation', { email, locale: lang, next: peekNext() });
       setResent(true);
     } catch (ex) {
       setError(err(codeOf(ex)));
@@ -182,7 +183,7 @@ export function Register() {
     }
     setBusy(true);
     try {
-      const r = await api<{ mailEnabled: boolean }>('POST', '/api/auth/register', { email, password, locale: lang });
+      const r = await api<{ mailEnabled: boolean }>('POST', '/api/auth/register', { email, password, locale: lang, next: peekNext() });
       setDone({ mailEnabled: r.mailEnabled });
     } catch (ex) {
       setError(err(codeOf(ex)));
@@ -254,13 +255,16 @@ export function Register() {
 
 export function Activate() {
   const { t } = useI18n();
-  const token = useQuery().get('token');
+  const q = useQuery();
+  const token = q.get('token');
+  const next = q.get('next');
   const [state, setState] = useState<'working' | 'ok' | 'failed'>('working');
   const started = useRef(false);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    rememberNext(next);
     if (!token) {
       setState('failed');
       return;
@@ -269,16 +273,18 @@ export function Activate() {
       () => setState('ok'),
       () => setState('failed'),
     );
-  }, [token]);
+  }, [token, next]);
 
   return (
     <Panel title={t('auth.registerTitle')}>
       {state === 'working' && <p className="muted">{t('auth.activating')}</p>}
-      {state === 'ok' && <p className="msg ok" role="status">{t('auth.activated')}</p>}
+      {state === 'ok' && <p className="msg ok" role="status">{t(next ? 'auth.activatedNext' : 'auth.activated')}</p>}
       {state === 'failed' && <p className="msg error" role="alert">{t('auth.activateFailed')}</p>}
       {state !== 'working' && (
-        <p className="links">
-          <Link to="/login">{t('auth.goLogin')}</Link>
+        <p className={state === 'ok' ? 'btn-row inline' : 'links'}>
+          <Link to="/login" className={state === 'ok' ? 'btn primary' : undefined}>
+            {t('auth.goLogin')}
+          </Link>
         </p>
       )}
     </Panel>

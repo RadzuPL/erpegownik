@@ -316,7 +316,8 @@ export const sectionSchema = z.object({
   /** The fields stand one under another in a single column, however wide the page is (a row of boxes that has to stay in one line). */
   single: z.boolean().optional(),
   /** `tabs`: every `group` of the section is a small tab of its own (the nine Spheres of a mage, each with its texts). */
-  layout: z.enum(['grid', 'skills', 'stack', 'tabs']).default('grid'),
+  /** `ratings`: every `group` is one row of a list, sorted by name: a number, its tick box and its worked-out value (the skills of Fallout). */
+  layout: z.enum(['grid', 'skills', 'stack', 'tabs', 'ratings']).default('grid'),
   fields: z.array(fieldSchema).min(1),
 });
 
@@ -647,6 +648,291 @@ export const deltaGreenCreationSchema = z.object({
   ),
 });
 export type DeltaGreenCreation = z.output<typeof deltaGreenCreationSchema>;
+/**
+ * The creation wizard of Mroczny Graal (extended edition, printed pp. 14-18, 25): six dice over the Archetypes, a Taint and one item of equipment for every
+ * die. The fan sheets use the same block without the lists they have no rules for. Only names, numbers and page numbers are data here.
+ * Labels: `group.<archetype id>` (the sheet's own), `creation.item.<item id>`, `creation.taint.<taint id>`.
+ */
+export const graalCreationSchema = z.object({
+  kind: z.literal('graal'),
+  /** Printed page where the dice are shared out. */
+  page: z.number().int().positive(),
+  /** The sheet's fields the wizard writes to; a sheet with no Taint or no equipment box leaves them out and the wizard skips that step. */
+  fields: z.object({ name: ident, description: ident, taint: ident.optional(), taintLevel: ident.optional(), equipment: ident.optional() }),
+  /** The dice to share out (six, p. 14). */
+  dice: z.number().int().positive(),
+  /** The most dice of one Archetype at the start (three, p. 14). */
+  perArchetype: z.number().int().positive(),
+  archetypes: z
+    .array(
+      z.object({
+        /** The number field of the dice. */
+        id: ident,
+        /** The text field with the Archetype's own name (the universal sheet). */
+        name: ident.optional(),
+        /** What one die of this Archetype can be turned into (p. 18). */
+        items: z.array(ident).optional(),
+      }),
+    )
+    .min(1),
+  /** The Taints to pick from (p. 16). */
+  taints: z.array(ident).optional(),
+});
+export type GraalCreation = z.output<typeof graalCreationSchema>;
+
+/**
+ * The creation wizard of Mage: The Ascension (Polish 2nd-edition handbook, pp. 86-87, 138-139): Attributes and Abilities by priorities, Backgrounds, Spheres
+ * and freebie points. The groups are the `group` of the sheet's own fields, in the order of the template.
+ */
+export const mageCreationSchema = z.object({
+  kind: z.literal('mage'),
+  /** Printed page of the summary of the steps. */
+  page: z.number().int().positive(),
+  fields: z.object({
+    name: ident,
+    nature: ident,
+    demeanor: ident,
+    essence: ident,
+    tradition: ident,
+    /** The choice field with the Tradition's Sphere; its value is the Sphere's id without `spherePrefix`. */
+    affinity: ident,
+    arete: ident,
+    willpower: ident,
+    quintessence: ident,
+    backgrounds: ident,
+    backgroundName: ident,
+    backgroundRating: ident,
+    foci: ident,
+    focusSphere: ident,
+    focusItem: ident,
+  }),
+  /** Other text fields of the first step, in this order. */
+  text: z.array(ident),
+  /** The Traditions with the Sphere they teach (p. 138); without `sphere` the player chooses it. */
+  traditions: z.array(z.object({ id: ident, sphere: ident.optional() })),
+  /** The Essences (p. 138). */
+  essences: z.array(ident),
+  /** The highest Arete the book advises at the start (p. 87); advice, not a limit. */
+  areteAdvised: z.object({ max: z.number().int().positive(), page: z.number().int().positive() }),
+  /** Points of the first, the second and the third group (on top of the dot every Attribute has). */
+  attributePoints: z.array(z.number().int().positive()).length(3),
+  abilityPoints: z.array(z.number().int().positive()).length(3),
+  /** The most dots of an Ability before the freebie points. */
+  abilityMax: z.number().int().positive(),
+  backgroundPoints: z.number().int().positive(),
+  /** The list of `suggestions` with the Backgrounds. */
+  backgroundList: ident,
+  /** The Background whose rating is the starting Quintessence. */
+  avatar: ident,
+  spherePoints: z.number().int().positive(),
+  /** Dots given in the Tradition's Sphere on top of the points. */
+  affinityDots: z.number().int().positive(),
+  sphereMax: z.number().int().positive(),
+  spherePrefix: z.string(),
+  freebies: z.object({
+    points: z.number().int().positive(),
+    /** The cost of one dot. */
+    attribute: z.number().int().positive(),
+    ability: z.number().int().positive(),
+    background: z.number().int().positive(),
+    sphere: z.number().int().positive(),
+    arete: z.number().int().positive(),
+    willpower: z.number().int().positive(),
+    /** How many points of Quintessence one freebie point buys. */
+    quintessence: z.number().int().positive(),
+  }),
+});
+export type MageCreation = z.output<typeof mageCreationSchema>;
+
+/**
+ * The creation wizard of Call of Cthulhu 7th edition (Polish Keeper's Book, pp. 34-50): rolled characteristics, the changes of the age, an occupation with its
+ * skills and points, the interests and the backstory.
+ */
+export const cocCreationSchema = z.object({
+  kind: z.literal('coc7'),
+  /** Printed page of the first step. */
+  page: z.number().int().positive(),
+  fields: z.object({
+    name: ident,
+    occupation: ident,
+    age: ident,
+    luck: ident,
+    app: ident,
+    edu: ident,
+    int: ident,
+    credit: ident,
+    mythos: ident,
+    /** The table of additional skills and its columns. */
+    extraSkills: z.object({ table: ident, kind: ident, name: ident, base: ident, value: ident }),
+  }),
+  /** Text fields asked for next to the name and in the backstory (p. 43), in this order. */
+  text: z.array(ident),
+  backstory: z.array(ident),
+  /** Points that start full: the field and the one it copies. */
+  start: z.record(ident, ident),
+  /** How the characteristics are rolled: `dice` d6 plus `plus`, times `factor`. */
+  rolls: z.array(z.object({ dice: z.number().int().positive(), plus: z.number().int().min(0), stats: z.array(ident).min(1) })).min(1),
+  factor: z.number().int().positive(),
+  statMax: z.number().int().positive(),
+  /** The changes of an age (p. 36): `points` shared out over `share`, `app` and `edu` taken off, `eduChecks` improvement checks. */
+  ages: z
+    .array(
+      z.object({
+        from: z.number().int().positive(),
+        to: z.number().int().positive(),
+        points: z.number().int().min(0),
+        share: z.array(ident),
+        app: z.number().int().min(0),
+        edu: z.number().int().min(0),
+        eduChecks: z.number().int().min(0),
+        luckRolls: z.number().int().positive(),
+      }),
+    )
+    .min(1),
+  /** Interest points: INT times this. */
+  interest: z.number().int().positive(),
+  skillMax: z.number().int().positive(),
+  /** Broad skills that can be taken again with another specialisation: the kind in the table → the field with the same base value. */
+  extras: z.record(ident, ident),
+  /** The occupations (pp. 44-45). `points`: the ways to count the points, each a map of characteristic → times. */
+  occupations: z
+    .array(
+      z.object({
+        id: ident,
+        /** The person names it (an occupation agreed with the Keeper, p. 44). */
+        own: z.boolean().optional(),
+        /** A field, or `+<kind>#occ` for a second specialisation; `about` names a specialisation the book gives. */
+        skills: z.array(z.object({ skill: z.string(), about: ident.optional() })),
+        /** `count` skills out of `from`; without `from` any skill. */
+        picks: z.array(z.object({ count: z.number().int().positive(), from: z.array(ident).optional() })),
+        credit: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
+        points: z.array(z.record(ident, z.number().int().positive())).min(1),
+      }),
+    )
+    .min(1),
+});
+export type CocCreation = z.output<typeof cocCreationSchema>;
+
+/** An amount of starting equipment: `base` things (1 when left out) plus as many as `dice` Combat Dice give (Fallout, p. 29). */
+const foAmount = { base: z.number().int().min(0).max(200).optional(), dice: z.number().int().min(1).max(20).optional() };
+const foEntry = z.union([
+  z.object({ item: ident, ...foAmount }).strict(),
+  /** Ammunition for the weapon picked in this choice of the kit. */
+  z.object({ ammoFor: ident, ...foAmount }).strict(),
+  /** Ammunition for a weapon of this skill the character already has (p. 80). */
+  z.object({ ammoOwned: ident, ...foAmount }).strict(),
+]);
+const foChoice = z.object({ id: ident, options: z.array(z.array(foEntry).min(1)).min(2) });
+const foPart = z.enum(['head', 'torso', 'arm1', 'arm2', 'leg1', 'leg2']);
+const foResist = z.object({ phys: z.number().int().min(0).max(20).default(0), energy: z.number().int().min(0).max(20).default(0), rad: z.number().int().min(0).max(20).default(0) });
+
+/**
+ * The creation wizard of Fallout 2D20 (Polish edition, printed pp. 51-81): an origin with its traits, attributes by points, specialised skills and skill points,
+ * a perk, and a kit of equipment. Only names, numbers and page numbers are data here; the hints in the labels are in the project's own words. Labels:
+ * `creation.origin|trait|perk|kit|item|trinket|choice|effect|quality|ammo.<id>` (`.hint` where it has an effect, `.note` for an item).
+ */
+export const falloutCreationSchema = z.object({
+  kind: z.literal('fallout'),
+  /** Printed page of the summary of the steps. */
+  page: z.number().int().positive(),
+  fields: z.object({ name: ident, origin: ident, originTrait: ident, level: ident, caps: ident }),
+  /** Attributes (p. 59): all start at `base`, one can be lowered to `min` for a point, none is raised above `max` (an origin may say otherwise). */
+  attributes: z.array(ident).length(7),
+  base: z.number().int().positive(),
+  min: z.number().int().positive(),
+  max: z.number().int().positive(),
+  points: z.number().int().positive(),
+  /** The ready sets of p. 59; they come to the same as the points. */
+  arrays: z.array(z.array(z.number().int().positive()).length(7)),
+  /** Specialised skills (p. 59): how many, the level they start at; then `skillPoints` plus the attribute `skillAttribute`, and no skill above `skillMax`. */
+  specs: z.number().int().positive(),
+  specLevel: z.number().int().positive(),
+  skillPoints: z.number().int().positive(),
+  skillAttribute: ident,
+  skillMax: z.number().int().positive(),
+  origins: z
+    .array(
+      z.object({
+        id: ident,
+        page: z.number().int().positive(),
+        /** What the origin adds to an attribute, and the highest value it allows. */
+        add: z.record(ident, z.number().int()).optional(),
+        max: z.record(ident, z.number().int().positive()).optional(),
+        /** More specialised skills; with `from`, at least one of the character's must be on that list. */
+        specs: z.object({ count: z.number().int().positive(), from: z.array(ident).min(1).optional() }).optional(),
+        /** Two traits of the list, or one trait and one more perk (p. 55). */
+        traits: z.boolean().optional(),
+        kits: z.array(ident).min(1),
+      }),
+    )
+    .min(1),
+  traits: z.array(
+    z.object({
+      id: ident,
+      specs: z.number().int().positive().optional(),
+      /** This many different attributes of the player's choice go up by one. */
+      attributes: z.number().int().positive().optional(),
+      /** Values written to fields of the sheet: a number, or `true` for a checkbox. */
+      set: z.record(ident, z.union([z.number(), z.literal(true)])).optional(),
+    }),
+  ),
+  /** The perks open to a new character; `needs` are attributes. */
+  perks: z
+    .array(
+      z.object({
+        id: ident,
+        page: z.number().int().positive(),
+        needs: z.record(ident, z.number().int().positive()).optional(),
+        not: ident.optional(),
+        /** What it adds to number fields of the sheet, and to the resistance of every part of the body. */
+        add: z.record(ident, z.number().int()).optional(),
+        resist: foResist.partial().optional(),
+      }),
+    )
+    .min(1),
+  items: z.record(
+    ident,
+    z.object({
+      /** In pounds; left out below one pound. */
+      weight: z.number().min(0).max(500).optional(),
+      ammo: z.literal(true).optional(),
+      weapon: z
+        .object({
+          skill: ident,
+          dice: z.number().int().positive().max(40),
+          type: z.enum(['physical', 'energy', 'radiation', 'poison']),
+          effects: z.array(ident).optional(),
+          rate: z.number().int().min(0).max(10).optional(),
+          range: z.enum(['c', 'm', 'l', 'x']).optional(),
+          qualities: z.array(ident).optional(),
+          ammo: ident.optional(),
+        })
+        .optional(),
+      /** Thrown away when used: counted among the equipment, not in the row of the weapon. */
+      thrown: z.literal(true).optional(),
+      armor: foResist.extend({ parts: z.array(foPart).optional(), side: z.enum(['arm', 'leg']).optional() }).optional(),
+      /** What it adds to number fields of the sheet (a plating that lowers the carry weight). */
+      add: z.record(ident, z.number().int()).optional(),
+    }),
+  ),
+  /** What everybody has, whatever the kit (the unarmed attack). */
+  always: z.array(ident),
+  kits: z.array(
+    z.object({ id: ident, page: z.number().int().positive(), items: z.array(foEntry), choices: z.array(foChoice).default([]), trinket: z.boolean().default(false), caps: z.number().int().min(0).default(0) }),
+  ),
+  /** What a specialised skill brings (p. 80). */
+  specGear: z.array(z.object({ skill: ident, items: z.array(foEntry).default([]), choice: foChoice.optional(), capsDice: z.number().int().positive().optional() })),
+  trinkets: z.array(ident).length(20),
+  tables: z.object({
+    weapons: z.object({ table: ident, name: ident, skill: ident, dice: ident, effects: ident, type: ident, rate: ident, range: ident, qualities: ident, ammo: ident, weight: ident }),
+    ammo: z.object({ table: ident, name: ident, count: ident }),
+    gear: z.object({ table: ident, name: ident, count: ident, weight: ident, note: ident }),
+    perks: z.object({ table: ident, name: ident, rank: ident, effect: ident }),
+  }),
+});
+export type FalloutCreation = z.output<typeof falloutCreationSchema>;
+export type FalloutEntry = z.output<typeof foEntry>;
+
 export const anyCreationSchema = z.discriminatedUnion('kind', [
   creationSchema,
   archetypeCreationSchema,
@@ -655,6 +941,10 @@ export const anyCreationSchema = z.discriminatedUnion('kind', [
   ironAngelsCreationSchema,
   ironAngelsVehicleCreationSchema,
   deltaGreenCreationSchema,
+  graalCreationSchema,
+  mageCreationSchema,
+  cocCreationSchema,
+  falloutCreationSchema,
 ]);
 
 /**
@@ -706,6 +996,23 @@ export const ironAngelsVehicleSchema = z.object({
 export type IronAngelsVehicle = z.output<typeof ironAngelsVehicleSchema>;
 
 /**
+ * What the roll bar of a Fallout 2D20 sheet reads (pp. 13-29): the skills with their usual attribute, the checkbox of the specialisation and the computed target
+ * number; the attribute Luck and the Luck points left; what overload adds to the difficulty of tests of `overload.attributes` (p. 48); the Combat Dice a
+ * high Strength adds in close combat (`melee`) and the skills it counts for; the table of weapons, whose skill column picks one of the target numbers.
+ */
+export const falloutSheetSchema = z.object({
+  luck: ident,
+  luckPoints: ident,
+  skills: z.array(z.object({ skill: ident, attribute: ident, spec: ident, target: ident })).min(1),
+  overload: z.object({ field: ident, attributes: z.array(ident).min(1) }).optional(),
+  melee: z.object({ field: ident, skills: z.array(ident).min(1) }),
+  /** The table a hit is rolled on: the parts of a body or of a robot (p. 28, p. 56). */
+  locations: z.enum(['human', 'robot']),
+  weapons: z.object({ table: ident, name: ident, skill: ident, dice: ident, effects: ident, type: ident, rate: ident }),
+});
+export type FalloutSheet = z.output<typeof falloutSheetSchema>;
+
+/**
  * A kind of Condition on a Year Zero sheet whose Conditions are not all alike (Vaesen. Mityczne istoty, pp. 24, 40): the Attributes it
  * takes a die from, the three boxes (a die each, in the book's order) and the box of Exhaustion that comes after them. A push ticks
  * a box of the kind of the Attribute that was rolled; a sheet with no such list has the Loop's four Conditions that count for every roll.
@@ -737,7 +1044,7 @@ export const templateSchema = z.object({
    * (Tajemnice Pętli and Powodzi: Attribute + skill dice, sixes are successes; `pool: attribute` and `pool: ability` dots) or `obscure`
    * (OBSCURE: 2d6 plus Energy and Fear dice, see `obscure.ts`; the fields `pe` and `pl` are the Energy and Fear Points).
    */
-  roll: z.enum(['percentile', 'pool', 'graal', 'yearzero', 'obscure', 'kepler', 'ironangels']).optional(),
+  roll: z.enum(['percentile', 'pool', 'graal', 'yearzero', 'obscure', 'kepler', 'ironangels', 'fallout']).optional(),
   /**
    * Whose rules read a `percentile` sheet's rolls: absent for Call of Cthulhu 7th ed. (levels of success, bonus dice, push, Luck, development by a
    * roll over the skill), `dg` for Delta Green (one success level, criticals on doubles, a ±20/±40 modifier instead of bonus dice, the tick of a skill
@@ -748,6 +1055,8 @@ export const templateSchema = z.object({
   ironangels: ironAngelsSheetSchema.optional(),
   /** Iron Angels: the vehicle sheet (see `ironAngelsVehicleSchema`). */
   ironangelsVehicle: ironAngelsVehicleSchema.optional(),
+  /** Fallout 2D20: what the roll bar reads from the sheet (see `falloutSheetSchema`). */
+  fallout: falloutSheetSchema.optional(),
   /** The creation wizard, when the sheet has one. */
   creation: anyCreationSchema.optional(),
   /**

@@ -12,7 +12,7 @@ The order of work was this from the start: first what works for a single user an
 | 2. Group | campaign invitations by link, date polls with guests, GM announcements, in-app notifications |
 | 3. Sign-ups | open sessions with seats and a waiting list, `.ics` export and a Google Calendar link, sign-in with Discord |
 | 4. Community | friends and findable profiles, invitations to friends, the friend link, a public list of open sessions, account data export, handing a campaign over and the GM role, AI agents over MCP |
-| 5. Character sheets | sheets and dice for nine systems, creation wizards, the Discord dice bot, the campaign roll log, shared group cards, view links to a sheet, team dice |
+| 5. Character sheets | sheets and dice for ten systems, creation wizards, the Discord dice bot, the campaign roll log, shared group cards, view links to a sheet, team dice |
 
 The detailed list of changes is in the [releases on GitHub](https://github.com/RadzuPL/erpegownik/releases).
 
@@ -20,20 +20,20 @@ The detailed list of changes is in the [releases on GitHub](https://github.com/R
 
 The full tables (what is built, what is not, with page numbers) are in [rules.md](rules.md). In short:
 
-- **Call of Cthulhu, Mage, Mroczny Graal**: no creation wizard. Mage has no extended or resisted actions yet; Mroczny Graal has no development, starting equipment or Resisting the Winds (optional rules of the Polish edition).
+- **Mage, Mroczny Graal**: Mage has no extended or resisted actions yet; Mroczny Graal has no development or Resisting the Winds (optional rules of the Polish edition).
 - **Tales from the Loop and Things from the Flood**: no death roll of the Flood, no experience and no end of a Mystery; team dice rooms do not roll the Year Zero pool.
 - **Vaesen**: no Resources table with buying gear, no Headquarters rolls and no shared card for a one-shot.
 - **Delta Green**: no Lethality roll and no Sanity loss rules.
 - **Kepler**: no damage roll, no trait effects in a roll and no spending of experience.
+- **Fallout 2D20**: no guided spending of experience, no injuries, hunger or tiredness in the rolls, no power armour and no start above level 1.
 - **Iron Angels**: no attack damage, Critical Wounds, Traumas, Determination Points or experience.
 
 ## Next steps
 
 1. **AI agents, stage 2**: OAuth 2.1 sign-in (PKCE, dynamic client registration, a consent screen), so that clients which do not accept a token can connect; rolling a sheet's dice through an agent. See [mcp.md](mcp.md).
-2. **Creation wizards** for Call of Cthulhu, Mage and Mroczny Graal.
-3. **World of Darkness**: more games of the line as separate sheets in the same system (for example *Vampire: The Masquerade*, *Werewolf: The Apocalypse*), each after its rules are checked in the book.
-4. **Dice**: opposed rolls between two sheets, a personal roll history kept on the server.
-5. **More optional and house rules** on the sheets.
+2. **World of Darkness**: more games of the line as separate sheets in the same system (for example *Vampire: The Masquerade*, *Werewolf: The Apocalypse*), each after its rules are checked in the book.
+3. **Dice**: opposed rolls between two sheets, a personal roll history kept on the server.
+4. **More optional and house rules** on the sheets.
 
 ## Ideas for some day
 

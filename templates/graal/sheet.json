@@ -4,6 +4,90 @@
   "variant": "sheet",
   "version": 2,
   "roll": "graal",
+  "creation": {
+    "kind": "graal",
+    "page": 14,
+    "fields": {
+      "name": "name",
+      "description": "description",
+      "taint": "flaw",
+      "taintLevel": "flaw_level",
+      "equipment": "equipment"
+    },
+    "dice": 6,
+    "perArchetype": 3,
+    "archetypes": [
+      {
+        "id": "knight",
+        "items": [
+          "sword",
+          "mace",
+          "spear",
+          "lance",
+          "sick_horse",
+          "lantern",
+          "dented_shield",
+          "battered_armor",
+          "knight_coins"
+        ]
+      },
+      {
+        "id": "hunter",
+        "items": [
+          "bow",
+          "crossbow",
+          "axe",
+          "herbs",
+          "dirty_earring",
+          "torn_armor",
+          "hunter_coins"
+        ]
+      },
+      {
+        "id": "rogue",
+        "items": [
+          "dagger",
+          "sling",
+          "poison",
+          "lockpick",
+          "cloak",
+          "tinder",
+          "rogue_coins"
+        ]
+      },
+      {
+        "id": "priest",
+        "items": [
+          "prayer_book",
+          "holy_cross",
+          "vestments",
+          "wax_candle",
+          "holy_water",
+          "stale_bread",
+          "priest_coins"
+        ]
+      },
+      {
+        "id": "sorcerer",
+        "items": [
+          "divination_book",
+          "rabbit_liver",
+          "pagan_symbol",
+          "staff",
+          "salt_pouch",
+          "sorcerer_coins"
+        ]
+      }
+    ],
+    "taints": [
+      "beast",
+      "undead",
+      "demon",
+      "deep_one",
+      "wraith",
+      "avenger"
+    ]
+  },
   "sections": [
     {
       "id": "identity",

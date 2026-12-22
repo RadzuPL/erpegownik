@@ -58,13 +58,22 @@ describe('a campaign shared with a group', () => {
     assert.equal(preview.campaign.name, 'Druga');
     assert.equal(preview.campaign.ownerName, 'Mistrz');
     assert.equal(preview.needsName, true);
+    assert.equal(preview.signedIn, true);
     assert.deepEqual(preview.claimable.map((x: { name: string }) => x.name), ['Ola', 'Basia']);
+
+    // signed out: who invites and to what, never who plays nor the id of the campaign
+    const visitor = await app.client().get(`/api/invites/${token}`);
+    assert.equal(visitor.status, 200);
+    assert.deepEqual(visitor.json, { signedIn: false, campaign: { name: 'Druga', systemName: 'Zew Cthulhu 7e', ownerName: 'Mistrz' }, alreadyMember: false, claimable: [], needsName: false });
+    assert.equal((await app.client().get('/api/invites/nie-ma-takiego')).status, 404);
+    assert.equal((await app.client().post(`/api/invites/${token}/accept`, {})).status, 401);
 
     assert.equal((await ola.post(`/api/invites/${token}/accept`, {})).json.error, 'name_required');
     const claim = preview.claimable.find((x: { name: string }) => x.name === 'Ola').id;
     assert.equal((await ola.post(`/api/invites/${token}/accept`, { claim: 999999 })).status, 409);
     const ok = await ola.post(`/api/invites/${token}/accept`, { claim });
     assert.equal(ok.json.joined, true);
+    assert.equal((await ola.get('/api/auth/me')).json.user.displayName, 'Ola', 'the account without a name takes the one she joined with');
     assert.equal((await ola.post(`/api/invites/${token}/accept`, {})).json.joined, false, 'a second time changes nothing');
 
     const camp = (await ola.get(`/api/campaigns/${campaignId}`)).json;
@@ -107,6 +116,18 @@ describe('a campaign shared with a group', () => {
     assert.equal(put.status, 200);
     assert.deepEqual(put.json.campaign.members.map((m: { name: string }) => m.name).sort(), ['Kuba', 'Ola']);
     assert.equal((await ola.get(`/api/campaigns/${campaignId}`)).status, 200);
+  });
+
+  it('gives an account a name only when it has none and nobody else uses it', async () => {
+    const host = await named('host-of-names@example.com', 'Gospodarz');
+    const other = (await host.post('/api/campaigns', { name: 'Imiona', myRole: 'gm', people: [] })).json.campaign.id;
+    const token = (await host.post(`/api/campaigns/${other}/invite`)).json.invite.token;
+    const own = await named('own-name@example.com', 'Zosia');
+    assert.equal((await own.post(`/api/invites/${token}/accept`, { name: 'Zosieńka' })).json.joined, true);
+    assert.equal((await own.get('/api/auth/me')).json.user.displayName, 'Zosia');
+    const twin = await app.user('twin@example.com');
+    assert.equal((await twin.post(`/api/invites/${token}/accept`, { name: 'zosia' })).json.joined, true);
+    assert.equal((await twin.get('/api/auth/me')).json.user.displayName, '');
   });
 
   it('tells the organiser who joined', async () => {

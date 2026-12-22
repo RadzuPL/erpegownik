@@ -4,6 +4,33 @@
   "variant": "ilvermorny",
   "version": 2,
   "roll": "graal",
+  "creation": {
+    "kind": "graal",
+    "page": 14,
+    "fields": {
+      "name": "name",
+      "description": "description"
+    },
+    "dice": 6,
+    "perArchetype": 3,
+    "archetypes": [
+      {
+        "id": "wampus"
+      },
+      {
+        "id": "pukwudgie"
+      },
+      {
+        "id": "thunderbird"
+      },
+      {
+        "id": "horned_serpent"
+      },
+      {
+        "id": "obscurus"
+      }
+    ]
+  },
   "sections": [
     {
       "id": "identity",

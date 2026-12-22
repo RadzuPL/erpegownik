@@ -12,7 +12,7 @@ Kolejność prac od początku była taka: najpierw to, co działa przy jednym u�
 | 2. Drużyna | zaproszenia do kampanii linkiem, ankiety terminów z gośćmi, zapowiedzi MG, powiadomienia w aplikacji |
 | 3. Zapisy | sesje otwarte z miejscami i listą oczekujących, eksport `.ics` i link do Kalendarza Google, logowanie przez Discorda |
 | 4. Społeczność | znajomi i profile do wyszukania, zaproszenia do znajomych, link do znajomych, publiczna lista otwartych sesji, eksport danych konta, przekazanie kampanii i rola MG, agenci AI przez MCP |
-| 5. Karty postaci | karty i rzuty kośćmi dla dziewięciu systemów, kreatory postaci, bot do rzutów na Discordzie, dziennik rzutów kampanii, wspólne karty drużyny, linki do podglądu karty, kości z ekipą |
+| 5. Karty postaci | karty i rzuty kośćmi dla dziesięciu systemów, kreatory postaci, bot do rzutów na Discordzie, dziennik rzutów kampanii, wspólne karty drużyny, linki do podglądu karty, kości z ekipą |
 
 Szczegółowa lista zmian jest w [wydaniach na GitHubie](https://github.com/RadzuPL/erpegownik/releases).
 
@@ -20,20 +20,20 @@ Szczegółowa lista zmian jest w [wydaniach na GitHubie](https://github.com/Radz
 
 Pełne tabele (co zbudowano, czego nie, z numerami stron) są w [rules.md](rules.md). W skrócie:
 
-- **Zew Cthulhu, Mag, Mroczny Graal**: brak kreatora postaci. Mag nie ma jeszcze akcji rozszerzonych i przeciwstawnych; Mroczny Graal nie ma rozwoju, ekwipunku startowego ani Opierania się Wiatrom (zasady opcjonalne polskiego wydania).
+- **Mag, Mroczny Graal**: Mag nie ma jeszcze akcji rozszerzonych i przeciwstawnych; Mroczny Graal nie ma rozwoju ani Opierania się Wiatrom (zasady opcjonalne polskiego wydania).
 - **Tajemnice Pętli i Powodzi**: brak rzutu na śmierć z Powodzi, doświadczenia i zakończenia Tajemnicy; pokoje kości z ekipą nie rzucają pulą Year Zero.
 - **Vaesen**: brak tabeli Zasobności z kupowaniem ekwipunku, rzutów Siedziby i wspólnej karty dla jednostrzału.
 - **Delta Green**: brak rzutu Śmiertelności i zasad utraty Poczytalności.
 - **Kepler**: brak rzutu obrażeń, działania cech w rzucie i wydawania doświadczenia.
+- **Fallout 2D20**: brak wydawania doświadczenia krok po kroku, ran, głodu i zmęczenia w rzutach, pancerza wspomaganego i startu powyżej 1. poziomu.
 - **Iron Angels**: brak obrażeń z ataku, Ran Krytycznych, Traum, Punktów Determinacji i doświadczenia.
 
 ## Następne kroki
 
 1. **Agenci AI, etap 2**: logowanie OAuth 2.1 (PKCE, dynamiczna rejestracja klienta, ekran zgody), żeby działały klienty, które nie przyjmują tokena; rzuty kośćmi z karty przez agenta. Zobacz [mcp.md](mcp.md).
-2. **Kreatory postaci** dla Zewu Cthulhu, Maga i Mrocznego Graala.
-3. **Świat Mroku**: kolejne gry linii jako osobne karty w tym samym systemie (np. *Wampir: Maskarada*, *Wilkołak: Apokalipsa*), każda po sprawdzeniu zasad w podręczniku.
-4. **Kości**: rzuty przeciwstawne między dwiema kartami, osobista historia rzutów trzymana na serwerze.
-5. **Więcej zasad opcjonalnych i domowych** na kartach.
+2. **Świat Mroku**: kolejne gry linii jako osobne karty w tym samym systemie (np. *Wampir: Maskarada*, *Wilkołak: Apokalipsa*), każda po sprawdzeniu zasad w podręczniku.
+3. **Kości**: rzuty przeciwstawne między dwiema kartami, osobista historia rzutów trzymana na serwerze.
+4. **Więcej zasad opcjonalnych i domowych** na kartach.
 
 ## Pomysły na kiedyś
 

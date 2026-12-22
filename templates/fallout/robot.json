@@ -1,0 +1,2601 @@
+{
+  "id": "fallout-robot",
+  "system": "fallout",
+  "variant": "robot",
+  "version": 1,
+  "roll": "fallout",
+  "fallout": {
+    "luck": "luck",
+    "luckPoints": "luck_now",
+    "skills": [
+      {
+        "skill": "athletics",
+        "attribute": "strength",
+        "spec": "athletics_spec",
+        "target": "athletics_tn"
+      },
+      {
+        "skill": "unarmed",
+        "attribute": "strength",
+        "spec": "unarmed_spec",
+        "target": "unarmed_tn"
+      },
+      {
+        "skill": "melee",
+        "attribute": "strength",
+        "spec": "melee_spec",
+        "target": "melee_tn"
+      },
+      {
+        "skill": "big_guns",
+        "attribute": "endurance",
+        "spec": "big_guns_spec",
+        "target": "big_guns_tn"
+      },
+      {
+        "skill": "energy_weapons",
+        "attribute": "perception",
+        "spec": "energy_weapons_spec",
+        "target": "energy_weapons_tn"
+      },
+      {
+        "skill": "small_guns",
+        "attribute": "agility",
+        "spec": "small_guns_spec",
+        "target": "small_guns_tn"
+      },
+      {
+        "skill": "barter",
+        "attribute": "charisma",
+        "spec": "barter_spec",
+        "target": "barter_tn"
+      },
+      {
+        "skill": "explosives",
+        "attribute": "perception",
+        "spec": "explosives_spec",
+        "target": "explosives_tn"
+      },
+      {
+        "skill": "medicine",
+        "attribute": "intelligence",
+        "spec": "medicine_spec",
+        "target": "medicine_tn"
+      },
+      {
+        "skill": "repair",
+        "attribute": "intelligence",
+        "spec": "repair_spec",
+        "target": "repair_tn"
+      },
+      {
+        "skill": "science",
+        "attribute": "intelligence",
+        "spec": "science_spec",
+        "target": "science_tn"
+      },
+      {
+        "skill": "lockpick",
+        "attribute": "perception",
+        "spec": "lockpick_spec",
+        "target": "lockpick_tn"
+      },
+      {
+        "skill": "pilot",
+        "attribute": "perception",
+        "spec": "pilot_spec",
+        "target": "pilot_tn"
+      },
+      {
+        "skill": "survival",
+        "attribute": "endurance",
+        "spec": "survival_spec",
+        "target": "survival_tn"
+      },
+      {
+        "skill": "speech",
+        "attribute": "charisma",
+        "spec": "speech_spec",
+        "target": "speech_tn"
+      },
+      {
+        "skill": "throwing",
+        "attribute": "agility",
+        "spec": "throwing_spec",
+        "target": "throwing_tn"
+      },
+      {
+        "skill": "sneak",
+        "attribute": "agility",
+        "spec": "sneak_spec",
+        "target": "sneak_tn"
+      }
+    ],
+    "overload": {
+      "field": "overload",
+      "attributes": [
+        "strength",
+        "agility"
+      ]
+    },
+    "melee": {
+      "field": "melee_dice",
+      "skills": [
+        "unarmed",
+        "melee"
+      ]
+    },
+    "locations": "robot",
+    "weapons": {
+      "table": "weapons",
+      "name": "weapon_name",
+      "skill": "weapon_skill",
+      "dice": "weapon_dice",
+      "effects": "weapon_effects",
+      "type": "weapon_type",
+      "rate": "weapon_rate"
+    }
+  },
+  "suggestions": {
+    "origins": [
+      "mister_handy"
+    ],
+    "perks": [
+      "demolition_expert",
+      "lead_belly",
+      "chemist",
+      "chem_resistant",
+      "shotgun_surgeon",
+      "black_widow",
+      "action_boy",
+      "better_criticals",
+      "ghost",
+      "night_person",
+      "entomologist",
+      "comprehension",
+      "pharma_farma",
+      "finesse",
+      "nuclear_physicist",
+      "smooth_talker",
+      "gun_fu",
+      "hacker",
+      "junktown_jerky_vendor",
+      "party_boy",
+      "infiltrator",
+      "pickpocket",
+      "adrenaline_rush",
+      "bloody_mess",
+      "master_thief",
+      "inspirational",
+      "heave_ho",
+      "scoundrel",
+      "hunter",
+      "light_step",
+      "blitz",
+      "ninja",
+      "dogmeat",
+      "rad_resistance",
+      "paralyzing_palm",
+      "steady_aim",
+      "mister_sandman",
+      "big_leagues",
+      "pathfinder",
+      "pain_train",
+      "grim_reapers_sprint",
+      "center_mass",
+      "jury_rigging",
+      "piercing_strike",
+      "animal_friend",
+      "can_do",
+      "size_matters",
+      "refractor",
+      "moving_target",
+      "concentrated_fire",
+      "medic",
+      "sniper",
+      "awareness",
+      "meltdown",
+      "adamantium_skeleton",
+      "quick_draw",
+      "mysterious_stranger",
+      "basher",
+      "scrounger",
+      "toughness",
+      "slayer",
+      "healer",
+      "snakeater",
+      "aquaboy",
+      "daring_nature",
+      "cautious_nature",
+      "solar_powered",
+      "cap_collector",
+      "armorer",
+      "quick_hands",
+      "iron_fist",
+      "robotics_expert",
+      "intense_training",
+      "rifleman",
+      "blacksmith",
+      "commando",
+      "dodger",
+      "science",
+      "pyromaniac",
+      "laser_commander",
+      "fortune_finder",
+      "terrifying_presence",
+      "gunslinger",
+      "ricochet",
+      "tag",
+      "nerd_rage",
+      "skilled",
+      "scrapper",
+      "gun_nut",
+      "life_giver"
+    ],
+    "ammo": [
+      "a10mm",
+      "a38",
+      "a308",
+      "a44",
+      "a45",
+      "a5mm",
+      "a556",
+      "shells",
+      "gamma",
+      "fusion_cell",
+      "fusion_core",
+      "plasma",
+      "fuel",
+      "flares",
+      "spikes",
+      "syringes",
+      "mininukes",
+      "missiles",
+      "ec2mm"
+    ],
+    "weapons": [
+      "arm_pincer",
+      "arm_saw",
+      "arm_laser",
+      "arm_flamer",
+      "arm_pistol"
+    ]
+  },
+  "sections": [
+    {
+      "id": "identity",
+      "tab": "main",
+      "public": true,
+      "fields": [
+        {
+          "type": "text",
+          "id": "name"
+        },
+        {
+          "type": "text",
+          "id": "origin",
+          "suggest": "origins"
+        },
+        {
+          "type": "number",
+          "id": "level",
+          "min": 1,
+          "max": 99,
+          "base": 1
+        },
+        {
+          "type": "number",
+          "id": "xp",
+          "min": 0,
+          "max": 999999,
+          "base": 0
+        },
+        {
+          "type": "computed",
+          "id": "xp_next",
+          "formula": "level * (level + 1) / 2 * 100"
+        }
+      ]
+    },
+    {
+      "id": "vitals",
+      "side": true,
+      "tab": "main",
+      "fields": [
+        {
+          "type": "number",
+          "id": "hp_now",
+          "formula": "hp_max - rad",
+          "min": 0,
+          "max": 200,
+          "group": "hp"
+        },
+        {
+          "type": "number",
+          "id": "hp_max",
+          "formula": "endurance + luck + level - 1 + hp_bonus",
+          "min": 0,
+          "max": 200,
+          "group": "hp"
+        },
+        {
+          "type": "number",
+          "id": "rad",
+          "min": 0,
+          "max": 200,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "luck_now",
+          "formula": "luck_max",
+          "min": 0,
+          "max": 20,
+          "group": "luck"
+        },
+        {
+          "type": "number",
+          "id": "luck_max",
+          "formula": "luck + luck_mod",
+          "min": 0,
+          "max": 20,
+          "group": "luck"
+        }
+      ]
+    },
+    {
+      "id": "derived",
+      "side": true,
+      "tab": "main",
+      "fields": [
+        {
+          "type": "computed",
+          "id": "defence",
+          "formula": "if(agility >= 9, 2, 1)"
+        },
+        {
+          "type": "computed",
+          "id": "initiative",
+          "formula": "if(load >= 2 * carry_max, 0, perception + agility - overload)"
+        },
+        {
+          "type": "number",
+          "id": "melee_dice",
+          "formula": "if(strength >= 11, 3, if(strength >= 9, 2, if(strength >= 7, 1, 0))) + melee_bonus",
+          "min": 0,
+          "max": 20
+        },
+        {
+          "type": "number",
+          "id": "poison_res",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        }
+      ]
+    },
+    {
+      "id": "attributes",
+      "tab": "main",
+      "fields": [
+        {
+          "type": "number",
+          "id": "strength",
+          "pool": "attribute",
+          "min": 1,
+          "max": 12,
+          "base": 5
+        },
+        {
+          "type": "number",
+          "id": "perception",
+          "pool": "attribute",
+          "min": 1,
+          "max": 12,
+          "base": 5
+        },
+        {
+          "type": "number",
+          "id": "endurance",
+          "pool": "attribute",
+          "min": 1,
+          "max": 12,
+          "base": 5
+        },
+        {
+          "type": "number",
+          "id": "charisma",
+          "pool": "attribute",
+          "min": 1,
+          "max": 12,
+          "base": 5
+        },
+        {
+          "type": "number",
+          "id": "intelligence",
+          "pool": "attribute",
+          "min": 1,
+          "max": 12,
+          "base": 5
+        },
+        {
+          "type": "number",
+          "id": "agility",
+          "pool": "attribute",
+          "min": 1,
+          "max": 12,
+          "base": 5
+        },
+        {
+          "type": "number",
+          "id": "luck",
+          "pool": "attribute",
+          "min": 1,
+          "max": 12,
+          "base": 5
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "tab": "main",
+      "layout": "ratings",
+      "fields": [
+        {
+          "type": "number",
+          "id": "athletics",
+          "group": "sk_athletics",
+          "pool": "ability",
+          "defaultAttribute": "strength",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "athletics_spec",
+          "group": "sk_athletics"
+        },
+        {
+          "type": "computed",
+          "id": "athletics_tn",
+          "group": "sk_athletics",
+          "formula": "strength + athletics"
+        },
+        {
+          "type": "number",
+          "id": "unarmed",
+          "group": "sk_unarmed",
+          "pool": "ability",
+          "defaultAttribute": "strength",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "unarmed_spec",
+          "group": "sk_unarmed"
+        },
+        {
+          "type": "computed",
+          "id": "unarmed_tn",
+          "group": "sk_unarmed",
+          "formula": "strength + unarmed"
+        },
+        {
+          "type": "number",
+          "id": "melee",
+          "group": "sk_melee",
+          "pool": "ability",
+          "defaultAttribute": "strength",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "melee_spec",
+          "group": "sk_melee"
+        },
+        {
+          "type": "computed",
+          "id": "melee_tn",
+          "group": "sk_melee",
+          "formula": "strength + melee"
+        },
+        {
+          "type": "number",
+          "id": "big_guns",
+          "group": "sk_big_guns",
+          "pool": "ability",
+          "defaultAttribute": "endurance",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "big_guns_spec",
+          "group": "sk_big_guns"
+        },
+        {
+          "type": "computed",
+          "id": "big_guns_tn",
+          "group": "sk_big_guns",
+          "formula": "endurance + big_guns"
+        },
+        {
+          "type": "number",
+          "id": "energy_weapons",
+          "group": "sk_energy_weapons",
+          "pool": "ability",
+          "defaultAttribute": "perception",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "energy_weapons_spec",
+          "group": "sk_energy_weapons"
+        },
+        {
+          "type": "computed",
+          "id": "energy_weapons_tn",
+          "group": "sk_energy_weapons",
+          "formula": "perception + energy_weapons"
+        },
+        {
+          "type": "number",
+          "id": "small_guns",
+          "group": "sk_small_guns",
+          "pool": "ability",
+          "defaultAttribute": "agility",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "small_guns_spec",
+          "group": "sk_small_guns"
+        },
+        {
+          "type": "computed",
+          "id": "small_guns_tn",
+          "group": "sk_small_guns",
+          "formula": "agility + small_guns"
+        },
+        {
+          "type": "number",
+          "id": "barter",
+          "group": "sk_barter",
+          "pool": "ability",
+          "defaultAttribute": "charisma",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "barter_spec",
+          "group": "sk_barter"
+        },
+        {
+          "type": "computed",
+          "id": "barter_tn",
+          "group": "sk_barter",
+          "formula": "charisma + barter"
+        },
+        {
+          "type": "number",
+          "id": "explosives",
+          "group": "sk_explosives",
+          "pool": "ability",
+          "defaultAttribute": "perception",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "explosives_spec",
+          "group": "sk_explosives"
+        },
+        {
+          "type": "computed",
+          "id": "explosives_tn",
+          "group": "sk_explosives",
+          "formula": "perception + explosives"
+        },
+        {
+          "type": "number",
+          "id": "medicine",
+          "group": "sk_medicine",
+          "pool": "ability",
+          "defaultAttribute": "intelligence",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "medicine_spec",
+          "group": "sk_medicine"
+        },
+        {
+          "type": "computed",
+          "id": "medicine_tn",
+          "group": "sk_medicine",
+          "formula": "intelligence + medicine"
+        },
+        {
+          "type": "number",
+          "id": "repair",
+          "group": "sk_repair",
+          "pool": "ability",
+          "defaultAttribute": "intelligence",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "repair_spec",
+          "group": "sk_repair"
+        },
+        {
+          "type": "computed",
+          "id": "repair_tn",
+          "group": "sk_repair",
+          "formula": "intelligence + repair"
+        },
+        {
+          "type": "number",
+          "id": "science",
+          "group": "sk_science",
+          "pool": "ability",
+          "defaultAttribute": "intelligence",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "science_spec",
+          "group": "sk_science"
+        },
+        {
+          "type": "computed",
+          "id": "science_tn",
+          "group": "sk_science",
+          "formula": "intelligence + science"
+        },
+        {
+          "type": "number",
+          "id": "lockpick",
+          "group": "sk_lockpick",
+          "pool": "ability",
+          "defaultAttribute": "perception",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "lockpick_spec",
+          "group": "sk_lockpick"
+        },
+        {
+          "type": "computed",
+          "id": "lockpick_tn",
+          "group": "sk_lockpick",
+          "formula": "perception + lockpick"
+        },
+        {
+          "type": "number",
+          "id": "pilot",
+          "group": "sk_pilot",
+          "pool": "ability",
+          "defaultAttribute": "perception",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "pilot_spec",
+          "group": "sk_pilot"
+        },
+        {
+          "type": "computed",
+          "id": "pilot_tn",
+          "group": "sk_pilot",
+          "formula": "perception + pilot"
+        },
+        {
+          "type": "number",
+          "id": "survival",
+          "group": "sk_survival",
+          "pool": "ability",
+          "defaultAttribute": "endurance",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "survival_spec",
+          "group": "sk_survival"
+        },
+        {
+          "type": "computed",
+          "id": "survival_tn",
+          "group": "sk_survival",
+          "formula": "endurance + survival"
+        },
+        {
+          "type": "number",
+          "id": "speech",
+          "group": "sk_speech",
+          "pool": "ability",
+          "defaultAttribute": "charisma",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "speech_spec",
+          "group": "sk_speech"
+        },
+        {
+          "type": "computed",
+          "id": "speech_tn",
+          "group": "sk_speech",
+          "formula": "charisma + speech"
+        },
+        {
+          "type": "number",
+          "id": "throwing",
+          "group": "sk_throwing",
+          "pool": "ability",
+          "defaultAttribute": "agility",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "throwing_spec",
+          "group": "sk_throwing"
+        },
+        {
+          "type": "computed",
+          "id": "throwing_tn",
+          "group": "sk_throwing",
+          "formula": "agility + throwing"
+        },
+        {
+          "type": "number",
+          "id": "sneak",
+          "group": "sk_sneak",
+          "pool": "ability",
+          "defaultAttribute": "agility",
+          "min": 0,
+          "max": 6,
+          "base": 0
+        },
+        {
+          "type": "checkbox",
+          "id": "sneak_spec",
+          "group": "sk_sneak"
+        },
+        {
+          "type": "computed",
+          "id": "sneak_tn",
+          "group": "sk_sneak",
+          "formula": "agility + sneak"
+        }
+      ]
+    },
+    {
+      "id": "weapons",
+      "tab": "combat",
+      "single": true,
+      "fields": [
+        {
+          "type": "table",
+          "id": "weapons",
+          "columns": [
+            {
+              "type": "text",
+              "id": "weapon_name",
+              "suggest": "weapons",
+              "width": 16
+            },
+            {
+              "type": "select",
+              "id": "weapon_skill",
+              "options": [
+                "unarmed_tn",
+                "melee_tn",
+                "big_guns_tn",
+                "energy_weapons_tn",
+                "small_guns_tn",
+                "explosives_tn",
+                "throwing_tn"
+              ],
+              "width": 13
+            },
+            {
+              "type": "number",
+              "id": "weapon_tn",
+              "from": "weapon_skill",
+              "width": 5
+            },
+            {
+              "type": "number",
+              "id": "weapon_dice",
+              "max": 40,
+              "width": 5
+            },
+            {
+              "type": "text",
+              "id": "weapon_effects",
+              "width": 13
+            },
+            {
+              "type": "choice",
+              "id": "weapon_type",
+              "options": [
+                "physical",
+                "energy",
+                "radiation",
+                "poison"
+              ],
+              "width": 11
+            },
+            {
+              "type": "number",
+              "id": "weapon_rate",
+              "max": 10,
+              "width": 5
+            },
+            {
+              "type": "choice",
+              "id": "weapon_range",
+              "options": [
+                "c",
+                "m",
+                "l",
+                "x"
+              ],
+              "width": 5
+            },
+            {
+              "type": "text",
+              "id": "weapon_qualities",
+              "width": 12
+            },
+            {
+              "type": "text",
+              "id": "weapon_ammo",
+              "suggest": "ammo",
+              "width": 9
+            },
+            {
+              "type": "number",
+              "id": "weapon_weight",
+              "max": 999,
+              "width": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "armor",
+      "tab": "combat",
+      "fields": [
+        {
+          "type": "number",
+          "id": "head_phys",
+          "group": "loc_head",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "head_energy",
+          "group": "loc_head",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "head_rad",
+          "group": "loc_head",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "head_hp",
+          "group": "loc_head",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "type": "checkbox",
+          "id": "head_wound",
+          "group": "loc_head"
+        },
+        {
+          "type": "number",
+          "id": "arm1_phys",
+          "group": "loc_arm1",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "arm1_energy",
+          "group": "loc_arm1",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "arm1_rad",
+          "group": "loc_arm1",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "arm1_hp",
+          "group": "loc_arm1",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "type": "checkbox",
+          "id": "arm1_wound",
+          "group": "loc_arm1"
+        },
+        {
+          "type": "number",
+          "id": "torso_phys",
+          "group": "loc_torso",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "torso_energy",
+          "group": "loc_torso",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "torso_rad",
+          "group": "loc_torso",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "torso_hp",
+          "group": "loc_torso",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "type": "checkbox",
+          "id": "torso_wound",
+          "group": "loc_torso"
+        },
+        {
+          "type": "number",
+          "id": "arm2_phys",
+          "group": "loc_arm2",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "arm2_energy",
+          "group": "loc_arm2",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "arm2_rad",
+          "group": "loc_arm2",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "arm2_hp",
+          "group": "loc_arm2",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "type": "checkbox",
+          "id": "arm2_wound",
+          "group": "loc_arm2"
+        },
+        {
+          "type": "number",
+          "id": "leg1_phys",
+          "group": "loc_leg1",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "leg1_energy",
+          "group": "loc_leg1",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "leg1_rad",
+          "group": "loc_leg1",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "leg1_hp",
+          "group": "loc_leg1",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "type": "checkbox",
+          "id": "leg1_wound",
+          "group": "loc_leg1"
+        },
+        {
+          "type": "number",
+          "id": "leg2_phys",
+          "group": "loc_leg2",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "leg2_energy",
+          "group": "loc_leg2",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "leg2_rad",
+          "group": "loc_leg2",
+          "min": 0,
+          "max": 20,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "leg2_hp",
+          "group": "loc_leg2",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "type": "checkbox",
+          "id": "leg2_wound",
+          "group": "loc_leg2"
+        }
+      ]
+    },
+    {
+      "id": "load",
+      "tab": "gear",
+      "fields": [
+        {
+          "type": "number",
+          "id": "caps",
+          "min": 0,
+          "max": 999999,
+          "base": 0
+        },
+        {
+          "type": "computed",
+          "id": "load",
+          "formula": "sum(\"weapons\", \"weapon_weight\") + sum(\"gear\", \"gear_weight\", \"gear_count\")"
+        },
+        {
+          "type": "number",
+          "id": "carry_max",
+          "formula": "150 + carry_bonus",
+          "min": 0,
+          "max": 9999
+        },
+        {
+          "type": "computed",
+          "id": "overload",
+          "formula": "if(load > carry_max, 1 + floor((load - carry_max) / 50), 0)"
+        }
+      ]
+    },
+    {
+      "id": "gear",
+      "tab": "gear",
+      "single": true,
+      "fields": [
+        {
+          "type": "table",
+          "id": "gear",
+          "columns": [
+            {
+              "type": "text",
+              "id": "gear_name",
+              "width": 40
+            },
+            {
+              "type": "number",
+              "id": "gear_count",
+              "width": 11
+            },
+            {
+              "type": "number",
+              "id": "gear_weight",
+              "width": 12,
+              "max": 999
+            },
+            {
+              "type": "text",
+              "id": "gear_note"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ammo",
+      "tab": "gear",
+      "single": true,
+      "beside": true,
+      "fields": [
+        {
+          "type": "table",
+          "id": "ammo",
+          "columns": [
+            {
+              "type": "text",
+              "id": "ammo_name",
+              "width": 50,
+              "suggest": "ammo"
+            },
+            {
+              "type": "number",
+              "id": "ammo_count"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "perks",
+      "tab": "perks",
+      "single": true,
+      "fields": [
+        {
+          "type": "table",
+          "id": "perks",
+          "columns": [
+            {
+              "type": "text",
+              "id": "perk_name",
+              "width": 28,
+              "suggest": "perks"
+            },
+            {
+              "type": "number",
+              "id": "perk_rank",
+              "width": 9,
+              "min": 1,
+              "max": 10
+            },
+            {
+              "type": "textarea",
+              "id": "perk_effect",
+              "inline": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trait",
+      "tab": "perks",
+      "layout": "stack",
+      "fields": [
+        {
+          "type": "textarea",
+          "id": "origin_trait",
+          "rows": 4
+        }
+      ]
+    },
+    {
+      "id": "bonuses",
+      "tab": "perks",
+      "fields": [
+        {
+          "type": "number",
+          "id": "hp_bonus",
+          "min": -50,
+          "max": 100,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "carry_bonus",
+          "min": -500,
+          "max": 1000,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "melee_bonus",
+          "min": -5,
+          "max": 10,
+          "base": 0
+        },
+        {
+          "type": "number",
+          "id": "luck_mod",
+          "min": -5,
+          "max": 5,
+          "base": 0
+        }
+      ]
+    }
+  ],
+  "creation": {
+    "kind": "fallout",
+    "page": 51,
+    "fields": {
+      "name": "name",
+      "origin": "origin",
+      "originTrait": "origin_trait",
+      "level": "level",
+      "caps": "caps"
+    },
+    "attributes": [
+      "strength",
+      "perception",
+      "endurance",
+      "charisma",
+      "intelligence",
+      "agility",
+      "luck"
+    ],
+    "base": 5,
+    "min": 4,
+    "max": 10,
+    "points": 5,
+    "arrays": [
+      [
+        6,
+        6,
+        6,
+        6,
+        6,
+        5,
+        5
+      ],
+      [
+        8,
+        7,
+        6,
+        6,
+        5,
+        4,
+        4
+      ],
+      [
+        9,
+        8,
+        5,
+        5,
+        5,
+        4,
+        4
+      ]
+    ],
+    "specs": 3,
+    "specLevel": 2,
+    "skillPoints": 9,
+    "skillAttribute": "intelligence",
+    "skillMax": 3,
+    "origins": [
+      {
+        "id": "mister_handy",
+        "page": 56,
+        "kits": [
+          "farmhand",
+          "gutsy",
+          "handy",
+          "nurse",
+          "nanny"
+        ]
+      }
+    ],
+    "traits": [],
+    "perks": [
+      {
+        "id": "demolition_expert",
+        "page": 60,
+        "needs": {
+          "perception": 6,
+          "luck": 6
+        }
+      },
+      {
+        "id": "lead_belly",
+        "page": 60,
+        "needs": {
+          "endurance": 6
+        }
+      },
+      {
+        "id": "chemist",
+        "page": 61,
+        "needs": {
+          "intelligence": 7
+        }
+      },
+      {
+        "id": "chem_resistant",
+        "page": 61,
+        "needs": {
+          "endurance": 7
+        }
+      },
+      {
+        "id": "shotgun_surgeon",
+        "page": 61,
+        "needs": {
+          "strength": 5,
+          "agility": 7
+        }
+      },
+      {
+        "id": "black_widow",
+        "page": 61,
+        "needs": {
+          "charisma": 6
+        }
+      },
+      {
+        "id": "action_boy",
+        "page": 61
+      },
+      {
+        "id": "better_criticals",
+        "page": 61,
+        "needs": {
+          "luck": 9
+        }
+      },
+      {
+        "id": "ghost",
+        "page": 61,
+        "needs": {
+          "perception": 5,
+          "agility": 6
+        }
+      },
+      {
+        "id": "night_person",
+        "page": 61,
+        "needs": {
+          "perception": 7
+        }
+      },
+      {
+        "id": "entomologist",
+        "page": 62,
+        "needs": {
+          "intelligence": 7
+        }
+      },
+      {
+        "id": "comprehension",
+        "page": 62,
+        "needs": {
+          "intelligence": 6
+        }
+      },
+      {
+        "id": "pharma_farma",
+        "page": 62,
+        "needs": {
+          "luck": 6
+        }
+      },
+      {
+        "id": "finesse",
+        "page": 62,
+        "needs": {
+          "agility": 9
+        }
+      },
+      {
+        "id": "nuclear_physicist",
+        "page": 62,
+        "needs": {
+          "intelligence": 9
+        }
+      },
+      {
+        "id": "smooth_talker",
+        "page": 62,
+        "needs": {
+          "charisma": 6
+        }
+      },
+      {
+        "id": "gun_fu",
+        "page": 63,
+        "needs": {
+          "agility": 10
+        }
+      },
+      {
+        "id": "hacker",
+        "page": 63,
+        "needs": {
+          "intelligence": 8
+        }
+      },
+      {
+        "id": "junktown_jerky_vendor",
+        "page": 63,
+        "needs": {
+          "charisma": 8
+        }
+      },
+      {
+        "id": "party_boy",
+        "page": 63,
+        "needs": {
+          "endurance": 6,
+          "charisma": 7
+        }
+      },
+      {
+        "id": "infiltrator",
+        "page": 63,
+        "needs": {
+          "perception": 8
+        }
+      },
+      {
+        "id": "pickpocket",
+        "page": 64,
+        "needs": {
+          "perception": 8,
+          "agility": 8
+        }
+      },
+      {
+        "id": "adrenaline_rush",
+        "page": 64,
+        "needs": {
+          "strength": 7
+        }
+      },
+      {
+        "id": "bloody_mess",
+        "page": 64,
+        "needs": {
+          "luck": 6
+        }
+      },
+      {
+        "id": "master_thief",
+        "page": 65,
+        "needs": {
+          "perception": 8,
+          "agility": 9
+        }
+      },
+      {
+        "id": "inspirational",
+        "page": 65,
+        "needs": {
+          "charisma": 8
+        }
+      },
+      {
+        "id": "heave_ho",
+        "page": 65,
+        "needs": {
+          "strength": 8
+        }
+      },
+      {
+        "id": "scoundrel",
+        "page": 65,
+        "needs": {
+          "charisma": 7
+        }
+      },
+      {
+        "id": "hunter",
+        "page": 65,
+        "needs": {
+          "endurance": 6
+        }
+      },
+      {
+        "id": "light_step",
+        "page": 66
+      },
+      {
+        "id": "blitz",
+        "page": 66,
+        "needs": {
+          "agility": 9
+        }
+      },
+      {
+        "id": "ninja",
+        "page": 66,
+        "needs": {
+          "agility": 8
+        }
+      },
+      {
+        "id": "dogmeat",
+        "page": 66,
+        "needs": {
+          "charisma": 5
+        }
+      },
+      {
+        "id": "rad_resistance",
+        "page": 67,
+        "needs": {
+          "endurance": 8
+        },
+        "resist": {
+          "rad": 1
+        }
+      },
+      {
+        "id": "paralyzing_palm",
+        "page": 67,
+        "needs": {
+          "strength": 8
+        }
+      },
+      {
+        "id": "steady_aim",
+        "page": 67,
+        "needs": {
+          "strength": 8,
+          "agility": 7
+        }
+      },
+      {
+        "id": "mister_sandman",
+        "page": 67,
+        "needs": {
+          "agility": 9
+        }
+      },
+      {
+        "id": "big_leagues",
+        "page": 67,
+        "needs": {
+          "strength": 8
+        }
+      },
+      {
+        "id": "pathfinder",
+        "page": 67,
+        "needs": {
+          "perception": 6,
+          "endurance": 6
+        }
+      },
+      {
+        "id": "pain_train",
+        "page": 68,
+        "needs": {
+          "strength": 9,
+          "endurance": 7
+        }
+      },
+      {
+        "id": "grim_reapers_sprint",
+        "page": 68,
+        "needs": {
+          "luck": 8
+        }
+      },
+      {
+        "id": "center_mass",
+        "page": 68,
+        "needs": {
+          "agility": 7
+        }
+      },
+      {
+        "id": "jury_rigging",
+        "page": 68
+      },
+      {
+        "id": "piercing_strike",
+        "page": 69,
+        "needs": {
+          "strength": 7
+        }
+      },
+      {
+        "id": "animal_friend",
+        "page": 69,
+        "needs": {
+          "charisma": 6
+        }
+      },
+      {
+        "id": "can_do",
+        "page": 69,
+        "needs": {
+          "luck": 5
+        }
+      },
+      {
+        "id": "size_matters",
+        "page": 69,
+        "needs": {
+          "endurance": 7,
+          "agility": 6
+        }
+      },
+      {
+        "id": "refractor",
+        "page": 70,
+        "needs": {
+          "perception": 6,
+          "luck": 7
+        },
+        "resist": {
+          "energy": 1
+        }
+      },
+      {
+        "id": "moving_target",
+        "page": 70,
+        "needs": {
+          "agility": 6
+        }
+      },
+      {
+        "id": "concentrated_fire",
+        "page": 70,
+        "needs": {
+          "perception": 8,
+          "agility": 6
+        }
+      },
+      {
+        "id": "medic",
+        "page": 70,
+        "needs": {
+          "intelligence": 8
+        }
+      },
+      {
+        "id": "sniper",
+        "page": 70,
+        "needs": {
+          "perception": 8,
+          "agility": 6
+        }
+      },
+      {
+        "id": "awareness",
+        "page": 71,
+        "needs": {
+          "perception": 7
+        }
+      },
+      {
+        "id": "meltdown",
+        "page": 71,
+        "needs": {
+          "perception": 10
+        }
+      },
+      {
+        "id": "adamantium_skeleton",
+        "page": 71,
+        "needs": {
+          "endurance": 7
+        }
+      },
+      {
+        "id": "quick_draw",
+        "page": 72,
+        "needs": {
+          "agility": 6
+        }
+      },
+      {
+        "id": "mysterious_stranger",
+        "page": 72,
+        "needs": {
+          "luck": 7
+        }
+      },
+      {
+        "id": "basher",
+        "page": 72,
+        "needs": {
+          "strength": 6
+        }
+      },
+      {
+        "id": "scrounger",
+        "page": 72,
+        "needs": {
+          "luck": 6
+        }
+      },
+      {
+        "id": "toughness",
+        "page": 72,
+        "needs": {
+          "endurance": 6,
+          "luck": 6
+        },
+        "resist": {
+          "phys": 1
+        }
+      },
+      {
+        "id": "slayer",
+        "page": 73,
+        "needs": {
+          "strength": 8
+        }
+      },
+      {
+        "id": "healer",
+        "page": 73,
+        "needs": {
+          "intelligence": 7
+        }
+      },
+      {
+        "id": "snakeater",
+        "page": 73,
+        "needs": {
+          "endurance": 7
+        },
+        "add": {
+          "poison_res": 2
+        }
+      },
+      {
+        "id": "aquaboy",
+        "page": 73,
+        "needs": {
+          "endurance": 5
+        }
+      },
+      {
+        "id": "daring_nature",
+        "page": 73,
+        "needs": {
+          "luck": 7
+        },
+        "not": "cautious_nature"
+      },
+      {
+        "id": "cautious_nature",
+        "page": 73,
+        "needs": {
+          "perception": 7
+        },
+        "not": "daring_nature"
+      },
+      {
+        "id": "solar_powered",
+        "page": 73,
+        "needs": {
+          "endurance": 7
+        }
+      },
+      {
+        "id": "cap_collector",
+        "page": 74,
+        "needs": {
+          "charisma": 5
+        }
+      },
+      {
+        "id": "armorer",
+        "page": 74,
+        "needs": {
+          "strength": 5,
+          "intelligence": 6
+        }
+      },
+      {
+        "id": "quick_hands",
+        "page": 74,
+        "needs": {
+          "agility": 8
+        }
+      },
+      {
+        "id": "iron_fist",
+        "page": 74,
+        "needs": {
+          "strength": 6
+        }
+      }
+    ],
+    "items": {
+      "knuckles": {
+        "weapon": {
+          "skill": "unarmed",
+          "dice": 3,
+          "type": "physical",
+          "qualities": [
+            "concealed"
+          ]
+        }
+      },
+      "machete": {
+        "weight": 2,
+        "weapon": {
+          "skill": "melee",
+          "dice": 3,
+          "type": "physical",
+          "effects": [
+            "piercing"
+          ]
+        }
+      },
+      "baseball_bat": {
+        "weight": 3,
+        "weapon": {
+          "skill": "melee",
+          "dice": 4,
+          "type": "physical",
+          "qualities": [
+            "two_handed"
+          ]
+        }
+      },
+      "molotov": {
+        "weight": 1,
+        "weapon": {
+          "skill": "explosives",
+          "dice": 4,
+          "type": "energy",
+          "effects": [
+            "persistent"
+          ],
+          "range": "m",
+          "qualities": [
+            "thrown_m",
+            "blast"
+          ]
+        },
+        "thrown": true
+      },
+      "baseball_grenade": {
+        "weight": 1,
+        "weapon": {
+          "skill": "explosives",
+          "dice": 5,
+          "type": "physical",
+          "range": "m",
+          "qualities": [
+            "thrown_m",
+            "blast"
+          ]
+        },
+        "thrown": true
+      },
+      "throwing_knives": {
+        "weapon": {
+          "skill": "throwing",
+          "dice": 3,
+          "type": "physical",
+          "effects": [
+            "piercing"
+          ],
+          "range": "c",
+          "qualities": [
+            "concealed",
+            "suppressed",
+            "thrown_c"
+          ]
+        },
+        "thrown": true
+      },
+      "tomahawk": {
+        "weapon": {
+          "skill": "throwing",
+          "dice": 4,
+          "type": "physical",
+          "effects": [
+            "piercing"
+          ],
+          "range": "c",
+          "qualities": [
+            "suppressed",
+            "thrown_c"
+          ]
+        },
+        "thrown": true
+      },
+      "arm_pincer": {
+        "weapon": {
+          "skill": "unarmed",
+          "dice": 2,
+          "type": "physical"
+        }
+      },
+      "arm_saw": {
+        "weapon": {
+          "skill": "melee",
+          "dice": 3,
+          "type": "physical",
+          "effects": [
+            "piercing"
+          ]
+        }
+      },
+      "arm_laser": {
+        "weapon": {
+          "skill": "energy_weapons",
+          "dice": 4,
+          "type": "energy",
+          "effects": [
+            "piercing"
+          ],
+          "rate": 2,
+          "range": "c",
+          "qualities": [
+            "close_quarters"
+          ],
+          "ammo": "fusion_cell"
+        }
+      },
+      "arm_flamer": {
+        "weapon": {
+          "skill": "big_guns",
+          "dice": 3,
+          "type": "energy",
+          "effects": [
+            "burst",
+            "persistent",
+            "spread"
+          ],
+          "rate": 4,
+          "range": "c",
+          "qualities": [
+            "debilitating",
+            "two_handed",
+            "inaccurate"
+          ],
+          "ammo": "flamer_fuel"
+        }
+      },
+      "arm_pistol": {
+        "weapon": {
+          "skill": "small_guns",
+          "dice": 3,
+          "type": "physical",
+          "effects": [
+            "burst"
+          ],
+          "rate": 4,
+          "range": "c",
+          "qualities": [
+            "close_quarters",
+            "reliable",
+            "inaccurate"
+          ],
+          "ammo": "ammo_10mm"
+        }
+      },
+      "ammo_10mm": {
+        "ammo": true
+      },
+      "fusion_cell": {
+        "ammo": true
+      },
+      "flamer_fuel": {
+        "ammo": true
+      },
+      "casual_clothes": {
+        "weight": 2
+      },
+      "formal_clothes": {
+        "weight": 2
+      },
+      "formal_hat": {},
+      "lab_coat": {
+        "weight": 2
+      },
+      "plating_standard": {
+        "armor": {
+          "phys": 2,
+          "parts": [
+            "head",
+            "torso",
+            "arm1",
+            "arm2",
+            "leg1",
+            "leg2"
+          ]
+        }
+      },
+      "plating_gutsy": {
+        "armor": {
+          "phys": 2,
+          "energy": 2,
+          "parts": [
+            "head",
+            "torso",
+            "arm1",
+            "arm2",
+            "leg1",
+            "leg2"
+          ]
+        },
+        "add": {
+          "carry_bonus": -10
+        }
+      },
+      "stimpak": {},
+      "buffout": {},
+      "mentats": {},
+      "calmex": {},
+      "purified_water": {},
+      "iguana": {},
+      "mutfruit": {},
+      "fertilizer": {},
+      "repair_kit": {},
+      "mod_recon": {
+        "add": {
+          "carry_bonus": -5
+        }
+      },
+      "mod_boiler": {
+        "add": {
+          "carry_bonus": -10
+        }
+      },
+      "mod_diagnosis": {},
+      "mod_behavioral": {},
+      "mod_hazard": {},
+      "first_aid_kit": {
+        "weight": 4
+      },
+      "multi_tool": {
+        "weight": 1
+      },
+      "bobby_pins": {},
+      "car_parts": {}
+    },
+    "always": [],
+    "kits": [
+      {
+        "id": "farmhand",
+        "page": 78,
+        "items": [
+          {
+            "item": "plating_standard"
+          },
+          {
+            "item": "arm_pincer"
+          },
+          {
+            "item": "arm_saw"
+          },
+          {
+            "item": "arm_laser"
+          },
+          {
+            "item": "fusion_cell",
+            "base": 20
+          },
+          {
+            "item": "fertilizer"
+          },
+          {
+            "item": "mutfruit",
+            "base": 2
+          }
+        ],
+        "caps": 25
+      },
+      {
+        "id": "gutsy",
+        "page": 79,
+        "items": [
+          {
+            "item": "plating_gutsy"
+          },
+          {
+            "item": "arm_pistol"
+          },
+          {
+            "item": "ammo_10mm",
+            "base": 20
+          },
+          {
+            "item": "arm_saw"
+          },
+          {
+            "item": "arm_laser"
+          },
+          {
+            "item": "fusion_cell",
+            "base": 20
+          },
+          {
+            "item": "mod_recon"
+          }
+        ],
+        "caps": 10
+      },
+      {
+        "id": "handy",
+        "page": 79,
+        "items": [
+          {
+            "item": "plating_standard"
+          },
+          {
+            "item": "arm_pincer"
+          },
+          {
+            "item": "arm_flamer"
+          },
+          {
+            "item": "flamer_fuel",
+            "base": 20
+          },
+          {
+            "item": "arm_saw"
+          },
+          {
+            "item": "repair_kit"
+          },
+          {
+            "item": "mod_boiler"
+          }
+        ],
+        "caps": 10
+      },
+      {
+        "id": "nurse",
+        "page": 79,
+        "items": [
+          {
+            "item": "plating_standard"
+          },
+          {
+            "item": "arm_pincer"
+          },
+          {
+            "item": "arm_saw"
+          },
+          {
+            "item": "stimpak"
+          },
+          {
+            "item": "mod_diagnosis"
+          }
+        ],
+        "choices": [
+          {
+            "id": "arm",
+            "options": [
+              [
+                {
+                  "item": "arm_laser"
+                },
+                {
+                  "item": "fusion_cell",
+                  "base": 20
+                }
+              ],
+              [
+                {
+                  "item": "arm_flamer"
+                },
+                {
+                  "item": "flamer_fuel",
+                  "base": 20
+                }
+              ],
+              [
+                {
+                  "item": "arm_pistol"
+                },
+                {
+                  "item": "ammo_10mm",
+                  "base": 20
+                }
+              ],
+              [
+                {
+                  "item": "arm_pincer"
+                }
+              ],
+              [
+                {
+                  "item": "arm_saw"
+                }
+              ]
+            ]
+          }
+        ],
+        "caps": 10
+      },
+      {
+        "id": "nanny",
+        "page": 79,
+        "items": [
+          {
+            "item": "plating_standard"
+          },
+          {
+            "item": "arm_pincer"
+          },
+          {
+            "item": "arm_flamer"
+          },
+          {
+            "item": "flamer_fuel",
+            "base": 20
+          },
+          {
+            "item": "mod_behavioral"
+          },
+          {
+            "item": "mod_hazard"
+          }
+        ],
+        "choices": [
+          {
+            "id": "arm",
+            "options": [
+              [
+                {
+                  "item": "arm_laser"
+                },
+                {
+                  "item": "fusion_cell",
+                  "base": 20
+                }
+              ],
+              [
+                {
+                  "item": "arm_saw"
+                }
+              ],
+              [
+                {
+                  "item": "arm_pistol"
+                },
+                {
+                  "item": "ammo_10mm",
+                  "base": 20
+                }
+              ],
+              [
+                {
+                  "item": "arm_pincer"
+                }
+              ],
+              [
+                {
+                  "item": "arm_flamer"
+                },
+                {
+                  "item": "flamer_fuel",
+                  "base": 20
+                }
+              ]
+            ]
+          }
+        ],
+        "caps": 10
+      }
+    ],
+    "specGear": [
+      {
+        "skill": "athletics",
+        "items": [
+          {
+            "item": "casual_clothes"
+          },
+          {
+            "item": "buffout"
+          }
+        ]
+      },
+      {
+        "skill": "unarmed",
+        "items": [
+          {
+            "item": "knuckles"
+          }
+        ]
+      },
+      {
+        "skill": "melee",
+        "choice": {
+          "id": "spec_melee",
+          "options": [
+            [
+              {
+                "item": "machete"
+              }
+            ],
+            [
+              {
+                "item": "baseball_bat"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "skill": "big_guns",
+        "items": [
+          {
+            "item": "flamer_fuel",
+            "base": 4,
+            "dice": 2
+          }
+        ]
+      },
+      {
+        "skill": "energy_weapons",
+        "items": [
+          {
+            "item": "fusion_cell",
+            "base": 6,
+            "dice": 3
+          }
+        ]
+      },
+      {
+        "skill": "small_guns",
+        "items": [
+          {
+            "ammoOwned": "small_guns",
+            "base": 6,
+            "dice": 3
+          }
+        ]
+      },
+      {
+        "skill": "barter",
+        "capsDice": 2
+      },
+      {
+        "skill": "explosives",
+        "choice": {
+          "id": "spec_explosives",
+          "options": [
+            [
+              {
+                "item": "molotov",
+                "base": 2
+              }
+            ],
+            [
+              {
+                "item": "baseball_grenade",
+                "base": 2
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "skill": "medicine",
+        "items": [
+          {
+            "item": "first_aid_kit"
+          },
+          {
+            "item": "stimpak"
+          }
+        ]
+      },
+      {
+        "skill": "repair",
+        "items": [
+          {
+            "item": "multi_tool"
+          }
+        ]
+      },
+      {
+        "skill": "science",
+        "items": [
+          {
+            "item": "lab_coat"
+          },
+          {
+            "item": "mentats"
+          }
+        ]
+      },
+      {
+        "skill": "lockpick",
+        "items": [
+          {
+            "item": "bobby_pins",
+            "base": 4,
+            "dice": 2
+          }
+        ]
+      },
+      {
+        "skill": "pilot",
+        "items": [
+          {
+            "item": "car_parts"
+          }
+        ]
+      },
+      {
+        "skill": "survival",
+        "items": [
+          {
+            "item": "purified_water",
+            "base": 2
+          },
+          {
+            "item": "iguana"
+          }
+        ]
+      },
+      {
+        "skill": "speech",
+        "items": [
+          {
+            "item": "formal_clothes"
+          },
+          {
+            "item": "formal_hat"
+          }
+        ]
+      },
+      {
+        "skill": "throwing",
+        "choice": {
+          "id": "spec_throwing",
+          "options": [
+            [
+              {
+                "item": "throwing_knives",
+                "base": 4,
+                "dice": 2
+              }
+            ],
+            [
+              {
+                "item": "tomahawk",
+                "base": 2,
+                "dice": 1
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "skill": "sneak",
+        "items": [
+          {
+            "item": "calmex"
+          }
+        ]
+      }
+    ],
+    "trinkets": [
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t5",
+      "t6",
+      "t7",
+      "t8",
+      "t9",
+      "t10",
+      "t11",
+      "t12",
+      "t13",
+      "t14",
+      "t15",
+      "t16",
+      "t17",
+      "t18",
+      "t19",
+      "t20"
+    ],
+    "tables": {
+      "weapons": {
+        "table": "weapons",
+        "name": "weapon_name",
+        "skill": "weapon_skill",
+        "dice": "weapon_dice",
+        "effects": "weapon_effects",
+        "type": "weapon_type",
+        "rate": "weapon_rate",
+        "range": "weapon_range",
+        "qualities": "weapon_qualities",
+        "ammo": "weapon_ammo",
+        "weight": "weapon_weight"
+      },
+      "ammo": {
+        "table": "ammo",
+        "name": "ammo_name",
+        "count": "ammo_count"
+      },
+      "gear": {
+        "table": "gear",
+        "name": "gear_name",
+        "count": "gear_count",
+        "weight": "gear_weight",
+        "note": "gear_note"
+      },
+      "perks": {
+        "table": "perks",
+        "name": "perk_name",
+        "rank": "perk_rank",
+        "effect": "perk_effect"
+      }
+    }
+  }
+}

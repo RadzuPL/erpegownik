@@ -5,6 +5,1496 @@
   "version": 2,
   "rules": "coc7",
   "roll": "percentile",
+  "creation": {
+    "kind": "coc7",
+    "page": 34,
+    "fields": {
+      "name": "name",
+      "occupation": "occupation",
+      "age": "age",
+      "luck": "luck",
+      "app": "app",
+      "edu": "edu",
+      "int": "int",
+      "credit": "sk_credit_rating",
+      "mythos": "sk_mythos",
+      "extraSkills": {
+        "table": "custom_skills",
+        "kind": "prefix",
+        "name": "skill_name",
+        "base": "base",
+        "value": "value"
+      }
+    },
+    "text": [
+      "gender",
+      "residence",
+      "birthplace"
+    ],
+    "backstory": [
+      "description",
+      "ideology",
+      "significant_people",
+      "meaningful_locations",
+      "treasured_possessions",
+      "traits"
+    ],
+    "start": {
+      "hp": "hp_max",
+      "san": "san_start",
+      "mp": "mp_max"
+    },
+    "rolls": [
+      {
+        "dice": 3,
+        "plus": 0,
+        "stats": [
+          "str",
+          "con",
+          "dex",
+          "app",
+          "pow"
+        ]
+      },
+      {
+        "dice": 2,
+        "plus": 6,
+        "stats": [
+          "siz",
+          "int",
+          "edu"
+        ]
+      }
+    ],
+    "factor": 5,
+    "statMax": 99,
+    "ages": [
+      {
+        "from": 15,
+        "to": 19,
+        "points": 5,
+        "share": [
+          "str",
+          "siz"
+        ],
+        "app": 0,
+        "edu": 5,
+        "eduChecks": 0,
+        "luckRolls": 2
+      },
+      {
+        "from": 20,
+        "to": 39,
+        "points": 0,
+        "share": [],
+        "app": 0,
+        "edu": 0,
+        "eduChecks": 1,
+        "luckRolls": 1
+      },
+      {
+        "from": 40,
+        "to": 49,
+        "points": 5,
+        "share": [
+          "str",
+          "con",
+          "dex"
+        ],
+        "app": 5,
+        "edu": 0,
+        "eduChecks": 2,
+        "luckRolls": 1
+      },
+      {
+        "from": 50,
+        "to": 59,
+        "points": 10,
+        "share": [
+          "str",
+          "con",
+          "dex"
+        ],
+        "app": 10,
+        "edu": 0,
+        "eduChecks": 3,
+        "luckRolls": 1
+      },
+      {
+        "from": 60,
+        "to": 69,
+        "points": 20,
+        "share": [
+          "str",
+          "con",
+          "dex"
+        ],
+        "app": 15,
+        "edu": 0,
+        "eduChecks": 4,
+        "luckRolls": 1
+      },
+      {
+        "from": 70,
+        "to": 79,
+        "points": 40,
+        "share": [
+          "str",
+          "con",
+          "dex"
+        ],
+        "app": 20,
+        "edu": 0,
+        "eduChecks": 4,
+        "luckRolls": 1
+      },
+      {
+        "from": 80,
+        "to": 90,
+        "points": 80,
+        "share": [
+          "str",
+          "con",
+          "dex"
+        ],
+        "app": 25,
+        "edu": 0,
+        "eduChecks": 4,
+        "luckRolls": 1
+      }
+    ],
+    "interest": 2,
+    "skillMax": 99,
+    "extras": {
+      "science": "sk_science",
+      "art_craft": "sk_art_craft",
+      "language": "sk_language_other",
+      "pilot": "sk_pilot",
+      "survival": "sk_survival"
+    },
+    "occupations": [
+      {
+        "id": "antiquarian",
+        "skills": [
+          {
+            "skill": "sk_language_other"
+          },
+          {
+            "skill": "sk_library_use"
+          },
+          {
+            "skill": "sk_history"
+          },
+          {
+            "skill": "sk_spot_hidden"
+          },
+          {
+            "skill": "sk_art_craft"
+          },
+          {
+            "skill": "sk_appraise"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 1
+          }
+        ],
+        "credit": [
+          30,
+          70
+        ],
+        "points": [
+          {
+            "edu": 4
+          }
+        ]
+      },
+      {
+        "id": "artist",
+        "skills": [
+          {
+            "skill": "sk_language_other"
+          },
+          {
+            "skill": "sk_psychology"
+          },
+          {
+            "skill": "sk_spot_hidden"
+          },
+          {
+            "skill": "sk_art_craft"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_history",
+              "sk_natural_world"
+            ]
+          },
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 2
+          }
+        ],
+        "credit": [
+          9,
+          50
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "pow": 2
+          },
+          {
+            "edu": 2,
+            "dex": 2
+          }
+        ]
+      },
+      {
+        "id": "entertainer",
+        "skills": [
+          {
+            "skill": "sk_disguise"
+          },
+          {
+            "skill": "sk_listen"
+          },
+          {
+            "skill": "sk_psychology"
+          },
+          {
+            "skill": "sk_art_craft",
+            "about": "acting"
+          }
+        ],
+        "picks": [
+          {
+            "count": 2,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 2
+          }
+        ],
+        "credit": [
+          9,
+          70
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "app": 2
+          }
+        ]
+      },
+      {
+        "id": "athlete",
+        "skills": [
+          {
+            "skill": "sk_ride"
+          },
+          {
+            "skill": "sk_swim"
+          },
+          {
+            "skill": "sk_throw"
+          },
+          {
+            "skill": "sk_jump"
+          },
+          {
+            "skill": "sk_brawl"
+          },
+          {
+            "skill": "sk_climb"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 1
+          }
+        ],
+        "credit": [
+          9,
+          70
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "dex": 2
+          },
+          {
+            "edu": 2,
+            "str": 2
+          }
+        ]
+      },
+      {
+        "id": "librarian",
+        "skills": [
+          {
+            "skill": "sk_language_own"
+          },
+          {
+            "skill": "sk_language_other"
+          },
+          {
+            "skill": "sk_library_use"
+          },
+          {
+            "skill": "sk_accounting"
+          }
+        ],
+        "picks": [
+          {
+            "count": 4
+          }
+        ],
+        "credit": [
+          9,
+          35
+        ],
+        "points": [
+          {
+            "edu": 4
+          }
+        ]
+      },
+      {
+        "id": "dilettante",
+        "skills": [
+          {
+            "skill": "sk_firearms_rifle"
+          },
+          {
+            "skill": "sk_firearms_handgun"
+          },
+          {
+            "skill": "sk_ride"
+          },
+          {
+            "skill": "sk_language_other"
+          },
+          {
+            "skill": "sk_art_craft"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 3
+          }
+        ],
+        "credit": [
+          50,
+          99
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "app": 2
+          }
+        ]
+      },
+      {
+        "id": "tribe_member",
+        "skills": [
+          {
+            "skill": "sk_listen"
+          },
+          {
+            "skill": "sk_occult"
+          },
+          {
+            "skill": "sk_swim"
+          },
+          {
+            "skill": "sk_spot_hidden"
+          },
+          {
+            "skill": "sk_survival"
+          },
+          {
+            "skill": "sk_natural_world"
+          },
+          {
+            "skill": "sk_climb"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_throw",
+              "sk_brawl"
+            ]
+          }
+        ],
+        "credit": [
+          0,
+          15
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "dex": 2
+          },
+          {
+            "edu": 2,
+            "str": 2
+          }
+        ]
+      },
+      {
+        "id": "police_detective",
+        "skills": [
+          {
+            "skill": "sk_firearms_rifle"
+          },
+          {
+            "skill": "sk_firearms_handgun"
+          },
+          {
+            "skill": "sk_listen"
+          },
+          {
+            "skill": "sk_law"
+          },
+          {
+            "skill": "sk_psychology"
+          },
+          {
+            "skill": "sk_spot_hidden"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_disguise",
+              "sk_art_craft"
+            ]
+          },
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 1
+          }
+        ],
+        "credit": [
+          20,
+          50
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "dex": 2
+          },
+          {
+            "edu": 2,
+            "str": 2
+          }
+        ]
+      },
+      {
+        "id": "clergy",
+        "skills": [
+          {
+            "skill": "sk_history"
+          },
+          {
+            "skill": "sk_language_other"
+          },
+          {
+            "skill": "sk_library_use"
+          },
+          {
+            "skill": "sk_accounting"
+          },
+          {
+            "skill": "sk_listen"
+          },
+          {
+            "skill": "sk_psychology"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 1
+          }
+        ],
+        "credit": [
+          9,
+          60
+        ],
+        "points": [
+          {
+            "edu": 4
+          }
+        ]
+      },
+      {
+        "id": "journalist",
+        "skills": [
+          {
+            "skill": "sk_language_own"
+          },
+          {
+            "skill": "sk_library_use"
+          },
+          {
+            "skill": "sk_history"
+          },
+          {
+            "skill": "sk_psychology"
+          },
+          {
+            "skill": "sk_art_craft",
+            "about": "photography"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 2
+          }
+        ],
+        "credit": [
+          9,
+          30
+        ],
+        "points": [
+          {
+            "edu": 4
+          }
+        ]
+      },
+      {
+        "id": "zealot",
+        "skills": [
+          {
+            "skill": "sk_history"
+          },
+          {
+            "skill": "sk_psychology"
+          },
+          {
+            "skill": "sk_stealth"
+          }
+        ],
+        "picks": [
+          {
+            "count": 2,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 3
+          }
+        ],
+        "credit": [
+          0,
+          30
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "app": 2
+          },
+          {
+            "edu": 2,
+            "pow": 2
+          }
+        ]
+      },
+      {
+        "id": "farmer",
+        "skills": [
+          {
+            "skill": "sk_mechanical_repair"
+          },
+          {
+            "skill": "sk_heavy_machinery"
+          },
+          {
+            "skill": "sk_drive_auto"
+          },
+          {
+            "skill": "sk_art_craft",
+            "about": "farming"
+          },
+          {
+            "skill": "sk_track"
+          },
+          {
+            "skill": "sk_natural_world"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 1
+          }
+        ],
+        "credit": [
+          9,
+          30
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "dex": 2
+          },
+          {
+            "edu": 2,
+            "str": 2
+          }
+        ]
+      },
+      {
+        "id": "hacker",
+        "skills": [
+          {
+            "skill": "sk_library_use"
+          },
+          {
+            "skill": "sk_computer_use"
+          },
+          {
+            "skill": "sk_electronics"
+          },
+          {
+            "skill": "sk_electrical_repair"
+          },
+          {
+            "skill": "sk_spot_hidden"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 2
+          }
+        ],
+        "credit": [
+          10,
+          70
+        ],
+        "points": [
+          {
+            "edu": 4
+          }
+        ]
+      },
+      {
+        "id": "engineer",
+        "skills": [
+          {
+            "skill": "sk_electrical_repair"
+          },
+          {
+            "skill": "sk_library_use"
+          },
+          {
+            "skill": "sk_mechanical_repair"
+          },
+          {
+            "skill": "sk_science",
+            "about": "physics"
+          },
+          {
+            "skill": "+science#occ",
+            "about": "engineering"
+          },
+          {
+            "skill": "sk_heavy_machinery"
+          },
+          {
+            "skill": "sk_art_craft",
+            "about": "technical_drawing"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1
+          }
+        ],
+        "credit": [
+          30,
+          60
+        ],
+        "points": [
+          {
+            "edu": 4
+          }
+        ]
+      },
+      {
+        "id": "doctor",
+        "skills": [
+          {
+            "skill": "sk_language_other",
+            "about": "latin"
+          },
+          {
+            "skill": "sk_medicine"
+          },
+          {
+            "skill": "sk_science",
+            "about": "biology"
+          },
+          {
+            "skill": "+science#occ",
+            "about": "pharmacy"
+          },
+          {
+            "skill": "sk_first_aid"
+          },
+          {
+            "skill": "sk_psychology"
+          }
+        ],
+        "picks": [
+          {
+            "count": 2
+          }
+        ],
+        "credit": [
+          30,
+          80
+        ],
+        "points": [
+          {
+            "edu": 4
+          }
+        ]
+      },
+      {
+        "id": "missionary",
+        "skills": [
+          {
+            "skill": "sk_mechanical_repair"
+          },
+          {
+            "skill": "sk_medicine"
+          },
+          {
+            "skill": "sk_first_aid"
+          },
+          {
+            "skill": "sk_art_craft"
+          },
+          {
+            "skill": "sk_natural_world"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 2
+          }
+        ],
+        "credit": [
+          0,
+          30
+        ],
+        "points": [
+          {
+            "edu": 4
+          }
+        ]
+      },
+      {
+        "id": "musician",
+        "skills": [
+          {
+            "skill": "sk_listen"
+          },
+          {
+            "skill": "sk_psychology"
+          },
+          {
+            "skill": "sk_art_craft",
+            "about": "instrument"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 4
+          }
+        ],
+        "credit": [
+          9,
+          30
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "dex": 2
+          },
+          {
+            "edu": 2,
+            "pow": 2
+          }
+        ]
+      },
+      {
+        "id": "police_officer",
+        "skills": [
+          {
+            "skill": "sk_firearms_rifle"
+          },
+          {
+            "skill": "sk_firearms_handgun"
+          },
+          {
+            "skill": "sk_first_aid"
+          },
+          {
+            "skill": "sk_law"
+          },
+          {
+            "skill": "sk_psychology"
+          },
+          {
+            "skill": "sk_spot_hidden"
+          },
+          {
+            "skill": "sk_brawl"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 1,
+            "from": [
+              "sk_drive_auto",
+              "sk_ride"
+            ]
+          }
+        ],
+        "credit": [
+          9,
+          30
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "dex": 2
+          },
+          {
+            "edu": 2,
+            "str": 2
+          }
+        ]
+      },
+      {
+        "id": "military_officer",
+        "skills": [
+          {
+            "skill": "sk_firearms_rifle"
+          },
+          {
+            "skill": "sk_firearms_handgun"
+          },
+          {
+            "skill": "sk_accounting"
+          },
+          {
+            "skill": "sk_navigate"
+          },
+          {
+            "skill": "sk_psychology"
+          },
+          {
+            "skill": "sk_survival"
+          }
+        ],
+        "picks": [
+          {
+            "count": 2,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 1
+          }
+        ],
+        "credit": [
+          20,
+          70
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "dex": 2
+          },
+          {
+            "edu": 2,
+            "str": 2
+          }
+        ]
+      },
+      {
+        "id": "parapsychologist",
+        "skills": [
+          {
+            "skill": "sk_anthropology"
+          },
+          {
+            "skill": "sk_history"
+          },
+          {
+            "skill": "sk_language_other"
+          },
+          {
+            "skill": "sk_library_use"
+          },
+          {
+            "skill": "sk_occult"
+          },
+          {
+            "skill": "sk_psychology"
+          },
+          {
+            "skill": "sk_art_craft",
+            "about": "photography"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1
+          }
+        ],
+        "credit": [
+          9,
+          30
+        ],
+        "points": [
+          {
+            "edu": 4
+          }
+        ]
+      },
+      {
+        "id": "pilot",
+        "skills": [
+          {
+            "skill": "sk_electrical_repair"
+          },
+          {
+            "skill": "sk_mechanical_repair"
+          },
+          {
+            "skill": "sk_science",
+            "about": "astronomy"
+          },
+          {
+            "skill": "sk_navigate"
+          },
+          {
+            "skill": "sk_heavy_machinery"
+          },
+          {
+            "skill": "sk_pilot",
+            "about": "airplane"
+          }
+        ],
+        "picks": [
+          {
+            "count": 2
+          }
+        ],
+        "credit": [
+          20,
+          70
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "dex": 2
+          }
+        ]
+      },
+      {
+        "id": "author",
+        "skills": [
+          {
+            "skill": "sk_history"
+          },
+          {
+            "skill": "sk_language_own"
+          },
+          {
+            "skill": "sk_language_other"
+          },
+          {
+            "skill": "sk_library_use"
+          },
+          {
+            "skill": "sk_psychology"
+          },
+          {
+            "skill": "sk_art_craft",
+            "about": "literature"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_natural_world",
+              "sk_occult"
+            ]
+          },
+          {
+            "count": 1
+          }
+        ],
+        "credit": [
+          9,
+          30
+        ],
+        "points": [
+          {
+            "edu": 4
+          }
+        ]
+      },
+      {
+        "id": "lawyer",
+        "skills": [
+          {
+            "skill": "sk_library_use"
+          },
+          {
+            "skill": "sk_accounting"
+          },
+          {
+            "skill": "sk_law"
+          },
+          {
+            "skill": "sk_psychology"
+          }
+        ],
+        "picks": [
+          {
+            "count": 2,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 2
+          }
+        ],
+        "credit": [
+          30,
+          80
+        ],
+        "points": [
+          {
+            "edu": 4
+          }
+        ]
+      },
+      {
+        "id": "professor",
+        "skills": [
+          {
+            "skill": "sk_language_own"
+          },
+          {
+            "skill": "sk_language_other"
+          },
+          {
+            "skill": "sk_library_use"
+          },
+          {
+            "skill": "sk_psychology"
+          }
+        ],
+        "picks": [
+          {
+            "count": 4
+          }
+        ],
+        "credit": [
+          20,
+          70
+        ],
+        "points": [
+          {
+            "edu": 4
+          }
+        ]
+      },
+      {
+        "id": "private_investigator",
+        "skills": [
+          {
+            "skill": "sk_disguise"
+          },
+          {
+            "skill": "sk_library_use"
+          },
+          {
+            "skill": "sk_law"
+          },
+          {
+            "skill": "sk_psychology"
+          },
+          {
+            "skill": "sk_spot_hidden"
+          },
+          {
+            "skill": "sk_art_craft",
+            "about": "photography"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 1
+          }
+        ],
+        "credit": [
+          9,
+          30
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "dex": 2
+          },
+          {
+            "edu": 2,
+            "str": 2
+          }
+        ]
+      },
+      {
+        "id": "criminal",
+        "skills": [
+          {
+            "skill": "sk_psychology"
+          },
+          {
+            "skill": "sk_spot_hidden"
+          },
+          {
+            "skill": "sk_stealth"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 4,
+            "from": [
+              "sk_firearms_rifle",
+              "sk_firearms_handgun",
+              "sk_disguise",
+              "sk_mechanical_repair",
+              "sk_locksmith",
+              "sk_appraise",
+              "sk_brawl",
+              "sk_sleight_of_hand"
+            ]
+          }
+        ],
+        "credit": [
+          5,
+          65
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "dex": 2
+          },
+          {
+            "edu": 2,
+            "str": 2
+          }
+        ]
+      },
+      {
+        "id": "drifter",
+        "skills": [
+          {
+            "skill": "sk_listen"
+          },
+          {
+            "skill": "sk_navigate"
+          },
+          {
+            "skill": "sk_jump"
+          },
+          {
+            "skill": "sk_stealth"
+          },
+          {
+            "skill": "sk_climb"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_fast_talk",
+              "sk_persuade",
+              "sk_charm",
+              "sk_intimidate"
+            ]
+          },
+          {
+            "count": 2
+          }
+        ],
+        "credit": [
+          0,
+          5
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "app": 2
+          },
+          {
+            "edu": 2,
+            "dex": 2
+          },
+          {
+            "edu": 2,
+            "str": 2
+          }
+        ]
+      },
+      {
+        "id": "soldier",
+        "skills": [
+          {
+            "skill": "sk_firearms_rifle"
+          },
+          {
+            "skill": "sk_firearms_handgun"
+          },
+          {
+            "skill": "sk_survival"
+          },
+          {
+            "skill": "sk_stealth"
+          },
+          {
+            "skill": "sk_dodge"
+          },
+          {
+            "skill": "sk_brawl"
+          }
+        ],
+        "picks": [
+          {
+            "count": 1,
+            "from": [
+              "sk_swim",
+              "sk_climb"
+            ]
+          },
+          {
+            "count": 2,
+            "from": [
+              "sk_language_other",
+              "sk_mechanical_repair",
+              "sk_first_aid"
+            ]
+          }
+        ],
+        "credit": [
+          9,
+          30
+        ],
+        "points": [
+          {
+            "edu": 2,
+            "dex": 2
+          },
+          {
+            "edu": 2,
+            "str": 2
+          }
+        ]
+      },
+      {
+        "id": "own",
+        "own": true,
+        "skills": [],
+        "picks": [
+          {
+            "count": 8
+          }
+        ],
+        "credit": [
+          0,
+          99
+        ],
+        "points": [
+          {
+            "edu": 4
+          },
+          {
+            "edu": 2,
+            "str": 2
+          },
+          {
+            "edu": 2,
+            "dex": 2
+          },
+          {
+            "edu": 2,
+            "pow": 2
+          },
+          {
+            "edu": 2,
+            "app": 2
+          }
+        ]
+      }
+    ]
+  },
   "sections": [
     {
       "id": "identity",

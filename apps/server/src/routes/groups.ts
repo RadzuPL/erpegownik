@@ -3,10 +3,11 @@ import { HOUR, limit, type App } from '../context';
 import { all, nowIso, one, run, tx, type UserRow } from '../db';
 import { runsCampaign, runsSession } from '../access';
 import { HttpError, type Router } from '../http';
+import { accountNameTaken } from '../names';
 import { notify } from '../notify';
 import { dropSharedOf } from '../shared-cards';
 import { newToken } from '../security';
-import { requireUser } from '../session';
+import { requireUser, sessionUser } from '../session';
 import { readText } from '../validate';
 
 /** The people of one campaign: accounts that came in through an invitation, and the announcements of the organiser. */
@@ -115,11 +116,18 @@ export function registerGroupRoutes(r: Router, app: App) {
     return row;
   };
 
+  // Anybody with the link sees who invites and to what, so that a person without an account knows why they are asked to make one. The
+  // names of the people of the campaign (`claimable`) are for a signed-in person only.
   r.add('GET', '/api/invites/:token', (ctx) => {
-    const user = requireUser(app, ctx);
+    const user = sessionUser(app, ctx);
     limit(app, `invite:ip:${ctx.ip}`, 120, HOUR);
     const inv = invitation(ctx.params['token'] ?? '');
     const owner = one<{ display_name: string }>(app.db, 'SELECT display_name FROM users WHERE id = ?', inv.owner_id);
+    const campaign = { name: inv.name, systemName: inv.system_name, ownerName: owner?.display_name ?? '' };
+    if (!user) {
+      ctx.json(200, { signedIn: false, campaign, alreadyMember: false, claimable: [], needsName: false });
+      return;
+    }
     const already = one(app.db, 'SELECT 1 AS x FROM campaign_members WHERE campaign_id = ? AND user_id = ?', inv.campaign_id, user.id) !== undefined;
     // the names the organiser typed in: the new member can say "this is me" instead of being listed twice
     const claimable = all<{ id: number; name: string; role: string }>(
@@ -128,7 +136,8 @@ export function registerGroupRoutes(r: Router, app: App) {
       inv.campaign_id,
     );
     ctx.json(200, {
-      campaign: { id: inv.campaign_id, name: inv.name, systemName: inv.system_name, ownerName: owner?.display_name ?? '' },
+      signedIn: true,
+      campaign: { id: inv.campaign_id, ...campaign },
       alreadyMember: already,
       claimable,
       needsName: displayName(user) === '',
@@ -162,6 +171,10 @@ export function registerGroupRoutes(r: Router, app: App) {
         run(app.db, 'UPDATE campaign_members SET user_id = ?, name = ? WHERE id = ?', user.id, name, claim);
       } else {
         run(app.db, "INSERT INTO campaign_members (campaign_id, user_id, name, role) VALUES (?, ?, ?, 'player')", inv.campaign_id, user.id, name);
+      }
+      // an account without a name takes the one the person joins with, so that nobody has to give it again; a name of somebody else stays theirs
+      if (displayName(user) === '' && name !== '' && !accountNameTaken(app.db, name, { exceptUserId: user.id })) {
+        run(app.db, 'UPDATE users SET display_name = ? WHERE id = ?', name, user.id);
       }
       run(app.db, 'DELETE FROM invitations WHERE campaign_id = ? AND invitee_id = ?', inv.campaign_id, user.id);
       notify(app, [inv.owner_id], 'member_joined', { campaignId: inv.campaign_id, campaign: inv.name, name: name || displayName(user) });

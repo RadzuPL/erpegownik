@@ -22,6 +22,9 @@ Aplikację stawia się na własnym serwerze (jeden kontener), więc dane drużyn
 
 ## Funkcje
 
+### Samouczek
+Nowe konto dostaje krótki samouczek z trzech części: na stronie startowej, na stronie kampanii i na własnej karcie postaci. Każda pokazuje się przy pierwszym wejściu na swoją stronę: dymek mówi, co gdzie kliknąć, a ramka wskazuje to miejsce. Strona pod dymkiem działa normalnie. **Pomiń samouczek** wyłącza wszystkie części naraz, a **Ustawienia konta** → **Samouczek** → **Włącz samouczek od początku** uruchamia go ponownie. Konta założone przed samouczkiem mają go wyłączony.
+
 ### Sesje
 Sesja może należeć do kampanii albo być jednostrzałem. Ma system, datę, godzinę, czas trwania, MG, opis, listę graczy, status (zaplanowana, odbyta, odwołana) i widoczność. Uczestnikiem jest konto albo imię wpisane ręcznie, więc da się prowadzić dziennik także z ludźmi, którzy nie mają konta.
 

@@ -21,6 +21,22 @@ describe('accounts', () => {
     assert.deepEqual(cfg.json.operator, { name: '', email: '', proxy: 'cloudflare', mail: 'google' });
   });
 
+  it('carries the page a new person was going to in the activation link, and only a page an invitation can lead to', async () => {
+    const c = app.client();
+    const linkFor = (to: string) => [...app.mailer.sent].reverse().find((x) => x.to === to)!.text;
+    const reg = (email: string, next: unknown) => c.post('/api/auth/register', { email, password: 'long-enough-pass', locale: 'pl', next });
+    assert.equal((await reg('next1@example.com', '/join/abc_DEF-123')).status, 200);
+    assert.match(linkFor('next1@example.com'), /&next=%2Fjoin%2Fabc_DEF-123(\s|$)/);
+    assert.equal((await c.post('/api/auth/resend-activation', { email: 'next1@example.com', locale: 'pl', next: '/s/xyz' })).status, 200);
+    assert.match(linkFor('next1@example.com'), /&next=%2Fs%2Fxyz(\s|$)/);
+    let i = 2;
+    for (const bad of ['//evil.example/x', 'https://evil.example', '/join/a/../../x', '/join/a?b=c', '/admin/users', '/\\evil', '', 7, null]) {
+      const mail = `next${i++}@example.com`;
+      assert.equal((await app.client().post('/api/auth/register', { email: mail, password: 'long-enough-pass', locale: 'pl', next: bad })).status, 200);
+      assert.ok(!linkFor(mail).includes('next='), String(bad));
+    }
+  });
+
   it('registers, activates by the e-mailed link and logs in', async () => {
     const c = await app.user('anna@example.com');
     const me = await c.get('/api/auth/me');

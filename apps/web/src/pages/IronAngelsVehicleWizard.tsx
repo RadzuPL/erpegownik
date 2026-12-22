@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { iavFits, iavPoints, iavProblems, iavValues, iaVehicleCreation, type IavChoice } from '@chronomancer/engine';
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { useI18n } from '../i18n';
-import { navigate } from '../router';
+import { openNewCard } from '../new-card';
 import { Counter, WizardSummary, type SummaryRow } from './CreationWizard';
 
 type Step = 'model' | 'weapons';
@@ -55,7 +55,7 @@ export function IronAngelsVehicleWizard({ loaded, onCancel }: { loaded: LoadedTe
       const r = await api<{ character: { id: string } }>('POST', '/api/characters', { templateId: template.id });
       id = r.character.id;
       await api('PUT', `/api/characters/${id}`, { values: iavValues(c, choice, { label: L, decimal }) });
-      navigate(`/c/${id}`, true);
+      await openNewCard(id);
     } catch (e) {
       // no half-made card is left behind
       if (id) await api('DELETE', `/api/characters/${id}`).catch(() => undefined);

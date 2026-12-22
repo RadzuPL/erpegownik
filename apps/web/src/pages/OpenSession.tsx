@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { api, ApiError, type OpenView } from '../api';
 import { fmtDate, fmtDuration } from '../dates';
+import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
+import { rememberNext } from '../next';
 import { Link, navigate, useLocation } from '../router';
 import { AddToCalendar } from '../signups';
 import { sessionName, StatusBadge, useFetch } from '../ui';
-
-/** Remembered so that a visitor who has to sign in lands back on this page (the shell reads it after the login). */
-const NEXT_KEY = 'erpegownik.next';
 
 /**
  * The page behind a sign-up link (`/s/<token>`). Anybody with the link sees the session and how many seats are left;
@@ -15,6 +14,7 @@ const NEXT_KEY = 'erpegownik.next';
  */
 export function OpenSession({ token }: { token: string }) {
   const { t, err, lang } = useI18n();
+  const { config } = useAuth();
   const here = useLocation();
   const path = `/api/open/${encodeURIComponent(token)}`;
   const view = useFetch<OpenView>(path);
@@ -47,14 +47,10 @@ export function OpenSession({ token }: { token: string }) {
     }
   }
 
-  function signIn() {
-    try {
-      window.sessionStorage.setItem(NEXT_KEY, here);
-    } catch {
-      /* then they land on the start page and open the link again */
-    }
-    navigate('/login');
-  }
+  const goSign = (to: '/login' | '/register') => {
+    rememberNext(here);
+    navigate(to);
+  };
 
   const seats =
     s.capacity === null
@@ -121,8 +117,13 @@ export function OpenSession({ token }: { token: string }) {
             <div className="stack">
               <p>{t('open.needAccount')}</p>
               <div className="btn-row inline">
-                <button type="button" className="btn primary" onClick={signIn}>
-                  {t('open.signIn')}
+                {config.registrationEnabled && (
+                  <button type="button" className="btn primary" onClick={() => goSign('/register')}>
+                    {t('auth.register')}
+                  </button>
+                )}
+                <button type="button" className={`btn${config.registrationEnabled ? '' : ' primary'}`} onClick={() => goSign('/login')}>
+                  {t('join.signIn')}
                 </button>
               </div>
             </div>

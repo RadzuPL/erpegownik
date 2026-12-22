@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { GRAAL_MAX_PART, GraalError, rollGraal, type GraalResult } from './graal';
 import { KEPLER_DEFAULT_DICE, KEPLER_MAX_DICE, KEPLER_MAX_LEVEL, rollKepler, type KeplerResult } from './kepler';
+import { falloutLocation, FO_MAX_COMBAT_DICE, FO_MAX_D20, FO_MAX_DIFFICULTY, FO_MAX_TARGET, rollFallout, rollFalloutDamage, type FalloutDamageResult, type FalloutResult } from './fallout';
 import { iaAttackDamage, iaComplication, IA_MAX_D6, IA_MAX_POWER, rollIronAngels, type IronAngelsResult } from './ironangels';
 import { OBSCURE_MAX_ENERGY, OBSCURE_MAX_FEAR, rollObscure, type ObscureResult } from './obscure';
 import { YEARZERO_MAX_DICE, rollYearZero, type YearZeroResult } from './yearzero';
@@ -231,7 +232,32 @@ const ironangelsRequest = z.object({
     .optional(),
 });
 
-export const rollRequestSchema = z.discriminatedUnion('kind', [percentileRequest, poolRequest, developmentRequest, diceRequest, graalRequest, yearzeroRequest, obscureRequest, keplerRequest, ironangelsRequest]);
+/**
+ * Fallout 2D20: a test of 1-5 d20 against a target number (see `fallout.ts`). The sheet adds the attribute and the skill; `luck` only says in the log
+ * that Luck stood in for the attribute (p. 20). A single die is help for somebody else. A Luck point can reroll a die afterwards.
+ */
+const falloutRequest = z.object({
+  kind: z.literal('fallout'),
+  label,
+  target: z.number().int().min(0).max(FO_MAX_TARGET),
+  focus: z.number().int().min(1).max(FO_MAX_TARGET).default(1),
+  dice: z.number().int().min(1).max(FO_MAX_D20).default(2),
+  difficulty: z.number().int().min(0).max(FO_MAX_DIFFICULTY).default(1),
+  complication: z.number().int().min(1).max(5).default(1),
+  luck: z.boolean().optional(),
+});
+
+/** Fallout 2D20: Combat Dice (p. 29). `effects` is the text of the weapon's damage effects, shown beside the number of Effects the dice gave. */
+const falloutDamageRequest = z.object({
+  kind: z.literal('falloutdamage'),
+  label,
+  dice: z.number().int().min(1).max(FO_MAX_COMBAT_DICE),
+  location: z.enum(['human', 'robot']).optional(),
+  damageType: z.enum(['physical', 'energy', 'radiation', 'poison']).optional(),
+  effects: z.string().trim().max(120).optional(),
+});
+
+export const rollRequestSchema = z.discriminatedUnion('kind', [percentileRequest, poolRequest, developmentRequest, diceRequest, graalRequest, yearzeroRequest, obscureRequest, keplerRequest, ironangelsRequest, falloutRequest, falloutDamageRequest]);
 export type RollRequest = z.output<typeof rollRequestSchema>;
 export type PercentileRequest = z.output<typeof percentileRequest>;
 /** What a caller may leave out (`dice`, `test`): the rolling functions fill it in. */
@@ -244,6 +270,8 @@ export type YearZeroRollRequest = z.output<typeof yearzeroRequest>;
 export type ObscureRollRequest = z.output<typeof obscureRequest>;
 export type KeplerRollRequest = z.output<typeof keplerRequest>;
 export type IronAngelsRollRequest = z.output<typeof ironangelsRequest>;
+export type FalloutRollRequest = z.output<typeof falloutRequest>;
+export type FalloutDamageRollRequest = z.output<typeof falloutDamageRequest>;
 
 export type SuccessLevel = 'critical' | 'extreme' | 'hard' | 'regular' | 'fail' | 'fumble';
 
@@ -350,7 +378,18 @@ export interface IronAngelsRollResult extends IronAngelsResult {
   parts?: { attribute: number; skill: number; modifier: number };
 }
 
-export type RollResult = PercentileResult | PoolResult | DevelopmentRollResult | DiceResult | GraalRollResult | YearZeroResult | ObscureRollResult | KeplerRollResult | IronAngelsRollResult;
+export interface FalloutRollResult extends FalloutResult {
+  label: string;
+  /** Luck stood in for the attribute (p. 20). */
+  luck?: boolean;
+}
+export interface FalloutDamageRollResult extends FalloutDamageResult {
+  label: string;
+  damageType?: FalloutDamageRollRequest['damageType'];
+  effectText?: string;
+}
+
+export type RollResult = PercentileResult | PoolResult | DevelopmentRollResult | DiceResult | GraalRollResult | YearZeroResult | ObscureRollResult | KeplerRollResult | IronAngelsRollResult | FalloutRollResult | FalloutDamageRollResult;
 
 export class RollError extends Error {
   constructor(readonly code: 'empty_pool' | 'specialty_needs_4' | 'bad_expression' | 'too_many_dice' | 'too_big') {
@@ -779,6 +818,30 @@ function rollDiceSum(req: DiceRequest, rng: Rng): DiceResult {
   return { kind: 'dice', label: req.label, terms, total, ...(req.unit ? { unit: req.unit } : {}) };
 }
 
+/** A Fallout result with what the log shows besides the dice: used for the roll and again for every reroll of it. */
+export function falloutRolled(req: FalloutRollRequest | FalloutDamageRollRequest, r: FalloutResult | FalloutDamageResult): FalloutRollResult | FalloutDamageRollResult {
+  if (r.kind === 'fallout') return { ...r, label: req.label, ...(req.kind === 'fallout' && req.luck ? { luck: true } : {}) };
+  if (req.kind !== 'falloutdamage') return { ...r, label: req.label };
+  return { ...r, label: req.label, ...(req.damageType ? { damageType: req.damageType } : {}), ...(req.effects ? { effectText: req.effects } : {}) };
+}
+
+const FALLOUT_PLACES = {
+  pl: {
+    human: { head: 'głowa', torso: 'korpus', arm1: 'lewa ręka', arm2: 'prawa ręka', leg1: 'lewa noga', leg2: 'prawa noga' },
+    robot: { head: 'sensory', torso: 'korpus', arm1: 'ramię 1', arm2: 'ramię 2', leg1: 'ramię 3', leg2: 'silnik' },
+  },
+  en: {
+    human: { head: 'head', torso: 'torso', arm1: 'left arm', arm2: 'right arm', leg1: 'left leg', leg2: 'right leg' },
+    robot: { head: 'optics', torso: 'main body', arm1: 'arm 1', arm2: 'arm 2', leg1: 'arm 3', leg2: 'thruster' },
+  },
+} as const;
+const FALLOUT_TYPES = {
+  pl: { physical: 'fizyczne', energy: 'energetyczne', radiation: 'radiacyjne', poison: 'toksyczne' },
+  en: { physical: 'physical', energy: 'energy', radiation: 'radiation', poison: 'poison' },
+} as const;
+/** The Polish form for a number: one, 2-4, 5 and more. */
+const plForm = (n: number, one: string, few: string, many: string): string => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
+
 export function performRoll(req: RollRequest, rng: Rng): RollResult {
   if (req.kind === 'percentile') return rollPercentile(req, rng);
   if (req.kind === 'pool') return rollPool(req, rng);
@@ -796,6 +859,8 @@ export function performRoll(req: RollRequest, rng: Rng): RollResult {
   if (req.kind === 'kepler') return { ...rollKepler(req, rng), label: req.label };
   if (req.kind === 'ironangels' && req.d6 + req.power.length === 0) throw new RollError('empty_pool');
   if (req.kind === 'ironangels') return { ...rollIronAngels(req, rng), label: req.label, ...(req.parts ? { parts: req.parts } : {}) };
+  if (req.kind === 'fallout') return falloutRolled(req, rollFallout(req, rng));
+  if (req.kind === 'falloutdamage') return falloutRolled(req, rollFalloutDamage(req, rng));
   if (req.rules === 'dg') return { kind: 'development', label: req.label, rules: 'dg', ...rollDeltaGreenDevelopment(req.value, rng) };
   return { kind: 'development', label: req.label, ...rollDevelopment(req.value, rng) };
 }
@@ -1025,6 +1090,32 @@ export function describeRoll(r: RollResult, lang: Lang): RollText {
     if (r.rerolled) extras.push(pl ? `Przerzut: ${r.rerolled.was === 10 ? 0 : r.rerolled.was} → ${r.dice[r.rerolled.index] === 10 ? 0 : r.dice[r.rerolled.index]}` : `Reroll: ${r.rerolled.was === 10 ? 0 : r.rerolled.was} → ${r.dice[r.rerolled.index] === 10 ? 0 : r.dice[r.rerolled.index]}`);
     if (r.bought > 0) extras.push(pl ? `Siła Woli: +${r.bought} (kości dały ${r.successes})` : `Willpower: +${r.bought} (the dice gave ${r.successes})`);
     return { headline: r.total === 0 ? (pl ? 'Porażka' : 'Failure') : `${r.total} ${word(r.total)}`, detail: extras.join(' · '), tone: r.total === 0 ? 'fumble' : r.total >= 4 ? 'critical' : 'good' };
+  }
+
+  if (r.kind === 'fallout') {
+    const n = r.successes;
+    const count = pl ? `${n} ${plForm(n, 'sukces', 'sukcesy', 'sukcesów')}` : `${n} ${n === 1 ? 'success' : 'successes'}`;
+    const verdict = r.assist ? count : r.passed ? (pl ? 'Test zdany' : 'Passed') : pl ? 'Test niezdany' : 'Failed';
+    const extras: string[] = [`${pl ? 'PS' : 'TN'} ${r.target}${r.focus > 1 ? (pl ? `, krytyk do ${r.focus}` : `, critical to ${r.focus}`) : ''}${r.luck ? (pl ? ', Szczęście zamiast atrybutu' : ', Luck instead of the attribute') : ''}`];
+    extras.push(`[${r.dice.join(', ')}]`);
+    if (r.assist) extras.push(pl ? 'Pomoc w teście' : 'Help in a test');
+    else extras.push(pl ? `${count} przy trudności ${r.difficulty}` : `${count} against difficulty ${r.difficulty}`);
+    if (r.ap > 0) extras.push(pl ? `Punkty Akcji: +${r.ap}` : `Action Points: +${r.ap}`);
+    if (r.complications > 0) extras.push(pl ? `Komplikacje: ${r.complications}` : `Complications: ${r.complications}`);
+    if (r.rerolled.length > 0) extras.push(`${pl ? 'Przerzut' : 'Reroll'}: ${r.rerolled.map((i, k) => `${r.was[k]} → ${r.dice[i]}`).join(', ')}`);
+    return { headline: verdict, detail: extras.join(' · '), tone: r.complications > 0 && !r.passed ? 'fumble' : !r.passed ? 'bad' : r.ap >= 2 ? 'critical' : 'good' };
+  }
+
+  if (r.kind === 'falloutdamage') {
+    const type = r.damageType ? FALLOUT_TYPES[lang][r.damageType] : '';
+    const headline = pl ? `${r.damage} ${plForm(r.damage, 'obrażenie', 'obrażenia', 'obrażeń')}` : `${r.damage} damage`;
+    const extras: string[] = [];
+    if (type) extras.push(type);
+    extras.push(`${r.dice.length} ${pl ? 'KW' : 'CD'} [${r.dice.join(', ')}]`);
+    if (r.effects > 0) extras.push(`${pl ? 'Efekty' : 'Effects'}: ${r.effects}${r.effectText ? ` (${r.effectText})` : ''}`);
+    if (r.location) extras.push(`${pl ? 'Trafienie' : 'Hit'} ${r.location.roll}: ${FALLOUT_PLACES[lang][r.location.table][falloutLocation(r.location.roll)]}`);
+    if (r.rerolled.length > 0) extras.push(`${pl ? 'Przerzut' : 'Reroll'}: ${r.rerolled.map((i, k) => `${r.was[k]} → ${r.dice[i]}`).join(', ')}`);
+    return { headline, detail: extras.join(' · '), tone: r.damage === 0 ? 'bad' : r.damage >= 5 ? 'critical' : 'good' };
   }
 
   if (r.kind === 'ironangels') {

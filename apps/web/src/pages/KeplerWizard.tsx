@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { keplerArchetypeExtras, keplerCreation, keplerLevels, keplerPrintedSkills, keplerProblems, keplerSlotBase, keplerSpent, keplerValues, type KeplerChoice } from '@chronomancer/engine';
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { useI18n } from '../i18n';
-import { navigate } from '../router';
+import { openNewCard } from '../new-card';
 import { Hint } from '../ui';
 import { WizardSummary, type SummaryRow } from './CreationWizard';
 
@@ -131,7 +131,7 @@ export function KeplerWizard({ loaded, onCancel }: { loaded: LoadedTemplate; onC
         weapons: [{ name: L('creation.base.knife') }, { name: L(`creation.firearm.${firearm}`), info: L('creation.firearm.note') }],
       });
       await api('PUT', `/api/characters/${id}`, { values });
-      navigate(`/c/${id}`, true);
+      await openNewCard(id);
     } catch (e) {
       // no half-made card is left behind
       if (id) await api('DELETE', `/api/characters/${id}`).catch(() => undefined);

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, type AppConfig, type CatalogSystem, type SystemInfo, type User } from './api';
+import { api, type AppConfig, type CatalogSystem, type SystemInfo, type TourPart, type User } from './api';
 import { useI18n } from './i18n';
 
 interface AuthState {
@@ -13,6 +13,8 @@ interface AuthState {
   refresh(): Promise<void>;
   /** Remembers how tall a text area is (in lines), with the account, so that it is the same on every device. */
   setAreaRows(where: string, rows: number): void;
+  /** Which parts of the tutorial are still to be shown: fewer after one is finished, none when skipped, all when turned on again. */
+  setTour(parts: TourPart[]): void;
   reloadSystems(): Promise<void>;
   logout(): Promise<void>;
 }
@@ -76,9 +78,15 @@ export function AuthProvider(props: { children: ReactNode }) {
   }, [lang, user]);
 
   const setAreaRows = useCallback((where: string, rows: number) => {
-    setUser((u) => (u ? { ...u, ui: { areas: { ...u.ui.areas, [where]: rows } } } : u));
+    setUser((u) => (u ? { ...u, ui: { ...u.ui, areas: { ...u.ui.areas, [where]: rows } } } : u));
     // a failure leaves the height as it is on this screen; the next change tries again
     api('PATCH', '/api/auth/me', { ui: { areas: { [where]: rows } } }).catch(() => undefined);
+  }, []);
+
+  const setTour = useCallback((parts: TourPart[]) => {
+    setUser((u) => (u ? { ...u, ui: { ...u.ui, tour: parts } } : u));
+    // a failure only means that the tutorial shows once more after a reload
+    api('PATCH', '/api/auth/me', { ui: { tour: parts } }).catch(() => undefined);
   }, []);
 
   const logout = useCallback(async () => {
@@ -88,7 +96,7 @@ export function AuthProvider(props: { children: ReactNode }) {
     setCatalog([]);
   }, []);
 
-  return <Ctx.Provider value={{ ready, user, config, systems, catalog, refresh, setAreaRows, reloadSystems, logout }}>{props.children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ready, user, config, systems, catalog, refresh, setAreaRows, setTour, reloadSystems, logout }}>{props.children}</Ctx.Provider>;
 }
 
 export function useAuth(): AuthState {

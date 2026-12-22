@@ -10,6 +10,7 @@ import { welcome } from '../notify';
 import { hashPassword } from '../security';
 import { asLocale, issueToken, readEmail, readPassword, resetLink, sendActivation } from './auth';
 import { inviteFor } from './dicebot';
+import { NEW_ACCOUNT_UI } from '../ui-prefs';
 
 /** Size of the database file in megabytes, with one decimal; 0 when it cannot be read. */
 function databaseMb(file: string): number {
@@ -121,7 +122,7 @@ export function registerAdminRoutes(r: Router, app: App) {
     const now = nowIso();
     run(
       app.db,
-      "INSERT INTO users (id, email, password_hash, role, status, locale, created_at, activated_at) VALUES (?, ?, ?, ?, 'active', ?, ?, ?)",
+      "INSERT INTO users (id, email, password_hash, role, status, locale, created_at, activated_at, ui) VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?)",
       id,
       email,
       await hashPassword(password),
@@ -129,6 +130,7 @@ export function registerAdminRoutes(r: Router, app: App) {
       asLocale(body['locale']),
       now,
       now,
+      NEW_ACCOUNT_UI,
     );
     welcome(app, id);
     ctx.json(201, { user: view(id) });

@@ -12,7 +12,7 @@ import {
 } from '@chronomancer/engine';
 import { api, ApiError, type LoadedTemplate } from '../api';
 import { useI18n } from '../i18n';
-import { navigate } from '../router';
+import { openNewCard } from '../new-card';
 import { Hint } from '../ui';
 import { Counter, listed, WizardSummary, type SummaryRow } from './CreationWizard';
 
@@ -89,7 +89,7 @@ export function ArchetypeWizard({ loaded, onCancel }: { loaded: LoadedTemplate; 
       id = r.character.id;
       const values = archetypeValues(template, choice, { name, archetypeLabel: L(`creation.archetype.${archetype}`), ageLabel: L(`creation.age.${age}`), talent: L(`creation.talent.${talent}`), talentDesc: L(`creation.talent.${talent}.desc`) !== `creation.talent.${talent}.desc` ? L(`creation.talent.${talent}.desc`) : undefined, text });
       await api('PUT', `/api/characters/${id}`, { values });
-      navigate(`/c/${id}`, true);
+      await openNewCard(id);
     } catch (e) {
       // no half-made card is left behind
       if (id) await api('DELETE', `/api/characters/${id}`).catch(() => undefined);

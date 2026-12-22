@@ -6,8 +6,11 @@ import {
   buyKepler,
   canActKepler,
   canPushIronAngels,
+  canRerollFallout,
+  falloutRolled,
   pushIronAngels,
   canActYearZero,
+  rerollFallout,
   rerollKepler,
   cardSettingsSchema,
   characterName,
@@ -378,7 +381,9 @@ export function registerCharacterRoutes(r: Router, app: App) {
             ? app.rolls.addKepler(user.id, c.id, request.data, result)
             : request.data.kind === 'ironangels' && result.kind === 'ironangels' && canPushIronAngels(result)
               ? app.rolls.addIronAngels(user.id, c.id, request.data, result)
-              : undefined;
+              : (request.data.kind === 'fallout' && result.kind === 'fallout') || (request.data.kind === 'falloutdamage' && result.kind === 'falloutdamage')
+                ? app.rolls.addFallout(user.id, c.id, request.data, result)
+                : undefined;
     // The roll counts even when the message does not get through; the answer says what happened to the message.
     const logged = recordRoll(app, user, c, request.data, result, body['today']);
     ctx.json(200, { result, rollId, logged, ...(await deliver(user, c, result, langOf(body, user))) });
@@ -491,6 +496,30 @@ export function registerCharacterRoutes(r: Router, app: App) {
     const shown = { ...result, label: held.request.label, ...(held.request.parts ? { parts: held.request.parts } : {}) };
     const logged = recordRoll(app, user, c, held.request, shown, body['today']);
     ctx.json(200, { result: shown, rollId: canPushIronAngels(result) ? id : undefined, logged, ...(await deliver(user, c, shown, langOf(body, user))) });
+  });
+
+  /**
+   * Fallout 2D20: a reroll of dice of a test or of a roll of damage after it was made (p. 21): one d20 or up to three Combat Dice at a time, each die once.
+   * The server keeps the roll and works on it; the point of Luck is the player's to take off, as on paper (the sheet does it), because some perks reroll for free.
+   */
+  r.add('POST', '/api/characters/:id/roll/:rollId/fallout', async (ctx) => {
+    const c = owned(ctx);
+    const user = requireUser(app, ctx);
+    limit(app, `roll:${user.id}`, 30, MIN);
+    const body = ctx.object();
+    const indices = body['indices'];
+    if (body['action'] !== 'reroll' || !Array.isArray(indices) || !indices.every((i): i is number => typeof i === 'number')) throw new HttpError(400, 'invalid_roll');
+    const id = ctx.params['rollId'] ?? '';
+    const held = app.rolls.peek(id, user.id, c.id);
+    if (!held || held.kind !== 'fallout') throw new HttpError(404, 'roll_expired');
+    const result = rerollFallout(held.result, indices, app.rng);
+    if (!result) throw new HttpError(409, 'not_available');
+    const more = canRerollFallout(result);
+    if (more) app.rolls.update(id, result);
+    else app.rolls.drop(id);
+    const shown = falloutRolled(held.request, result);
+    const logged = recordRoll(app, user, c, held.request, shown, body['today']);
+    ctx.json(200, { result: shown, rollId: more ? id : undefined, logged, ...(await deliver(user, c, shown, langOf(body, user))) });
   });
 
   // ---- the picture of the card: only its owner sees it (someone else's card answers 404 like a missing one)

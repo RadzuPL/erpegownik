@@ -54,11 +54,14 @@ export interface User {
   hasPassword: boolean;
   /** Whether other signed-in people can find this account by its name. */
   searchable: boolean;
-  /** How the person likes the screen laid out: the height of the text areas, in lines, by where they are. */
-  ui: { areas: Record<string, number> };
+  /** How the person likes the screen: the height of the text areas, in lines, by where they are, and the parts of the tutorial still to be shown. */
+  ui: { areas: Record<string, number>; tour: TourPart[] };
   /** The version of the picture of the account (when it was set), null when there is none. */
   avatarVersion: string | null;
 }
+
+export const TOUR_PARTS = ['start', 'campaign', 'sheet'] as const;
+export type TourPart = (typeof TOUR_PARTS)[number];
 
 export interface AppConfig {
   version: string;

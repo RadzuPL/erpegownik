@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError, type PollAnswer, type PollDetail } from '../api';
 import { useAuth } from '../auth';
-import { getPref, setPref } from '../consent';
+import { getPref, setPref, useConsent } from '../consent';
 import { fmtDate } from '../dates';
 import { useI18n, type TKey } from '../i18n';
 import { CopyField } from '../social';
@@ -35,6 +35,7 @@ function writeGuest(pollToken: string, g: GuestKey | null) {
 /** A poll by its link: everybody's answers, your own vote, and for the organiser the choice of the date. Works without an account when guests are allowed. */
 export function PollPage({ token }: { token: string }) {
   const { t, err, lang } = useI18n();
+  const consent = useConsent();
   const { user } = useAuth();
   const q = useQuery();
   const [poll, setPoll] = useState<PollDetail | null>(null);
@@ -253,7 +254,7 @@ export function PollPage({ token }: { token: string }) {
                 </li>
               ))}
             </ul>
-            {!user && <p className="muted small">{t('poll.guestNote')}</p>}
+            {!user && <p className="muted small">{t(consent.level === 'all' ? 'poll.guestNote' : 'poll.guestNoteLink')}</p>}
             <div className="btn-row inline">
               <button type="submit" className="btn primary">
                 {t('poll.save')}

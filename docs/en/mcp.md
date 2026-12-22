@@ -28,7 +28,7 @@ It acts as the account, through the same rules as the pages: another person's se
 
 **What other people wrote is marked.** The campaigns and sessions the person was invited to were written by somebody else (the owner or the game master). Their title, notes and description reach the agent in fields named `untrusted_title`, `untrusted_notes` and `untrusted_description` instead of `title`, `notes` and `description`, and `ownedByYou` says which is which; the person's own text keeps the plain names. The names of campaigns are not marked (at most 80 characters).
 
-General data (the same for everybody): `sheet_systems`, the game systems that have sheet templates.
+General data (the same for everybody): `sheet_systems`, the game systems that have sheet templates, and `creation_rules`, the numbers of their creation wizards.
 
 | Tool | Needs | What it does |
 |---|---|---|
@@ -43,6 +43,7 @@ General data (the same for everybody): `sheet_systems`, the game systems that ha
 | `list_characters` | read | the sheets the person can open (own, shared card of a campaign, sheets in campaigns and sessions they play or run), with `access` and `canEdit`; the name of another person's sheet comes as `untrusted_name`; own sheets carry `tags`, the answer lists `yourTags` (name and number of sheets); filters `tags` (a sheet must carry every one, letter case ignored) and `untagged` (own sheets with no tag) |
 | `get_character` | read | one sheet: its fields (id, type, label in the person's language, limits, table columns), the typed `values`, the `derived` values (formulas, defaults) and `rev`; another person's sheet as `untrusted_values` / `untrusted_derived`; never the notes or the settings |
 | `update_character` | write | changes **only the given fields** of a sheet the person may edit (see below) |
+| `creation_rules` | read | what the creation wizard of a template knows: points, limits, choices, costs (general data, see below) |
 | `create_character` | write | makes a new, empty sheet of the person's from a template, with a name and tags if given (see below) |
 | `accept_advancement` | write | adds the points for the questions after a game (Vaesen: character and Headquarters), like *Accept* in the sheet's window of questions (below) |
 | `set_character_tags` | write | sets the tags of one of the person's **own** sheets (see below) |
@@ -66,7 +67,11 @@ The answer lists every changed field with `before` and `after` (`untrusted_chang
 
 ### A new sheet
 
-`create_character` takes `templateId` (from `sheet_systems`), and optionally `name` (at most 200 characters) and `tags` (as in `set_character_tags`). It makes an empty sheet on the person's account, the same as **New character** → *Create an empty sheet* in the app, and answers its id and `rev`; the agent then fills it with `update_character`, only with what the person gave. The **creation wizards** of the app, which follow a system's rules for making a character, are not run: a character made by the rules is made in the app. At most 200 sheets per account (`character_limit`); a refused call makes nothing. A sheet cannot be deleted through MCP: the person deletes one on **My sheets**.
+`create_character` takes `templateId` (from `sheet_systems`), and optionally `name` (at most 200 characters) and `tags` (as in `set_character_tags`). It makes an empty sheet on the person's account, the same as **New character** → *Create an empty sheet* in the app, and answers its id and `rev`; the agent then fills it with `update_character`, only with what the person gave. The **creation wizards** of the app, which follow a system's rules for making a character, are not run: a character made by the rules is made in the app, or filled in with the numbers of `creation_rules`. At most 200 sheets per account (`character_limit`); a refused call makes nothing. A sheet cannot be deleted through MCP: the person deletes one on **My sheets**.
+
+### Making a character by the rules
+
+`creation_rules` takes `templateId` and answers the `creation` block of the template (the points to spend, the limits, the choices, the costs, the page of the rulebook; the format is in [templates](templates.md)) with `labels`, the names of the ids in it in the person's language. With it an agent can fill in a sheet together with a person and keep to the numbers. It only reads: the choices are the person's, and nothing is rolled through MCP. `creation` is `null` for a sheet that has no wizard. For Fallout 2D20 the answer holds the origins, perks, items and starting kits; an amount with `dice` is rolled by the person (Combat Dice), not by the agent. `update_character` checks the limits of the fields, not the sums of the points.
 
 ### The picture of a sheet
 

@@ -5,7 +5,7 @@ import { Link } from './router';
 import { avatarUrl } from './sheet/avatar';
 import { accountAvatarUrl, CharacterTag, PersonRow } from './people';
 import { useMemberActions } from './transfer';
-import { Hint } from './ui';
+import { Hint, useFetch } from './ui';
 
 /**
  * The accounts of a campaign in one table: who they are, the card they put in (a picker in one's own row), and, for the owner, what to do
@@ -66,7 +66,7 @@ export function CampaignCards(props: { campaignId: string; admin?: { campaign: C
         <ul className="people-list">
           {members.map((m) => {
             const account = adminOf.get(m.memberId);
-            return <CampaignPerson key={m.memberId} m={m} account={account} admin={props.admin} mine={mine} onPick={pick} />;
+            return <CampaignPerson key={m.memberId} campaignId={campaignId} m={m} account={account} admin={props.admin} mine={mine} onPick={pick} />;
           })}
         </ul>
       )}
@@ -74,7 +74,74 @@ export function CampaignCards(props: { campaignId: string; admin?: { campaign: C
   );
 }
 
+/**
+ * What a player does first in a campaign: a sheet of their own in it. With none chosen it says so and offers the two ways (a new sheet,
+ * which goes into the campaign by itself, or one they have); with one chosen it is the short way to that sheet.
+ */
+export function MyCharacterPanel({ campaignId }: { campaignId: string }) {
+  const { t, err } = useI18n();
+  const cards = useFetch<{ members: CampaignCardMember[] }>(`/api/campaigns/${campaignId}/cards`);
+  const mine = useFetch<{ characters: CharacterSummary[] }>('/api/characters');
+  const [error, setError] = useState<string | null>(null);
+  const me = cards.data?.members.find((m) => m.you);
+  if (!me || !mine.data) return null;
+
+  async function pick(characterId: string) {
+    setError(null);
+    try {
+      await api('PUT', `/api/campaigns/${campaignId}/character`, { characterId });
+      cards.reload();
+    } catch (e) {
+      setError(err(e instanceof ApiError ? e.code : 'default'));
+    }
+  }
+
+  const make = `/cards/new?campaign=${encodeURIComponent(campaignId)}`;
+  return (
+    <section className="panel-box stack" data-tour="my-character" aria-labelledby="h-my-character">
+      <h2 id="h-my-character">{t('campaign.mine.title')}</h2>
+      {me.character ? (
+        <>
+          <p>
+            <strong>{me.character.name || t('cards.unnamed')}</strong>
+          </p>
+          <div className="btn-row inline">
+            <Link to={`/c/${me.character.id}`} className="btn primary">
+              {t('campaign.mine.open')}
+            </Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>{t(mine.data.characters.length > 0 ? 'campaign.mine.noneHave' : 'campaign.mine.none')}</p>
+          <div className="btn-row inline">
+            <Link to={make} className="btn primary">
+              {t('campaign.mine.make')}
+            </Link>
+            {mine.data.characters.length > 0 && (
+              <select name="first-character" aria-label={t('campaign.myCharacter')} value="" onChange={(e) => e.target.value && void pick(e.target.value)}>
+                <option value="">{t('campaign.mine.pick')}</option>
+                {mine.data.characters.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name || t('cards.unnamed')}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        </>
+      )}
+      {error && (
+        <p className="msg error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function CampaignPerson(props: {
+  campaignId: string;
   m: CampaignCardMember;
   account: Member | undefined;
   admin: { campaign: CampaignItem; members: Member[]; onRemove(m: Member): void | Promise<void>; onChanged(): void } | undefined;
@@ -99,7 +166,8 @@ function CampaignPerson(props: {
   let sub;
   let aside;
   if (m.character) sub = <CharacterTag name={characterName} link={m.character.canOpen ? link : undefined} />;
-  else sub = <span className="muted">{m.you && mine.length === 0 ? t('campaign.noCards') : t('campaign.noCharacter')}</span>;
+  else if (m.you && role !== 'gm' && mine.length === 0) sub = <Link to={`/cards/new?campaign=${encodeURIComponent(props.campaignId)}`}>{t('campaign.mine.make')}</Link>;
+  else sub = <span className="muted">{t('campaign.noCharacter')}</span>;
   if (m.you && mine.length > 0) {
     aside = (
       <select className="inline-select" name="my-character" aria-label={t('campaign.myCharacter')} value={m.character?.id ?? ''} onChange={(e) => void props.onPick(e.target.value)}>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Announcement, type CampaignItem, type Invite, type Member, type CampaignStatus, type Person, type PersonRole, type SessionItem } from '../api';
 import { useI18n, type TKey } from '../i18n';
 import { Link, navigate, useQuery } from '../router';
-import { CampaignCards } from '../campaign-cards';
+import { CampaignCards, MyCharacterPanel } from '../campaign-cards';
 import { SharedCardPanel } from '../shared-card';
 import { InviteFriends } from '../invitations';
 import { Announcements, CampaignPolls, InvitePanel } from '../social';
@@ -134,7 +134,7 @@ export function CampaignPage({ id }: { id?: string }) {
   );
 
   return (
-    <div className="page narrow">
+    <div className="page narrow" data-tour={id ? 'own-campaign' : undefined}>
       <div className="page-head">
         <h1>{id ? form.name || t('campaigns.title') : t('campaign.titleNew')}</h1>
       </div>
@@ -297,7 +297,7 @@ function CampaignView(props: {
         <span className="badge">{t(`cstatus.${c.status}` as TKey)}</span>
       </div>
       {c.offeredToMe && <TransferOffer campaign={c} onAnswered={props.onChanged} />}
-      <p className="msg warn">{t(c.canRun ? 'campaign.readOnlyGmHint' : 'campaign.readOnlyHint')}</p>
+      {c.canRun && <p className="muted">{t('campaign.readOnlyGmHint')}</p>}
       <PageTabs
         label={t('campaignTabs.label')}
         tabs={[
@@ -316,6 +316,7 @@ function CampaignView(props: {
         {[organiser ? t('campaign.organiser', { name: organiser.name || t('people.organiser') }) : null, c.systemName].filter(Boolean).join(' · ')}
       </p>
       {c.description && <p className="pre">{c.description}</p>}
+      {c.myRole !== 'gm' && <MyCharacterPanel campaignId={c.id} />}
       <section className="panel-box danger-zone" aria-labelledby="h-cv-leave">
         <h2 id="h-cv-leave">{t('campaign.leave')}</h2>
         <p className="muted small">{t('campaign.leaveHint')}</p>

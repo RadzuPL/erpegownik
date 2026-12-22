@@ -81,7 +81,7 @@ export function match(pattern: string, path: string): Record<string, string> | n
   return params;
 }
 
-export function Link(props: { to: string; className?: string; children: ReactNode; title?: string; role?: string; current?: boolean; onNavigate?: () => void }) {
+export function Link(props: { to: string; className?: string; children: ReactNode; title?: string; role?: string; current?: boolean; tour?: string; onNavigate?: () => void }) {
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
@@ -89,7 +89,7 @@ export function Link(props: { to: string; className?: string; children: ReactNod
     navigate(props.to);
   };
   return (
-    <a href={props.to} onClick={onClick} className={props.className} title={props.title} role={props.role} aria-current={props.current ? 'page' : undefined}>
+    <a href={props.to} onClick={onClick} className={props.className} title={props.title} role={props.role} data-tour={props.tour} aria-current={props.current ? 'page' : undefined}>
       {props.children}
     </a>
   );
