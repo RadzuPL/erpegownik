@@ -6,9 +6,11 @@ import { Link, navigate } from '../router';
 import { ArchetypeWizard } from './ArchetypeWizard';
 import { CreationWizard } from './CreationWizard';
 import { DeltaGreenWizard } from './DeltaGreenWizard';
+import { GraalWizard } from './GraalWizard';
 import { IronAngelsVehicleWizard } from './IronAngelsVehicleWizard';
 import { IronAngelsWizard } from './IronAngelsWizard';
 import { KeplerWizard } from './KeplerWizard';
+import { MageWizard } from './MageWizard';
 import { ObscureWizard } from './ObscureWizard';
 
 export function NewCharacter() {
@@ -84,6 +86,10 @@ export function NewCharacter() {
           <KeplerWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : loaded.template.creation.kind === 'deltagreen' ? (
           <DeltaGreenWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        ) : loaded.template.creation.kind === 'graal' ? (
+          <GraalWizard loaded={loaded} onCancel={() => setWizard(false)} />
+        ) : loaded.template.creation.kind === 'mage' ? (
+          <MageWizard loaded={loaded} onCancel={() => setWizard(false)} />
         ) : (
           <CreationWizard loaded={loaded} onCancel={() => setWizard(false)} />
         )

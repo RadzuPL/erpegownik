@@ -124,7 +124,27 @@ Assumptions: a 1 shown by a specialty re-roll cancels a success like any other 1
 
 Not taken from the book: the English names (the book is Polish), the reading of "ST" on the sheet as *Stopień Trudności* (difficulty, the term of p. 83), and the limit of 20 for Quintessence and Paradox, which is the number of boxes counted on the ring printed on the sheet (the text does not state it).
 
-Found, left for later: the creation order and the point budgets, 7/5/3 attribute points, 13/9/5 ability points, 7 Background points, 5 Sphere points plus one in the Tradition's Sphere, 15 freebie points (pp. 86–87, 138); the freebie and experience cost tables (p. 139, a skewed scan: read them with the book at hand before the wizard uses them); the nine Traditions with their Spheres, the Essences and the Archetypes (pp. 138–139).
+### Mage: the creation wizard
+
+The numbers are in the `creation` block of `templates/wod/mage.json`, the arithmetic in `packages/engine/src/magecreation.ts`. The steps: *Concept*, *Attributes*, *Abilities*, *Backgrounds*, *Spheres*, *Freebie points*.
+
+| Rule or fact | In Erpegownik | Book |
+|---|---|---|
+| 7, 5 and 3 points for the three groups of Attributes, in an order the player chooses; every Attribute starts with one dot | `attributePoints`; a rank for each group, no two alike | p. 138 |
+| 13, 9 and 5 points for Talents, Skills and Knowledges, in an order the player chooses | `abilityPoints` | p. 138 |
+| No Ability above 3 dots at this step | `abilityMax` | p. 138; see the first assumption |
+| 7 points of Backgrounds | `backgroundPoints`; the 14 names of p. 139 or an own one | p. 138 |
+| 5 points of Spheres and one dot more in the Sphere of the Tradition | `spherePoints`, `affinityDots`; the Sphere is picked by hand and written to *Tradition Sphere* | p. 138 |
+| 15 freebie points: Attribute 5, Ability 2, Background 1, Sphere 7, Arete 4, Willpower 1, 1 point for 4 Quintessence | `freebies` | p. 139 |
+| Arete starts at 1, Willpower at 5, Quintessence at the rating of the Avatar | `mageValues` | p. 138 |
+| No Sphere above Arete | the wizard does not finish until the Arete is bought or the Sphere lowered | p. 138 |
+
+Assumptions, to be checked with the book in hand (pp. 86–87, 138):
+
+- The limit of 3 dots of an Ability holds before the freebie points only; those may raise it up to 5.
+- No Sphere is above 3 dots at creation (`sphereMax`).
+- Freebie points not spent are lost: the sheet has no place for them, and the wizard says so and lets the player finish.
+- The Tradition and the Essence are typed in: the lists of p. 138 (nine Traditions with their Spheres, the Essences) are not built in.
 
 ## Mroczny Graal: checked against the rulebook
 
@@ -145,7 +165,7 @@ Page numbers are those of the extended edition PDF (the printed page numbers equ
 | Five Archetypes: Knight, Hunter, Rogue, Priest, Sorcerer (*Rycerz, Łowca, Łotrzyk, Kapłan, Czarownik*) | the *Archetypes* section | p. 15; the sheet |
 | The effects of the Wind by its value: 1 nothing beyond the usual gloom; 2-3 the powers of the Graal grow, Taint of the heroes up by 1; 4-5 night takes over from day, Taint up by 1, water and food run short, enemies get an extra die; 6 plants wither and streams dry up, a 1 or a 2 is a Doom, Taint goes to its highest level (6), enemies get an extra die | a line above the box of each level of the Wind (`wind_levels.effect.1` to `6`, in Erpegownik's own short words, not the book's); only the Doom at 6 is worked out (above); Taint and the extra die of enemies are for the table to apply | p. 8 (the table, read from the page image) |
 | Development (an optional rule of the Polish edition): a Doom in a test ticks one box of experience, three boxes give one die to any Archetype | not built | p. 17 |
-| Starting equipment: one item for each die given to an Archetype, from the lists of that Archetype | not built (equipment is a free text) | p. 18 |
+| Starting equipment: one item for each die given to an Archetype, from the lists of that Archetype | the wizard's step *Equipment*, only on the standard sheet; written to the free text of the equipment | p. 18 |
 | Resisting the Winds (an optional rule of the Polish edition): instead of the Taint rising, the character rolls as many d6 as the new level of the Wind and takes a light wound for each 1 not made up by a 6 | not built | p. 25 |
 | The Taint, level by level, of the six Taints (Beast, Undead, Demon, Deep One, Wraith, Avenger of Vengeance) | the text boxes of `flaw_levels`, typed by the player | pp. 16, 19-24 |
 
@@ -156,6 +176,19 @@ Assumptions and what is not in these pages:
 - The limits of the roller (0-10 dice in each of the two parts, 30 in all) are Erpegownik's, not the book's.
 - The Wind and the Taint levels have a text box each, with no rules of their own. The effects of p. 8 are printed above the boxes of the Wind; the book does not say whether the effect of a lower level goes on when the Wind is higher (for the Taint it does, p. 19), so the sheet shows each level's own line and applies nothing but the Doom at 6.
 - The per-level texts of the six Taints (pp. 19-24) are not on the sheet: they are the book's prose and are not copied; the player writes what the Taint does in the boxes.
+
+### Mroczny Graal: the creation wizard
+
+The `creation` block of each sheet in `templates/graal/`, the arithmetic in `packages/engine/src/graalcreation.ts`. The steps: *Hero*, *Archetypes*, *Taint*, *Equipment*.
+
+| Rule or fact | In Erpegownik | Book |
+|---|---|---|
+| Six d6 shared between the Archetypes, at most three in one; an Archetype may stay with none | `dice`, `perArchetype`; all six have to be given | p. 14 |
+| The Taint is chosen or rolled with a d6; it starts at level 1 | `taints` in the order of the page (the book does not number them), a roll button, or an own Taint typed in | p. 16 |
+| Playing without a Taint | the choice *No Taint*, marked as an optional rule | p. 25 |
+| One item for each die of an Archetype, from the list of that Archetype | `archetypes[].items`; each item once | p. 18 |
+
+The fan sheets use the same numbers with their own Archetypes. They have no list of equipment of their own, so the wizard skips the step *Equipment* there. That the six dice and the limit of three hold for them too is **an assumption**: the sheets print no creation rules.
 
 ### The fan sheets of Mroczny Graal
 

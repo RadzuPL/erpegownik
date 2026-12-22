@@ -113,7 +113,27 @@ Założenia: jedynka z ponownego rzutu specjalizacji kasuje sukces jak każda in
 
 Nie pochodzi z podręcznika: angielskie nazwy (podręcznik jest polski), odczytanie „ST" z karty jako *Stopień Trudności* (termin ze s. 83) oraz limit 20 dla Kwintesencji i Paradoksu, który jest liczbą kwadracików policzonych na kółku wydrukowanym na karcie (w znalezionym tekście go nie podano).
 
-Znalezione, zostawione na później: kolejność tworzenia i budżety punktów, 7/5/3 punktów atrybutów, 13/9/5 punktów zdolności, 7 punktów Pozycji, 5 punktów Sfer plus jeden w Sferze Tradycji, 15 punktów wolnych (s. 86–87, 138); tabele kosztów punktów wolnych i doświadczenia (s. 139, krzywy skan: sprawdź je z podręcznikiem w ręku, zanim użyje ich kreator); dziewięć Tradycji z ich Sferami, Esencje i Archetypy (s. 138–139).
+### Mag: kreator postaci
+
+Liczby są w bloku `creation` pliku `templates/wod/mage.json`, rachunki w `packages/engine/src/magecreation.ts`. Kroki: *Koncepcja*, *Atrybuty*, *Zdolności*, *Pozycje*, *Sfery*, *Wolne punkty*.
+
+| Reguła lub fakt | W Erpegowniku | Podręcznik |
+|---|---|---|
+| 7, 5 i 3 punkty na trzy grupy Atrybutów, w kolejności wybranej przez gracza; każdy Atrybut zaczyna z jedną kropką | `attributePoints`; priorytet dla każdej grupy, bez powtórzeń | s. 138 |
+| 13, 9 i 5 punktów na Talenty, Umiejętności i Wiedzę, w kolejności wybranej przez gracza | `abilityPoints` | s. 138 |
+| Na tym etapie żadna Zdolność nie ma więcej niż 3 kropki | `abilityMax` | s. 138; zob. pierwsze założenie |
+| 7 punktów na Pozycje | `backgroundPoints`; 14 nazw ze s. 139 albo własna | s. 138 |
+| 5 punktów na Sfery i jedna kropka więcej w Sferze Tradycji | `spherePoints`, `affinityDots`; Sferę wskazuje gracz, trafia do pola *Sfera Tradycji* | s. 138 |
+| 15 wolnych punktów: Atrybut 5, Zdolność 2, Pozycja 1, Sfera 7, Arete 4, Siła Woli 1, 1 punkt za 4 Kwintesencji | `freebies` | s. 139 |
+| Arete zaczyna od 1, Siła Woli od 5, Kwintesencja od poziomu Avatara | `mageValues` | s. 138 |
+| Żadna Sfera nie przewyższa Arete | kreator nie zakończy pracy, dopóki nie dokupisz Arete albo nie obniżysz Sfery | s. 138 |
+
+Założenia, do sprawdzenia z podręcznikiem w ręku (s. 86–87, 138):
+
+- Granica 3 kropek w Zdolności obowiązuje tylko przed wolnymi punktami; za nie można dojść do 5.
+- Przy tworzeniu żadna Sfera nie ma więcej niż 3 kropki (`sphereMax`).
+- Niewydane wolne punkty przepadają: karta nie ma na nie miejsca, a kreator o tym uprzedza i pozwala skończyć.
+- Tradycję i Esencję się wpisuje: listy ze s. 138 (dziewięć Tradycji z ich Sferami, Esencje) nie są wbudowane.
 
 ## Mroczny Graal: sprawdzone z podręcznikiem
 
@@ -134,7 +154,7 @@ Numery stron to strony PDF-a wydania rozszerzonego (numery drukowane zgadzają s
 | Pięć Archetypów: Rycerz, Łowca, Łotrzyk, Kapłan, Czarownik | sekcja *Archetypy* | s. 15; karta |
 | Skutki Wiatru według jego wartości: 1 nic ponad zwykłą ponurość; 2-3 moce Graala rosną, Skaza bohaterów o 1 wyżej; 4-5 noc przejmuje władzę nad dniem, Skaza o 1 wyżej, brakuje wody i jedzenia, wrogowie dostają dodatkową kość; 6 roślinność usycha, strumienie wysychają, 1 lub 2 to Zagłada, Skaza na najwyższy poziom (6), wrogowie dostają dodatkową kość | linia nad okienkiem każdego poziomu Wiatru (`wind_levels.effect.1` do `6`, własnymi krótkimi słowami Erpegownika, nie podręcznika); liczy się tylko Zagłada przy 6 (wyżej); Skazę i dodatkową kość wrogów stosuje stół | s. 8 (tabela, odczytana z obrazu strony) |
 | Rozwój (zasada opcjonalna wydania polskiego): Zagłada w teście zaznacza jedno pole doświadczenia, trzy pola dają jedną kość do dowolnego Archetypu | nie zbudowane | s. 17 |
-| Ekwipunek początkowy: jeden przedmiot za każdą kość przydzieloną Archetypowi, z list tego Archetypu | nie zbudowane (ekwipunek to wolny tekst) | s. 18 |
+| Ekwipunek początkowy: jeden przedmiot za każdą kość przydzieloną Archetypowi, z list tego Archetypu | krok kreatora *Ekwipunek*, tylko na karcie podstawowej; trafia do wolnego tekstu ekwipunku | s. 18 |
 | Oparcie się Wiatrom (zasada opcjonalna wydania polskiego): zamiast wzrostu Skazy postać rzuca tyloma k6, ile wynosi nowy poziom Wiatru, i za każdą jedynkę nieskompensowaną szóstką dostaje lekką ranę | nie zbudowane | s. 25 |
 | Poziomy każdej z sześciu Skaz (Bestia, Nieumarły, Demon, Istota z głębin, Widmo, Anioł Zemsty) | okienka tekstowe `flaw_levels`, wpisywane przez gracza | s. 16, 19-24 |
 
@@ -145,6 +165,19 @@ Założenia i to, czego nie ma na tych stronach:
 - Limity turlacza (0-10 kości w każdej z dwóch części, 30 łącznie) są limitami Erpegownika, nie podręcznika.
 - Poziomy Wiatru i Skazy mają po okienku tekstowym i nie mają własnych reguł. Skutki ze s. 8 są wydrukowane nad okienkami Wiatru; podręcznik nie mówi, czy skutek niższego poziomu trwa, gdy Wiatr jest wyższy (dla Skazy trwa, s. 19), więc karta pokazuje linię każdego poziomu osobno i stosuje tylko Zagładę przy 6.
 - Tekstów poziomów sześciu Skaz (s. 19-24) nie ma na karcie: to proza podręcznika, której się nie kopiuje; gracz sam wpisuje w okienka, co Skaza robi.
+
+### Mroczny Graal: kreator postaci
+
+Blok `creation` każdej karty w `templates/graal/`, rachunki w `packages/engine/src/graalcreation.ts`. Kroki: *Bohater*, *Archetypy*, *Skaza*, *Ekwipunek*.
+
+| Reguła lub fakt | W Erpegowniku | Podręcznik |
+|---|---|---|
+| Sześć k6 rozdzielonych między Archetypy, najwyżej trzy w jednym; Archetyp może zostać bez kości | `dice`, `perArchetype`; trzeba rozdać wszystkie sześć | s. 14 |
+| Skazę się wybiera albo losuje k6; zaczyna od poziomu 1 | `taints` w kolejności ze strony (podręcznik ich nie numeruje), przycisk losowania albo własna Skaza wpisana ręcznie | s. 16 |
+| Gra bez Skazy | wybór *Bez Skazy*, oznaczony jako zasada opcjonalna | s. 25 |
+| Jeden przedmiot za każdą kość Archetypu, z listy tego Archetypu | `archetypes[].items`; każdy przedmiot raz | s. 18 |
+
+Karty fanowskie używają tych samych liczb ze swoimi Archetypami. Nie mają własnych list ekwipunku, więc kreator pomija tam krok *Ekwipunek*. To, że sześć kości i limit trzech obowiązują też na nich, to **założenie**: karty nie drukują zasad tworzenia postaci.
 
 ### Fanowskie karty do Mrocznego Graala
 

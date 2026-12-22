@@ -274,6 +274,31 @@ describe('making a sheet through MCP', () => {
   });
 });
 
+describe('the creation rules through MCP', () => {
+  it('gives the numbers of the wizard with the names of the ids, null for a system without one, and refuses an unknown template', async () => {
+    const agent = await agentOf(await named('mcp-rules@example.com', 'Czytelniczka Zasad'), 'read');
+    const mage = await agent.tool('creation_rules', { templateId: 'mage-handbook' });
+    assert.equal(mage.isError, false, JSON.stringify(mage.data));
+    assert.deepEqual(mage.data.creation.attributePoints, [7, 5, 3]);
+    assert.equal(mage.data.creation.freebies.points, 15);
+    assert.equal(typeof mage.data.labels.arete, 'string');
+    // every sheet with a wizard can be read, and names its choices
+    const systems = (await agent.tool('sheet_systems')).data.systems;
+    const kinds = new Set<string>();
+    for (const v of systems.flatMap((s: any) => s.variants)) {
+      const r = await agent.tool('creation_rules', { templateId: v.templateId });
+      assert.equal(r.isError, false);
+      if (!r.data.creation) continue;
+      kinds.add(r.data.creation.kind);
+      assert.ok(Object.keys(r.data.labels).length > 0, v.templateId);
+      assert.ok(JSON.stringify(r.data).length < 40_000, `${v.templateId} is too big for an agent`);
+    }
+    assert.ok(kinds.has('graal') && kinds.has('mage') && kinds.has('archetype'));
+    assert.equal((await agent.tool('creation_rules', { templateId: 'vaesen-headquarters' })).data.creation, null);
+    assert.equal((await agent.tool('creation_rules', { templateId: 'nope' })).data.error, 'unknown_template');
+  });
+});
+
 describe('points after a Mystery through MCP (Vaesen)', () => {
   it('lists the questions, adds a point per yes; refuses a stale rev, unknown questions, a sheet with no questions and a read-only token', async () => {
     const owner = await named('mcp-adv@example.com', 'Badaczka Vaesen');

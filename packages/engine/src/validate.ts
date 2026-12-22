@@ -305,6 +305,45 @@ export function validateTemplate(t: Template): string[] {
       if (ia.weapons.damage && !wc?.some((c) => c.id === ia.weapons.damage && c.type === 'number')) errors.push('ironangels.weapons: the damage is not a number column of the table');
     }
   }
+  if (t.creation?.kind === 'graal') {
+    const c = t.creation;
+    if (t.roll !== 'graal') errors.push('creation "graal" needs roll "graal"');
+    const typeOf = (id: string) => flat.find((f) => f.id === id)?.type;
+    for (const [role, id] of Object.entries(c.fields)) {
+      const want = role === 'taintLevel' ? ['dots'] : ['text', 'textarea'];
+      if (!want.includes(typeOf(id) ?? '')) errors.push(`creation.fields.${role}: "${id}" is not a ${want.join(' or ')} field`);
+    }
+    if (Boolean(c.fields.taint) !== Boolean(c.fields.taintLevel)) errors.push('creation.fields: taint and taintLevel go together');
+    if (c.taints && !c.fields.taint) errors.push('creation.taints: the sheet has no Taint field');
+    if (new Set(c.archetypes.map((a) => a.id)).size !== c.archetypes.length) errors.push('creation.archetypes: duplicate Archetype');
+    if (c.archetypes.length * c.perArchetype < c.dice) errors.push('creation: the dice do not fit in the Archetypes');
+    for (const a of c.archetypes) {
+      if (typeOf(a.id) !== 'number') errors.push(`creation.archetypes: "${a.id}" is not a number field`);
+      if (a.name && typeOf(a.name) !== 'text') errors.push(`creation.archetypes.${a.id}: "${a.name}" is not a text field`);
+      if (a.items && !c.fields.equipment) errors.push(`creation.archetypes.${a.id}: items, but the sheet has no equipment field`);
+      if (a.items && new Set(a.items).size < Math.max(a.items.length, c.perArchetype)) errors.push(`creation.archetypes.${a.id}: a repeated item or fewer items than dice`);
+    }
+  }
+  if (t.creation?.kind === 'mage') {
+    const c = t.creation;
+    if (t.roll !== 'pool') errors.push('creation "mage" needs roll "pool"');
+    const { backgroundName, backgroundRating, focusSphere, focusItem, ...own } = c.fields;
+    for (const [role, id] of Object.entries(own)) if (!flat.some((f) => f.id === id)) errors.push(`creation.fields.${role}: unknown field "${id}"`);
+    for (const id of c.text) if (!flat.some((f) => f.id === id && (f.type === 'text' || f.type === 'textarea'))) errors.push(`creation.text: "${id}" is not a text field`);
+    for (const [table, cols] of [[c.fields.backgrounds, [backgroundName, backgroundRating]], [c.fields.foci, [focusSphere, focusItem]]] as const) {
+      const f = flat.find((x) => x.id === table);
+      for (const col of cols) if (f?.type !== 'table' || !f.columns.some((x) => x.id === col)) errors.push(`creation.fields: "${col}" is not a column of "${table}"`);
+    }
+    if (!t.suggestions?.[c.backgroundList]?.includes(c.avatar)) errors.push(`creation.avatar: "${c.avatar}" is not in the suggestions "${c.backgroundList}"`);
+    for (const pool of ['attribute', 'ability'] as const) {
+      const groups = new Set(flat.flatMap((f) => (f.type === 'dots' && f.pool === pool ? [f.group] : [])));
+      if (groups.size !== 3) errors.push(`creation "mage": the ${pool} fields need three groups`);
+    }
+    const affinity = flat.find((f) => f.id === c.fields.affinity);
+    const options = affinity?.type === 'text' ? (affinity.options ?? []) : [];
+    if (options.length === 0) errors.push('creation.fields.affinity: not a text field with options');
+    for (const o of options) if (!flat.some((f) => f.id === c.spherePrefix + o && f.type === 'dots')) errors.push(`creation.fields.affinity: no Sphere "${c.spherePrefix}${o}"`);
+  }
   if (t.creation?.kind === 'deltagreen') {
     const c = t.creation;
     if (t.percentileRules !== 'dg') errors.push('creation "deltagreen" needs percentileRules "dg"');

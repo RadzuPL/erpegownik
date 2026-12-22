@@ -4,6 +4,33 @@
   "variant": "pokemon",
   "version": 1,
   "roll": "graal",
+  "creation": {
+    "kind": "graal",
+    "page": 14,
+    "fields": {
+      "name": "name",
+      "description": "description"
+    },
+    "dice": 6,
+    "perArchetype": 3,
+    "archetypes": [
+      {
+        "id": "trainer"
+      },
+      {
+        "id": "caretaker"
+      },
+      {
+        "id": "researcher"
+      },
+      {
+        "id": "explorer"
+      },
+      {
+        "id": "nurse_joy"
+      }
+    ]
+  },
   "sections": [
     {
       "id": "identity",

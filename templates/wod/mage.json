@@ -162,6 +162,60 @@
       "difficultyFrom": "init_difficulty"
     }
   ],
+  "creation": {
+    "kind": "mage",
+    "page": 138,
+    "fields": {
+      "name": "name",
+      "nature": "nature",
+      "demeanor": "demeanor",
+      "essence": "essence",
+      "tradition": "tradition",
+      "affinity": "affinity_sphere",
+      "arete": "arete",
+      "willpower": "willpower",
+      "quintessence": "quintessence",
+      "backgrounds": "backgrounds",
+      "backgroundName": "bg_name",
+      "backgroundRating": "bg_rating",
+      "foci": "foci_list",
+      "focusSphere": "focus_sphere",
+      "focusItem": "focus_item"
+    },
+    "text": [
+      "age",
+      "mentor",
+      "cabal"
+    ],
+    "attributePoints": [
+      7,
+      5,
+      3
+    ],
+    "abilityPoints": [
+      13,
+      9,
+      5
+    ],
+    "abilityMax": 3,
+    "backgroundPoints": 7,
+    "backgroundList": "backgrounds",
+    "avatar": "avatar",
+    "spherePoints": 5,
+    "affinityDots": 1,
+    "sphereMax": 3,
+    "spherePrefix": "sph_",
+    "freebies": {
+      "points": 15,
+      "attribute": 5,
+      "ability": 2,
+      "background": 1,
+      "sphere": 7,
+      "arete": 4,
+      "willpower": 1,
+      "quintessence": 4
+    }
+  },
   "sections": [
     {
       "id": "identity",

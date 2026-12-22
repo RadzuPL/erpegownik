@@ -55,5 +55,11 @@
   "karma": "Karma",
   "karma_scale": "Skala Karmy 1–6",
   "karma.desc": "Dziewięć kółek z wydrukowanej karty. Podręcznik nie opisuje Karmy (szukane w całym podręczniku), więc to tylko pola do zaznaczania; znaczenie ustala wasz stół.",
-  "karma_scale.desc": "Skala 1–6 obok kółek na wydrukowanej karcie. Podręcznik jej nie opisuje; znaczenie ustala wasz stół."
+  "karma_scale.desc": "Skala 1–6 obok kółek na wydrukowanej karcie. Podręcznik jej nie opisuje; znaczenie ustala wasz stół.",
+  "creation.taint.beast": "Bestia",
+  "creation.taint.undead": "Nieumarły",
+  "creation.taint.demon": "Demon",
+  "creation.taint.deep_one": "Istota z głębin",
+  "creation.taint.wraith": "Widmo",
+  "creation.taint.avenger": "Anioł Zemsty"
 }

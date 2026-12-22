@@ -647,6 +647,96 @@ export const deltaGreenCreationSchema = z.object({
   ),
 });
 export type DeltaGreenCreation = z.output<typeof deltaGreenCreationSchema>;
+/**
+ * The creation wizard of Mroczny Graal (extended edition, printed pp. 14-18, 25): six dice over the Archetypes, a Taint and one item of equipment for every
+ * die. The fan sheets use the same block without the lists they have no rules for. Only names, numbers and page numbers are data here.
+ * Labels: `group.<archetype id>` (the sheet's own), `creation.item.<item id>`, `creation.taint.<taint id>`.
+ */
+export const graalCreationSchema = z.object({
+  kind: z.literal('graal'),
+  /** Printed page where the dice are shared out. */
+  page: z.number().int().positive(),
+  /** The sheet's fields the wizard writes to; a sheet with no Taint or no equipment box leaves them out and the wizard skips that step. */
+  fields: z.object({ name: ident, description: ident, taint: ident.optional(), taintLevel: ident.optional(), equipment: ident.optional() }),
+  /** The dice to share out (six, p. 14). */
+  dice: z.number().int().positive(),
+  /** The most dice of one Archetype at the start (three, p. 14). */
+  perArchetype: z.number().int().positive(),
+  archetypes: z
+    .array(
+      z.object({
+        /** The number field of the dice. */
+        id: ident,
+        /** The text field with the Archetype's own name (the universal sheet). */
+        name: ident.optional(),
+        /** What one die of this Archetype can be turned into (p. 18). */
+        items: z.array(ident).optional(),
+      }),
+    )
+    .min(1),
+  /** The Taints to pick from (p. 16). */
+  taints: z.array(ident).optional(),
+});
+export type GraalCreation = z.output<typeof graalCreationSchema>;
+
+/**
+ * The creation wizard of Mage: The Ascension (Polish 2nd-edition handbook, pp. 86-87, 138-139): Attributes and Abilities by priorities, Backgrounds, Spheres
+ * and freebie points. The groups are the `group` of the sheet's own fields, in the order of the template.
+ */
+export const mageCreationSchema = z.object({
+  kind: z.literal('mage'),
+  /** Printed page of the summary of the steps. */
+  page: z.number().int().positive(),
+  fields: z.object({
+    name: ident,
+    nature: ident,
+    demeanor: ident,
+    essence: ident,
+    tradition: ident,
+    /** The choice field with the Tradition's Sphere; its value is the Sphere's id without `spherePrefix`. */
+    affinity: ident,
+    arete: ident,
+    willpower: ident,
+    quintessence: ident,
+    backgrounds: ident,
+    backgroundName: ident,
+    backgroundRating: ident,
+    foci: ident,
+    focusSphere: ident,
+    focusItem: ident,
+  }),
+  /** Other text fields of the first step, in this order. */
+  text: z.array(ident),
+  /** Points of the first, the second and the third group (on top of the dot every Attribute has). */
+  attributePoints: z.array(z.number().int().positive()).length(3),
+  abilityPoints: z.array(z.number().int().positive()).length(3),
+  /** The most dots of an Ability before the freebie points. */
+  abilityMax: z.number().int().positive(),
+  backgroundPoints: z.number().int().positive(),
+  /** The list of `suggestions` with the Backgrounds. */
+  backgroundList: ident,
+  /** The Background whose rating is the starting Quintessence. */
+  avatar: ident,
+  spherePoints: z.number().int().positive(),
+  /** Dots given in the Tradition's Sphere on top of the points. */
+  affinityDots: z.number().int().positive(),
+  sphereMax: z.number().int().positive(),
+  spherePrefix: z.string(),
+  freebies: z.object({
+    points: z.number().int().positive(),
+    /** The cost of one dot. */
+    attribute: z.number().int().positive(),
+    ability: z.number().int().positive(),
+    background: z.number().int().positive(),
+    sphere: z.number().int().positive(),
+    arete: z.number().int().positive(),
+    willpower: z.number().int().positive(),
+    /** How many points of Quintessence one freebie point buys. */
+    quintessence: z.number().int().positive(),
+  }),
+});
+export type MageCreation = z.output<typeof mageCreationSchema>;
+
 export const anyCreationSchema = z.discriminatedUnion('kind', [
   creationSchema,
   archetypeCreationSchema,
@@ -655,6 +745,8 @@ export const anyCreationSchema = z.discriminatedUnion('kind', [
   ironAngelsCreationSchema,
   ironAngelsVehicleCreationSchema,
   deltaGreenCreationSchema,
+  graalCreationSchema,
+  mageCreationSchema,
 ]);
 
 /**

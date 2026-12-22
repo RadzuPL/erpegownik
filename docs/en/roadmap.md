@@ -20,7 +20,8 @@ The detailed list of changes is in the [releases on GitHub](https://github.com/R
 
 The full tables (what is built, what is not, with page numbers) are in [rules.md](rules.md). In short:
 
-- **Call of Cthulhu, Mage, Mroczny Graal**: no creation wizard. Mage has no extended or resisted actions yet; Mroczny Graal has no development, starting equipment or Resisting the Winds (optional rules of the Polish edition).
+- **Call of Cthulhu**: no creation wizard.
+- **Mage, Mroczny Graal**: Mage has no extended or resisted actions yet; Mroczny Graal has no development or Resisting the Winds (optional rules of the Polish edition).
 - **Tales from the Loop and Things from the Flood**: no death roll of the Flood, no experience and no end of a Mystery; team dice rooms do not roll the Year Zero pool.
 - **Vaesen**: no Resources table with buying gear, no Headquarters rolls and no shared card for a one-shot.
 - **Delta Green**: no Lethality roll and no Sanity loss rules.
@@ -30,7 +31,7 @@ The full tables (what is built, what is not, with page numbers) are in [rules.md
 ## Next steps
 
 1. **AI agents, stage 2**: OAuth 2.1 sign-in (PKCE, dynamic client registration, a consent screen), so that clients which do not accept a token can connect; rolling a sheet's dice through an agent. See [mcp.md](mcp.md).
-2. **Creation wizards** for Call of Cthulhu, Mage and Mroczny Graal.
+2. **A creation wizard** for Call of Cthulhu, the last system without one.
 3. **World of Darkness**: more games of the line as separate sheets in the same system (for example *Vampire: The Masquerade*, *Werewolf: The Apocalypse*), each after its rules are checked in the book.
 4. **Dice**: opposed rolls between two sheets, a personal roll history kept on the server.
 5. **More optional and house rules** on the sheets.
