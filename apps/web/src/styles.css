@@ -6127,6 +6127,10 @@ html.print-page body {
   width: 100%;
   min-width: 0;
 }
+/* a box reached with Tab does not stop under the bar with the points left */
+.coc-skill input {
+  scroll-margin-bottom: 7rem;
+}
 .coc-skill > b {
   text-align: right;
 }
@@ -6171,6 +6175,18 @@ html.print-page body {
     grid-column: 1 / -1;
   }
   .coc-head > .wiz-name {
+    display: none;
+  }
+  /* one box only: name, box and sum fit in one line */
+  .wiz-rows > li.coc-one {
+    grid-template-columns: minmax(0, 1fr) 4.6rem 3.2rem;
+  }
+  .coc-one > .wiz-name {
+    display: block;
+    grid-column: auto;
+  }
+  .coc-one > .coc-none,
+  .coc-one.coc-head > span:nth-child(2) {
     display: none;
   }
   .coc-left > div {

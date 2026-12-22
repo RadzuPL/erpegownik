@@ -175,7 +175,7 @@ export function CocWizard({ loaded, onCancel }: { loaded: LoadedTemplate; onCanc
     const named = cocNeedsName(template, id);
     const kind = cocExtraKind(id);
     return (
-      <li key={id} data-skill={id} className="coc-skill">
+      <li key={id} data-skill={id} className={given ? 'coc-skill' : 'coc-skill coc-one'}>
         <span className="wiz-name">
           {kind ? L(`${c.fields.extraSkills.table}.${c.fields.extraSkills.kind}.${kind}`) : L(id)} <small className="muted">{base(id)}%</small>
           {named && (
@@ -197,7 +197,7 @@ export function CocWizard({ loaded, onCancel }: { loaded: LoadedTemplate; onCanc
     );
   };
   const head = (given: boolean) => (
-    <li className="coc-skill coc-head" aria-hidden="true">
+    <li className={given ? 'coc-skill coc-head' : 'coc-skill coc-head coc-one'} aria-hidden="true">
       <span className="wiz-name">{t('coc.skill')}</span>
       <span>{given && t('coc.points.occupation')}</span>
       <span>{t('coc.points.interestShort')}</span>
