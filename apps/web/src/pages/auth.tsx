@@ -11,7 +11,11 @@ function Hero() {
   const { t } = useI18n();
   return (
     <div className="hero">
-      <img className="mark" src="/logo-mark.svg" alt="" width="80" height="58" />
+      <picture>
+        {/* on a phone the simplified box: the whole one with its dice leaves too little room for the name */}
+        <source media="(max-width: 440px)" srcSet="/logo-icon.png" />
+        <img className="mark" src="/logo-small.webp" alt="" width="121" height="58" />
+      </picture>
       <div className="col">
         <img className="word logo-light" src="/wordmark.svg" alt="Erpegownik" width="258" height="23" />
         <img className="word logo-ink" src="/wordmark-ink.svg" alt="Erpegownik" width="258" height="23" />

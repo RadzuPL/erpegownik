@@ -33,7 +33,7 @@ mkdir -p /boot/config/plugins/dockerMan/templates-user && cat > /boot/config/plu
   <Category>Tools:</Category>
   <WebUI>http://[IP]:[PORT:3000]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/RadzuPL/erpegownik/main/unraid/erpegownik.xml</TemplateURL>
-  <Icon>https://raw.githubusercontent.com/RadzuPL/erpegownik/main/unraid/icon.svg</Icon>
+  <Icon>https://raw.githubusercontent.com/RadzuPL/erpegownik/main/unraid/icon.png</Icon>
   <ExtraParams/>
   <PostArgs/>
   <CPUset/>

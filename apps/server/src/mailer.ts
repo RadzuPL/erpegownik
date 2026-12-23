@@ -107,7 +107,7 @@ function html(c: Copy, to: string, link: string): string {
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;">${esc(c.preview)}${'&nbsp;&zwnj;'.repeat(60)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page};"><tr><td align="center" style="padding:24px 12px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
-    <tr><td bgcolor="${C.bar}" style="background:${C.bar};border-bottom:3px solid ${C.accent};border-radius:10px 10px 0 0;padding:16px 28px;"><img src="cid:${MAIL_LOGO_CID}" width="310" height="45" alt="Erpegownik" style="display:block;border:0;width:310px;max-width:100%;height:auto;font:bold 22px ${SERIF};color:#e7e3d8;"></td></tr>
+    <tr><td bgcolor="${C.bar}" style="background:${C.bar};border-bottom:3px solid ${C.accent};border-radius:10px 10px 0 0;padding:16px 28px;"><img src="cid:${MAIL_LOGO_CID}" width="310" height="48" alt="Erpegownik" style="display:block;border:0;width:310px;max-width:100%;height:auto;font:bold 22px ${SERIF};color:#e7e3d8;"></td></tr>
     <tr><td style="background:${C.card};border:1px solid ${C.line};border-top:0;border-radius:0 0 10px 10px;padding:30px 28px 28px;">
       <h1 style="margin:0 0 14px;font:bold 24px/1.3 ${SERIF};color:${C.text};">${esc(c.heading)}</h1>
       <p style="margin:0 0 24px;font:16px/1.6 ${SANS};color:${C.text};">${intro}</p>

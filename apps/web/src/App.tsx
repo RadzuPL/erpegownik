@@ -161,8 +161,9 @@ function Shell() {
     <div className="app">
       <header className="top" ref={topRef}>
         <Link to="/" className="brand" aria-label="Erpegownik">
-          <img className="brand-full" src="/logo.svg" alt="Erpegownik" width="331" height="48" />
-          <img className="brand-mark" src="/logo-mark.svg" alt="" width="48" height="48" />
+          <img className="brand-box" src="/logo-small.webp" alt="" width="96" height="46" />
+          <img className="brand-word" src="/wordmark.svg" alt="" width="190" height="17" />
+          <img className="brand-icon" src="/logo-icon.png" alt="" width="40" height="40" />
         </Link>
         <nav className={user ? 'nav' : 'guest-nav'}>
           {user && (
