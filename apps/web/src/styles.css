@@ -243,13 +243,19 @@ h3 {
 .brand:hover {
   text-decoration: none;
 }
-.brand .brand-mark {
-  display: none;
-}
 .brand img {
   display: block;
-  height: 2.2rem;
   width: auto;
+}
+.brand .brand-box {
+  height: 2.875rem;
+  margin: -0.25rem 0.75rem -0.25rem 0; /* the box may be taller than the controls without making the bar taller */
+}
+.brand .brand-word {
+  height: 1.05rem;
+}
+.brand .brand-icon {
+  display: none;
 }
 .logo-ink {
   display: none;
@@ -262,7 +268,7 @@ h3 {
 }
 .hero {
   /* everything in it is in em, so that one font size scales the whole block on a phone */
-  font-size: 13px;
+  font-size: 12px;
   display: flex;
   align-items: flex-end; /* the bottom of the tagline sits on the bottom of the box */
   justify-content: center;
@@ -295,6 +301,10 @@ h3 {
 @media (max-width: 440px) {
   .hero {
     font-size: 10.5px;
+  }
+  .hero .mark {
+    aspect-ratio: 256 / 208; /* the icon is a square file with empty strips above and below the box */
+    object-fit: cover;
   }
 }
 .nav,
@@ -4707,7 +4717,7 @@ html.print-page body {
 .landing-mark {
   display: block;
   flex: none;
-  width: 150px;
+  width: 215px;
   height: auto;
 }
 .landing-intro h1 {
@@ -4743,16 +4753,14 @@ html.print-page body {
   border-radius: var(--radius);
   overflow: hidden;
 }
-/* the stage is as dark as the top bar in both themes: the pictures are drawn in the colours of the logo */
+/* the pictures bring their own stage, the same in both themes */
 .feature-art {
-  background: var(--bar-panel);
-  border-bottom: 1px solid var(--bar-line);
+  border-bottom: 1px solid var(--line);
 }
-.feature .art {
+.feature-art img {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 11rem;
 }
 .feature h3 {
   margin: 0.9rem 1rem 0.35rem;
@@ -4852,7 +4860,7 @@ html.print-page body {
     gap: 1rem;
   }
   .landing-mark {
-    width: 110px;
+    width: 170px;
   }
   .landing-intro h1 {
     font-size: var(--fs-2xl);
@@ -7146,12 +7154,13 @@ html.print-page body {
 
 /* the top bar on a phone: the box of the logo and the controls on the first row, the menu on its own row under them */
 @media (max-width: 720px) {
-  .brand .brand-full {
+  .brand .brand-box,
+  .brand .brand-word {
     display: none;
   }
-  .brand .brand-mark {
+  .brand .brand-icon {
     display: block;
-    height: 2rem;
+    height: 2.25rem;
   }
   .top {
     gap: 0.5rem;

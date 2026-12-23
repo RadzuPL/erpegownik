@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     pc.reload(); pc.wait_for_selector('.home-grid'); pc.wait_for_timeout(900); expect(pc.locator('.tour')).to_have_count(0)
     cid=api(pc,'POST','/api/campaigns',{'name':'Kampania samouczka','myRole':'gm','people':[]})['json']['campaign']['id']
     pc.goto(BASE+'/campaigns/'+cid); assert walk(pc,'campaign','pc')==2
-    pc.goto(BASE+'/cards/new'); coc=pc.locator('select[name=system] option').evaluate_all("x=>x.find(o=>o.textContent.includes('Cthulhu')).value")
+    pc.goto(BASE+'/cards/new'); expect(pc.locator('select[name=system] option',has_text='Cthulhu')).not_to_have_count(0); coc=pc.locator('select[name=system] option').evaluate_all("x=>x.find(o=>o.textContent.includes('Cthulhu')).value")
     pc.select_option('select[name=system]',coc); pc.click('button:has-text("Utwórz pustą kartę")'); pc.wait_for_url('**/c/*'); sheet=pc.url
     assert walk(pc,'sheet','pc')==4
     assert api(pc,'GET','/api/auth/me')['json']['user']['ui']['tour']==[]

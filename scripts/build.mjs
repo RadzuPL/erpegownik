@@ -24,6 +24,10 @@ const web = await build({
   target: ['es2022', 'chrome110', 'firefox110', 'safari16'],
   jsx: 'automatic',
   define: { 'process.env.NODE_ENV': '"production"' },
+  // the pictures of the start page are imported by the code, so their names carry a hash like the script's and they are cached for good
+  loader: { '.webp': 'file' },
+  assetNames: '[name]-[hash]',
+  publicPath: '/assets',
   // the fonts are plain files next to index.html, named in the stylesheet by their address
   external: ['/fonts/*'],
   metafile: true,
@@ -35,9 +39,8 @@ const js = outputs.find((f) => f.endsWith('.js'));
 const css = outputs.find((f) => f.endsWith('.css'));
 if (!js || !css) throw new Error(`web build produced unexpected files: ${outputs.join(', ')}`);
 
-// The logo (a cardboard box with the things of a game) is the tab icon too; the lockups have the name drawn as outlines, so no font is needed
-for (const f of ['logo.svg', 'logo-ink.svg', 'logo-mark.svg', 'wordmark.svg', 'wordmark-ink.svg']) copyFileSync(join(root, 'apps/web/public', f), join(webOut, f));
-copyFileSync(join(root, 'apps/web/public/logo-mark.svg'), join(webOut, 'favicon.svg'));
+// The logo (a cardboard box with the things of a game): large, small with heavier lines, and a simplified one that is also the tab icon. The name is outlines, so no font is needed
+for (const f of ['logo-mark.webp', 'logo-small.webp', 'logo-icon.png', 'wordmark.svg', 'wordmark-ink.svg']) copyFileSync(join(root, 'apps/web/public', f), join(webOut, f));
 mkdirSync(join(webOut, 'fonts'), { recursive: true });
 for (const f of readdirSync(join(root, 'apps/web/public/fonts'))) copyFileSync(join(root, 'apps/web/public/fonts', f), join(webOut, 'fonts', f));
 // The theme script is a plain file next to index.html: it must run before the page is drawn (the CSP has no inline scripts)
@@ -52,7 +55,8 @@ writeFileSync(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>Erpegownik</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/logo-icon.png" type="image/png">
+<link rel="apple-touch-icon" href="/logo-icon.png">
 <link rel="stylesheet" href="/assets/${css}">
 <script src="/theme.js"></script>
 </head>

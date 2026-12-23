@@ -1,66 +1,46 @@
 #!/usr/bin/env python3
-"""Rebuilds the logo files from the hand-drawn box (apps/web/public/logo-mark.svg):
+"""Rebuilds what is made from the logo pictures and the name:
 
-- logo.svg      the box and the name ERPEGOWNIK drawn as outlines (cream, for a dark page)
-- logo-ink.svg  the same with dark letters (for a light page)
-- wordmark.svg / wordmark-ink.svg  the name alone (the login card puts the tagline under it)
-- apps/server/src/mail-logo.ts  the lockup as a PNG for the mails (needs rsvg-convert)
+- apps/server/src/mail-logo.ts  the box and the name side by side, as a PNG that travels inside the mails
+- unraid/icon.png               the simplified box, for the Unraid template
 
-The letters are outlines of TeX Gyre Pagella Bold (GUST font licence), so nothing needs a font at run time.
-Usage: python3 scripts/make_logo.py   (needs fontTools; the font path below is the one of Debian's texlive)
+The sources are in apps/web/public and are edited as they are: logo-mark.webp (large, the start page), logo-small.webp (the same box with heavier
+lines, for the top bar, the sign-in card and the mails), logo-icon.png (simplified: the tab icon and the top bar on a phone) and wordmark.svg /
+wordmark-ink.svg (the name as outlines of TeX Gyre Pagella Bold, GUST font licence, so nothing needs a font at run time).
+Usage: python3 scripts/make_logo.py   (needs Pillow and Playwright with its Chromium, as the browser suites do)
 """
-import base64, pathlib, subprocess, tempfile
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
-from fontTools.ttLib import TTFont
+import base64, io, pathlib, shutil
+from PIL import Image
+from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / 'apps/web/public'
-FONT = '/usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrepagella-bold.otf'
-NAME, SIZE, TRACK, HEIGHT, GAP = 'ERPEGOWNIK', 46, 5.5, 72, 14
-MARK_W, MARK_H = 194, 138  # the viewBox of logo-mark.svg
+WIDTH, HEIGHT, SCALE = 310, 48, 2  # the size in a mail (mailer.ts), drawn twice as large so that it is sharp on a dense screen
 
-font = TTFont(FONT)
-glyphs, cmap, scale = font.getGlyphSet(), font.getBestCmap(), SIZE / font['head'].unitsPerEm
-x, parts = 0.0, []
-for ch in NAME:
-    g = cmap[ord(ch)]
-    pen = SVGPathPen(glyphs)
-    glyphs[g].draw(TransformPen(pen, (scale, 0, 0, -scale, x, 0)))
-    parts.append(pen.getCommands())
-    x += glyphs[g].width * scale + TRACK
-word_w = x - TRACK
 
-mark = (PUBLIC / 'logo-mark.svg').read_text()
-inner = mark.split('>', 1)[1].rsplit('</svg>', 1)[0]
-k = HEIGHT / MARK_H
-total = MARK_W * k + GAP + word_w
+def uri(name: str, mime: str) -> str:
+    return f'data:{mime};base64,' + base64.b64encode((PUBLIC / name).read_bytes()).decode()
 
-def lockup(fill: str) -> str:
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total:.1f} {HEIGHT}" role="img" aria-label="Erpegownik">'
-            f'<g transform="scale({k:.4f})">{inner}</g>'
-            f'<path transform="translate({MARK_W * k + GAP:.1f} {HEIGHT * 0.64:.1f})" fill="{fill}" d="{" ".join(parts)}"/></svg>')
 
-(PUBLIC / 'logo.svg').write_text(lockup('#e7e3d8'))
-(PUBLIC / 'logo-ink.svg').write_text(lockup('#1d2226'))
+page_html = (f'<body style="margin:0"><div style="display:flex;align-items:center;gap:14px;width:{WIDTH}px;height:{HEIGHT}px">'
+             f'<img src="{uri("logo-small.webp", "image/webp")}" style="height:{HEIGHT}px">'
+             f'<img src="{uri("wordmark.svg", "image/svg+xml")}" style="width:196px"></div>')
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page(viewport={'width': WIDTH, 'height': HEIGHT}, device_scale_factor=SCALE)
+    page.set_content(page_html, wait_until='load')
+    shot = page.screenshot(omit_background=True)
+    browser.close()
 
-# the name alone (capitals sit between -33 and 0), for the login card, where the tagline goes under it
-def wordmark(fill: str) -> str:
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -33 {word_w:.1f} 34" role="img" aria-label="Erpegownik">'
-            f'<path fill="{fill}" d="{" ".join(parts)}"/></svg>')
-
-(PUBLIC / 'wordmark.svg').write_text(wordmark('#e7e3d8'))
-(PUBLIC / 'wordmark-ink.svg').write_text(wordmark('#1d2226'))
-
-with tempfile.TemporaryDirectory() as d:
-    png = pathlib.Path(d) / 'logo.png'
-    subprocess.run(['rsvg-convert', '-w', '532', str(PUBLIC / 'logo.svg'), '-o', str(png)], check=True)
-    b64 = base64.b64encode(png.read_bytes()).decode()
+out = io.BytesIO()
+Image.open(io.BytesIO(shot)).convert('RGBA').quantize(256, method=Image.Quantize.FASTOCTREE).save(out, 'PNG', optimize=True)
+b64 = base64.b64encode(out.getvalue()).decode()
 lines = "' +\n  '".join(b64[i:i + 100] for i in range(0, len(b64), 100))
 (ROOT / 'apps/server/src/mail-logo.ts').write_text(
-    "// The logo for the mails (the lockup of apps/web/public/logo.svg on a transparent background, 532 px wide: shown at about 310 px so that it\n"
-    "// is sharp on a dense screen). It travels inside the message (Content-ID), never as a link, so nothing is loaded from anywhere.\n"
+    f"// The logo for the mails (the box and the name on a transparent background, {WIDTH * SCALE} px wide: shown at {WIDTH} px so that it is sharp on a\n"
+    "// dense screen). It travels inside the message (Content-ID), never as a link, so nothing is loaded from anywhere.\n"
     "// Generated by scripts/make_logo.py; do not edit by hand.\n"
     f"export const MAIL_LOGO_PNG = Buffer.from(\n  '{lines}',\n  'base64',\n);\n"
     "export const MAIL_LOGO_CID = 'logo@erpegownik';\n")
-print('logo files written')
+shutil.copyfile(PUBLIC / 'logo-icon.png', ROOT / 'unraid/icon.png')
+print(f'mail logo: {len(out.getvalue())} bytes')

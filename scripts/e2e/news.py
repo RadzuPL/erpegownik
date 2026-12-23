@@ -19,7 +19,9 @@ with sync_playwright() as pw:
     expect(v.locator('h1')).to_have_text('Czym jest Erpegownik?')
     expect(v.locator('input[name=email]')).to_have_count(1); expect(v.locator('button[type=submit]')).to_have_count(1)
     expect(v.locator('.feature')).to_have_count(9)             # ten tiles, minus the Discord one: this server has no dice bot
-    expect(v.locator('.feature-art svg')).to_have_count(9)
+    expect(v.locator('.feature-art img')).to_have_count(9)
+    last=v.locator('.feature-art img').last; last.scroll_into_view_if_needed(); expect(last).to_have_js_property('complete', True)
+    assert last.evaluate('e=>e.naturalWidth')==1100, 'the pictures of the tiles are served'
     expect(v.locator('.news-box')).to_have_count(0)
     expect(v.locator('.guest-nav a')).to_have_text(['Kości z ekipą','Otwarte sesje'])
     v.click('.feature-link a:has-text("Otwórz pokój z kośćmi")'); v.wait_for_url('**/teamdice')

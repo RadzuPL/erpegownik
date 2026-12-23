@@ -1,6 +1,6 @@
 import { useAuth } from '../auth';
 import { useI18n, type TKey } from '../i18n';
-import { Art, type ArtId } from '../landing-art';
+import { ART, type ArtId } from '../landing-art';
 import { NewsBox } from '../news';
 import { Link } from '../router';
 import { LoginForm } from './auth';
@@ -32,7 +32,7 @@ export function Landing() {
     <div className="landing">
       <div className="landing-main">
         <header className="landing-intro">
-          <img className="landing-mark" src="/logo-mark.svg" alt="" width="194" height="138" />
+          <img className="landing-mark" src="/logo-mark.webp" alt="" width="720" height="347" />
           <div>
             <h1>{t('landing.title')}</h1>
             <p className="landing-lead">{t('landing.lead')}</p>
@@ -43,7 +43,7 @@ export function Landing() {
           {features.map((f) => (
             <article key={f.id} className="feature">
               <div className="feature-art">
-                <Art id={f.id} />
+                <img src={ART[f.id]} alt="" width="1100" height="500" loading="lazy" />
               </div>
               <h3>{t(`landing.f.${f.id}.title` as TKey)}</h3>
               <p>{t(`landing.f.${f.id}.text` as TKey)}</p>
