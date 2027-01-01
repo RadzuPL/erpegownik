@@ -46,7 +46,7 @@ Karta należy do jednego konta. System gry to dane (szablon ze strukturą i etyk
 W kampanii każdy członek wstawia jedną swoją kartę; MG czyta ją w całości (tylko do odczytu), pozostali gracze widzą podstawy: imię postaci, gracza i obrazek. Administrator czyta każdą kartę (tylko do odczytu), ale nie dzienniki innych osób. Szczegóły: [characters.md](characters.md), [templates.md](templates.md), [export.md](export.md), [rules.md](rules.md).
 
 ### Statystyki
-Liczba sesji w roku, systemy, kampanie, średnia liczba sesji na kampanię, sesje jako gracz i jako MG, godziny, rozkład po miesiącach, najdłuższa kampania i inne. Sesje można dopisywać wstecz (ręcznie albo przez [agenta AI](mcp.md)), żeby raport roczny obejmował też to, co było przed Erpegownikiem. Statystyki są liczone na żądanie, nigdy zapisywane.
+Liczba sesji w roku, systemy, kampanie, średnia liczba sesji na kampanię, sesje jako gracz i jako MG, godziny, rozkład po miesiącach, najdłuższa kampania i inne. Sesje można dopisywać wstecz (ręcznie albo przez [agenta AI](mcp.md)), żeby raport roczny obejmował też to, co było przed Erpegownikiem. Wykres kołowy pokazuje, jaką część odbytych sesji zajmuje każdy system: sześć najczęstszych ma własne kolory, reszta trafia do jednego szarego kawałka. Statystyki są liczone na żądanie, nigdy zapisywane.
 
 ### Powiadomienia
 Wbudowane w aplikację. Zdarzenia są zapisywane z polem „kanał”, więc dołożenie poczty albo Discorda nie wymaga przebudowy.

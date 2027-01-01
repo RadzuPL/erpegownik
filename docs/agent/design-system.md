@@ -90,6 +90,12 @@ Sizes are written in `rem` in the stylesheet (16px = 1rem). No size outside this
 - **Empty state**: one sentence in `--muted` inside the panel and, if there is one, the action that fills it. No illustrations.
 - **Status text**: "Saved" in `--ok` at `--fs-sm`; an error in `--danger`. No toast for a save that worked.
 
+### Charts
+
+- One series has one colour, `--accent` (columns, bars). Only a **pie** uses several: `--pie-1` … `--pie-6` in this order by rank, then `--pie-rest` (grey) for everything past the sixth. The order is part of the palette: neighbours, and the last slice against the first for any number of slices, were checked for colour-blind readers in both themes. Check again when a value or the order changes.
+- A pie never stands alone: the bars beside it carry the names, numbers and percentages in the colours of the slices, and pointing at one dims the others in both. One system alone gets no pie (`SystemSplit` in `Stats.tsx`).
+- The statistics have no MCP tool, by the maintainer's decision (2026-12-18), so the pie has none either.
+
 ### Sheet components
 
 - **Frame**: three columns, left 17.5rem, centre `minmax(0, 1fr)`, right 20rem, 16px apart (`.sheet-frame` in `Sheet.tsx`). **No column is stretched to another** (the maintainer, 2026-12-21: a centre stretched to the sides or the sides to the centre looked wrong); each ends where its content ends. Only the rolls column runs down, invisible, so that the rolls panel inside it can stick. Below 1440px the rolls go under the identity card in the left column; below 900px everything is one column. Every system decides what goes into its **left column** (identity card, then the panel with its resources: points, Health, Willpower, Conditions). The centre holds the tabs and the system's sections. The right column is always the rolls panel.

@@ -46,7 +46,7 @@ A sheet belongs to one account. A game system is data (a template with a structu
 In a campaign every member puts in one of their own sheets; the GM reads it in full (read only), the other players see the basics: the character's name, the player and the picture. The administrator reads every sheet (read only), but not other people's diaries. Details: [characters.md](characters.md), [templates.md](templates.md), [export.md](export.md), [rules.md](rules.md).
 
 ### Statistics
-Sessions per year, systems, campaigns, the average number of sessions per campaign, sessions as a player and as a GM, hours, the spread over the months, the longest campaign and more. Sessions can be added after the fact (by hand or through an [AI agent](mcp.md)), so that the yearly report covers what was played before Erpegownik too. Statistics are computed on request, never stored.
+Sessions per year, systems, campaigns, the average number of sessions per campaign, sessions as a player and as a GM, hours, the spread over the months, the longest campaign and more. Sessions can be added after the fact (by hand or through an [AI agent](mcp.md)), so that the yearly report covers what was played before Erpegownik too. A pie chart shows the share of each game system in the sessions played: the six most played have their own colours, the rest share one grey slice. Statistics are computed on request, never stored.
 
 ### Notifications
 Built into the app. Events are stored with a "channel" field, so adding e-mail or Discord needs no rebuild.

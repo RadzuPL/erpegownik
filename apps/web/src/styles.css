@@ -66,6 +66,14 @@
   --danger: #e5807f;
   --ok: #86c991;
   --danger-ink: #2a0c0c;
+  /* slices of a pie, in this order (design-system.md, "Charts") */
+  --pie-1: #bd9830;
+  --pie-2: #3178ba;
+  --pie-3: #09b6a0;
+  --pie-4: #99589c;
+  --pie-5: #49863b;
+  --pie-6: #7466b8;
+  --pie-rest: var(--line-strong);
   --glow: transparent;
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
   /* the design system (docs/agent/design-system.md): sharp panels, 3px on controls */
@@ -130,6 +138,12 @@
   --danger: #b3261e;
   --danger-ink: #ffffff;
   --ok: #2e7d32;
+  --pie-1: #a58108;
+  --pie-2: #0a5a9a;
+  --pie-3: #8f3a18;
+  --pie-4: #ac6aaf;
+  --pie-5: #2b681c;
+  --pie-6: #594898;
   --glow: transparent;
   --shadow: 0 6px 24px rgba(40, 36, 20, 0.16);
   --fw: 500;
@@ -1680,6 +1694,90 @@ td.num {
 .hbar-extra:empty {
   display: none;
 }
+.pie-split {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-6);
+}
+.pie {
+  position: relative;
+}
+.pie svg {
+  display: block;
+  width: 100%;
+}
+/* the gap between two slices is the panel showing through */
+.pie path {
+  stroke: var(--panel);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.pie-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  margin: var(--sp-3) 0 0;
+}
+.pie-key {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.pie-1 {
+  fill: var(--pie-1);
+}
+.hbars li .hbar-fill.pie-1,
+.pie-key.pie-1 {
+  background: var(--pie-1);
+}
+.pie-2 {
+  fill: var(--pie-2);
+}
+.hbars li .hbar-fill.pie-2,
+.pie-key.pie-2 {
+  background: var(--pie-2);
+}
+.pie-3 {
+  fill: var(--pie-3);
+}
+.hbars li .hbar-fill.pie-3,
+.pie-key.pie-3 {
+  background: var(--pie-3);
+}
+.pie-4 {
+  fill: var(--pie-4);
+}
+.hbars li .hbar-fill.pie-4,
+.pie-key.pie-4 {
+  background: var(--pie-4);
+}
+.pie-5 {
+  fill: var(--pie-5);
+}
+.hbars li .hbar-fill.pie-5,
+.pie-key.pie-5 {
+  background: var(--pie-5);
+}
+.pie-6 {
+  fill: var(--pie-6);
+}
+.hbars li .hbar-fill.pie-6,
+.pie-key.pie-6 {
+  background: var(--pie-6);
+}
+.pie-rest {
+  fill: var(--pie-rest);
+}
+.hbars li .hbar-fill.pie-rest,
+.pie-key.pie-rest {
+  background: var(--pie-rest);
+}
+.pie path.dim,
+.hbars li.dim .hbar-fill {
+  opacity: 0.35;
+}
 [data-tip]:hover::after,
 [data-tip]:focus-visible::after {
   content: attr(data-tip);
@@ -1755,6 +1853,13 @@ table.data th {
     font-size: 0;
     height: 5px;
     padding: 0;
+  }
+  .pie-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pie {
+    width: 14rem;
+    margin: 0 auto;
   }
   .hbars li {
     grid-template-columns: 1fr 2.2rem;

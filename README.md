@@ -16,7 +16,7 @@ Jeden kontener Dockera (Node 22, TypeScript, React, SQLite), interfejs po polsku
 - Ankiety terminów pod linkiem; głosować mogą też goście bez konta, a wybrany termin od razu staje się sesją.
 - Zaproszenia do kampanii linkiem albo bezpośrednio do znajomego, zapowiedzi MG, powiadomienia w aplikacji.
 - Sesje otwarte: link do zapisów, limit miejsc, lista oczekujących i opcjonalna publiczna lista otwartych sesji.
-- Statystyki za rok albo za wszystkie lata: liczba sesji, systemy, godziny, kampanie, kto najczęściej prowadzi.
+- Statystyki za rok albo za wszystkie lata: liczba sesji, systemy (z wykresem kołowym), godziny, kampanie, kto najczęściej prowadzi.
 - Przekazanie kampanii innemu członkowi i rola MG niezależna od właściciela kampanii.
 
 **Karty postaci**
@@ -103,7 +103,7 @@ One Docker container (Node 22, TypeScript, React, SQLite), a Polish and English 
 - Date polls behind a link; guests without an account can vote too, and the chosen date becomes a session.
 - Campaign invitations by link or directly to a friend, GM announcements, in-app notifications.
 - Open sessions: a sign-up link, a seat limit, a waiting list and an optional public list of open sessions.
-- Statistics for one year or all years: number of sessions, systems, hours, campaigns, who runs games for you most often.
+- Statistics for one year or all years: number of sessions, systems (with a pie chart), hours, campaigns, who runs games for you most often.
 - Handing a campaign over to another member, and a GM role that does not have to be the campaign's owner.
 
 **Character sheets**
