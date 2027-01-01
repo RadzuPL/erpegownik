@@ -32,22 +32,118 @@ function Columns(props: { labels: string[]; values: number[]; tip(label: string,
   );
 }
 
-/** Horizontal bars for a ranking with names too long for a column label. */
-function HBars(props: { rows: { label: string; value: number; extra: string }[]; tip(label: string, n: number): string }) {
+/** Horizontal bars for a ranking with names too long for a column label. With `slice` a bar wears the colour of its slice of the pie beside it. */
+function HBars(props: {
+  rows: { label: string; value: number; extra: string; slice?: string }[];
+  tip(label: string, n: number): string;
+  /** The slice pointed at: the other rows step back. */
+  active?: string | null;
+  onActive?(slice: string | null): void;
+}) {
   const max = Math.max(1, ...props.rows.map((r) => r.value));
   return (
     <ul className="hbars">
       {props.rows.map((r) => (
-        <li key={r.label} tabIndex={0} data-tip={props.tip(r.label, r.value)}>
+        <li
+          key={r.label}
+          className={props.active && r.slice !== props.active ? 'dim' : undefined}
+          tabIndex={0}
+          data-tip={props.tip(r.label, r.value)}
+          onMouseEnter={() => props.onActive?.(r.slice ?? null)}
+          onMouseLeave={() => props.onActive?.(null)}
+          onFocus={() => props.onActive?.(r.slice ?? null)}
+          onBlur={() => props.onActive?.(null)}
+        >
           <span className="hbar-label">{r.label}</span>
           <span className="hbar-track">
-            <span className="hbar-fill" style={{ width: `${(r.value / max) * 100}%` }} />
+            <span className={`hbar-fill${r.slice ? ` pie-${r.slice}` : ''}`} style={{ width: `${(r.value / max) * 100}%` }} />
           </span>
           <span className="hbar-val">{r.value}</span>
           <span className="hbar-extra muted small">{r.extra}</span>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Slices with a colour of their own; what is left over goes into one grey slice. */
+const PIE_COLOURS = 6;
+
+/** The colour class of the row at `i` in a ranking: `1` to `6`, then `rest`. */
+const sliceOf = (i: number): string => (i < PIE_COLOURS ? String(i + 1) : 'rest');
+
+/** The outline of a slice from `from` to `to` (parts of the whole, clockwise from the top) in a circle of radius 100. */
+function slicePath(from: number, to: number): string {
+  const at = (part: number) => `${(100 * Math.sin(2 * Math.PI * part)).toFixed(3)} ${(-100 * Math.cos(2 * Math.PI * part)).toFixed(3)}`;
+  return `M0 0L${at(from)}A100 100 0 ${to - from > 0.5 ? 1 : 0} 1 ${at(to)}Z`;
+}
+
+/** The share of each slice in the whole. The names stand in the bars beside it, in the same colours. */
+function Pie(props: { title: string; slices: { slice: string; value: number; tip: string }[]; active: string | null; onActive(slice: string | null): void }) {
+  const total = props.slices.reduce((sum, s) => sum + s.value, 0);
+  let sum = 0;
+  return (
+    <div className="pie" data-tip={props.slices.find((s) => s.slice === props.active)?.tip}>
+      <svg viewBox="-102 -102 204 204" role="img" aria-label={`${props.title}: ${props.slices.map((s) => s.tip).join(', ')}`}>
+        {props.slices.map((s) => {
+          const from = sum / total;
+          sum += s.value;
+          return (
+            <path
+              key={s.slice}
+              className={`pie-${s.slice}${props.active && props.active !== s.slice ? ' dim' : ''}`}
+              d={slicePath(from, sum / total)}
+              onMouseEnter={() => props.onActive(s.slice)}
+              onMouseLeave={() => props.onActive(null)}
+            />
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+/** Sessions by game system: the pie shows the shares, the bars the names and numbers. One system alone is no split, so it gets no pie. */
+function SystemSplit(props: { rows: StatsData['bySystem'] }) {
+  const { t, lang } = useI18n();
+  const [active, setActive] = useState<string | null>(null);
+  const total = props.rows.reduce((sum, r) => sum + r.sessions, 0);
+  const share = (n: number): string => (n / total).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB', { style: 'percent', maximumFractionDigits: n / total < 0.01 ? 1 : 0 });
+  const withPie = props.rows.length > 1;
+  const name = (r: StatsData['bySystem'][number]): string => r.name ?? t('stats.noSystem');
+  const rest = props.rows.slice(PIE_COLOURS);
+  const restSessions = rest.reduce((sum, r) => sum + r.sessions, 0);
+  const restLabel = rest.length === 1 ? name(rest[0]!) : t('stats.otherSystems', { n: rest.length });
+  const slices = props.rows.slice(0, PIE_COLOURS).map((r, i) => ({ slice: sliceOf(i), value: r.sessions, tip: `${name(r)}: ${r.sessions} (${share(r.sessions)})` }));
+  if (rest.length > 0) slices.push({ slice: 'rest', value: restSessions, tip: `${restLabel}: ${restSessions} (${share(restSessions)})` });
+
+  const bars = (
+    <HBars
+      rows={props.rows.map((r, i) => ({
+        label: name(r),
+        value: r.sessions,
+        slice: withPie ? sliceOf(i) : undefined,
+        extra: `${withPie ? `${share(r.sessions)} · ` : ''}${t('stats.colCampaigns')}: ${r.campaigns} · ${t('stats.colHours')}: ${num(r.hours, lang)}`,
+      }))}
+      tip={(l, n) => (withPie ? `${l}: ${n} (${share(n)})` : t('stats.tip', { label: l, n }))}
+      active={active}
+      onActive={setActive}
+    />
+  );
+  if (!withPie) return bars;
+  return (
+    <div className="pie-split">
+      <div>
+        <Pie title={t('stats.bySystem')} slices={slices} active={active} onActive={setActive} />
+        {rest.length > 1 && (
+          <p className="pie-note muted small">
+            <span className="pie-key pie-rest" />
+            {restLabel}: {restSessions} ({share(restSessions)})
+          </p>
+        )}
+      </div>
+      {bars}
+    </div>
   );
 }
 
@@ -172,14 +268,7 @@ export function Stats() {
 
           <section className="panel-box" aria-labelledby="h-system">
             <h2 id="h-system">{t('stats.bySystem')}</h2>
-            <HBars
-              rows={s.bySystem.map((r) => ({
-                label: r.name ?? t('stats.noSystem'),
-                value: r.sessions,
-                extra: `${t('stats.colCampaigns')}: ${r.campaigns} · ${t('stats.colHours')}: ${num(r.hours, lang)}`,
-              }))}
-              tip={(l, n) => t('stats.tip', { label: l, n })}
-            />
+            <SystemSplit rows={s.bySystem} />
           </section>
 
           {s.campaigns.length > 0 && (
